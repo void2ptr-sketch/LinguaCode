@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 import {
   ContentHierarchySelectorComponent,
@@ -19,6 +20,9 @@ import type { ProgramRequiredTier } from '../../../../entities/program/model';
 import type { ProgramFormDraft } from '../../types';
 import { AppSettingsService } from '../../../../shared/api/app-settings.service';
 import { MarkdownFieldComponent } from '../../../../shared/utils/markdown-field';
+
+/** Types of program export operations. */
+export type ProgramExportType = 'pdf-without-hints' | 'pdf-with-hints' | 'json' | 'scorm';
 
 /** Labels for program access tiers (RU). */
 const TIER_LABELS: Record<ProgramRequiredTier, string> = {
@@ -52,6 +56,7 @@ const TIER_LABELS: Record<ProgramRequiredTier, string> = {
     MatInputModule,
     MatSelectModule,
     MatTabsModule,
+    MatTooltipModule,
     ContentHierarchySelectorComponent,
     MarkdownFieldComponent,
   ],
@@ -101,6 +106,20 @@ export class ProgramFormComponent {
    * with the new draft value.
    */
   readonly draftChange = output<ProgramFormDraft>();
+
+  /**
+   * Emits when the user requests a program export.
+   *
+   * @remarks
+   * The payload indicates the export type: pdf-without-hints, pdf-with-hints,
+   * json (CourseBundle), or scorm (SCORM/xAPI package).
+   */
+  readonly exportRequested = output<ProgramExportType>();
+
+  /**
+   * Emits when the user requests to import a CourseBundle JSON file.
+   */
+  readonly importRequested = output<void>();
 
   /** Levels rendered on the program «Размещение» tab. */
   readonly hierarchyLevels: readonly HierarchyLevel[] = ['languagePair', 'course'];
@@ -179,5 +198,25 @@ export class ProgramFormComponent {
   /** Emits the draft with an updated authoring idea. */
   updateAuthoringIdea(authoringIdea: string): void {
     this.draftChange.emit({ ...this.draft(), authoringIdea });
+  }
+
+  /**
+   * Handles PDF export requests from the Export tab.
+   *
+   * @param withHints — Whether to include correct answers (hints) in the PDF.
+   */
+  onExportPdf(withHints: boolean): void {
+    const type: ProgramExportType = withHints ? 'pdf-with-hints' : 'pdf-without-hints';
+    this.exportRequested.emit(type);
+  }
+
+  /**
+   * Handles file selection for JSON import.
+   */
+  onImportFile(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.importRequested.emit();
+    // Reset input for re-selection of the same file
+    input.value = '';
   }
 }

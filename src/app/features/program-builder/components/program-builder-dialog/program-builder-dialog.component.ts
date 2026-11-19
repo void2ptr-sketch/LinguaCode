@@ -14,8 +14,10 @@ import {
   MatDialogRef,
 } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
 
+import { AppLoggerService } from '../../../../shared/logger/app-logger.service';
 import { CardEditorDiscardDialogComponent } from '../../../../shared/ui/dialogs';
 import { ContentHierarchyService } from '../../../../entities/content-hierarchy';
 import { LanguagePairsApiService } from '../../../../entities/language-pair/api';
@@ -29,6 +31,7 @@ import {
   serializeProgramFormDraft,
 } from '../../utils/program-form-draft.utils';
 import { ProgramFormComponent } from '../program-form/program-form.component';
+import type { ProgramExportType } from '../program-form/program-form.component';
 import type {
   ProgramBuilderDialogData,
   ProgramBuilderDialogResult,
@@ -61,6 +64,8 @@ export class ProgramBuilderDialogComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   readonly data = inject<ProgramBuilderDialogData>(MAT_DIALOG_DATA);
   readonly store = inject(ProgramBuilderStore);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly logger = inject(AppLoggerService);
   private readonly languagePairsApi = inject(LanguagePairsApiService);
   private readonly courseSearch = inject(CourseSearchService);
 
@@ -205,5 +210,43 @@ export class ProgramBuilderDialogComponent implements OnInit {
     });
 
     return (await firstValueFrom(ref.afterClosed())) === true;
+  }
+
+  /**
+   * Handles export requests from the program form's Export tab.
+   *
+   * @param type — The requested export type (pdf-without-hints, pdf-with-hints, json, scorm).
+   */
+  async onExportRequested(type: ProgramExportType): Promise<void> {
+    const program = this.store.editingProgram();
+    if (!program) {
+      this.snackBar.open('Программа не загружена', 'Закрыть', { duration: 3000 });
+      return;
+    }
+
+    switch (type) {
+      case 'pdf-without-hints':
+      case 'pdf-with-hints': {
+        this.snackBar.open('PDF-экспорт — в разработке', 'Закрыть', { duration: 3000 });
+        return;
+      }
+
+      case 'json': {
+        this.snackBar.open('JSON-экспорт — в разработке', 'Закрыть', { duration: 3000 });
+        return;
+      }
+
+      case 'scorm': {
+        this.snackBar.open('SCORM / xAPI — в разработке', 'Закрыть', { duration: 3000 });
+        return;
+      }
+    }
+  }
+
+  /**
+   * Handles import requests from the program form's Import section.
+   */
+  async onImportRequested(): Promise<void> {
+    this.snackBar.open('Импорт JSON — в разработке', 'Закрыть', { duration: 3000 });
   }
 }
