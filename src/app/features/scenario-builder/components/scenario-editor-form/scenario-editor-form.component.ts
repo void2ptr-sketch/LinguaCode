@@ -1,10 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 import {
   ContentHierarchySelectorComponent,
@@ -34,11 +37,14 @@ const TIER_LABELS: Record<string, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
+    MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
+    MatIconModule,
     MatInputModule,
     MatSelectModule,
     MatTabsModule,
+    MatTooltipModule,
     ContentHierarchySelectorComponent,
   ],
   templateUrl: './scenario-editor-form.component.html',
@@ -60,6 +66,23 @@ export class ScenarioEditorFormComponent {
 
   /** Emits the updated scenario form draft when the user makes changes. */
   readonly draftChange = output<ScenarioFormDraft>();
+
+  /**
+   * Emits when the user requests a scenario export.
+   *
+   * @remarks
+   * The payload indicates the export type: pdf-without-hints, pdf-with-hints,
+   * or json (CourseBundle).
+   */
+  readonly exportRequested = output<'pdf-without-hints' | 'pdf-with-hints' | 'json'>();
+
+  /**
+   * Emits when the user requests to import a JSON file.
+   *
+   * @remarks
+   * The payload is the selected `File` object.
+   */
+  readonly importRequested = output<File>();
 
   /** Levels rendered on the scenario «Размещение» tab. */
   readonly hierarchyLevels: readonly HierarchyLevel[] = [
@@ -150,5 +173,42 @@ export class ScenarioEditorFormComponent {
 
   scenarioOrderInvalid(): boolean {
     return (this.draft().scenarioOrder ?? 0) <= 0;
+  }
+
+  // ── Export ──
+
+  /**
+   * Emits when the user requests a PDF export without hints.
+   */
+  onExportPdfWithoutHints(): void {
+    this.exportRequested.emit('pdf-without-hints');
+  }
+
+  /**
+   * Emits when the user requests a PDF export with answers (hints).
+   */
+  onExportPdfWithHints(): void {
+    this.exportRequested.emit('pdf-with-hints');
+  }
+
+  /**
+   * Emits when the user requests a JSON (CourseBundle) export.
+   */
+  onExportJson(): void {
+    this.exportRequested.emit('json');
+  }
+
+  /**
+   * Emits when the user selects a file for JSON import.
+   *
+   * @param event — The file input change event.
+   */
+  onImportFile(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (file) {
+      this.importRequested.emit(file);
+    }
+    input.value = '';
   }
 }

@@ -14,6 +14,7 @@ import {
   MatDialogRef,
 } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
 
 import { CardCatalogSearchStore } from '../../../../entities/card/lib/store/card-catalog-search.store';
@@ -61,6 +62,7 @@ export class ScenarioBuilderDialogComponent implements OnInit {
   private readonly dialogRef =
     inject<MatDialogRef<ScenarioBuilderDialogComponent, ScenarioBuilderDialogResult>>(MatDialogRef);
   private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
   readonly data = inject<ScenarioBuilderDialogData>(MAT_DIALOG_DATA);
   readonly store = inject(ScenarioBuilderStore);
   private readonly userStore = inject(UserStore);
@@ -257,5 +259,21 @@ export class ScenarioBuilderDialogComponent implements OnInit {
     });
 
     return (await firstValueFrom(ref.afterClosed())) === true;
+  }
+
+  // ── Export / Import stubs ──
+
+  /**
+   * Handles export requests from the scenario form's Export tab.
+   */
+  onExportRequested(): void {
+    this.snackBar.open('Экспорт — в разработке', 'Закрыть', { duration: 3000 });
+  }
+
+  /**
+   * Handles import requests from the scenario form's Import section.
+   */
+  onImportRequested(): void {
+    this.snackBar.open('Импорт — в разработке', 'Закрыть', { duration: 3000 });
   }
 }

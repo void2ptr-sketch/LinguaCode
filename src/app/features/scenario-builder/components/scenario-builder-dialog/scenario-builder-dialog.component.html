@@ -19,6 +19,8 @@
       [lessons]="lessons()"
       [languagePairs]="languagePairs()"
       (draftChange)="updateDraft($event)"
+      (exportRequested)="onExportRequested()"
+      (importRequested)="onImportRequested()"
     />
   }
 </mat-dialog-content>
