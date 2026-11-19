@@ -24,6 +24,7 @@ import type { CourseWithPrograms, Lesson } from '../../../entities/course/model'
 import type { Scenario } from '../../../entities/scenario/model';
 import { CoursesApiService } from '../../../entities/course';
 import { shuffleArray, hashSeed } from '../../../entities/card/utils/card-shuffle.util';
+import { CardRepository } from '../../../entities/card/repository';
 
 /**
  * Returns a one-line description of a card for PDF export
@@ -150,6 +151,8 @@ export class CoursePdfExportService {
   private readonly http = inject(HttpClient);
   /** API-сервис для загрузки данных курса */
   private readonly coursesApi = inject(CoursesApiService);
+  /** Репозиторий карточек — для маппинга по slug */
+  private readonly cardRepo = inject(CardRepository);
 
   /** Кэш base64-данных шрифта (загружается один раз) */
   private fontData: string | null = null;
@@ -178,10 +181,9 @@ export class CoursePdfExportService {
       this.fontData = await this.loadFont();
     }
 
-    // 2. Загружаем сценарии и карточки через bundle-эндпоинт API
+    // 2. Загружаем сценарии через bundle-эндпоинт API
     const bundle = await this.coursesApi.getBundle(course.id);
     const allScenarios = bundle.scenarios;
-    const allCards = bundle.cards;
 
     // 3. Собираем все уроки из всех программ в порядке
     const allLessons: Lesson[] = [];
@@ -192,7 +194,7 @@ export class CoursePdfExportService {
     }
     allLessons.sort((a, b) => a.order - b.order);
 
-    const cardEntries = this.collectCardEntries(allLessons, allScenarios, allCards);
+    const cardEntries = this.collectCardEntries(allLessons, allScenarios);
 
     // 4. Парсим идею для оглавления
     const stages = this.parseIdeaStages(course.authoring?.idea ?? '');
@@ -269,7 +271,8 @@ export class CoursePdfExportService {
       );
     }
 
-    return doc.output('blob');
+    const blob = doc.output('blob');
+    return blob;
   }
 
   // -------------------------------------------------------------------------
@@ -1024,37 +1027,72 @@ export class CoursePdfExportService {
    *
    * @param lessons — уроки курса (отсортированные по order)
    * @param allScenarios — все сценарии
-   * @param allCards — все карточки
    * @returns массив CardEntry в порядке курса
    * @private
    */
   private collectCardEntries(
     lessons: readonly Lesson[],
     allScenarios: readonly Scenario[],
-    allCards: readonly Card[],
   ): CardEntry[] {
     const entries: CardEntry[] = [];
     const scenarioMap = new Map<string, Scenario>();
     for (const s of allScenarios) {
-      scenarioMap.set(s.id, s);
+      scenarioMap.set(String(s.id), s);
     }
 
-    const cardMap = new Map<string, Card>();
-    for (const c of allCards) {
-      cardMap.set(c.id, c);
+    // cardMap keyed by slug — scenario.cardSource.cardIds reference cards by
+    // their content slug (e.g. "draw-radical-001"). The bundle API does not
+    // return slug on cards, so we build the map from CardRepository which has
+    // slug from seed/overlay data.
+    const allCardsWithSlug = this.cardRepo.loadStored();
+    const cardMapBySlug = new Map<string, Card>();
+    for (const c of allCardsWithSlug) {
+      const key = c.slug ?? String(c.id);
+      cardMapBySlug.set(key, c);
     }
 
     for (const lesson of lessons) {
+      if (!lesson.scenarioIds || lesson.scenarioIds.length === 0) {
+        continue;
+      }
+
       for (const scenarioId of lesson.scenarioIds) {
         const scenario = scenarioMap.get(scenarioId);
-        if (!scenario) continue;
+        if (!scenario) {
+          continue;
+        }
 
-        const cardSource = scenario.cardSource;
-        const cardIds: readonly string[] =
-          cardSource.mode === 'fixed' || cardSource.mode === 'snapshot' ? cardSource.cardIds : [];
+        const rawCardSource = (scenario as unknown as { cardSource?: unknown }).cardSource;
+        let cardSource: unknown;
+
+        if (typeof rawCardSource === 'string') {
+          try {
+            cardSource = JSON.parse(rawCardSource);
+          } catch {
+            cardSource = rawCardSource;
+          }
+        } else {
+          cardSource = rawCardSource;
+        }
+
+        if (!cardSource || typeof cardSource !== 'object') {
+          continue;
+        }
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const cs = cardSource as any;
+        const mode = cs.mode;
+
+        let cardIds: readonly string[] = [];
+        if (mode === 'fixed' || mode === 'snapshot') {
+          cardIds = cs.cardIds ?? [];
+        }
+
         for (const cardId of cardIds) {
-          const card = cardMap.get(cardId);
-          if (!card) continue;
+          const card = cardMapBySlug.get(cardId);
+          if (!card) {
+            continue;
+          }
 
           entries.push({
             card,
