@@ -50,6 +50,8 @@ describe('LessonFormComponent', () => {
     requiredTier: 'FREE',
   };
 
+  let fixture: ReturnType<typeof TestBed.createComponent<TestHostComponent>>;
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [TestHostComponent],
@@ -63,7 +65,7 @@ describe('LessonFormComponent', () => {
       ],
     }).compileComponents();
 
-    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture = TestBed.createComponent(TestHostComponent);
     host = fixture.componentInstance;
     host.draft.value = baseDraft;
     fixture.detectChanges();
@@ -333,5 +335,26 @@ describe('LessonFormComponent', () => {
 
     expect(emitted).toHaveLength(1);
     expect(emitted[0].programId).toBe('');
+  });
+
+  // ── Export tab ──────────────────────────────────────────────────────────
+
+  it('should render 4 tabs', () => {
+    const root = fixture.debugElement.nativeElement;
+    const tabGroups = root.querySelectorAll('mat-tab-group');
+    expect(tabGroups.length).toBe(1);
+
+    // Material tab labels are always rendered even for inactive tabs
+    const tabLabels = root.querySelectorAll('[role="tab"]');
+    expect(tabLabels.length).toBe(4);
+  });
+
+  it('should have correct tab labels', () => {
+    const root = fixture.debugElement.nativeElement;
+    const text = root.textContent?.toLowerCase() || '';
+    expect(text).toContain('основное');
+    expect(text).toContain('размещение');
+    expect(text).toContain('публикация');
+    expect(text).toContain('экспорт');
   });
 });
