@@ -5,8 +5,6 @@
  * Отвечает за парсинг authoring.idea и генерацию оглавления (TOC).
  */
 
-import type { jsPDFInstance } from './jspdf.types';
-
 /** Этап из `authoring.idea` курса. */
 export type IdeaStage = {
   /** Название этапа (например, "Введение в DBI"). */

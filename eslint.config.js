@@ -59,6 +59,29 @@ module.exports = tseslint.config(
       ],
     },
   },
+  // shared/export/formats/ — mapping-слой: разрешены импорты из entities/ для трансформации в формат экспорта
+  {
+    files: ['src/app/shared/export/formats/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '**/features/**',
+                '**/widgets/**',
+                '**/pages/**',
+                '**/app/**',
+              ],
+              message:
+                'FSD: shared/export/formats must not import from features/widgets/pages/app.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   // entities: nothing from features/widgets/pages/app
   {
     files: ['src/app/entities/**/*.ts'],
