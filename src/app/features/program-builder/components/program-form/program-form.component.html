@@ -51,8 +51,8 @@
     <mat-tab label="Идея программы">
       <div class="program-form__tab-panel">
         <p class="program-form__idea-hint">
-          Опишите цели, аудиторию и формат программы в Markdown. На основе этой идеи
-          можно будет сгенерировать уроки и сценарии.
+          Опишите цели, аудиторию и формат программы в Markdown. На основе этой идеи можно будет
+          сгенерировать уроки и сценарии.
         </p>
 
         <app-markdown-field
@@ -104,6 +104,37 @@
           </mat-select>
           <mat-hint>Минимальный уровень подписки для доступа к программе</mat-hint>
         </mat-form-field>
+      </div>
+    </mat-tab>
+
+    <!-- ── Вкладка 5: Экспорт ── -->
+    <mat-tab label="Экспорт">
+      <div class="program-form__tab-panel">
+        <p class="program-form__export-hint">
+          Выгрузите программу в одном из форматов для передачи maintainer'у или печати.
+        </p>
+
+        <div class="program-form__export-actions">
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="true"
+            matTooltip="Экспорт в PDF — в разработке"
+          >
+            <mat-icon>picture_as_pdf</mat-icon>
+            <span>PDF</span>
+          </button>
+
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="true"
+            matTooltip="Экспорт в JSON — в разработке"
+          >
+            <mat-icon>file_download</mat-icon>
+            <span>JSON</span>
+          </button>
+        </div>
       </div>
     </mat-tab>
   </mat-tab-group>
