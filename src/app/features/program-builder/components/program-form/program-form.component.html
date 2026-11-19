@@ -47,7 +47,27 @@
       </div>
     </mat-tab>
 
-    <!-- ── Вкладка 2: Размещение ── -->
+    <!-- ── Вкладка 2: Идея программы ── -->
+    <mat-tab label="Идея программы">
+      <div class="program-form__tab-panel">
+        <p class="program-form__idea-hint">
+          Опишите цели, аудиторию и формат программы в Markdown. На основе этой идеи
+          можно будет сгенерировать уроки и сценарии.
+        </p>
+
+        <app-markdown-field
+          class="program-form__idea-field"
+          label="Идея программы"
+          [rows]="14"
+          [readOnly]="readOnly()"
+          [value]="draft().authoringIdea ?? ''"
+          hint="Markdown: заголовки (#), списки, **жирный**, `код`, ссылки"
+          (valueChange)="updateAuthoringIdea($event)"
+        />
+      </div>
+    </mat-tab>
+
+    <!-- ── Вкладка 3: Размещение ── -->
     <mat-tab label="Размещение">
       <div class="program-form__tab-panel">
         <app-content-hierarchy-selector
@@ -59,7 +79,7 @@
       </div>
     </mat-tab>
 
-    <!-- ── Вкладка 3: Публикация ── -->
+    <!-- ── Вкладка 4: Публикация ── -->
     <mat-tab label="Публикация">
       <div class="program-form__tab-panel">
         <mat-checkbox
@@ -84,26 +104,6 @@
           </mat-select>
           <mat-hint>Минимальный уровень подписки для доступа к программе</mat-hint>
         </mat-form-field>
-      </div>
-    </mat-tab>
-
-    <!-- ── Вкладка 4: Идея программы ── -->
-    <mat-tab label="Идея программы">
-      <div class="program-form__tab-panel">
-        <p class="program-form__idea-hint">
-          Опишите цели, аудиторию и формат программы в Markdown. На основе этой идеи
-          можно будет сгенерировать уроки и сценарии.
-        </p>
-
-        <app-markdown-field
-          class="program-form__idea-field"
-          label="Идея программы"
-          [rows]="14"
-          [readOnly]="readOnly()"
-          [value]="draft().authoringIdea ?? ''"
-          hint="Markdown: заголовки (#), списки, **жирный**, `код`, ссылки"
-          (valueChange)="updateAuthoringIdea($event)"
-        />
       </div>
     </mat-tab>
   </mat-tab-group>
