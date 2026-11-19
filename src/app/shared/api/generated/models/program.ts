@@ -24,4 +24,6 @@ export interface Program {
   ownerId?: number;
   createdAt?: string;
   updatedAt?: string;
+  authoringIdea?: string;
+  ideaUpdatedAt?: string;
 }

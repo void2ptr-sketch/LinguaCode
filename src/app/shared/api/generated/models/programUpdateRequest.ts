@@ -22,4 +22,8 @@ export interface ProgramUpdateRequest {
   requiredTier?: ProgramUpdateRequestRequiredTier;
   /** Порядок в курсе */
   order?: number;
+  /** Идея автора (опционально) */
+  authoringIdea?: string;
+  /** Дата обновления идеи (опционально) */
+  ideaUpdatedAt?: string;
 }

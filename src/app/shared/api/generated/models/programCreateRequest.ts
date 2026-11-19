@@ -21,4 +21,6 @@ export interface ProgramCreateRequest {
   requiredTier: ProgramCreateRequestRequiredTier;
   /** Порядок в курсе (по умолчанию 0) */
   order?: number;
+  /** Идея автора (опционально) */
+  authoringIdea?: string;
 }

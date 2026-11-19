@@ -40,6 +40,10 @@ export type Program = {
   prerequisiteProgramIds?: readonly string[];
   /** ID of the program author. */
   authorId?: string;
+  /** Author's idea text for program generation (Markdown). */
+  authoringIdea?: string;
+  /** ISO 8601 timestamp of the last idea modification. */
+  ideaUpdatedAt?: string;
 };
 
 /**

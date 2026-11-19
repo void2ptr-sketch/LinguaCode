@@ -16,6 +16,7 @@ import type { LanguagePairDto } from '../../../../entities/language-pair/api';
 import type { ProgramRequiredTier } from '../../../../entities/program/model';
 import type { ProgramFormDraft } from '../../types';
 import { AppSettingsService } from '../../../../shared/api/app-settings.service';
+import { MarkdownFieldComponent } from '../../../../shared/utils/markdown-field';
 
 /** Labels for program access tiers (RU). */
 const TIER_LABELS: Record<ProgramRequiredTier, string> = {
@@ -48,6 +49,7 @@ const TIER_LABELS: Record<ProgramRequiredTier, string> = {
     MatSelectModule,
     MatTabsModule,
     ContentHierarchySelectorComponent,
+    MarkdownFieldComponent,
   ],
   templateUrl: './program-form.component.html',
   styleUrl: './program-form.component.scss',
@@ -168,5 +170,10 @@ export class ProgramFormComponent {
       languagePairId: value.languagePairId,
       courseId: value.courseId ?? '',
     });
+  }
+
+  /** Emits the draft with an updated authoring idea. */
+  updateAuthoringIdea(authoringIdea: string): void {
+    this.draftChange.emit({ ...this.draft(), authoringIdea });
   }
 }

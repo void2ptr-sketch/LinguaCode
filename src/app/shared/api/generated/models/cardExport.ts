@@ -13,6 +13,7 @@ import type { CardExportKind } from './cardExportKind';
 export interface CardExport {
   id?: number;
   title?: string;
+  slug?: string;
   kind?: CardExportKind;
   content?: string;
   tags?: string;

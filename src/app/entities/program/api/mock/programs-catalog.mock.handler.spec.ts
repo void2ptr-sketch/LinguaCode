@@ -173,6 +173,58 @@ describe('ProgramsCatalogMockHandler', () => {
     expect(result.published).toBe(true);
   });
 
+  it('should persist authoringIdea on update', async () => {
+    const createResult = await handler.create({
+      title: 'Updatable Program',
+      description: 'Original',
+      courseId: 'course-zh-radicals-214',
+      lessonIds: [],
+      order: 998,
+      requiredTier: 'FREE',
+    });
+
+    const payload: ProgramWritePayload = {
+      title: 'Updated Program',
+      description: 'Updated Desc',
+      courseId: 'course-zh-radicals-214',
+      lessonIds: [],
+      order: 5,
+      requiredTier: 'PREMIUM',
+      published: true,
+      authoringIdea: '# Updated idea',
+    };
+    const result = await handler.update(createResult.id, payload);
+    expect(result.authoringIdea).toBe('# Updated idea');
+    expect(result.ideaUpdatedAt).toBeDefined();
+  });
+
+  it('should preserve ideaUpdatedAt when authoringIdea is not changed', async () => {
+    const createResult = await handler.create({
+      title: 'Updatable Program',
+      description: 'Original',
+      courseId: 'course-zh-radicals-214',
+      lessonIds: [],
+      order: 998,
+      requiredTier: 'FREE',
+      authoringIdea: '# Original idea',
+    });
+
+    const originalIdeaUpdatedAt = createResult.ideaUpdatedAt;
+
+    const payload: ProgramWritePayload = {
+      title: 'Updated Program',
+      description: 'Updated Desc',
+      courseId: 'course-zh-radicals-214',
+      lessonIds: [],
+      order: 5,
+      requiredTier: 'PREMIUM',
+      published: true,
+    };
+    const result = await handler.update(createResult.id, payload);
+    expect(result.authoringIdea).toBeUndefined();
+    expect(result.ideaUpdatedAt).toBe(originalIdeaUpdatedAt);
+  });
+
   it('should throw 404 for missing program on update', async () => {
     const payload: ProgramWritePayload = {
       title: 'Ghost',

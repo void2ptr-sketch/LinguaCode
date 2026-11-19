@@ -177,6 +177,8 @@ export class ProgramsCatalogMockHandler {
       languagePairId: payload.languagePairId,
       published: payload.published,
       updatedAt: new Date().toISOString(),
+      authoringIdea: payload.authoringIdea,
+      ideaUpdatedAt: payload.authoringIdea ? new Date().toISOString() : existing.ideaUpdatedAt,
     };
 
     programs[idx] = updated;

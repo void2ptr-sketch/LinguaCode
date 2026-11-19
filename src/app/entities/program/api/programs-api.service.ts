@@ -68,6 +68,8 @@ function mapProgram(raw: Record<string, unknown>): Program {
     languagePairId: raw['languagePairId'] as number | undefined,
     published: raw['published'] as boolean | undefined,
     updatedAt: String(raw['updatedAt'] ?? ''),
+    authoringIdea: raw['authoringIdea'] as string | undefined,
+    ideaUpdatedAt: raw['ideaUpdatedAt'] as string | undefined,
   };
 }
 
@@ -248,6 +250,7 @@ export class ProgramsApiService implements ProgramCatalogPort {
       requiredTier: payload.requiredTier,
       order: payload.order,
       languagePairId: payload.languagePairId,
+      authoringIdea: payload.authoringIdea,
     };
     return firstValueFrom(
       this.http.post<ProgramResponse>(buildApiUrl('/programs'), body).pipe(
@@ -273,6 +276,7 @@ export class ProgramsApiService implements ProgramCatalogPort {
       order: payload.order,
       published: payload.published,
       languagePairId: payload.languagePairId,
+      authoringIdea: payload.authoringIdea,
     };
     return firstValueFrom(
       this.http.put<ProgramResponse>(buildApiUrl(`/programs/${programId}`), body).pipe(

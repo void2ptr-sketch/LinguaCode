@@ -26,4 +26,6 @@ export interface ProgramWithLessons {
   lessons?: Lesson[];
   createdAt?: string;
   updatedAt?: string;
+  authoringIdea?: string;
+  ideaUpdatedAt?: string;
 }

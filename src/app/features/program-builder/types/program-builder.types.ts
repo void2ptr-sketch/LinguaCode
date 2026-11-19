@@ -25,6 +25,8 @@ export type ProgramFormDraft = {
   languagePairId?: number;
   /** Whether the program is published (update-only, optional on create). */
   published?: boolean;
+  /** Author's idea text for program generation (Markdown). */
+  authoringIdea?: string;
 };
 
 /**

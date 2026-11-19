@@ -293,6 +293,66 @@ describe('ProgramsApiService', () => {
     expect(result.published).toBe(true);
   });
 
+  it('should send authoringIdea in update body', async () => {
+    const payload: ProgramWritePayload = {
+      title: 'Updated',
+      description: 'New',
+      courseId: '10',
+      lessonIds: [],
+      requiredTier: 'FREE',
+      published: true,
+      order: 1,
+      authoringIdea: '# Updated idea',
+    };
+    const promise = service.update('1', payload);
+
+    const req = httpMock.expectOne(matchUrl(buildApiUrl('/programs/1')));
+    expect(req.request.body.authoringIdea).toBe('# Updated idea');
+    req.flush({
+      data: {
+        id: 1,
+        title: 'Updated',
+        courseId: 10,
+        lessonIds: [],
+        order: 1,
+        published: true,
+        updatedAt: '',
+      },
+    });
+    await promise;
+  });
+
+  it('should read authoringIdea and ideaUpdatedAt from update response', async () => {
+    const payload: ProgramWritePayload = {
+      title: 'Updated',
+      description: 'New',
+      courseId: '10',
+      lessonIds: [],
+      requiredTier: 'FREE',
+      order: 1,
+    };
+    const promise = service.update('1', payload);
+
+    const req = httpMock.expectOne(matchUrl(buildApiUrl('/programs/1')));
+    req.flush({
+      data: {
+        id: 1,
+        title: 'Updated',
+        courseId: 10,
+        lessonIds: [],
+        order: 1,
+        published: true,
+        updatedAt: '',
+        authoringIdea: '# New idea',
+        ideaUpdatedAt: '2026-02-01T12:00:00.000Z',
+      },
+    });
+
+    const result = await promise;
+    expect(result.authoringIdea).toBe('# New idea');
+    expect(result.ideaUpdatedAt).toBe('2026-02-01T12:00:00.000Z');
+  });
+
   // ── delete ──
 
   it('should delete a program', async () => {
