@@ -138,6 +138,7 @@ export class ProgramsCatalogMockHandler {
       requiredTier: payload.requiredTier,
       languagePairId: payload.languagePairId,
       published: payload.published,
+      authoringIdea: payload.authoringIdea,
       updatedAt: new Date().toISOString(),
     };
 

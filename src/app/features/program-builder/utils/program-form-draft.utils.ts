@@ -123,5 +123,6 @@ export function formDraftToProgramUpdatePayload(
     requiredTier: draft.requiredTier,
     languagePairId: draft.languagePairId,
     published: draft.published,
+    authoringIdea: draft.authoringIdea,
   };
 }
