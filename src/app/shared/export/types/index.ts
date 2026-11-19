@@ -2,13 +2,12 @@
  * Barrel export для типов подсистемы экспорта/импорта.
  */
 
-export type { ExportEntityKind, ExportFormat, ExportOptions, ExportResult, ExportProgress } from './export.types';
-export {
-  type ExportEntityKind,
-  type ExportFormat,
-  type ExportOptions,
-  type ExportResult,
-  type ExportProgress,
+export type {
+  ExportEntityKind,
+  ExportFormat,
+  ExportOptions,
+  ExportResult,
+  ExportProgress,
 } from './export.types';
 
 export type {

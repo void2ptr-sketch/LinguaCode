@@ -1,6 +1,12 @@
 /**
  * Сервис для экспорта курсов в PDF формат.
  *
+ * @deprecated DEPRECATED: перенесено в pdf-serializers.ts для старых методов.
+ * Основные функции генерации PDF теперь находятся в:
+ * - src/app/shared/export/formats/pdf/pdf-serializers.ts
+ * - src/app/shared/export/formats/pdf/card-renderers.ts
+ * - src/app/shared/export/formats/pdf/pdf-enricher.ts
+ *
  * Генерирует PDF с:
  * - Титульной страницей с оглавлением (из authoring.idea курса)
  * - Отдельными страницами для каждой карточки
