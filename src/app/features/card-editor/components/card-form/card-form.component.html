@@ -35,6 +35,9 @@
         @case ('publishing') {
           <app-card-form-publishing-tab [meta]="meta()" (metaChange)="metaChange.emit($event)" />
         }
+        @case ('export') {
+          <app-card-form-export-tab />
+        }
       }
     </div>
   </div>

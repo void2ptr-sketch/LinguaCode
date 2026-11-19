@@ -483,7 +483,7 @@ describe('CardFormComponent', () => {
   });
 
   describe('tabs', () => {
-    it('should expose the five semantic tabs in order', () => {
+    it('should expose the six semantic tabs in order', () => {
       fixture.componentRef.setInput('draft', createDraft('select'));
       expect(component.tabs().map((tab) => tab.label)).toEqual([
         'Содержание',
@@ -491,6 +491,7 @@ describe('CardFormComponent', () => {
         'Оформление',
         'Размещение',
         'Публикация',
+        'Экспорт',
       ]);
       expect(component.tabs().map((tab) => tab.id)).toEqual([
         'content',
@@ -498,6 +499,7 @@ describe('CardFormComponent', () => {
         'appearance',
         'placement',
         'publishing',
+        'export',
       ]);
     });
 
@@ -510,7 +512,7 @@ describe('CardFormComponent', () => {
             .tabs()
             .filter((tab) => tab.visible)
             .map((tab) => tab.label),
-        ).toEqual(['Содержание', 'Ответы', 'Оформление', 'Размещение', 'Публикация']);
+        ).toEqual(['Содержание', 'Ответы', 'Оформление', 'Размещение', 'Публикация', 'Экспорт']);
       },
     );
 
@@ -544,7 +546,7 @@ describe('CardFormComponent', () => {
           .tabs()
           .filter((tab) => tab.visible)
           .map((tab) => tab.id),
-      ).toEqual(['content', 'answers', 'appearance', 'placement', 'publishing']);
+      ).toEqual(['content', 'answers', 'appearance', 'placement', 'publishing', 'export']);
     });
 
     it('should badge the content tab when title and prompt are missing', () => {

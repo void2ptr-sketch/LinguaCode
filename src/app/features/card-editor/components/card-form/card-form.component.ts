@@ -43,6 +43,7 @@ import { CardFormAnswersTabComponent } from '../card-form-answers-tab/card-form-
 import { CardFormAppearanceTabComponent } from '../card-form-appearance-tab/card-form-appearance-tab.component';
 import { CardFormPlacementTabComponent } from '../card-form-placement-tab/card-form-placement-tab.component';
 import { CardFormPublishingTabComponent } from '../card-form-publishing-tab/card-form-publishing-tab.component';
+import { CardFormExportTabComponent } from '../card-form-export-tab/card-form-export-tab.component';
 
 /** Chooses the Russian plural form for «ошибка» based on the issue count. */
 const errorWord = (count: number): string => {
@@ -90,6 +91,7 @@ const errorWord = (count: number): string => {
     CardFormAppearanceTabComponent,
     CardFormPlacementTabComponent,
     CardFormPublishingTabComponent,
+    CardFormExportTabComponent,
     CardPreviewComponent,
   ],
   templateUrl: './card-form.component.html',
@@ -220,6 +222,7 @@ export class CardFormComponent {
       this.createTab('appearance', 'Оформление', advanced, 0),
       this.createTab('placement', 'Размещение', true, 0),
       this.createTab('publishing', 'Публикация', advanced, 0),
+      this.createTab('export', 'Экспорт', advanced, 0),
     ];
   });
 

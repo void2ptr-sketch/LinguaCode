@@ -9,7 +9,7 @@ import { MatTabsModule } from '@angular/material/tabs';
  * that conditional visibility can never cause labels and rendered content to
  * diverge.
  */
-export type TabId = 'content' | 'answers' | 'appearance' | 'placement' | 'publishing';
+export type TabId = 'content' | 'answers' | 'appearance' | 'placement' | 'publishing' | 'export';
 
 /** Tab definition for the card form navigation. */
 export type TabDefinition = {
