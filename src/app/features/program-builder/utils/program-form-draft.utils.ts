@@ -47,6 +47,7 @@ export function serializeProgramFormDraft(draft: ProgramFormDraft): string {
     requiredTier: draft.requiredTier,
     languagePairId: draft.languagePairId,
     published: draft.published,
+    authoringIdea: draft.authoringIdea,
   });
 }
 
