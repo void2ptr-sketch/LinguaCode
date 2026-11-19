@@ -196,11 +196,12 @@ export class CoursePdfExportService {
 
     const cardEntries = this.collectCardEntries(allLessons, allScenarios);
 
-    // 4. Парсим идею для оглавления
+    // 4. Парсим идею для оглавления; если stages пустые — генерируем из структуры курса
     const stages = this.parseIdeaStages(course.authoring?.idea ?? '');
+    const fallbackStages = stages.length === 0 ? this.generateDefaultStages(allLessons, allScenarios) : stages;
 
     // 5. Генерируем PDF
-    return this.generatePdf(course.title, stages, cardEntries, allLessons, showHints);
+    return this.generatePdf(course.title, fallbackStages, cardEntries, allLessons, showHints);
   }
 
   // -------------------------------------------------------------------------
@@ -364,16 +365,15 @@ export class CoursePdfExportService {
           return acc;
         }, []);
 
-      // Сопоставляем вопросы из идеи со сценариями урока по порядку
-      for (let qIdx = 0; qIdx < stage.questions.length; qIdx++) {
-        const question = stage.questions[qIdx];
-        const scenarioTitle = lessonScenarioTitles[qIdx];
+      // Сопоставляем вопросы из идеи со сценариями урока по названию
+      for (const question of stage.questions) {
+        const scenarioTitle = lessonScenarioTitles.find((st) => st === question);
         const pageRef = scenarioTitle ? scenarioFirstPage.get(scenarioTitle) : null;
-        const pageStr = pageRef ? `→ с. ${pageRef}` : '';
+        const pageStr = pageRef ? ` → с. ${pageRef}` : '';
 
         doc.setFontSize(9);
         doc.setTextColor(85, 85, 85);
-        const text = `  • ${question}  ${pageStr}`;
+        const text = `  • ${question}${pageStr}`;
 
         // Проверяем переполнение страницы
         const lines = doc.splitTextToSize(text, CONTENT_WIDTH - 20);
@@ -1104,6 +1104,38 @@ export class CoursePdfExportService {
     }
 
     return entries;
+  }
+
+  /**
+   * Генерирует оглавление из структуры курса, если authoring.idea отсутствует.
+   *
+   * Каждый урок → этап, каждый сценарий урока → вопрос.
+   *
+   * @param lessons — уроки курса
+   * @param allScenarios — все сценарии
+   * @returns массив этапов с вопросами
+   * @private
+   */
+  private generateDefaultStages(lessons: readonly Lesson[], allScenarios: readonly Scenario[]): IdeaStage[] {
+    const scenarioMap = new Map<string, Scenario>();
+    for (const s of allScenarios) {
+      scenarioMap.set(String(s.id), s);
+    }
+
+    const stages: IdeaStage[] = [];
+    for (const lesson of lessons) {
+      const questions: string[] = [];
+      for (const scenarioId of (lesson.scenarioIds ?? [])) {
+        const scenario = scenarioMap.get(scenarioId);
+        if (scenario) {
+          questions.push(scenario.title);
+        }
+      }
+      if (questions.length > 0) {
+        stages.push({ title: lesson.title, questions });
+      }
+    }
+    return stages;
   }
 
   /**
