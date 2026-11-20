@@ -2,7 +2,11 @@
  * ScenarioAdapter — извлечение и нормализация сценариев.
  *
  * @remarks
- * Сценарий ссылается на Cards через `cardSource.cardIds` (fixed/snapshot mode).
+ * Сценарий ссылается на Cards через `cardSource`:
+ * - `fixed`/`snapshot` — статический список `cardIds`
+ * - `criteria` — динамический подбор по критериям (без статических ID)
+ *
+ * Если хотя бы один сценарий использует `criteria` mode, включаются все карточки.
  * Adapters живут в `entities/<slice>/export/` — это mapping-слой, допустимый в FSD.
  */
 
@@ -38,20 +42,26 @@ export const ScenarioAdapter: EntityAdapter<Scenario> = {
     const scenarios = allEntities['scenario'] as Scenario[];
     const cards = allEntities['card'] as Card[];
 
-    // Extract card IDs from all scenarios (fixed + snapshot modes)
+    // Extract card IDs from all scenarios and detect criteria mode
     const scenarioCardIds = new Set<string>();
+    let hasCriteriaMode = false;
+
     for (const scenario of scenarios ?? []) {
-      if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
+      if (scenario.cardSource.mode === 'criteria') {
+        hasCriteriaMode = true;
+      } else if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
         for (const cardId of scenario.cardSource.cardIds) {
           scenarioCardIds.add(cardId);
         }
       }
     }
 
-    // Filter cards by extracted IDs
-    const relatedCards = scenarioCardIds.size > 0
-      ? (cards ?? []).filter((card) => scenarioCardIds.has(card.id))
-      : (cards ?? []);
+    // If any scenario uses criteria mode, include all cards
+    const relatedCards = hasCriteriaMode
+      ? (cards ?? [])
+      : scenarioCardIds.size > 0
+        ? (cards ?? []).filter((card) => scenarioCardIds.has(card.id))
+        : (cards ?? []);
 
     return {
       cards: relatedCards.map((card) => ({

@@ -81,20 +81,28 @@ export const CourseAdapter: EntityAdapter<Course> = {
       ? (scenarios ?? []).filter((s) => lessonScenarioIds.has(s.id))
       : (scenarios ?? []);
 
-    // Extract card IDs from related scenarios
+    // Extract card IDs from related scenarios and detect criteria mode
     const scenarioCardIds = new Set<string>();
+    let hasCriteriaMode = false;
+
     for (const scenario of relatedScenarios) {
-      if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
+      if (scenario.cardSource.mode === 'criteria') {
+        // Criteria mode — dynamic card selection, no static cardIds
+        hasCriteriaMode = true;
+      } else if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
         for (const cardId of scenario.cardSource.cardIds) {
           scenarioCardIds.add(cardId);
         }
       }
     }
 
-    // Filter cards by extracted IDs
-    const relatedCards = scenarioCardIds.size > 0
-      ? (cards ?? []).filter((card) => scenarioCardIds.has(card.id))
-      : (cards ?? []);
+    // If any scenario uses criteria mode, include all cards
+    // (criteria-based scenarios resolve cards dynamically, we can't filter by static IDs)
+    const relatedCards = hasCriteriaMode
+      ? (cards ?? [])
+      : scenarioCardIds.size > 0
+        ? (cards ?? []).filter((card) => scenarioCardIds.has(card.id))
+        : (cards ?? []);
 
     return {
       cards: relatedCards.map((card) => ({
