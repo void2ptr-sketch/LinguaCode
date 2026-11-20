@@ -259,7 +259,7 @@ export function resolveCards(seed: readonly Card[], overlay: UserContentOverlay)
   }
 
   for (const [id, card] of Object.entries(overlay.cards)) {
-    if (seedIds.has(id) || deleted.has(id)) {
+    if (seedIds.has(id) || deleted.has(id) || !card) {
       continue;
     }
 

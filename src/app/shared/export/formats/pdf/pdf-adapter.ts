@@ -128,6 +128,10 @@ export const PdfFormatAdapter = {
     // Собираем CardEntry в порядке курса
     const cardEntries: CardEntry[] = [];
     for (const rawCard of rawCards) {
+      // Пропускаем невалидные карточки (undefined, null, без kind)
+      if (!rawCard || typeof rawCard !== 'object' || !('kind' in rawCard)) {
+        continue;
+      }
       const cardId = (rawCard as { id?: string }).id;
       const mapping = cardId ? cardToScenario.get(String(cardId)) : undefined;
       if (mapping) {
