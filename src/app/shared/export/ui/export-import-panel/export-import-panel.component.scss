@@ -52,5 +52,14 @@
     display: flex;
     gap: 4px;
     align-items: center;
+
+    @media (pointer: coarse) {
+      gap: 8px;
+    }
+  }
+
+  // Цветовая кодировка для «PDF с ответами»
+  &__pdf-hints {
+    color: var(--mat-sys-primary, #7b61ff);
   }
 }

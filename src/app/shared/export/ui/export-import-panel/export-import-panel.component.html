@@ -85,7 +85,7 @@
   </button>
 } @else {
   <!-- ── Inline mode: compact icon buttons in a row ── -->
-  <div class="export-import-panel__inline">
+  <div class="export-import-panel__inline" role="group" aria-label="Экспорт и импорт">
     <button
       mat-icon-button
       type="button"
@@ -100,6 +100,7 @@
     <button
       mat-icon-button
       type="button"
+      class="export-import-panel__pdf-hints"
       [disabled]="!canExport()"
       (click)="onExportAction('pdf-with-hints')"
       matTooltip="PDF с ответами"
@@ -113,7 +114,7 @@
       type="button"
       [disabled]="!canExport()"
       (click)="onExportAction('json')"
-      matTooltip="CourseBundle JSON"
+      matTooltip="Экспортировать JSON-пакет (CourseBundle)"
       aria-label="Экспорт JSON CourseBundle"
     >
       <mat-icon>file_download</mat-icon>
@@ -124,11 +125,13 @@
       type="button"
       [disabled]="!canExport()"
       (click)="onExportAction('scorm')"
-      matTooltip="SCORM / xAPI"
+      matTooltip="Экспортировать SCORM/xAPI-пакет"
       aria-label="Экспорт SCORM"
     >
       <mat-icon>cloud_download</mat-icon>
     </button>
+
+    <mat-divider vertical inset></mat-divider>
 
     @if (showImport()) {
       <input
@@ -144,7 +147,7 @@
         type="button"
         [disabled]="!canImport()"
         (click)="importFileInput.click()"
-        matTooltip="Импорт JSON"
+        matTooltip="Импортировать JSON-пакет в каталог"
         aria-label="Импорт JSON"
       >
         <mat-icon>file_upload</mat-icon>
