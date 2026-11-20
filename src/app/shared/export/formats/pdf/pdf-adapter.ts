@@ -85,12 +85,59 @@ export const PdfFormatAdapter = {
 
     const course = enriched['course'] as Course;
     const stages = enriched['stages'] as IdeaStage[];
-    const lessons = enriched['lessons'] as { id: string; title: string }[];
-    const cards = enriched['cards'] as CardEntry[];
+    const lessons = enriched['lessons'] as { id: string; title: string; scenarioIds?: readonly string[] }[];
+    const scenarios = enriched['scenarios'] as { id: string; title: string; cardSource?: { mode: string; cardIds?: readonly string[] } }[];
+    const rawCards = enriched['cards'] as Record<string, unknown>[];
 
-    // TODO: Реальная логика сборки cardEntries из lessons/scenarios/cards
-    // Для пока используем упрощённую версию
-    const cardEntries: CardEntry[] = (cards as CardEntry[]) ?? [];
+    // Строим маппинг: lessonId → lessonTitle
+    const lessonMap = new Map<string, string>();
+    for (const lesson of lessons) {
+      lessonMap.set(lesson.id, lesson.title);
+    }
+
+    // Строим маппинг: scenarioId → { title, lessonTitle }
+    const scenarioInfo = new Map<string, { title: string; lessonTitle: string }>();
+    for (const lesson of lessons) {
+      const lessonTitle = lesson.title;
+      for (const scenarioId of lesson.scenarioIds ?? []) {
+        const scenario = scenarios.find((s) => String(s.id) === String(scenarioId));
+        if (scenario) {
+          scenarioInfo.set(String(scenarioId), {
+            title: scenario.title,
+            lessonTitle,
+          });
+        }
+      }
+    }
+
+    // Строим маппинг: cardId → { scenarioTitle, lessonTitle }
+    const cardToScenario = new Map<string, { scenarioTitle: string; lessonTitle: string }>();
+    for (const [scenarioId, info] of scenarioInfo) {
+      const scenario = scenarios.find((s) => String(s.id) === scenarioId);
+      const cardIds = scenario?.cardSource?.mode === 'fixed' || scenario?.cardSource?.mode === 'snapshot'
+        ? (scenario.cardSource?.cardIds ?? [])
+        : [];
+      for (const cardId of cardIds) {
+        cardToScenario.set(String(cardId), {
+          scenarioTitle: info.title,
+          lessonTitle: info.lessonTitle,
+        });
+      }
+    }
+
+    // Собираем CardEntry в порядке курса
+    const cardEntries: CardEntry[] = [];
+    for (const rawCard of rawCards) {
+      const cardId = (rawCard as { id?: string }).id;
+      const mapping = cardId ? cardToScenario.get(String(cardId)) : undefined;
+      if (mapping) {
+        cardEntries.push({
+          card: rawCard as CardEntry['card'],
+          scenarioTitle: mapping.scenarioTitle,
+          lessonTitle: mapping.lessonTitle,
+        });
+      }
+    }
 
     return generatePdf(
       course.title,
