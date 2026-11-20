@@ -26,7 +26,7 @@ export function createImportPreview(
   };
 
   for (const entity of context.parsed) {
-    const kind = (entity.kind as string) || 'unknown';
+    const kind = (entity['kind'] as string) || 'unknown';
     if (kind in entityCounts) {
       entityCounts[kind]++;
     }

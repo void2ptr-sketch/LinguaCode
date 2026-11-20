@@ -124,7 +124,7 @@ function extractCardMeta(cards: NormalizedEntity[]): Map<string, CardIndexMetaOv
   const metaMap = new Map<string, CardIndexMetaOverride>();
   for (const card of cards) {
     const data = card.data as Record<string, unknown>;
-    const meta = data?.meta as CardIndexMetaOverride | undefined;
+    const meta = data?.['meta'] as CardIndexMetaOverride | undefined;
     if (meta) {
       metaMap.set(card.id, meta);
     }
@@ -143,7 +143,7 @@ function buildProgramBundles(
   cardsMap: Map<string, NormalizedEntity>,
   cardMetaMap: Map<string, CardIndexMetaOverride>,
 ): ProgramBundle[] {
-  const programIds = (course.programIds as string[]) ?? [];
+  const programIds = (course['programIds'] as string[]) ?? [];
   const bundles: ProgramBundle[] = [];
 
   for (let order = 0; order < programIds.length; order++) {
@@ -189,7 +189,7 @@ function buildLessonBundles(
   const bundles: LessonBundle[] = [];
 
   // Собираем уроки из lessonIds (если есть) или из программных данных
-  const lessonIds = (programData.lessonIds as string[]) ?? [];
+  const lessonIds = (programData['lessonIds'] as string[]) ?? [];
   for (let order = 0; order < lessonIds.length; order++) {
     const lessonId = lessonIds[order];
     const lessonEntity = lessonsMap.get(lessonId);
@@ -202,7 +202,7 @@ function buildLessonBundles(
     const lessonWithoutRefs = omit(lessonData, ['programId', 'courseId']);
 
     // Собираем scenarioIds из lessonData
-    const lessonScenarioIds = (lessonData.scenarioIds as string[]) ?? [];
+    const lessonScenarioIds = (lessonData['scenarioIds'] as string[]) ?? [];
 
     const scenarioBundles = buildScenarioBundles(
       lessonScenarioIds,
@@ -262,19 +262,19 @@ function buildScenarioBundles(
  * Извлекает card IDs из cardSource сценария.
  */
 function extractCardIdsFromSource(scenarioData: Record<string, unknown>): string[] {
-  const cardSource = scenarioData.cardSource as Record<string, unknown> | undefined;
+  const cardSource = scenarioData['cardSource'] as Record<string, unknown> | undefined;
   if (!cardSource) {
     return [];
   }
 
   // Fixed card source: { type: 'fixed', cardIds: [...] }
-  const cardIds = (cardSource.cardIds as string[]) ?? [];
+  const cardIds = (cardSource['cardIds'] as string[]) ?? [];
   if (cardIds.length > 0) {
     return cardIds;
   }
 
   // Fallback: direct cardIds on scenario
-  return (scenarioData.cardIds as string[]) ?? [];
+  return (scenarioData['cardIds'] as string[]) ?? [];
 }
 
 /**
@@ -299,7 +299,7 @@ function buildCardBundles(
     const cardWithoutRefs = omit(cardData, ['courseId', 'lessonId', 'scenarioId', 'programId']);
 
     // Meta: объединяем card.meta (из cardData) и cardIndexMeta
-    const meta = cardMetaMap.get(cardId) ?? (cardData.meta as CardIndexMetaOverride) ?? {};
+    const meta = cardMetaMap.get(cardId) ?? (cardData['meta'] as CardIndexMetaOverride) ?? {};
 
     bundles.push({
       card: cardWithoutRefs as CardBundle['card'],

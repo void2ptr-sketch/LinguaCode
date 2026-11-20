@@ -85,7 +85,7 @@ export function transformToV1(
   const cardIndexMeta: Record<string, CardIndexMetaOverride> = {};
   for (const card of cards) {
     const data = card.data as Record<string, unknown>;
-    const meta = data?.meta as CardIndexMetaOverride | undefined;
+    const meta = data?.['meta'] as CardIndexMetaOverride | undefined;
     if (meta) {
       cardIndexMeta[card.id] = meta;
     }

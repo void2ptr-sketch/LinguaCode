@@ -6,7 +6,6 @@
  * Интегрируется с ExportRegistry для использования в pipeline.
  */
 
-import type { FormatAdapter } from '../../../../shared/export/core/format-adapter';
 import type { ExportContext } from '../../../../shared/export/core/export-context';
 import type { CardEntry } from './pdf-serializers';
 import {
@@ -26,7 +25,7 @@ import type { Course } from '../../../../entities/course/model';
  * - Собирает карточки в порядке курса
  * - Генерирует PDF Blob
  */
-export const PdfFormatAdapter: FormatAdapter<Course> = {
+export const PdfFormatAdapter = {
   format: 'pdf',
 
   /**
@@ -40,7 +39,8 @@ export const PdfFormatAdapter: FormatAdapter<Course> = {
     context: ExportContext,
     options?: Record<string, unknown>,
   ): Record<string, unknown> {
-    const course = context.entities.course as Course;
+    const entities = context.entities as Record<string, unknown>;
+    const course = entities['course'] as Course;
     if (!course) {
       throw new Error('Course is required for PDF export');
     }
@@ -51,17 +51,18 @@ export const PdfFormatAdapter: FormatAdapter<Course> = {
 
     // Если stages пустые — генерируем из структуры курса
     if (stages.length === 0) {
-      const lessons = context.entities.lesson as { id: string; title: string; scenarioIds?: readonly string[]; order: number }[];
-      const scenarios = context.entities.scenario as { id: string; title: string }[];
+      const entities = context.entities as Record<string, unknown>;
+      const lessons = entities['lessons'] as { id: string; title: string; scenarioIds?: readonly string[]; order: number }[];
+      const scenarios = entities['scenarios'] as { id: string; title: string }[];
       stages = generateDefaultStages(lessons, scenarios);
     }
 
     return {
       course,
       stages,
-      lessons: context.entities.lesson,
-      scenarios: context.entities.scenario,
-      cards: context.entities.card,
+      lessons: context.entities.lessons,
+      scenarios: context.entities.scenarios,
+      cards: context.entities.cards,
       options,
     };
   },
@@ -81,10 +82,10 @@ export const PdfFormatAdapter: FormatAdapter<Course> = {
       throw new Error('fontData is required for PDF generation');
     }
 
-    const course = enriched.course as Course;
-    const stages = enriched.stages as IdeaStage[];
-    const lessons = enriched.lessons as { id: string; title: string }[];
-    const cards = enriched.cards as CardEntry[];
+    const course = enriched['course'] as Course;
+    const stages = enriched['stages'] as IdeaStage[];
+    const lessons = enriched['lessons'] as { id: string; title: string }[];
+    const cards = enriched['cards'] as CardEntry[];
 
     // TODO: Реальная логика сборки cardEntries из lessons/scenarios/cards
     // Для пока используем упрощённую версию
@@ -94,7 +95,8 @@ export const PdfFormatAdapter: FormatAdapter<Course> = {
       course.title,
       stages,
       cardEntries,
-      lessons,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      lessons as any,
       generationOptions,
     );
   },

@@ -13,8 +13,9 @@
  */
 
 import type { FormatAdapter } from '../../../../shared/export/core/format-adapter';
-import type { ExportContext, ExportResult } from '../../../../shared/export/core/export-context';
-import type { ExportOptions } from '../../../../shared/export/types';
+import type { ExportContext } from '../../../../shared/export/core/export-context';
+import type { ExportOptions, ExportResult } from '../../../../shared/export/types';
+import type { CourseBundle } from '../../../../entities/course/utils/course-bundle.types';
 import { transformToV2 } from './coursebundle-v2';
 import { transformToV1 } from './coursebundle-v1';
 import { serializeCourseBundle, getExportFileName } from './json-serializers';
@@ -52,11 +53,11 @@ export const JsonFormatAdapter: FormatAdapter<ExportResult> = {
 
     if (version === 'v1') {
       bundle = transformToV1(entities as Parameters<typeof transformToV1>[0], {
-        sourceAuthorId: options.sourceAuthorId,
+        sourceAuthorId: options['sourceAuthorId'] as string | undefined,
       });
     } else {
       bundle = transformToV2(entities as Parameters<typeof transformToV2>[0], {
-        sourceAuthorId: options.sourceAuthorId,
+        sourceAuthorId: options['sourceAuthorId'] as string | undefined,
       });
     }
 
@@ -79,7 +80,7 @@ export const JsonFormatAdapter: FormatAdapter<ExportResult> = {
     const version = enriched.version as 'v1' | 'v2';
     const bundle = enriched.bundle as Record<string, unknown>;
 
-    const blob = serializeCourseBundle(bundle as CourseBundle | import('../../../../entities/course/utils/course-bundle.types').CourseBundleV1);
+    const blob = serializeCourseBundle(bundle as CourseBundle);
     const fileName = getExportFileName(version);
 
     return {

@@ -22,6 +22,10 @@ import { AppErrorHandler } from './errors/app-error-handler';
 import { environment } from '../../environments/environment';
 
 import { routes } from './app.routes';
+import { ExportRegistry } from '../shared/export/core/export-registry';
+import { registerPdfFormat } from '../shared/export/formats/pdf/pdf-registration';
+import { registerJsonFormat } from '../shared/export/formats/json/json-adapter';
+import { initExportRegistry } from '../shared/export/services/export.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -48,6 +52,12 @@ export const appConfig: ApplicationConfig = {
       migrateUserContentOverlayIfNeeded();
       repairUserContentOverlayIfNeeded();
       injector.get(SyncQueueBootstrap);
+
+      // Инициализация реестра экспорта (PDF, JSON форматы)
+      const exportRegistry = new ExportRegistry();
+      registerPdfFormat(exportRegistry);
+      registerJsonFormat(exportRegistry);
+      initExportRegistry(exportRegistry);
       if (environment.authEnabled) {
         await injector.get(AuthStore).restoreSession();
       }

@@ -14,7 +14,8 @@ import { PdfFormatAdapter } from './pdf-adapter';
  * @param registry — ExportRegistry для регистрации.
  */
 export function registerPdfFormat(registry: ExportRegistry): void {
-  registry.registerFormat(PdfFormatAdapter);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  registry.registerFormat(PdfFormatAdapter as any);
 }
 
 /**
