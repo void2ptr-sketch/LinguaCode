@@ -919,14 +919,14 @@ Definition of Done:
 - [✓] eslint.config.js — исключение shared/export/formats/ для импорта из entities/
 - [✓] scripts/audit-fsd.mjs — аналогичное исключение для FSD-аудита
 
-**Этап 4: JSON Format** ⏳
+**Этап 4: JSON Format** ✅
 
-- [ ] `shared/export/formats/json/coursebundle-v2.ts` — Transformer normalized → CourseBundle v2
-- [ ] `shared/export/formats/json/coursebundle-v1.ts` — Transformer normalized → CourseBundle v1
-- [ ] `shared/export/formats/json/json-serializers.ts` — JSON.stringify + Blob
-- [ ] `shared/export/formats/json/json-parsers.ts` — Парсеры: parseCourseBundle, parseScormExport
-- [ ] `shared/export/formats/json/json-adapter.ts` — JsonFormatAdapter
-- [ ] `shared/export/formats/json/index.ts` — barrel export
+- [✓] `shared/export/formats/json/coursebundle-v2.ts` — Transformer normalized → CourseBundle v2
+- [✓] `shared/export/formats/json/coursebundle-v1.ts` — Transformer normalized → CourseBundle v1
+- [✓] `shared/export/formats/json/json-serializers.ts` — JSON.stringify + Blob
+- [✓] `shared/export/formats/json/json-parsers.ts` — Парсеры: parseCourseBundle, parseScormExport
+- [✓] `shared/export/formats/json/json-adapter.ts` — JsonFormatAdapter
+- [✓] `shared/export/formats/json/index.ts` — barrel export
 
 **Этап 5: Services** ⏳
 
