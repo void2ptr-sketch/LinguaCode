@@ -41,3 +41,10 @@ export type ExportProgress = {
   /** Kind обрабатываемой сущности (если применимо). */
   entityKind?: ExportEntityKind;
 };
+
+/** Экспорт-экшен для параметризованного диалога экспорта. */
+export type ExportAction =
+  | { type: 'pdf'; withHints: boolean }
+  | { type: 'json'; version: 'v1' | 'v2' }
+  | { type: 'scorm' }
+  | { type: 'import' };

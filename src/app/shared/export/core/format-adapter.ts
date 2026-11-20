@@ -6,8 +6,8 @@
  * формата (PDF, JSON). Реализации живут в `shared/export/formats/<format>/`.
  */
 
-import type { ExportFormat, ExportOptions } from '../types';
-import type { ExportContext, ExportResult } from './export-context';
+import type { ExportFormat, ExportOptions, ExportResult } from '../types';
+import type { ExportContext } from './export-context';
 
 /**
  * Адаптер формата для обогащения и сериализации данных.

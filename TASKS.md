@@ -936,18 +936,22 @@ Definition of Done:
 - [✓] eslint.config.js — исключение shared/export/services/ для импорта из entities/
 - [✓] scripts/audit-fsd.mjs — аналогичное исключение для FSD-аудита
 
-**Этап 6: GUI** ⏳
+**Этап 6: GUI** ✅
 
-- [ ] `widgets/export-ui/import-dialog/` — ImportDialogComponent
-- [ ] `widgets/export-ui/export-dialog/` — ExportDialogComponent (параметризованный)
-- [ ] `widgets/export-ui/export-button/` — ExportButtonComponent
-- [ ] `widgets/export-ui/export-tab/` — ExportTabComponent для ExplorerDetailComponent
-- [ ] `widgets/export-ui/index.ts` — barrel export
+- [✓] `shared/export/ui/export-tab/export-tab.component.ts` — ExportTabComponent (в shared/export/ui — FSD compliant)
+- [✓] `widgets/export-ui/import-dialog/` — ImportDialogComponent + ImportDialogService
+- [✓] `widgets/export-ui/export-dialog/` — ExportDialogComponent + ExportDialogService + types
+- [✓] `widgets/export-ui/export-button/` — ExportButtonComponent
+- [✓] `widgets/export-ui/index.ts` — barrel export
+- [✓] `shared/export/ui/export-tab/index.ts` — barrel export
+- [✓] Обновлён `ExplorerDetailComponent` — кнопки экспорта заменены на `<app-export-tab>`
+- [✓] Обновлён `content-explorer-page.component.ts` — удалены onExport* методы и подписки
+- [✓] eslint.config.js — исключение shared/export/ui/ для импортов из shared/export/services/
+- [✓] scripts/audit-fsd.mjs — аналогичное исключение для FSD-аудита
+- [✓] Обновлены тесты `explorer-detail.component.spec.ts`
 
 **Этап 7: Интеграция и деprecation** ⏳
 
-- [ ] Интеграция export-tab в ExplorerDetailComponent
-- [ ] Добавление закладок «Экспорт» в builder-диалоги
 - [ ] Удаление CoursePdfExportService
 - [ ] Обновление barrel exports
 
@@ -970,6 +974,19 @@ Definition of Done:
 | `shared/export/formats/pdf/pdf-serializers.ts`                  | Этап 3       | `ARCHITECTURE.export.md`           | ✓      |
 | `shared/export/formats/pdf/pdf-adapter.ts`                      | Этап 3       | `ARCHITECTURE.export.md`           | ✓      |
 | `features/course-builder/services/course-pdf-export.service.ts` | Этап 3       | `ARCHITECTURE.export.md`           | →      |
+| `shared/export/formats/json/coursebundle-v2.ts`                 | Этап 4       | `ARCHITECTURE.export.md`           | ✓      |
+| `shared/export/formats/json/coursebundle-v1.ts`                 | Этап 4       | `ARCHITECTURE.export.md`           | ✓      |
+| `shared/export/formats/json/json-serializers.ts`                | Этап 4       | `ARCHITECTURE.export.md`           | ✓      |
+| `shared/export/formats/json/json-parsers.ts`                    | Этап 4       | `ARCHITECTURE.export.md`           | ✓      |
+| `shared/export/formats/json/json-adapter.ts`                    | Этап 4       | `ARCHITECTURE.export.md`           | ✓      |
+| `shared/export/services/export.service.ts`                      | Этап 5       | `ARCHITECTURE.export.md`           | ✓      |
+| `shared/export/services/import.service.ts`                      | Этап 5       | `ARCHITECTURE.export.md`           | ✓      |
+| `shared/export/ui/export-tab/export-tab.component.ts`           | Этап 6       | `FEATURES/EXPORT-IMPORT.md`        | ✓      |
+| `widgets/export-ui/import-dialog/import-dialog.component.ts`    | Этап 6       | `FEATURES/EXPORT-IMPORT.md`        | ✓      |
+| `widgets/export-ui/export-dialog/export-dialog.component.ts`    | Этап 6       | `FEATURES/EXPORT-IMPORT.md`        | ✓      |
+| `widgets/export-ui/export-button/export-button.component.ts`    | Этап 6       | `FEATURES/EXPORT-IMPORT.md`        | ✓      |
+| `features/content-explorer/components/explorer-detail/`         | Этап 6       | `FEATURES/EXPORT-IMPORT.md`        | ✓      |
+| `pages/content-explorer/content-explorer-page.component.ts`     | Этап 6       | `FEATURES/EXPORT-IMPORT.md`        | ✓      |
 
 
 **G12 — Editor UX (упрощение редактора карточек)**

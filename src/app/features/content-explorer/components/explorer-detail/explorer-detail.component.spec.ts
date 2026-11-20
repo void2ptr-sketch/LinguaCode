@@ -7,6 +7,7 @@ import { ProgramsApiService } from '../../../../entities/program/api/programs-ap
 import { ScenarioSearchService } from '../../../../entities/scenario/search/scenario-search.service';
 import { CardSearchService } from '../../../../entities/card/search/card-search.service';
 import { AppLoggerService } from '../../../../shared/logger/app-logger.service';
+import { ExportTabComponent } from '../../../../shared/export/ui/export-tab/export-tab.component';
 
 import { ContentExplorerStore, ExplorerNode } from '../../services/content-explorer.store';
 import { ExplorerDetailComponent } from './explorer-detail.component';
@@ -18,7 +19,7 @@ describe('ExplorerDetailComponent — course management actions', () => {
   function setup(): void {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      imports: [ExplorerDetailComponent],
+      imports: [ExplorerDetailComponent, ExportTabComponent],
       providers: [
         ContentExplorerStore,
         {
@@ -91,54 +92,16 @@ describe('ExplorerDetailComponent — course management actions', () => {
   it('should show export/delete buttons for an own (editable) course', () => {
     selectCourseNode(true);
     expect(findButton('Добавить программу')).toBeDefined();
-    expect(findButton('Экспорт JSON')).toBeDefined();
-    expect(findButton('Экспорт SCORM')).toBeDefined();
+    // Экспорт теперь через ExportTabComponent
+    expect(fixture.nativeElement.querySelector('app-export-tab')).toBeDefined();
     expect(findButton('Удалить')).toBeDefined();
-    // PDF-кнопка открывает меню с двумя вариантами
-    expect(findButton('Скачать PDF')).toBeDefined();
   });
 
   it('should hide export/delete buttons for a foreign (read-only) course', () => {
     selectCourseNode(false);
     expect(findButton('Добавить программу')).toBeUndefined();
-    expect(findButton('Экспорт JSON')).toBeUndefined();
-    expect(findButton('Экспорт SCORM')).toBeUndefined();
+    expect(fixture.nativeElement.querySelector('app-export-tab')).toBeNull();
     expect(findButton('Удалить')).toBeUndefined();
-  });
-
-  it('should show PDF menu trigger with two export options for own course', () => {
-    selectCourseNode(true);
-    expect(findButton('Скачать PDF')).toBeDefined();
-  });
-
-  it('should emit exportPdfRequested / exportPdfWithHintsRequested', () => {
-    selectCourseNode(true);
-    const pdfSpy = vi.fn();
-    const hintsSpy = vi.fn();
-    fixture.componentInstance.exportPdfRequested.subscribe(pdfSpy);
-    fixture.componentInstance.exportPdfWithHintsRequested.subscribe(hintsSpy);
-
-    // protected-обработчики вызываются через bracket-notation (unit-тест)
-    fixture.componentInstance['onExportPdf']();
-    fixture.componentInstance['onExportPdfWithHints']();
-
-    expect(pdfSpy).toHaveBeenCalled();
-    expect(hintsSpy).toHaveBeenCalled();
-  });
-
-  it('should emit exportJsonRequested / exportScormRequested on button click', () => {
-    selectCourseNode(true);
-    const jsonSpy = vi.fn();
-    const scormSpy = vi.fn();
-    fixture.componentInstance.exportJsonRequested.subscribe(jsonSpy);
-    fixture.componentInstance.exportScormRequested.subscribe(scormSpy);
-
-    findButton('Экспорт JSON')?.click();
-    findButton('Экспорт SCORM')?.click();
-    fixture.detectChanges();
-
-    expect(jsonSpy).toHaveBeenCalled();
-    expect(scormSpy).toHaveBeenCalled();
   });
 
   it('should emit deleteRequested when «Удалить» clicked', () => {

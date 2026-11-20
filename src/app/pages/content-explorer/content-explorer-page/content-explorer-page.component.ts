@@ -58,7 +58,6 @@ import type { ScenarioListScope } from '../../../entities/scenario/model';
 import { UiPaginationComponent } from '../../../shared/utils/pagination';
 import { CardEditorDialogService } from '../../../features/card-editor/components/card-editor-dialog/card-editor-dialog.service';
 import type { CardEditorCreateContext } from '../../../features/card-editor/components/card-editor-dialog/card-editor-dialog.types';
-import { ScormExportService } from '../../../entities/course/api/scorm-export.service';
 import { ScenarioSearchService } from '../../../entities/scenario/search/scenario-search.service';
 import type { Scenario, ScenarioIndexEntry } from '../../../entities/scenario/model';
 import { CardEditorStore } from '../../../features/card-editor/services/card-editor.store';
@@ -122,7 +121,6 @@ export class ContentExplorerPageComponent implements OnInit {
   private readonly lessonsApi = inject(LessonsApiService);
   private readonly scenarioSearchService = inject(ScenarioSearchService);
   private readonly courseSearchService = inject(CourseSearchService);
-  private readonly scormExportService = inject(ScormExportService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly logger = inject(AppLoggerService);
@@ -531,107 +529,6 @@ export class ContentExplorerPageComponent implements OnInit {
       if (result?.saved) {
         await this.store.loadRoots();
       }
-    } finally {
-      this.acting.set(false);
-    }
-  }
-
-  /** Экспорт выбранного курса в PDF без подсказок. */
-  protected async onExportPdfRequested(): Promise<void> {
-    const node = this.store.selectedNode();
-    if (!node || node.kind !== 'course' || this.acting()) {
-      return;
-    }
-
-    this.acting.set(true);
-    try {
-      const success = await this.courseBuilderStore.exportPdf(node.id, false);
-      if (!success) {
-        const error = this.courseBuilderStore.exportError();
-        if (error) {
-          this.snackBar.open(error, 'Закрыть', { duration: 8000 });
-        }
-        return;
-      }
-      this.snackBar.open('PDF с оглавлением экспортирован', 'Закрыть', { duration: 4000 });
-    } finally {
-      this.acting.set(false);
-    }
-  }
-
-  /** Экспорт выбранного курса в PDF с подсказками. */
-  protected async onExportPdfWithHintsRequested(): Promise<void> {
-    const node = this.store.selectedNode();
-    if (!node || node.kind !== 'course' || this.acting()) {
-      return;
-    }
-
-    this.acting.set(true);
-    try {
-      const success = await this.courseBuilderStore.exportPdf(node.id, true);
-      if (!success) {
-        const error = this.courseBuilderStore.exportError();
-        if (error) {
-          this.snackBar.open(error, 'Закрыть', { duration: 8000 });
-        }
-        return;
-      }
-      this.snackBar.open('PDF с оглавлением и подсказками экспортирован', 'Закрыть', {
-        duration: 4000,
-      });
-    } finally {
-      this.acting.set(false);
-    }
-  }
-
-  /** Экспорт выбранного курса в JSON (CourseBundle). */
-  protected async onExportJsonRequested(): Promise<void> {
-    const node = this.store.selectedNode();
-    if (!node || node.kind !== 'course' || this.acting()) {
-      return;
-    }
-
-    this.acting.set(true);
-    try {
-      const json = await this.courseBuilderStore.exportCourseBundle(node.id);
-      if (!json) {
-        const error = this.courseBuilderStore.exportError();
-        if (error) {
-          this.snackBar.open(error, 'Закрыть', { duration: 8000 });
-        }
-        return;
-      }
-
-      this.downloadJson(json, `${node.id}.linguacode-course.json`, 'application/json');
-      this.snackBar.open(
-        "Файл экспортирован. Передайте его maintainer'у для добавления в общий каталог.",
-        'Закрыть',
-        { duration: 10000 },
-      );
-    } finally {
-      this.acting.set(false);
-    }
-  }
-
-  /** Экспорт выбранного курса в SCORM/xAPI-пакет. */
-  protected async onExportScormRequested(): Promise<void> {
-    const node = this.store.selectedNode();
-    if (!node || node.kind !== 'course' || this.acting()) {
-      return;
-    }
-
-    this.acting.set(true);
-    try {
-      const bundle = await this.scormExportService.export(node.id);
-      this.downloadJson(
-        JSON.stringify(bundle, null, 2),
-        `${node.id}-scorm.json`,
-        'application/json',
-      );
-      this.snackBar.open('SCORM-пакет экспортирован', 'Закрыть', { duration: 4000 });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Ошибка экспорта в SCORM';
-      this.snackBar.open(message, 'Закрыть', { duration: 8000 });
     } finally {
       this.acting.set(false);
     }
@@ -1050,19 +947,6 @@ export class ContentExplorerPageComponent implements OnInit {
     } finally {
       this.cardUsagesLoading.set(false);
     }
-  }
-
-  /**
-   * Загружает текстовый файл в браузере (JSON-экспорт: CourseBundle / SCORM).
-   */
-  private downloadJson(content: string, filename: string, mime: string): void {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = filename;
-    anchor.click();
-    URL.revokeObjectURL(url);
   }
 
   /**

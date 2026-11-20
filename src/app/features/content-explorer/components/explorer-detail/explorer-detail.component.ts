@@ -14,6 +14,8 @@ import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
+import { ExportTabComponent } from '../../../../shared/export/ui/export-tab/export-tab.component';
+
 import type { ScenarioIndexEntry } from '../../../../entities/scenario/model';
 import { ContentExplorerStore } from '../../services/content-explorer.store';
 import {
@@ -26,7 +28,14 @@ import {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-explorer-detail',
-  imports: [MatButtonModule, MatIconModule, MatListModule, MatMenuModule, MatTooltipModule],
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    MatListModule,
+    MatMenuModule,
+    MatTooltipModule,
+    ExportTabComponent,
+  ],
   templateUrl: './explorer-detail.component.html',
   styleUrl: './explorer-detail.component.scss',
 })
@@ -61,14 +70,6 @@ export class ExplorerDetailComponent {
   readonly addScenarioRequested = output<void>();
   /** «Где используется» intent (card context). */
   readonly showUsagesRequested = output<void>();
-  /** Экспорт PDF без подсказок (course context). */
-  readonly exportPdfRequested = output<void>();
-  /** Экспорт PDF с подсказками (course context). */
-  readonly exportPdfWithHintsRequested = output<void>();
-  /** Экспорт JSON (CourseBundle) (course context). */
-  readonly exportJsonRequested = output<void>();
-  /** Экспорт SCORM (course context). */
-  readonly exportScormRequested = output<void>();
   /** Удаление курса (course context). */
   readonly deleteRequested = output<void>();
   /** Удаление сценария (scenario context, только для своего сценария). */
@@ -175,22 +176,6 @@ export class ExplorerDetailComponent {
 
   protected onLoadCardUsages(): void {
     this.showUsagesRequested.emit();
-  }
-
-  protected onExportPdf(): void {
-    this.exportPdfRequested.emit();
-  }
-
-  protected onExportPdfWithHints(): void {
-    this.exportPdfWithHintsRequested.emit();
-  }
-
-  protected onExportJson(): void {
-    this.exportJsonRequested.emit();
-  }
-
-  protected onExportScorm(): void {
-    this.exportScormRequested.emit();
   }
 
   protected onDeleteCourse(): void {

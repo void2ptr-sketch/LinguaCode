@@ -27,10 +27,8 @@ import { ErrorToastService } from '../../ui/error-toast/error-toast.service';
 import { CoursesApiService } from '../../../entities/course/api/courses-api.service';
 import { ScenariosApiService } from '../../../entities/scenario/api/scenarios-api.service';
 import { LessonsApiService } from '../../../entities/lesson/api/lessons-api.service';
-import type { CardCatalogPort } from '../../../entities/card/repository/card-catalog.port';
-import type { ProgramCatalogPort } from '../../../entities/program/repository/program-catalog.port';
-import type { ScenarioCatalogPort } from '../../../entities/scenario/repository/scenario-catalog.port';
-import type { Program } from '../../../entities/program/model/program.types';
+import { CardsApiService } from '../../../entities/card/api/cards-api.service';
+import { ProgramsApiService } from '../../../entities/program/api/programs-api.service';
 import type { Lesson } from '../../../entities/course/model/lesson.types';
 import type { Scenario } from '../../../entities/scenario/model/scenario.types';
 import type { Card } from '../../../entities/card/model/card.types';
@@ -86,6 +84,8 @@ export class ExportService {
   private readonly coursesApi = inject(CoursesApiService);
   private readonly scenariosApi = inject(ScenariosApiService);
   private readonly lessonsApi = inject(LessonsApiService);
+  private readonly cardsApi = inject(CardsApiService);
+  private readonly programsApi = inject(ProgramsApiService);
 
   // Signal-based state
   readonly loading = signal(false);
@@ -184,159 +184,147 @@ export class ExportService {
     return this.export(entityKind, entityId, 'json', { bundleVersion: version });
   }
 
-  /**
-   * Загружает все сущности для dependency closure.
-   *
-   * @remarks
-   * Для каждой сущности загружает полную иерархию:
-   * Course → Programs → Lessons → Scenarios → Cards
-   *
-   * @param entityKind — kind корневой сущности.
-   * @param entityId — ID корневой сущности.
-   * @returns Record<entityKind, unknown[]> для pipeline.
-   */
-  private async fetchAllEntities(
-    entityKind: ExportEntityKind,
-    entityId: string,
-  ): Promise<Record<string, unknown[]>> {
-    const result: Record<string, unknown[]> = {
-      course: [],
-      program: [],
-      lesson: [],
-      scenario: [],
-      card: [],
-    };
+   /**
+    * Загружает все сущности для dependency closure.
+    *
+    * @remarks
+    * Для каждой сущности загружает полную иерархию:
+    * Course → Programs → Lessons → Scenarios → Cards
+    *
+    * @param entityKind — kind корневой сущности.
+    * @param entityId — ID корневой сущности.
+    * @returns Record<entityKind, readonly unknown[]> для pipeline.
+    */
+   private async fetchAllEntities(
+     entityKind: ExportEntityKind,
+     entityId: string,
+   ): Promise<Record<string, readonly unknown[]>> {
+     const result: Record<string, readonly unknown[]> = {};
 
-    switch (entityKind) {
-      case 'course': {
-        const bundle = await this.coursesApi.getBundle(entityId);
-        result.course = bundle.courses;
-        result.program = bundle.programs;
-        result.lesson = bundle.lessons;
-        result.scenario = bundle.scenarios;
-        result.card = bundle.cards;
-        break;
-      }
+     switch (entityKind) {
+       case 'course': {
+         const bundle = await this.coursesApi.getBundle(entityId);
+         result['course'] = [...bundle.courses];
+         result['program'] = [...bundle.programs];
+         result['lesson'] = [...bundle.lessons];
+         result['scenario'] = [...bundle.scenarios];
+         result['card'] = [...bundle.cards];
+         break;
+       }
 
-      case 'program': {
-        // Program → Lessons → Scenarios → Cards
-        const programCatalog = inject(ProgramCatalogPort as unknown as symbol);
-        const program = await programCatalog.getById(entityId) as Program;
-        result.program = [program];
+       case 'program': {
+         // Program → Lessons → Scenarios → Cards
+         const program = await this.programsApi.getById(entityId);
+         result['program'] = [program];
 
-        // Fetch lessons
-        const lessons = await this.fetchLessonsForProgram(entityId);
-        result.lesson = lessons;
+         // Fetch lessons
+         const lessons = await this.fetchLessonsForProgram(entityId);
+         result['lesson'] = [...lessons];
 
-        // Fetch scenarios
-        const scenarioIds = lessons.flatMap((l) => l.scenarioIds ?? []);
-        const scenarios = await this.fetchScenariosByIds(scenarioIds);
-        result.scenario = scenarios;
+         // Fetch scenarios
+         const scenarioIds = lessons.flatMap((l) => l.scenarioIds ?? []);
+         const scenarios = await this.fetchScenariosByIds(scenarioIds);
+         result['scenario'] = [...scenarios];
 
-        // Fetch cards
-        const cardIds = scenarios.flatMap(
-          (s) => (s.cardSource.mode === 'fixed' || s.cardSource.mode === 'snapshot')
-            ? (s.cardSource.cardIds ?? [])
-            : [],
-        );
-        const cards = await this.fetchCardsByIds(cardIds);
-        result.card = cards;
-        break;
-      }
+         // Fetch cards
+         const cardIds = scenarios.flatMap(
+           (s) => (s.cardSource.mode === 'fixed' || s.cardSource.mode === 'snapshot')
+             ? (s.cardSource.cardIds ?? [])
+             : [],
+         );
+         const cards = await this.fetchCardsByIds(cardIds);
+         result['card'] = [...cards];
+         break;
+       }
 
-      case 'lesson': {
-        // Lesson → Scenarios → Cards
-        const lessons = await this.fetchLessonsByIds([entityId]);
-        result.lesson = lessons;
+       case 'lesson': {
+         // Lesson → Scenarios → Cards
+         const lessons = await this.fetchLessonsByIds([entityId]);
+         result['lesson'] = [...lessons];
 
-        const scenarios = await this.fetchScenariosForLesson(entityId);
-        result.scenario = scenarios;
+         const scenarios = await this.fetchScenariosForLesson(entityId);
+         result['scenario'] = [...scenarios];
 
-        const cardIds = scenarios.flatMap(
-          (s) => (s.cardSource.mode === 'fixed' || s.cardSource.mode === 'snapshot')
-            ? (s.cardSource.cardIds ?? [])
-            : [],
-        );
-        const cards = await this.fetchCardsByIds(cardIds);
-        result.card = cards;
-        break;
-      }
+         const cardIds = scenarios.flatMap(
+           (s) => (s.cardSource.mode === 'fixed' || s.cardSource.mode === 'snapshot')
+             ? (s.cardSource.cardIds ?? [])
+             : [],
+         );
+         const cards = await this.fetchCardsByIds(cardIds);
+         result['card'] = [...cards];
+         break;
+       }
 
-      case 'scenario': {
-        // Scenario → Cards
-        const scenarios = await this.fetchScenariosByIds([entityId]);
-        result.scenario = scenarios;
+       case 'scenario': {
+         // Scenario → Cards
+         const scenarios = await this.fetchScenariosByIds([entityId]);
+         result['scenario'] = [...scenarios];
 
-        const scenario = scenarios[0] as Scenario | undefined;
-        if (scenario) {
-          const cardIds =
-            (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot')
-              ? (scenario.cardSource.cardIds ?? [])
-              : [];
-          const cards = await this.fetchCardsByIds(cardIds);
-          result.card = cards;
-        }
-        break;
-      }
+         const scenario = scenarios[0] as Scenario | undefined;
+         if (scenario) {
+           const cardIds =
+             (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot')
+               ? (scenario.cardSource.cardIds ?? [])
+               : [];
+           const cards = await this.fetchCardsByIds(cardIds);
+           result['card'] = [...cards];
+         }
+         break;
+       }
 
-      case 'card': {
-        // Card — leaf node, no dependencies
-        const cards = await this.fetchCardsByIds([entityId]);
-        result.card = cards;
-        break;
-      }
+       case 'card': {
+         // Card — leaf node, no dependencies
+         const cards = await this.fetchCardsByIds([entityId]);
+         result['card'] = [...cards];
+         break;
+       }
 
-      default: {
-        throw new Error(`Unsupported entity kind for export: ${entityKind}`);
-      }
-    }
+       default: {
+         throw new Error(`Unsupported entity kind for export: ${entityKind}`);
+       }
+     }
 
-    return result;
-  }
+     return result;
+   }
 
-  /**
-   * Загружает карточки по ID.
-   */
-  private async fetchCardsByIds(cardIds: string[]): Promise<Card[]> {
-    if (cardIds.length === 0) return [];
+   /**
+    * Загружает карточки по ID.
+    */
+   private async fetchCardsByIds(cardIds: readonly string[]): Promise<readonly Card[]> {
+     if (cardIds.length === 0) return [];
+     return await this.cardsApi.getByIds(cardIds);
+   }
 
-    const cardCatalog = inject(CardCatalogPort as unknown as symbol);
-    return (await cardCatalog.getByIds(cardIds)) as Card[];
-  }
+   /**
+    * Загружает сценарии по ID.
+    */
+   private async fetchScenariosByIds(scenarioIds: readonly string[]): Promise<readonly Scenario[]> {
+     if (scenarioIds.length === 0) return [];
+     return await this.scenariosApi.getByIdBatch(scenarioIds);
+   }
 
-  /**
-   * Загружает сценарии по ID.
-   */
-  private async fetchScenariosByIds(scenarioIds: string[]): Promise<Scenario[]> {
-    if (scenarioIds.length === 0) return [];
+   /**
+    * Загружает сценарии для урока.
+    */
+   private async fetchScenariosForLesson(lessonId: string): Promise<readonly Scenario[]> {
+     return this.scenariosApi.getByLessonId(lessonId);
+   }
 
-    const scenarioCatalog = inject(ScenarioCatalogPort as unknown as symbol);
-    return (await scenarioCatalog.getByIdBatch(scenarioIds)) as Scenario[];
-  }
+   /**
+    * Загружает уроки для программы.
+    */
+   private async fetchLessonsForProgram(programId: string): Promise<readonly Lesson[]> {
+     return this.lessonsApi.getByProgramId(programId);
+   }
 
-  /**
-   * Загружает сценарии для урока.
-   */
-  private async fetchScenariosForLesson(lessonId: string): Promise<Scenario[]> {
-    return this.scenariosApi.getByLessonId(lessonId) as Promise<Scenario[]>;
-  }
-
-  /**
-   * Загружает уроки для программы.
-   */
-  private async fetchLessonsForProgram(programId: string): Promise<Lesson[]> {
-    return this.lessonsApi.getByProgramId(programId);
-  }
-
-  /**
-   * Загружает уроки по ID.
-   */
-  private async fetchLessonsByIds(lessonIds: string[]): Promise<Lesson[]> {
-    if (lessonIds.length === 0) return [];
-
-    const promises = lessonIds.map((id) => this.lessonsApi.getById(id));
-    return (await Promise.all(promises)) as Lesson[];
-  }
+   /**
+    * Загружает уроки по ID.
+    */
+   private async fetchLessonsByIds(lessonIds: readonly string[]): Promise<readonly Lesson[]> {
+     if (lessonIds.length === 0) return [];
+     const promises = lessonIds.map((id) => this.lessonsApi.getById(id));
+     return await Promise.all(promises);
+   }
 
   /**
    * Скачивает Blob через временный anchor.

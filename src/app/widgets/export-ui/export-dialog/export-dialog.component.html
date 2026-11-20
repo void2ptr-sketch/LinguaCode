@@ -1,0 +1,23 @@
+<h2 mat-dialog-title>Экспорт</h2>
+
+<mat-dialog-content>
+  <p class="export-dialog__hint">Выберите формат экспорта:</p>
+
+  <div class="export-dialog__actions">
+    @for (action of actions(); track action.type + (action.withHints ?? '') + (action.version ?? '')) {
+      <button
+        mat-stroked-button
+        type="button"
+        class="export-dialog__action-btn"
+        (click)="onAction(action)"
+      >
+        <mat-icon>{{ actionIcon(action) }}</mat-icon>
+        <span>{{ actionLabel(action) }}</span>
+      </button>
+    }
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="onCancel()">Отмена</button>
+</mat-dialog-actions>

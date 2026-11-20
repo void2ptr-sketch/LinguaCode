@@ -1,0 +1,67 @@
+<div class="export-tab">
+  <h3 class="export-tab__title">Экспорт</h3>
+
+  <!-- PDF export -->
+  <div class="export-tab__section">
+    <h4 class="export-tab__section-title">Экспорт в PDF</h4>
+    <div class="export-tab__buttons">
+      <button
+        mat-stroked-button
+        [disabled]="acting()"
+        (click)="onExportPdf(false)"
+      >
+        <mat-icon>picture_as_pdf</mat-icon>
+        <span>PDF без подсказок</span>
+      </button>
+      <button
+        mat-stroked-button
+        [disabled]="acting()"
+        (click)="onExportPdf(true)"
+      >
+        <mat-icon>picture_as_pdf</mat-icon>
+        <span>PDF с ответами</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- JSON export -->
+  <div class="export-tab__section">
+    <h4 class="export-tab__section-title">Экспорт в JSON (CourseBundle)</h4>
+    <div class="export-tab__buttons">
+      <button
+        mat-stroked-button
+        [disabled]="acting()"
+        matTooltip="CourseBundle для передачи maintainer'у"
+        (click)="onExportJson('v2')"
+      >
+        <mat-icon>file_download</mat-icon>
+        <span>JSON (CourseBundle v2)</span>
+      </button>
+      <button
+        mat-stroked-button
+        [disabled]="acting()"
+        matTooltip="CourseBundle v1 (обратная совместимость)"
+        (click)="onExportJson('v1')"
+      >
+        <mat-icon>file_download</mat-icon>
+        <span>JSON (CourseBundle v1)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- SCORM export -->
+  <div class="export-tab__section">
+    <h4 class="export-tab__section-title">SCORM / xAPI</h4>
+    <div class="export-tab__buttons">
+      <button
+        mat-stroked-button
+        [disabled]="acting()"
+        matTooltip="SCORM/xAPI-пакет"
+        (click)="onExportScorm()"
+      >
+        <mat-icon>cloud_download</mat-icon>
+        <span>SCORM / xAPI</span>
+      </button>
+    </div>
+  </div>
+</div>
