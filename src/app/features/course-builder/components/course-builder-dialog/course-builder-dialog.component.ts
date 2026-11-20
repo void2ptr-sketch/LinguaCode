@@ -16,7 +16,7 @@ import { ContentHierarchyService } from '../../../../entities/content-hierarchy'
 import { LanguagePairsApiService } from '../../../../entities/language-pair/api';
 import type { LanguagePairDto } from '../../../../entities/language-pair/api';
 import { CourseBuilderStore } from '../../services/course-builder.store';
-import { CoursePdfExportService } from '../../services/course-pdf-export.service';
+import { ExportService } from '../../../../shared/export/services/export.service';
 import {
   courseToFormDraft,
   emptyCourseFormDraft,
@@ -44,7 +44,7 @@ import type { ImportPreview } from '../course-import-dialog/course-import-dialog
  *
  * @remarks
  * Receives mode and optional courseId via `MAT_DIALOG_DATA` injection.
- * Uses `CourseBuilderStore` for state management and `CoursePdfExportService` for PDF generation.
+ * Uses `CourseBuilderStore` for state management and `ExportService` for PDF generation.
  * @see CourseBuilderDialogData
  * @see CourseBuilderDialogResult
  */
@@ -59,7 +59,7 @@ import type { ImportPreview } from '../course-import-dialog/course-import-dialog
 export class CourseBuilderDialogComponent implements OnInit {
   private readonly dialogRef =
     inject<MatDialogRef<CourseBuilderDialogComponent, CourseBuilderDialogResult>>(MatDialogRef);
-  private readonly pdfExportService = inject(CoursePdfExportService);
+  private readonly exportService = inject(ExportService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly logger = inject(AppLoggerService);
   private readonly languagePairsApi = inject(LanguagePairsApiService);
@@ -195,8 +195,12 @@ export class CourseBuilderDialogComponent implements OnInit {
     if (type === 'pdf-without-hints' || type === 'pdf-with-hints') {
       const withHints = type === 'pdf-with-hints';
       try {
-        const blob = await this.pdfExportService.export(course, withHints);
-        this.downloadBlob(blob, `${course.id}${withHints ? '.hints' : ''}.pdf`);
+        const course = this.store.editingCourse();
+        if (!course) {
+          this.snackBar.open('Курс не загружен', 'Закрыть', { duration: 3000 });
+          return;
+        }
+        await this.exportService.exportCoursePdf(course.id, withHints);
         this.snackBar.open('PDF успешно выгружен', 'Закрыть', { duration: 3000 });
       } catch (err) {
         this.logger.error('PDF export failed', err);

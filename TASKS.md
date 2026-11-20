@@ -950,16 +950,16 @@ Definition of Done:
 - [✓] scripts/audit-fsd.mjs — аналогичное исключение для FSD-аудита
 - [✓] Обновлены тесты `explorer-detail.component.spec.ts`
 
-**Этап 7: Интеграция и деprecation** ⏳
+**Этап 7: Интеграция и деprecation** ✅
 
-- [ ] Удаление CoursePdfExportService
-- [ ] Обновление barrel exports
+- [✓] Удаление CoursePdfExportService
+- [✓] Обновление barrel exports
 
-**Этап 8: Документация** ⏳
+**Этап 8: Документация** ✅
 
-- [ ] `docs/ARCHITECTURE/ARCHITECTURE.export.md` — архитектура подсистемы
-- [ ] `docs/FEATURES/EXPORT-IMPORT.md` — feature spec GUI
-- [ ] Обновление `docs/INDEX.md`
+- [✓] `docs/ARCHITECTURE/ARCHITECTURE.export.md` — архитектура подсистемы
+- [✓] `docs/FEATURES/EXPORT-IMPORT.md` — feature spec GUI
+- [✓] Обновление `docs/INDEX.md`
 
 **Матрица: файл ↔ задача ↔ документ (экспорт/импорт)**
 

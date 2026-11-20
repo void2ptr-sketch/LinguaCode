@@ -41,7 +41,7 @@ import {
   collectCourseBundle,
   validateCourseBundle,
 } from '../../../entities/course/utils/course-bundle.utils';
-import { CoursePdfExportService } from './course-pdf-export.service';
+import { ExportService } from '../../../shared/export/services/export.service';
 import { extractEntitiesFromBundle } from '../utils/course-bundle-import.utils';
 import {
   readUserContentOverlay,
@@ -84,7 +84,7 @@ export class CourseBuilderStore {
   /** API service for course data access */
   private readonly coursesApi = inject(CoursesApiService);
   /** Service for exporting courses to PDF */
-  private readonly pdfExport = inject(CoursePdfExportService);
+  private readonly exportService = inject(ExportService);
   /** Resolves user language pairs to numeric backend IDs for search filters */
   private readonly pairIdResolver = inject(LanguagePairIdResolver);
   /** Central logging service */
@@ -490,9 +490,7 @@ export class CourseBuilderStore {
     }
 
     try {
-      const course = await this.courseSearchService.getById(courseId);
-      const blob = await this.pdfExport.export(course, showHints);
-      this.downloadBlob(blob, `${courseId}.pdf`);
+      await this.exportService.exportCoursePdf(courseId, showHints);
       return true;
     } catch (error) {
       this.logger.error('CourseBuilder: failed to export course PDF', error);
@@ -603,25 +601,6 @@ export class CourseBuilderStore {
     const total = courses + programs + lessons + scenarios + cards;
 
     return { courses, programs, lessons, scenarios, cards, total };
-  }
-
-  /**
-   * Downloads a Blob file in the browser.
-   *
-   * @remarks
-   * Creates a temporary URL, simulates a click, then cleans up.
-   *
-   * @param blob - The data to download.
-   * @param filename - The file name.
-   * @private
-   */
-  private downloadBlob(blob: Blob, filename: string): void {
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = filename;
-    anchor.click();
-    URL.revokeObjectURL(url);
   }
 
   // -------------------------------------------------------------------------
