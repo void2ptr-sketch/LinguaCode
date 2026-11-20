@@ -341,15 +341,6 @@ export function renderCard(
   doc.line(MARGIN, y, PAGE_WIDTH - MARGIN, y);
   y += 12;
 
-  // --- Разделитель перед вопросом ---
-  y += 5;
-
-  // --- Метка "Вопрос" ---
-  doc.setFontSize(11);
-  doc.setTextColor(100, 100, 100);
-  doc.text('Вопрос:', MARGIN, y);
-  y += 14;
-
   // --- Контент в зависимости от типа карточки ---
   switch (card.kind) {
     case 'select': {

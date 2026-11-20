@@ -43,7 +43,9 @@ function renderQuestion(
 
   doc.setFontSize(11);
   doc.setTextColor(34, 34, 34);
-  const promptLines = doc.splitTextToSize(prompt, CONTENT_WIDTH);
+  // Fallback: если promptKnown пустой, используем title карточки
+  const displayPrompt = prompt || '';
+  const promptLines = doc.splitTextToSize(displayPrompt, CONTENT_WIDTH);
   doc.text(promptLines, MARGIN, y);
   y += promptLines.length * 16 + 12;
 
@@ -219,7 +221,8 @@ export function renderMemoryCard(
 
   doc.setFontSize(11);
   doc.setTextColor(34, 34, 34);
-  const promptLines = doc.splitTextToSize(card.promptKnown, CONTENT_WIDTH);
+  const displayPrompt = card.promptKnown || '';
+  const promptLines = doc.splitTextToSize(displayPrompt, CONTENT_WIDTH);
   doc.text(promptLines, MARGIN, y);
   y += promptLines.length * 16 + 12;
 
