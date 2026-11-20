@@ -82,6 +82,29 @@ module.exports = tseslint.config(
       ],
     },
   },
+  // shared/export/services/ — бизнес-логика: разрешены импорты из entities/ для работы с repository ports
+  {
+    files: ['src/app/shared/export/services/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '**/features/**',
+                '**/widgets/**',
+                '**/pages/**',
+                '**/app/**',
+              ],
+              message:
+                'FSD: shared/export/services must not import from features/widgets/pages/app.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   // entities: nothing from features/widgets/pages/app
   {
     files: ['src/app/entities/**/*.ts'],

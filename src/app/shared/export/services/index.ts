@@ -1,0 +1,9 @@
+/**
+ * Export/Import Services — barrel export.
+ *
+ * @remarks
+ * Объединяет все сервисы экспорта/импорта в один модуль.
+ */
+
+export * from './export.service';
+export * from './import.service';

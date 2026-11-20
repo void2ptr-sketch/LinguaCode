@@ -928,11 +928,13 @@ Definition of Done:
 - [✓] `shared/export/formats/json/json-adapter.ts` — JsonFormatAdapter
 - [✓] `shared/export/formats/json/index.ts` — barrel export
 
-**Этап 5: Services** ⏳
+**Этап 5: Services** ✅
 
-- [ ] `shared/export/services/export.service.ts` — ExportService
-- [ ] `shared/export/services/import.service.ts` — ImportService
-- [ ] `shared/export/services/index.ts` — barrel export
+- [✓] `shared/export/services/export.service.ts` — ExportService (pipeline orchestration, download, signal state)
+- [✓] `shared/export/services/import.service.ts` — ImportService (parse, preview, confirm, rollback)
+- [✓] `shared/export/services/index.ts` — barrel export
+- [✓] eslint.config.js — исключение shared/export/services/ для импорта из entities/
+- [✓] scripts/audit-fsd.mjs — аналогичное исключение для FSD-аудита
 
 **Этап 6: GUI** ⏳
 
