@@ -24,6 +24,7 @@ import { AppLoggerService } from '../../../shared/logger/app-logger.service';
 import { ExportService } from '../../../shared/export/services/export.service';
 import { ImportService } from '../../../shared/export/services/import.service';
 import { ImportDialogService } from '../../../shared/export/ui/import-dialog/import-dialog.service';
+import type { ExportScope } from '../../../shared/export/types';
 import type { CourseWithPrograms } from '../../../entities/course/model';
 
 import { ContentExplorerPageComponent } from './content-explorer-page.component';
@@ -1187,10 +1188,41 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
     getByKey: vi.fn<() => ExplorerNode | null>(() => null),
   };
 
+  type MockExportResult = { blob: Blob; fileName: string };
+  type MockPdfExport = (
+    kind: string,
+    id: string,
+    format: string,
+    options?: Record<string, unknown>,
+  ) => Promise<MockExportResult>;
+  type MockJsonExport = (
+    kind: string,
+    id: string,
+    options?: { scope?: ExportScope },
+  ) => Promise<MockExportResult>;
+
   const mockExportService = {
-    export: vi.fn(async () => ({ blob: new Blob(), fileName: 'test.pdf' })),
-    exportEntityJson: vi.fn(async () => ({ blob: new Blob(), fileName: 'test.json' })),
+    export: vi.fn<MockPdfExport>(async () => ({ blob: new Blob(), fileName: 'test.pdf' })),
+    exportEntityJson: vi.fn<MockJsonExport>(async () => ({
+      blob: new Blob(),
+      fileName: 'test.json',
+    })),
   };
+
+  const mockLogger = {
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+  };
+
+  /** Scope passed to the most recent `exportEntityJson` call. */
+  function lastJsonScope(): ExportScope {
+    const call = mockExportService.exportEntityJson.mock.calls.at(-1);
+    const scope = call?.[2]?.scope;
+    expect(scope).toBeDefined();
+    return scope as ExportScope;
+  }
 
   const mockImportService = {
     preview: vi.fn<
@@ -1271,10 +1303,7 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
         { provide: CourseSearchService, useValue: {} },
         { provide: ScenarioSearchService, useValue: {} },
         { provide: MatSnackBar, useValue: mockSnackBar },
-        {
-          provide: AppLoggerService,
-          useValue: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-        },
+        { provide: AppLoggerService, useValue: mockLogger },
         { provide: MatDialog, useValue: mockDialog },
         { provide: ScenarioBuilderStore, useValue: {} },
         { provide: CourseBuilderDialogService, useValue: {} },
@@ -1401,12 +1430,117 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
     });
   });
 
-  it('exports entity as JSON', async () => {
+  it('exports course as scoped JSON', async () => {
     mockStore.selectedNode.mockReturnValue(courseNode);
+    mockStore.pathOf.mockReturnValue([courseNode]);
 
     await component['onExportImportAction']({ action: 'json' });
 
-    expect(mockExportService.exportEntityJson).toHaveBeenCalledWith('course', 'course-1');
+    expect(mockExportService.exportEntityJson).toHaveBeenCalledWith('course', 'course-1', {
+      scope: { kind: 'course', id: 'course-1', title: 'Course' },
+    });
+    expect(lastJsonScope().ancestors).toBeUndefined();
+  });
+
+  it('exports program as scoped JSON with its course ancestor', async () => {
+    mockStore.selectedNode.mockReturnValue(programNode);
+    mockStore.pathOf.mockReturnValue([courseNode, programNode]);
+
+    await component['onExportImportAction']({ action: 'json' });
+
+    expect(mockExportService.exportEntityJson).toHaveBeenCalledWith('program', 'program-1', {
+      scope: {
+        kind: 'program',
+        id: 'program-1',
+        title: 'Program',
+        ancestors: { course: { id: 'course-1', title: 'Course' } },
+      },
+    });
+    expect(Object.keys(lastJsonScope().ancestors ?? {})).toEqual(['course']);
+  });
+
+  it('exports lesson as scoped JSON with course/program ancestors', async () => {
+    mockStore.selectedNode.mockReturnValue(lessonNode);
+    mockStore.pathOf.mockReturnValue([courseNode, programNode, lessonNode]);
+
+    await component['onExportImportAction']({ action: 'json' });
+
+    expect(mockExportService.exportEntityJson).toHaveBeenCalledWith('lesson', 'lesson-1', {
+      scope: {
+        kind: 'lesson',
+        id: 'lesson-1',
+        title: 'Lesson',
+        ancestors: {
+          course: { id: 'course-1', title: 'Course' },
+          program: { id: 'program-1', title: 'Program' },
+        },
+      },
+    });
+    expect(Object.keys(lastJsonScope().ancestors ?? {})).toEqual(['course', 'program']);
+  });
+
+  it('exports scenario as scoped JSON with course/program/lesson ancestors', async () => {
+    mockStore.selectedNode.mockReturnValue(scenarioNode);
+    mockStore.pathOf.mockReturnValue([courseNode, programNode, lessonNode, scenarioNode]);
+
+    await component['onExportImportAction']({ action: 'json' });
+
+    expect(mockExportService.exportEntityJson).toHaveBeenCalledWith('scenario', 'scenario-1', {
+      scope: {
+        kind: 'scenario',
+        id: 'scenario-1',
+        title: 'Scenario',
+        ancestors: {
+          course: { id: 'course-1', title: 'Course' },
+          program: { id: 'program-1', title: 'Program' },
+          lesson: { id: 'lesson-1', title: 'Lesson' },
+        },
+      },
+    });
+    expect(Object.keys(lastJsonScope().ancestors ?? {})).toEqual(['course', 'program', 'lesson']);
+  });
+
+  it('exports card as scoped JSON with the full ancestor chain', async () => {
+    mockStore.selectedNode.mockReturnValue(cardNode);
+    mockStore.pathOf.mockReturnValue([courseNode, programNode, lessonNode, scenarioNode, cardNode]);
+
+    await component['onExportImportAction']({ action: 'json' });
+
+    expect(mockExportService.exportEntityJson).toHaveBeenCalledWith('card', 'card-1', {
+      scope: {
+        kind: 'card',
+        id: 'card-1',
+        title: 'Card',
+        ancestors: {
+          course: { id: 'course-1', title: 'Course' },
+          program: { id: 'program-1', title: 'Program' },
+          lesson: { id: 'lesson-1', title: 'Lesson' },
+          scenario: { id: 'scenario-1', title: 'Scenario' },
+        },
+      },
+    });
+    expect(Object.keys(lastJsonScope().ancestors ?? {})).toEqual([
+      'course',
+      'program',
+      'lesson',
+      'scenario',
+    ]);
+  });
+
+  it('does not reject when JSON export fails (error surfaced by ExportService)', async () => {
+    mockStore.selectedNode.mockReturnValue(courseNode);
+    mockStore.pathOf.mockReturnValue([courseNode]);
+    mockExportService.exportEntityJson.mockRejectedValueOnce(new Error('export failed'));
+
+    await expect(component['onExportImportAction']({ action: 'json' })).resolves.toBeUndefined();
+
+    expect(mockExportService.exportEntityJson).toHaveBeenCalledWith('course', 'course-1', {
+      scope: { kind: 'course', id: 'course-1', title: 'Course' },
+    });
+    expect(mockLogger.debug).toHaveBeenCalledWith(
+      'ContentExplorer: JSON export failed (handled by ExportService)',
+      expect.any(Error),
+    );
   });
 
   it('shows "in development" snackbar for SCORM export', async () => {

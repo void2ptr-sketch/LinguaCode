@@ -93,6 +93,8 @@ export type ProgramBundle = {
   program: Omit<Program, 'courseId'>;
   /** Порядок программы в курсе. */
   order: number;
+  /** Исходный порядок программы до переиндексации (lossless re-import). */
+  sourceOrder?: number;
   /** Вложенные уроки. */
   lessons: LessonBundle[];
 };
@@ -108,6 +110,8 @@ export type LessonBundle = {
   lesson: Omit<Lesson, 'programId' | 'courseId'>;
   /** Порядок урока в программе. */
   order: number;
+  /** Исходный порядок урока до переиндексации (lossless re-import). */
+  sourceOrder?: number;
   /** Вложенные сценарии. */
   scenarios: ScenarioBundle[];
 };
@@ -123,6 +127,8 @@ export type ScenarioBundle = {
   scenario: Omit<Scenario, 'lessonId' | 'courseId' | 'programId'>;
   /** Порядок сценария в уроке. */
   order: number;
+  /** Исходный порядок сценария до переиндексации (lossless re-import). */
+  sourceOrder?: number;
   /** Вложенные карточки. */
   cards: CardBundle[];
 };
@@ -138,6 +144,8 @@ export type CardBundle = {
   card: Omit<Card, 'courseId' | 'lessonId' | 'scenarioId' | 'programId'>;
   /** Порядок карточки в сценарии. */
   order: number;
+  /** Исходный порядок карточки до переиндексации (lossless re-import). */
+  sourceOrder?: number;
   /** Объединённые метаданные (card.meta + cardIndexMeta). */
   meta: CardIndexMetaOverride;
 };
@@ -173,10 +181,126 @@ export type CourseBundleV1 = {
   cardIndexMeta: Record<string, CardIndexMetaOverride>;
 };
 
+// ──────────────────────────────────────────────
+// CourseBundle v3 — node-scoped export
+// ──────────────────────────────────────────────
+
+/** Kind сущности в node-scoped CourseBundle v3. */
+export type CourseBundleEntityKind = 'course' | 'program' | 'lesson' | 'scenario' | 'card';
+
+/** Один узел в цепочке `course → ... → root`. */
+export type CourseBundleScopePathEntry = {
+  /** Kind узла. */
+  kind: CourseBundleEntityKind;
+  /** ID узла. */
+  id: string;
+  /** Отображаемое название узла. */
+  title: string;
+};
+
 /**
- * Объединённый тип CourseBundle — поддерживает v1 и v2.
+ * Область экспорта v3: выбранный узел, путь до него и предки.
  */
-export type CourseBundleTyped = CourseBundleV1 | CourseBundle;
+export type CourseBundleScope = {
+  /** Kind корневого узла. */
+  kind: CourseBundleEntityKind;
+  /** ID корневого узла. */
+  id: string;
+  /** Отображаемое название корневого узла. */
+  title: string;
+  /** course → ... → root (включительно). */
+  path: CourseBundleScopePathEntry[];
+  /** course → ... → parent (без root). */
+  ancestors: CourseBundleScopePathEntry[];
+  /** Только для card-root: как карточка прикреплена к родительскому сценарию. */
+  cardAttachment?: 'cardSource' | 'detached';
+};
+
+/**
+ * Координаты выбранного узла в иерархии.
+ */
+export type CourseBundleRoot = {
+  /** Kind корневого узла. */
+  kind: CourseBundleEntityKind;
+  /** ID корневого узла. */
+  id: string;
+  /** Отображаемое название корневого узла. */
+  title: string;
+  /** ID курса (обязателен). */
+  courseId: string;
+  /** ID программы (по наличию). */
+  programId?: string;
+  /** ID урока (по наличию). */
+  lessonId?: string;
+  /** ID сценария (по наличию). */
+  scenarioId?: string;
+  /** true, если card-root экспортирована отдельно от criteria-сценария. */
+  detached?: boolean;
+};
+
+/**
+ * Ссылка на сущность, которая находится вне экспортируемого поддерева.
+ */
+export type CourseBundleExternalReference = {
+  /** Kind внешней сущности. */
+  kind: 'program' | 'lesson' | 'card';
+  /** ID внешней сущности. */
+  id: string;
+  /** Тип связи. */
+  relation: 'prerequisiteProgram' | 'prerequisiteLesson' | 'cardUsedByScenario';
+  /** ID сущности из файла, которая ссылается на внешнюю. */
+  fromId: string;
+};
+
+/** Количество включённых в v3-пакет сущностей. */
+export type CourseBundleStats = {
+  /** Программы. */
+  programs: number;
+  /** Уроки. */
+  lessons: number;
+  /** Сценарии. */
+  scenarios: number;
+  /** Карточки. */
+  cards: number;
+};
+
+/**
+ * Node-scoped CourseBundle v3.
+ *
+ * @remarks
+ * Самодостаточный пакет для выбранного узла: root + все потомки + полная
+ * цепочка предков. Все ID-массивы авторитетны и пересобраны из включённого
+ * набора; ссылки за пределы поддерева вынесены в `externalReferences`.
+ */
+export type CourseBundleV3 = {
+  /** Всегда `3`. */
+  formatVersion: 3;
+  /** ISO 8601 timestamp экспорта. */
+  exportedAt: string;
+  /** ID автора экспорта. */
+  sourceAuthorId?: string;
+  /** Область экспорта (root + путь предков). */
+  scope: CourseBundleScope;
+  /** Координаты выбранного узла. */
+  root: CourseBundleRoot;
+  /** Полный course-контекст (root или предок), `programIds` отфильтрован. */
+  course: Course;
+  /** Только экспортируемое поддерево; предки-обёртки включены. */
+  programs: ProgramBundle[];
+  /** Производная проекция `cards[].meta`: cardId → meta. */
+  cardIndexMeta: Record<string, CardIndexMetaOverride>;
+  /** Ссылки на сущности вне поддерева. */
+  externalReferences: CourseBundleExternalReference[];
+  /** Только для card-root под criteria-сценарием. */
+  detachedCards?: CardBundle[];
+  /** Количество включённых сущностей. */
+  stats: CourseBundleStats;
+};
+
+/**
+ * Объединённый тип CourseBundle — поддерживает v1, v2 и v3.
+ */
+export type CourseBundleTyped = CourseBundleV1 | CourseBundle | CourseBundleV3;
 
 // ──────────────────────────────────────────────
 // Валидация и ошибки

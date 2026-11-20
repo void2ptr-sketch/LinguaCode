@@ -15,7 +15,11 @@ import type {
   ExtractedEntities,
   NormalizedEntity,
 } from '../../../shared/export/core/export-context';
-import { orderEntitiesByIds } from '../../../shared/export/core/entity-ordering';
+import {
+  orderEntitiesByIds,
+  sameEntityId,
+  toStringIds,
+} from '../../../shared/export/core/entity-ordering';
 import type { ExportEntityKind } from '../../../shared/export/types/export.types';
 import type { Scenario } from '../model';
 import type { Card } from '../../card/model/card.types';
@@ -33,36 +37,49 @@ export const ScenarioAdapter: EntityAdapter<Scenario> = {
 
   normalize(entity: Scenario): NormalizedEntity {
     return {
-      id: entity.id,
+      id: String(entity.id),
       kind: 'scenario',
       data: { ...entity },
     };
   },
 
   collectDependencyClosure(
-    _id: string,
+    id: string,
     allEntities: Record<ExportEntityKind, unknown>,
   ): ExtractedEntities {
     const scenarios = (allEntities['scenario'] as Scenario[]) ?? [];
     const cards = (allEntities['card'] as Card[]) ?? [];
 
-    // `cardIds` задаёт порядок/приоритет, но не фильтрует фактически
-    // загруженные карточки. `criteria`-сценарии не имеют статических ID.
-    const scenarioCardIds: string[] = [];
-    for (const scenario of scenarios) {
-      if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
-        scenarioCardIds.push(...(scenario.cardSource.cardIds ?? []));
-      }
+    // Root-фильтрация: только выбранный сценарий и его карточки.
+    const rootScenario = scenarios.find((scenario) => sameEntityId(scenario.id, id));
+    if (!rootScenario) {
+      return { cards: [], scenarios: [], lessons: [], programs: [], courses: [] };
     }
-    const relatedCards = orderEntitiesByIds(cards, scenarioCardIds);
+
+    // `cardIds` задаёт порядок/приоритет, но не фильтрует фактически
+    // загруженные карточки. `criteria`-сценарии не имеют статических ID
+    // и не включают карточки.
+    const isCriteria = rootScenario.cardSource.mode === 'criteria';
+    const scenarioCardIds =
+      rootScenario.cardSource.mode === 'fixed' || rootScenario.cardSource.mode === 'snapshot'
+        ? toStringIds(rootScenario.cardSource.cardIds)
+        : [];
+    const candidateCards = isCriteria
+      ? []
+      : cards.filter(
+          (card) =>
+            scenarioCardIds.includes(String(card.id)) ||
+            (card.scenarioId !== undefined && sameEntityId(card.scenarioId, rootScenario.id)),
+        );
+    const relatedCards = orderEntitiesByIds(candidateCards, scenarioCardIds);
 
     return {
       cards: relatedCards.map((card) => ({
-        id: card.id,
+        id: String(card.id),
         kind: 'card',
         data: { ...card },
       })),
-      scenarios: scenarios.map((scenario) => this.normalize(scenario)),
+      scenarios: [this.normalize(rootScenario)],
       lessons: [],
       programs: [],
       courses: [],

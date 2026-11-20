@@ -45,14 +45,19 @@ export type ExportScope = {
   };
 };
 
+/** Версия CourseBundle для JSON-экспорта. */
+export type ExportBundleVersion = 'v1' | 'v2' | 'v3';
+
 /** Опции экспорта. */
 export type ExportOptions = {
   /** Включить подсказки/ответы в PDF. */
   includeHints?: boolean;
   /** Версия CourseBundle (для JSON). */
-  bundleVersion?: 'v1' | 'v2';
+  bundleVersion?: ExportBundleVersion;
   /** Область экспорта (корневой узел + предки). */
   scope?: ExportScope;
+  /** ID автора экспорта (переопределяет `course.authorId` в v3). */
+  sourceAuthorId?: string;
   /** Дополнительные опции формата. */
   [key: string]: unknown;
 };
@@ -80,6 +85,6 @@ export type ExportProgress = {
 /** Экспорт-экшен для параметризованного диалога экспорта. */
 export type ExportAction =
   | { type: 'pdf'; withHints: boolean }
-  | { type: 'json'; version: 'v1' | 'v2' }
+  | { type: 'json'; version: ExportBundleVersion }
   | { type: 'scorm' }
   | { type: 'import' };

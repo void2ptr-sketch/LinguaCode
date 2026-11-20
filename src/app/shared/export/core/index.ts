@@ -2,9 +2,15 @@
  * Barrel export для core подсистемы экспорта/импорта.
  */
 
-export type { NormalizedEntity, ExtractedEntities, ExportContext } from './export-context';
+export type {
+  NormalizedEntity,
+  ExtractedEntities,
+  ExportAncestors,
+  ExportContext,
+} from './export-context';
 export { runExportPipeline } from './export-pipeline';
 export { ExportRegistry } from './export-registry';
+export { collectAncestorEntities, ExportAncestorMissingError } from './ancestor-collector';
 
 export type { ImportContext } from './import-context';
 export { createImportPreview, runImportPipeline } from './import-pipeline';

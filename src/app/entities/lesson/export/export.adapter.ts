@@ -11,7 +11,11 @@ import type {
   ExtractedEntities,
   NormalizedEntity,
 } from '../../../shared/export/core/export-context';
-import { orderEntitiesByIds } from '../../../shared/export/core/entity-ordering';
+import {
+  orderEntitiesByIds,
+  sameEntityId,
+  toStringIds,
+} from '../../../shared/export/core/entity-ordering';
 import type { ExportEntityKind } from '../../../shared/export/types/export.types';
 import type { Lesson } from '../../course/model';
 import type { Scenario } from '../../scenario/model/scenario.types';
@@ -30,45 +34,62 @@ export const LessonAdapter: EntityAdapter<Lesson> = {
 
   normalize(entity: Lesson): NormalizedEntity {
     return {
-      id: entity.id,
+      id: String(entity.id),
       kind: 'lesson',
       data: { ...entity },
     };
   },
 
   collectDependencyClosure(
-    _id: string,
+    id: string,
     allEntities: Record<ExportEntityKind, unknown>,
   ): ExtractedEntities {
     const lessons = (allEntities['lesson'] as Lesson[]) ?? [];
     const scenarios = (allEntities['scenario'] as Scenario[]) ?? [];
     const cards = (allEntities['card'] as Card[]) ?? [];
 
+    // Root-фильтрация: только выбранный урок и его сценарии/карточки.
+    const rootLesson = lessons.find((lesson) => sameEntityId(lesson.id, id));
+    if (!rootLesson) {
+      return { cards: [], scenarios: [], lessons: [], programs: [], courses: [] };
+    }
+
     // `scenarioIds` задаёт порядок/приоритет, но не фильтрует фактически
     // загруженные сценарии (массив мог устареть).
-    const lessonScenarioIds = lessons.flatMap((lesson) => lesson.scenarioIds ?? []);
-    const relatedScenarios = orderEntitiesByIds(scenarios, lessonScenarioIds);
+    const lessonScenarioIds = toStringIds(rootLesson.scenarioIds);
+    const candidateScenarios = scenarios.filter(
+      (scenario) =>
+        (scenario.lessonId !== undefined && sameEntityId(scenario.lessonId, rootLesson.id)) ||
+        lessonScenarioIds.includes(String(scenario.id)),
+    );
+    const relatedScenarios = orderEntitiesByIds(candidateScenarios, lessonScenarioIds);
+    const scenarioIdSet = new Set(relatedScenarios.map((scenario) => String(scenario.id)));
 
     const scenarioCardIds: string[] = [];
     for (const scenario of relatedScenarios) {
       if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
-        scenarioCardIds.push(...(scenario.cardSource.cardIds ?? []));
+        scenarioCardIds.push(...toStringIds(scenario.cardSource.cardIds));
       }
     }
-    const relatedCards = orderEntitiesByIds(cards, scenarioCardIds);
+    const candidateCards = cards.filter(
+      (card) =>
+        (card.scenarioId !== undefined && scenarioIdSet.has(String(card.scenarioId))) ||
+        scenarioCardIds.includes(String(card.id)),
+    );
+    const relatedCards = orderEntitiesByIds(candidateCards, scenarioCardIds);
 
     return {
       cards: relatedCards.map((card) => ({
-        id: card.id,
+        id: String(card.id),
         kind: 'card',
         data: { ...card },
       })),
       scenarios: relatedScenarios.map((scenario) => ({
-        id: scenario.id,
+        id: String(scenario.id),
         kind: 'scenario',
         data: { ...scenario },
       })),
-      lessons: lessons.map((lesson) => this.normalize(lesson)),
+      lessons: [this.normalize(rootLesson)],
       programs: [],
       courses: [],
     };

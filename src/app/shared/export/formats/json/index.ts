@@ -5,8 +5,18 @@
  * Объединяет все экспорты JSON-формата в один модуль.
  */
 
+export * from './coursebundle-v3';
 export * from './coursebundle-v2';
 export * from './coursebundle-v1';
-export * from './json-serializers';
-export * from './json-parsers';
+export {
+  serializeCourseBundle,
+  getExportFileName,
+  slugifyFileName,
+  getScopedJsonFileName,
+  parseCourseBundleRaw,
+  parseCourseBundleFile,
+  isScormExport,
+} from './json-serializers';
+export type { JsonSerializationOptions, ScopedFileNameScope } from './json-serializers';
+export { extractEntitiesFromBundle, parseCourseBundle } from './json-parsers';
 export * from './json-adapter';

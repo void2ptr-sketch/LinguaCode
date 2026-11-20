@@ -11,7 +11,11 @@ import type {
   ExtractedEntities,
   NormalizedEntity,
 } from '../../../shared/export/core/export-context';
-import { orderEntitiesByIds } from '../../../shared/export/core/entity-ordering';
+import {
+  orderEntitiesByIds,
+  sameEntityId,
+  toStringIds,
+} from '../../../shared/export/core/entity-ordering';
 import type { ExportEntityKind } from '../../../shared/export/types/export.types';
 import type { Program } from '../model';
 import type { Lesson } from '../../course/model/lesson.types';
@@ -31,14 +35,14 @@ export const ProgramAdapter: EntityAdapter<Program> = {
 
   normalize(entity: Program): NormalizedEntity {
     return {
-      id: entity.id,
+      id: String(entity.id),
       kind: 'program',
       data: { ...entity },
     };
   },
 
   collectDependencyClosure(
-    _id: string,
+    id: string,
     allEntities: Record<ExportEntityKind, unknown>,
   ): ExtractedEntities {
     const programs = (allEntities['program'] as Program[]) ?? [];
@@ -46,39 +50,62 @@ export const ProgramAdapter: EntityAdapter<Program> = {
     const scenarios = (allEntities['scenario'] as Scenario[]) ?? [];
     const cards = (allEntities['card'] as Card[]) ?? [];
 
+    // Root-фильтрация: только выбранная программа и её потомки.
+    const rootProgram = programs.find((program) => sameEntityId(program.id, id));
+    if (!rootProgram) {
+      return { cards: [], scenarios: [], lessons: [], programs: [], courses: [] };
+    }
+
     // `lessonIds` задаёт порядок/приоритет, но не фильтрует фактически
     // загруженные уроки (массив мог устареть).
-    const programLessonIds = programs.flatMap((program) => program.lessonIds ?? []);
-    const relatedLessons = orderEntitiesByIds(lessons, programLessonIds);
+    const programLessonIds = toStringIds(rootProgram.lessonIds);
+    const candidateLessons = lessons.filter(
+      (lesson) =>
+        (lesson.programId !== undefined && sameEntityId(lesson.programId, rootProgram.id)) ||
+        programLessonIds.includes(String(lesson.id)),
+    );
+    const relatedLessons = orderEntitiesByIds(candidateLessons, programLessonIds);
+    const lessonIdSet = new Set(relatedLessons.map((lesson) => String(lesson.id)));
 
-    const lessonScenarioIds = relatedLessons.flatMap((lesson) => lesson.scenarioIds ?? []);
-    const relatedScenarios = orderEntitiesByIds(scenarios, lessonScenarioIds);
+    const lessonScenarioIds = relatedLessons.flatMap((lesson) => toStringIds(lesson.scenarioIds));
+    const candidateScenarios = scenarios.filter(
+      (scenario) =>
+        (scenario.lessonId !== undefined && lessonIdSet.has(String(scenario.lessonId))) ||
+        lessonScenarioIds.includes(String(scenario.id)),
+    );
+    const relatedScenarios = orderEntitiesByIds(candidateScenarios, lessonScenarioIds);
+    const scenarioIdSet = new Set(relatedScenarios.map((scenario) => String(scenario.id)));
 
     const scenarioCardIds: string[] = [];
     for (const scenario of relatedScenarios) {
       if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
-        scenarioCardIds.push(...(scenario.cardSource.cardIds ?? []));
+        scenarioCardIds.push(...toStringIds(scenario.cardSource.cardIds));
       }
     }
-    const relatedCards = orderEntitiesByIds(cards, scenarioCardIds);
+    const candidateCards = cards.filter(
+      (card) =>
+        (card.scenarioId !== undefined && scenarioIdSet.has(String(card.scenarioId))) ||
+        scenarioCardIds.includes(String(card.id)),
+    );
+    const relatedCards = orderEntitiesByIds(candidateCards, scenarioCardIds);
 
     return {
       cards: relatedCards.map((card) => ({
-        id: card.id,
+        id: String(card.id),
         kind: 'card',
         data: { ...card },
       })),
       scenarios: relatedScenarios.map((scenario) => ({
-        id: scenario.id,
+        id: String(scenario.id),
         kind: 'scenario',
         data: { ...scenario },
       })),
       lessons: relatedLessons.map((lesson) => ({
-        id: lesson.id,
+        id: String(lesson.id),
         kind: 'lesson',
         data: { ...lesson },
       })),
-      programs: programs.map((program) => this.normalize(program)),
+      programs: [this.normalize(rootProgram)],
       courses: [],
     };
   },

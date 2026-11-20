@@ -83,25 +83,25 @@
 
 **Поддержка всех entity kinds:**
 
-| Entity kind | PDF | JSON | Импорт |
-| ----------- | --- | ---- | ------ |
-| `course`    | ✅  | ✅   | ✅     |
-| `program`   | ✅  | ✅   | ✅     |
-| `lesson`    | ✅  | ✅   | ✅     |
-| `scenario`  | ✅  | ✅   | ✅     |
-| `card`      | ✅  | ✅   | ✅     |
+| Entity kind | PDF | JSON v3 | Импорт (v3) |
+| ----------- | --- | ------- | ----------- |
+| `course`    | ✅  | ✅      | ⏳ future   |
+| `program`   | ✅  | ✅      | ⏳ future   |
+| `lesson`    | ✅  | ✅      | ⏳ future   |
+| `scenario`  | ✅  | ✅      | ⏳ future   |
+| `card`      | ✅  | ✅      | ⏳ future   |
 
-**Область PDF-экспорта (`ExportScope`):** страница строит `scope` из выбранного узла и `store.pathOf(node)` и передаёт его в `ExportService.export()`. Содержимое PDF ограничено узлом и его потомками:
+**Область экспорта (`ExportScope`):** страница строит `scope` из выбранного узла и `store.pathOf(node)` и передаёт его и в PDF, и в JSON v3. Содержимое ограничено узлом, его потомками и цепочкой предков:
 
-| Корень     | Что попадает в PDF                                              |
-| ---------- | --------------------------------------------------------------- |
-| `course`   | всё дерево курса (Course → Programs → Lessons → Scenarios → Cards) |
-| `program`  | программа + её уроки, сценарии и карточки                       |
-| `lesson`   | урок + его сценарии и карточки                                  |
-| `scenario` | сценарий + его карточки                                         |
-| `card`     | ровно одна карточка                                             |
+| Корень     | PDF (узел + потомки)                                               | JSON v3 (узел + потомки + предки)                           |
+| ---------- | ------------------------------------------------------------------ | ----------------------------------------------------------- |
+| `course`   | всё дерево курса (Course → Programs → Lessons → Scenarios → Cards) | всё дерево курса; `scope.ancestors = []`                    |
+| `program`  | программа + её уроки, сценарии и карточки                          | course-предок + программа + её поддерево                    |
+| `lesson`   | урок + его сценарии и карточки                                     | course + program-предки + урок + его поддерево              |
+| `scenario` | сценарий + его карточки                                            | course + program + lesson-предки + сценарий + его карточки  |
+| `card`     | ровно одна карточка                                                | course + program + lesson + scenario-предки + одна карточка |
 
-JSON-экспорт не использует `ExportScope` и остаётся без изменений. Контракт `ExportScope` описан в [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md#exportservice).
+JSON v3 всегда содержит полный `course`-контекст (root или предок) и явные `scope`/`root`; это позволяет будущему импорту воссоздать БД. Для `card`-корня под `criteria`-сценарием карточка попадает в `detachedCards[]` и не меняет `cardSource`. Контракт `ExportScope` и полный JSON v3-контракт описаны в [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md#node-scoped-json-export-content-explorer).
 
 **Обработчик в `ContentExplorerPageComponent`:**
 
@@ -121,9 +121,11 @@ protected async onExportImportAction(event: ExportImportRequestedEvent): Promise
       await this.exportService.export(node.kind, node.id, 'pdf', { includeHints: true, scope });
       break;
     }
-    case 'json':
-      await this.exportService.exportEntityJson(node.kind, node.id);
+    case 'json': {
+      const scope = this.buildExportScope(node);
+      await this.exportService.exportEntityJson(node.kind, node.id, { scope });
       break;
+    }
     case 'scorm':
       this.snackBar.open('Экспорт в SCORM в разработке', 'Закрыть', { duration: 5000 });
       break;
@@ -135,6 +137,8 @@ protected async onExportImportAction(event: ExportImportRequestedEvent): Promise
 ```
 
 `buildExportScope(node)` собирает `{ kind, id, title }` из выбранного узла и добавляет `ancestors` (`course`/`program`/`lesson`/`scenario`) из `store.pathOf(node)`; виртуальные узлы и сам корень в `ancestors` не попадают.
+
+Обработчик `json`-ветки оборачивается в `try/catch`: при `ExportAncestorMissingError` или сетевой ошибке показывается snackbar с текстом ошибки, а `ExportService.error()` уже содержит сообщение. Кнопка не должна «молча» падать.
 
 ## ExportDialog: параметризованный диалог
 
@@ -244,12 +248,87 @@ export type ImportConflict = {
 >
 > Подробное описание формата — [PDF-FORMAT.md](../FORMATS/PDF-FORMAT.md): двухпроходная вёрстка оглавления, модель якорей, геометрия кликабельных областей, закладки и ограничения jsPDF. Контракт `ExportScope` — в [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md#exportservice).
 
-### JSON (CourseBundle)
+### JSON (CourseBundle v3 — node-scoped)
 
-- **Версии:** v1 (legacy), v2 (текущая)
-- **Что экспортируется:** корневая сущность + вся иерархия
-- **Структура:** `{ formatVersion: 2, exportedAt, course, programs[], lessons[], scenarios[], cards[], cardIndexMeta }`
-- **Импорт:** парсер + валидация + merge в overlay
+- **Версии:** v1 (legacy), v2 (legacy, поддерживается импортом/seed), v3 (текущая для кнопок Content Explorer).
+- **Что экспортируется:** выбранный узел + все потомки + полная цепочка предков до `course` включительно; соседние поддеревья не попадают.
+- **Структура v3:**
+
+```json
+{
+  "formatVersion": 3,
+  "exportedAt": "2026-11-20T12:00:00.000Z",
+  "sourceAuthorId": "user-123",
+  "scope": {
+    "kind": "lesson",
+    "id": "lesson-1",
+    "title": "Урок 1",
+    "path": [
+      { "kind": "course", "id": "course-1", "title": "Курс" },
+      { "kind": "program", "id": "program-1", "title": "Программа" },
+      { "kind": "lesson", "id": "lesson-1", "title": "Урок 1" }
+    ],
+    "ancestors": [
+      { "kind": "course", "id": "course-1", "title": "Курс" },
+      { "kind": "program", "id": "program-1", "title": "Программа" }
+    ]
+  },
+  "root": {
+    "kind": "lesson",
+    "id": "lesson-1",
+    "title": "Урок 1",
+    "courseId": "course-1",
+    "programId": "program-1",
+    "lessonId": "lesson-1"
+  },
+  "course": { "id": "course-1", "programIds": ["program-1"], "...": "..." },
+  "programs": [
+    {
+      "program": { "id": "program-1", "lessonIds": ["lesson-1"], "...": "..." },
+      "order": 0,
+      "sourceOrder": 0,
+      "lessons": [
+        {
+          "lesson": { "id": "lesson-1", "scenarioIds": ["scenario-1"], "...": "..." },
+          "order": 0,
+          "sourceOrder": 0,
+          "scenarios": [
+            {
+              "scenario": {
+                "id": "scenario-1",
+                "cardSource": { "mode": "fixed", "cardIds": ["card-1"] },
+                "...": "..."
+              },
+              "order": 0,
+              "sourceOrder": 0,
+              "cards": [
+                {
+                  "card": { "id": "card-1", "...": "..." },
+                  "order": 0,
+                  "sourceOrder": 0,
+                  "meta": { "pinyin": null, "tones": null }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cardIndexMeta": {
+    "card-1": { "pinyin": null, "tones": null }
+  },
+  "externalReferences": [],
+  "stats": { "programs": 1, "lessons": 1, "scenarios": 1, "cards": 1 }
+}
+```
+
+- **ID-массивы авторитетны:** `course.programIds`, `program.lessonIds`, `lesson.scenarioIds`, `scenario.cardSource.cardIds`; nesting — денормализованное представление того же набора. Трансформер пересобирает ID-массивы и не теряет загруженные сущности.
+- **Предки:** полные сущности с отфильтрованными дочерними ID-массивами и `prerequisite*` (внешние ID → `externalReferences`).
+- **`criteria`/`snapshot`:** `criteria` экспортирует определение без статических карточек; `snapshot` — `cardIds` + `criteria` + `frozenAt`; `fixed` — `cardIds`.
+- **Метаданные:** `cards[].meta` — канонический источник; `pinyin`/`tones` всегда присутствуют (`null` при отсутствии); верхнеуровневый `cardIndexMeta` — производная проекция.
+- **Имя файла:** `<kind>-<slug|id>-<YYYYMMDD>.json`, например `lesson-lesson-zh-greetings-20261120.json`.
+- **Импорт:** v3 пока не реализован; будущий парсер переиспользует обход v2 + `detachedCards` + `cardIndexMeta`. v1/v2 остаются валидными.
 
 ## SCORM
 
@@ -316,6 +395,65 @@ async onImportRequested(file: File): Promise<void> {
 
 ### Экспорт/импорт в Content Explorer
 
+**ExportImportPanel** — универсальная панель в detail-панели для всех типов узлов (`mode="inline"`, отдельный экземпляр на kind). Рендерится в `ExplorerDetailComponent`; обработчик — `ContentExplorerPageComponent.onExportImportAction()`.
+
+| Экспорт               | Метод                                                                               | Результат                   |
+| --------------------- | ----------------------------------------------------------------------------------- | --------------------------- |
+| PDF без подсказок     | `exportService.export(kind, id, 'pdf', { includeHints: false, scope })`             | Скачивание PDF              |
+| PDF с подсказками     | `exportService.export(kind, id, 'pdf', { includeHints: true, scope })`              | Скачивание PDF              |
+| JSON v3 (node-scoped) | `exportService.exportEntityJson(kind, id, { scope })`                               | `<kind>-<slug>-<date>.json` |
+| SCORM/xAPI            | Snackbar «в разработке»                                                             | —                           |
+| Импорт JSON           | `importService.preview()` → `importDialog.open()` → `importService.confirmImport()` | Загрузка в overlay (v1/v2)  |
+
+**Область JSON v3:** страница строит `scope` из выбранного узла и `store.pathOf(node)` и передаёт его в `exportEntityJson()`. Файл содержит узел, всех потомков и полную цепочку предков:
+
+| Корень     | Что попадает в JSON v3                                                            |
+| ---------- | --------------------------------------------------------------------------------- |
+| `course`   | всё дерево курса; `scope.ancestors = []`                                          |
+| `program`  | course-предок + программа + её уроки, сценарии и карточки                         |
+| `lesson`   | course + program-предки + урок + его сценарии и карточки                          |
+| `scenario` | course + program + lesson-предки + сценарий + его карточки                        |
+| `card`     | course + program + lesson + scenario-предки + одна карточка (или `detachedCards`) |
+
+**Обработчик:**
+
+```typescript
+protected async onExportImportAction(event: ExportImportRequestedEvent): Promise<void> {
+  const node = this.store.selectedNode();
+  if (!node || node.virtual) return;
+
+  switch (event.action) {
+    case 'pdf-without-hints':
+      await this.exportService.export(node.kind, node.id, 'pdf', {
+        includeHints: false,
+        scope: this.buildExportScope(node),
+      });
+      break;
+    case 'pdf-with-hints':
+      await this.exportService.export(node.kind, node.id, 'pdf', {
+        includeHints: true,
+        scope: this.buildExportScope(node),
+      });
+      break;
+    case 'json':
+      try {
+        await this.exportService.exportEntityJson(node.kind, node.id, {
+          scope: this.buildExportScope(node),
+        });
+      } catch {
+        // ExportService.error() уже содержит сообщение; toast показан сервисом.
+      }
+      break;
+    case 'scorm':
+      this.snackBar.open('Экспорт в SCORM в разработке', 'Закрыть', { duration: 5000 });
+      break;
+    case 'import':
+      if (event.file) await this.handleImport(event.file);
+      break;
+  }
+}
+```
+
 ```html
 <!-- explorer-detail.component.html: один panel на kind, mode="inline" -->
 <app-export-import-panel
@@ -328,4 +466,4 @@ async onImportRequested(file: File): Promise<void> {
 />
 ```
 
-Аналогичные панели рендерятся для `course`, `program`, `lesson` и `card`.
+Аналогичные панели рендерятся для `course`, `program`, `lesson` и `card`. Полный контракт JSON v3 — в [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md#node-scoped-json-export-content-explorer).

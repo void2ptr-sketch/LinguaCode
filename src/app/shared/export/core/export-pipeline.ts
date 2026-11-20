@@ -9,6 +9,7 @@
 import type { ExportEntityKind, ExportFormat, ExportOptions, ExportResult } from '../types';
 import type { ExportContext } from './export-context';
 import { ExportRegistry } from './export-registry';
+import { collectAncestorEntities } from './ancestor-collector';
 
 /** Путь к шрифту относительно корня проекта (public/). */
 const FONT_PATH = 'assets/fonts/DejaVuSansCondensed.ttf';
@@ -28,6 +29,7 @@ function createExportContext(
     format,
     options,
     scope: options.scope,
+    ancestors: {},
     entities: {
       cards: [],
       scenarios: [],
@@ -72,10 +74,17 @@ export async function runExportPipeline(
   const extracted = entityAdapter.collectDependencyClosure(entityId, allEntities);
   context.entities = extracted;
 
-  // 3. NORMALIZE: EntityAdapter.normalize (встроено в collectDependencyClosure)
+  // 3. ANCESTORS: только для node-scoped JSON v3. PDF и v1/v2 не читают
+  //    `context.ancestors`, поэтому их поведение не меняется.
+  const bundleVersion = options.bundleVersion ?? 'v3';
+  if (format === 'json' && bundleVersion === 'v3') {
+    context.ancestors = collectAncestorEntities(entityKind, entityId, allEntities, context.scope);
+  }
+
+  // 4. NORMALIZE: EntityAdapter.normalize (встроено в collectDependencyClosure)
   context.progress = { percent: 30, status: 'normalizing', entityKind };
 
-  // 4. ENRICH: FormatAdapter.enrich
+  // 5. ENRICH: FormatAdapter.enrich
   const formatAdapter = registry.getFormat(format);
   if (!formatAdapter) {
     throw new Error(`Format adapter not found for format: ${format}`);
@@ -84,7 +93,7 @@ export async function runExportPipeline(
   context.progress = { percent: 50, status: 'enriching', entityKind };
   const enrichedContext = formatAdapter.enrich(context, options);
 
-  // 5. SERIALIZE: FormatAdapter.serialize
+  // 6. SERIALIZE: FormatAdapter.serialize
   context.progress = { percent: 80, status: 'serializing', entityKind };
 
   // Для PDF загружаем шрифт и передаём generationOptions

@@ -8,24 +8,24 @@
 
 PDF-экспорт формирует один файл для выбранного узла иерархии: титульная страница с оглавлением, затем по одной карточке на страницу. Область содержимого задаётся `ExportScope`; поддерживаются два режима — без ответов и с ответами.
 
-| Точка входа                                                                                     | Что делает                                                                                                                                        |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| UI: **Экспорт → PDF без подсказок**                                                             | Действие `pdf-without-hints` в `ExportImportPanel`; вызывает `export(kind, id, 'pdf', { includeHints: false, scope })`                            |
-| UI: **Экспорт → PDF с ответами**                                                                | Действие `pdf-with-hints`; вызывает `export(kind, id, 'pdf', { includeHints: true, scope })`                                                      |
-| [`ExportService.exportCoursePdf()`](../../src/app/shared/export/services/export.service.ts:164) | Удобная обёртка для course-корня: `export('course', courseId, 'pdf', { includeHints: withHints })`                                                |
+| Точка входа                                                                                     | Что делает                                                                                                                                                                           |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| UI: **Экспорт → PDF без подсказок**                                                             | Действие `pdf-without-hints` в `ExportImportPanel`; вызывает `export(kind, id, 'pdf', { includeHints: false, scope })`                                                               |
+| UI: **Экспорт → PDF с ответами**                                                                | Действие `pdf-with-hints`; вызывает `export(kind, id, 'pdf', { includeHints: true, scope })`                                                                                         |
+| [`ExportService.exportCoursePdf()`](../../src/app/shared/export/services/export.service.ts:164) | Удобная обёртка для course-корня: `export('course', courseId, 'pdf', { includeHints: withHints })`                                                                                   |
 | [`ExportService.export()`](../../src/app/shared/export/services/export.service.ts:108)          | Единая точка входа для всех kind: собирает поддерево, разрешает `scope`, запускает [`runExportPipeline()`](../../src/app/shared/export/core/export-pipeline.ts:54), скачивает `Blob` |
-| [`ExportScope`](../../src/app/shared/export/types/export.types.ts:32)                           | `{ kind, id, title, ancestors? }` — корневой узел и названия предков; передаётся в `options.scope`                                                |
-| [`ExportOptions`](../../src/app/shared/export/types/export.types.ts:49)                         | Содержит `includeHints?: boolean` и `scope?: ExportScope`                                                                                          |
+| [`ExportScope`](../../src/app/shared/export/types/export.types.ts:32)                           | `{ kind, id, title, ancestors? }` — корневой узел и названия предков; передаётся в `options.scope`                                                                                   |
+| [`ExportOptions`](../../src/app/shared/export/types/export.types.ts:49)                         | Содержит `includeHints?: boolean` и `scope?: ExportScope`                                                                                                                            |
 
 **Область содержимого (`ExportScope`):**
 
-| Корень     | Что попадает в PDF                                              |
-| ---------- | --------------------------------------------------------------- |
+| Корень     | Что попадает в PDF                                                 |
+| ---------- | ------------------------------------------------------------------ |
 | `course`   | всё дерево курса (Course → Programs → Lessons → Scenarios → Cards) |
-| `program`  | программа + её уроки, сценарии и карточки                       |
-| `lesson`   | урок + его сценарии и карточки                                  |
-| `scenario` | сценарий + его карточки                                         |
-| `card`     | ровно одна карточка                                             |
+| `program`  | программа + её уроки, сценарии и карточки                          |
+| `lesson`   | урок + его сценарии и карточки                                     |
+| `scenario` | сценарий + его карточки                                            |
+| `card`     | ровно одна карточка                                                |
 
 Поток UI-событий описан в [EXPORT-IMPORT.md](../FEATURES/EXPORT-IMPORT.md); контракт `ExportScope` и его протягивание через пайплайн — в [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md#exportservice). Здесь фиксируется формат результата.
 
@@ -45,13 +45,13 @@ flowchart LR
   SER --> BLOB["Blob + fileName"]
 ```
 
-| Шаг             | Код                                                                                                                          | Результат                                                                                          |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `extract`       | `EntityAdapter.collectDependencyClosure()` в [`runExportPipeline()`](../../src/app/shared/export/core/export-pipeline.ts:54) | `context.entities`: `courses`, `lessons`, `scenarios`, `cards`                                     |
-| `normalize`     | Встроен в `collectDependencyClosure()`; прогресс `normalizing`                                                               | Нормализованные сущности                                                                           |
+| Шаг             | Код                                                                                                                          | Результат                                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `extract`       | `EntityAdapter.collectDependencyClosure()` в [`runExportPipeline()`](../../src/app/shared/export/core/export-pipeline.ts:54) | `context.entities`: `courses`, `lessons`, `scenarios`, `cards`                                                |
+| `normalize`     | Встроен в `collectDependencyClosure()`; прогресс `normalizing`                                                               | Нормализованные сущности                                                                                      |
 | `enrich`        | [`PdfFormatAdapter.enrich()`](../../src/app/shared/export/formats/pdf/pdf-adapter.ts:245)                                    | `course?`, `root`, `rootKind`, `documentTitle`, `scope`, `stages`, `lessons`, `scenarios`, `cards`, `options` |
-| Загрузка шрифта | [`export-pipeline.ts`](../../src/app/shared/export/core/export-pipeline.ts:92)                                               | `fontData` в base64 из `assets/fonts/DejaVuSansCondensed.ttf`                                      |
-| `serialize`     | [`PdfFormatAdapter.serialize()`](../../src/app/shared/export/formats/pdf/pdf-adapter.ts:300)                                 | `ExportResult { format: 'pdf', blob, fileName }`                                                   |
+| Загрузка шрифта | [`export-pipeline.ts`](../../src/app/shared/export/core/export-pipeline.ts:92)                                               | `fontData` в base64 из `assets/fonts/DejaVuSansCondensed.ttf`                                                 |
+| `serialize`     | [`PdfFormatAdapter.serialize()`](../../src/app/shared/export/formats/pdf/pdf-adapter.ts:300)                                 | `ExportResult { format: 'pdf', blob, fileName }`                                                              |
 
 `enrich()` root-agnostic: курс опционален. Заголовок документа берётся из `scope.title` (fallback — `root.title`, `course.title`, `'Экспорт'`), а `buildPdfGenerationRequest()` собирает универсальную модель оглавления через `buildPdfTocSections(cardEntries, lessons, scenarios, scope)` и имя файла `${sanitizePdfFileName(documentTitle)}.pdf`.
 
@@ -71,7 +71,7 @@ flowchart TD
 | Элемент                 | Поведение                                                                                          |
 | ----------------------- | -------------------------------------------------------------------------------------------------- |
 | Титульная страница      | Название корневого узла (18 pt), подзаголовок «Оглавление» (10 pt)                                 |
-| Оглавление              | `PdfTocLesson → PdfTocScenario → PdfTocCard`; при переполнении переносится на следующую страницу    |
+| Оглавление              | `PdfTocLesson → PdfTocScenario → PdfTocCard`; при переполнении переносится на следующую страницу   |
 | Страницы карточек       | Ровно одна карточка на страницу; страница карточки = `tocPages + i + 1`                            |
 | Футер титула/оглавления | `— i —` по центру внизу последней страницы оглавления (рисуется один раз после рендера оглавления) |
 | Футер карточки          | `— <номер> —` по центру, где номер — порядковый номер карточки, начиная с 1                        |
@@ -102,10 +102,10 @@ flowchart TD
 
 [`PdfAnchorKey`](../../src/app/shared/export/formats/pdf/pdf-serializers.ts:48) в коде — это `string`; ниже зафиксированы runtime-форматы ключей. Значение — [`PdfAnchor`](../../src/app/shared/export/formats/pdf/pdf-serializers.ts:51) `{ page, top }`, карта — [`PdfAnchorMap`](../../src/app/shared/export/formats/pdf/pdf-serializers.ts:59).
 
-| Ключ                    | Кто создаёт                                                                                     | `page` / `top`                              |
-| ----------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `toc`                   | [`generatePdf()`](../../src/app/shared/export/formats/pdf/pdf-serializers.ts:516)               | Страница 1, `top = MARGIN`                  |
-| `card:<cardId>`         | [`generatePdf()`](../../src/app/shared/export/formats/pdf/pdf-serializers.ts:516)               | `tocPages + i + 1`, `top = MARGIN`          |
+| Ключ                    | Кто создаёт                                                                                                                                                                       | `page` / `top`                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `toc`                   | [`generatePdf()`](../../src/app/shared/export/formats/pdf/pdf-serializers.ts:516)                                                                                                 | Страница 1, `top = MARGIN`                  |
+| `card:<cardId>`         | [`generatePdf()`](../../src/app/shared/export/formats/pdf/pdf-serializers.ts:516)                                                                                                 | `tocPages + i + 1`, `top = MARGIN`          |
 | `lesson:<lessonId>`     | [`buildPdfTocSections()`](../../src/app/shared/export/formats/pdf/pdf-serializers.ts:357) / [`renderTitlePage()`](../../src/app/shared/export/formats/pdf/pdf-serializers.ts:736) | Страница и `y` строки урока в оглавлении    |
 | `scenario:<scenarioId>` | [`buildPdfTocSections()`](../../src/app/shared/export/formats/pdf/pdf-serializers.ts:357) / [`renderTitlePage()`](../../src/app/shared/export/formats/pdf/pdf-serializers.ts:736) | Страница и `y` строки сценария в оглавлении |
 
@@ -243,7 +243,7 @@ flowchart LR
 | `PdfAnchorKey`                 | В коде это `string`, а не union-тип. Форматы `toc`, `card:<uuid>`, `lesson:<id>`, `scenario:<id>`, а также синтетические `lesson:__<slug>` / `scenario:__<slug>` — runtime-конвенция.                                                                                                                                                                                  |
 | `criteria`-сценарии            | Нет статических `cardIds`: в PDF попадает заголовок сценария и строка оглавления, но страниц карточек нет. Экспорт завершается успешно и не выбрасывает исключение.                                                                                                                                                                                                    |
 | JSON и `ExportScope`           | `ExportScope` использует только PDF. JSON-экспорт остаётся course-scoped и не менялся.                                                                                                                                                                                                                                                                                 |
-| `export()` без `scope`         | Прямой вызов `ExportService.export()` без `scope` получает минимальную корневую область, выведенную из загруженных сущностей; названия предков отдельно не запрашиваются.                                                                                                                                                                                               |
+| `export()` без `scope`         | Прямой вызов `ExportService.export()` без `scope` получает минимальную корневую область, выведенную из загруженных сущностей; названия предков отдельно не запрашиваются.                                                                                                                                                                                              |
 | Карточки без привязки          | Карточки без `lessonId`/`scenarioId` не отбрасываются — группируются в синтетические секции (`Без урока` / `Без сценария` или названия из `scope.ancestors`).                                                                                                                                                                                                          |
 
 ## 9. Сравнение с `scripts/export-course-pdf.mjs`

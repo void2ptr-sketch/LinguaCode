@@ -16,6 +16,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { ExportRegistry } from '../core/export-registry';
 import { runExportPipeline } from '../core/export-pipeline';
 import type {
+  ExportBundleVersion,
   ExportEntityKind,
   ExportFormat,
   ExportOptions,
@@ -23,7 +24,7 @@ import type {
   ExportResult,
   ExportScope,
 } from '../types';
-import { dedupeEntitiesById } from '../core/entity-ordering';
+import { dedupeEntitiesById, toStringIds } from '../core/entity-ordering';
 import { AppLoggerService } from '../../logger/app-logger.service';
 import { ErrorToastService } from '../../ui/error-toast/error-toast.service';
 import { CoursesApiService } from '../../../entities/course/api/courses-api.service';
@@ -31,11 +32,13 @@ import { ScenariosApiService } from '../../../entities/scenario/api/scenarios-ap
 import { LessonsApiService } from '../../../entities/lesson/api/lessons-api.service';
 import { CardsApiService } from '../../../entities/card/api/cards-api.service';
 import { ProgramsApiService } from '../../../entities/program/api/programs-api.service';
-import type { Lesson } from '../../../entities/course/model/lesson.types';
+import type { Course, Lesson } from '../../../entities/course/model';
+import type { Program } from '../../../entities/program/model';
 import type { Scenario } from '../../../entities/scenario/model/scenario.types';
-import type { Card } from '../../../entities/card/model/card.types';
+import type { Card, CardIndexMetaOverride } from '../../../entities/card/model';
 import type { BackendCardDto } from '../../../entities/card/model/card-backend-dto.types';
 import { CardBackendAdapter } from '../../../entities/card/model/card-backend-adapter';
+import { loadCardIndexMetaOverrides } from '../../../entities/card/storage/card-index-meta.storage';
 
 // ──────────────────────────────────────────────
 // Глобальный реестр (инициализируется при старте)
@@ -119,8 +122,8 @@ export class ExportService {
       // 1. Получаем registry
       const registry = getRegistry();
 
-      // 2. Загружаем все сущности для dependency closure
-      const allEntities = await this.fetchAllEntities(entityKind, entityId);
+      // 2. Загружаем все сущности для dependency closure (+ предков для v3)
+      const allEntities = await this.fetchAllEntities(entityKind, entityId, options.scope);
 
       // 3. Определяем область экспорта: явная из options либо минимальная,
       //    выведенная из загруженных сущностей (backward compatible).
@@ -169,41 +172,59 @@ export class ExportService {
    * Экспортирует курс в JSON (CourseBundle).
    *
    * @param courseId — ID курса.
-   * @param version — версия CourseBundle (v1 или v2).
+   * @param version — версия CourseBundle (по умолчанию v3).
    */
-  async exportCourseJson(courseId: string, version: 'v1' | 'v2' = 'v2'): Promise<ExportResult> {
+  async exportCourseJson(
+    courseId: string,
+    version: ExportBundleVersion = 'v3',
+  ): Promise<ExportResult> {
     return this.export('course', courseId, 'json', { bundleVersion: version });
   }
 
   /**
    * Экспортирует сущность в JSON (CourseBundle).
    *
+   * @remarks
+   * Строковый третий аргумент нормализуется в `{ bundleVersion }`.
+   * По умолчанию используется node-scoped v3; `scope` и `sourceAuthorId`
+   * пробрасываются в pipeline.
+   *
    * @param entityKind — kind сущности.
    * @param entityId — ID сущности.
-   * @param version — версия CourseBundle.
+   * @param options — опции экспорта или версия CourseBundle.
    */
   async exportEntityJson(
     entityKind: ExportEntityKind,
     entityId: string,
-    version: 'v1' | 'v2' = 'v2',
+    options: ExportOptions | ExportBundleVersion = {},
   ): Promise<ExportResult> {
-    return this.export(entityKind, entityId, 'json', { bundleVersion: version });
+    const resolvedOptions: ExportOptions =
+      typeof options === 'string' ? { bundleVersion: options } : { ...options };
+    if (!resolvedOptions.bundleVersion) {
+      resolvedOptions.bundleVersion = 'v3';
+    }
+    return this.export(entityKind, entityId, 'json', resolvedOptions);
   }
 
   /**
    * Загружает все сущности для dependency closure.
    *
    * @remarks
-   * Для каждой сущности загружает полную иерархию:
-   * Course → Programs → Lessons → Scenarios → Cards
+   * Для каждой сущности загружает поддерево:
+   * Course → Programs → Lessons → Scenarios → Cards.
+   * Для не-course корней дополнительно загружает цепочку предков
+   * (course / program / lesson / scenario) — они попадают в тот же
+   * `allEntities`, но entity-адаптеры их не включают в `ExtractedEntities`.
    *
    * @param entityKind — kind корневой сущности.
    * @param entityId — ID корневой сущности.
+   * @param scope — область экспорта (fallback для ID предков).
    * @returns Record<entityKind, readonly unknown[]> для pipeline.
    */
   private async fetchAllEntities(
     entityKind: ExportEntityKind,
     entityId: string,
+    scope?: ExportScope,
   ): Promise<Record<string, readonly unknown[]>> {
     // Все коллекции присутствуют всегда — адаптеры могут безопасно читать
     // любую из них, даже если для данного kind она пуста.
@@ -214,15 +235,59 @@ export class ExportService {
       scenario: [],
       card: [],
     };
+    const localCardMeta = loadCardIndexMetaOverrides();
 
     switch (entityKind) {
       case 'course': {
         const bundle = await this.coursesApi.getBundle(entityId);
+        const lessons = dedupeEntitiesById(bundle.lessons);
+        const bundleScenarios = this.normalizeBundleScenarios(bundle.scenarios);
+        const bundleCards = this.normalizeBundleCards(bundle.cards);
+
+        // `CourseExportBundle` (см. OpenAPI) может содержать сценарии без
+        // `lessonId` (ScenarioExport) и уроки с пустым `scenarioIds`: связь
+        // lesson → scenario в бандле не восстанавливается. В этом случае
+        // догружаем сценарии через `GET /scenarios/by-lesson/:id` +
+        // `getByIdBatch(lesson.scenarioIds)` — тот же путь, что и для
+        // не-course корней.
+        const lessonScenarioIds = new Set(
+          lessons.flatMap((lesson) => toStringIds(lesson.scenarioIds)),
+        );
+        const hasLessonsWithoutScenarios = lessons.some(
+          (lesson) => toStringIds(lesson.scenarioIds).length === 0,
+        );
+        const hasUnreferencedScenarios = bundleScenarios.some(
+          (scenario) => !lessonScenarioIds.has(String(scenario.id)),
+        );
+        const needsScenarioFetch =
+          bundleScenarios.length === 0 || hasLessonsWithoutScenarios || hasUnreferencedScenarios;
+
+        const apiScenarios = needsScenarioFetch ? await this.fetchScenariosForLessons(lessons) : [];
+        const scenarios = this.mergeScenarios(bundleScenarios, apiScenarios);
+
+        // Карточки: бандл может не содержать `cards` или `cardSource.cardIds`.
+        // Догружаем отсутствующие по `fixed`/`snapshot` cardIds; карточки,
+        // найденные по `card.scenarioId`, уже приходят в бандле.
+        const bundledCardIds = new Set(bundleCards.map((card) => String(card.id)));
+        const referencedCardIds = scenarios.flatMap((scenario) =>
+          scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot'
+            ? toStringIds(scenario.cardSource.cardIds)
+            : [],
+        );
+        const hasMissingCards = referencedCardIds.some(
+          (cardId) => !bundledCardIds.has(String(cardId)),
+        );
+        const needsCardFetch = bundleCards.length === 0 || hasMissingCards;
+        const apiCards = needsCardFetch ? await this.fetchCardsForScenarios(scenarios) : [];
+        const cards = this.mergeCards(bundleCards, apiCards);
+
         result['course'] = dedupeEntitiesById(bundle.courses);
         result['program'] = dedupeEntitiesById(bundle.programs);
-        result['lesson'] = dedupeEntitiesById(bundle.lessons);
-        result['scenario'] = dedupeEntitiesById(bundle.scenarios);
-        result['card'] = dedupeEntitiesById(this.normalizeBundleCards(bundle.cards));
+        result['lesson'] = lessons;
+        result['scenario'] = dedupeEntitiesById(scenarios);
+        result['card'] = dedupeEntitiesById(
+          this.mergeCardsMeta(cards, bundle.cardIndexMeta, localCardMeta),
+        );
         break;
       }
 
@@ -233,10 +298,15 @@ export class ExportService {
         const scenarios = await this.fetchScenariosForLessons(lessons);
         const cards = await this.fetchCardsForScenarios(scenarios);
 
+        const course = await this.loadCourseAncestor(
+          program.courseId ?? scope?.ancestors?.course?.id,
+        );
+
         result['program'] = [program];
         result['lesson'] = lessons;
         result['scenario'] = scenarios;
-        result['card'] = cards;
+        result['card'] = this.mergeCardsMeta(cards, undefined, localCardMeta);
+        result['course'] = course ? [course] : [];
         break;
       }
 
@@ -246,9 +316,18 @@ export class ExportService {
         const scenarios = await this.fetchScenariosForLessons([lesson]);
         const cards = await this.fetchCardsForScenarios(scenarios);
 
+        const program = await this.loadProgramAncestor(
+          lesson.programId ?? scope?.ancestors?.program?.id,
+        );
+        const course = await this.loadCourseAncestor(
+          program?.courseId ?? scope?.ancestors?.course?.id,
+        );
+
         result['lesson'] = [lesson];
         result['scenario'] = scenarios;
-        result['card'] = cards;
+        result['card'] = this.mergeCardsMeta(cards, undefined, localCardMeta);
+        result['program'] = program ? [program] : [];
+        result['course'] = course ? [course] : [];
         break;
       }
 
@@ -257,21 +336,276 @@ export class ExportService {
         const scenario = await this.scenariosApi.getById(entityId);
         const cards = await this.fetchCardsForScenarios([scenario]);
 
+        const lesson = await this.loadLessonAncestor(
+          scenario.lessonId ?? scope?.ancestors?.lesson?.id,
+        );
+        const program = await this.loadProgramAncestor(
+          lesson?.programId ?? scope?.ancestors?.program?.id,
+        );
+        const course = await this.loadCourseAncestor(
+          program?.courseId ?? scope?.ancestors?.course?.id,
+        );
+
         result['scenario'] = [scenario];
-        result['card'] = cards;
+        result['card'] = this.mergeCardsMeta(cards, undefined, localCardMeta);
+        result['lesson'] = lesson ? [lesson] : [];
+        result['program'] = program ? [program] : [];
+        result['course'] = course ? [course] : [];
         break;
       }
 
       case 'card': {
-        // Card — лист иерархии; предки приходят из scope.
+        // Card — лист иерархии; предки резолвятся по card.scenarioId.
         const card = await this.cardsApi.getById(entityId);
-        result['card'] = [card];
+        const scenario = await this.loadScenarioAncestor(
+          card.scenarioId ?? scope?.ancestors?.scenario?.id,
+        );
+        const lesson = await this.loadLessonAncestor(
+          scenario?.lessonId ?? scope?.ancestors?.lesson?.id,
+        );
+        const program = await this.loadProgramAncestor(
+          lesson?.programId ?? scope?.ancestors?.program?.id,
+        );
+        const course = await this.loadCourseAncestor(
+          program?.courseId ?? scope?.ancestors?.course?.id,
+        );
+
+        result['card'] = this.mergeCardsMeta([card], undefined, localCardMeta);
+        result['scenario'] = scenario ? [scenario] : [];
+        result['lesson'] = lesson ? [lesson] : [];
+        result['program'] = program ? [program] : [];
+        result['course'] = course ? [course] : [];
         break;
       }
 
       default: {
         throw new Error(`Unsupported entity kind for export: ${entityKind}`);
       }
+    }
+
+    return result;
+  }
+
+  /**
+   * Загружает course-предка и убирает вложенные коллекции.
+   *
+   * @remarks
+   * `coursesApi.getById` возвращает `CourseWithPrograms`; `programs`/`lessons`
+   * удаляются, чтобы предок не дублировался как потомок в `allEntities`.
+   */
+  private async loadCourseAncestor(courseId: string | undefined): Promise<Course | null> {
+    if (!courseId) return null;
+    try {
+      const course = await this.coursesApi.getById(courseId);
+      return this.stripNestedCollections(course as unknown as Record<string, unknown>, [
+        'programs',
+        'lessons',
+      ]) as unknown as Course;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Загружает program-предка без вложенных уроков. */
+  private async loadProgramAncestor(programId: string | undefined): Promise<Program | null> {
+    if (!programId) return null;
+    try {
+      const program = await this.programsApi.getById(programId);
+      return this.stripNestedCollections(program as unknown as Record<string, unknown>, [
+        'lessons',
+      ]) as unknown as Program;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Загружает lesson-предка. */
+  private async loadLessonAncestor(lessonId: string | undefined): Promise<Lesson | null> {
+    if (!lessonId) return null;
+    try {
+      return await this.lessonsApi.getById(lessonId);
+    } catch {
+      return null;
+    }
+  }
+
+  /** Загружает scenario-предка. */
+  private async loadScenarioAncestor(scenarioId: string | undefined): Promise<Scenario | null> {
+    if (!scenarioId) return null;
+    try {
+      return await this.scenariosApi.getById(scenarioId);
+    } catch {
+      return null;
+    }
+  }
+
+  /** Удаляет вложенные коллекции из ancestor-сущности. */
+  private stripNestedCollections<T extends object>(entity: T, keys: readonly string[]): T {
+    const data = { ...(entity as Record<string, unknown>) };
+    for (const key of keys) {
+      delete data[key];
+    }
+    return data as unknown as T;
+  }
+
+  /**
+   * Объединяет метаданные карточек.
+   *
+   * @remarks
+   * Приоритет: `card.meta` > `bundle.cardIndexMeta` > локальный overlay.
+   * `pinyin`/`tones` всегда присутствуют; отсутствующие значения → `null`.
+   */
+  private mergeCardsMeta(
+    cards: readonly Card[],
+    bundleMeta?: Record<string, CardIndexMetaOverride>,
+    localMeta?: Record<string, CardIndexMetaOverride>,
+  ): readonly Card[] {
+    return cards.map((card) => {
+      const merged: CardIndexMetaOverride = {
+        ...(localMeta?.[card.id] ?? {}),
+        ...(bundleMeta?.[card.id] ?? {}),
+        ...(card.meta ?? {}),
+      };
+      merged.pinyin = merged.pinyin ?? null;
+      merged.tones = merged.tones ?? null;
+      return { ...card, meta: merged };
+    });
+  }
+
+  /**
+   * Нормализует сценарии из CourseBundle.
+   *
+   * @remarks
+   * `ScenarioExport` (OpenAPI) отдаёт `cardSource` как JSON-строку и не
+   * содержит `lessonId`. Приводим `cardSource` к объекту и ID к строкам,
+   * чтобы адаптеры/v3-трансформер могли читать `mode`/`cardIds`, а сравнение
+   * с `lesson.scenarioIds` не зависело от типа ID.
+   */
+  private normalizeBundleScenarios(
+    rawScenarios: readonly unknown[] | undefined,
+  ): readonly Scenario[] {
+    if (!rawScenarios || rawScenarios.length === 0) return [];
+
+    return rawScenarios.map((raw) => {
+      const record = { ...(raw as Record<string, unknown>) };
+
+      const parsedCardSource = this.parseCardSource(record['cardSource']);
+      record['cardSource'] = parsedCardSource;
+
+      if (record['description'] == null) {
+        record['description'] = record['scenarioDescription'] ?? '';
+      }
+      if (record['order'] == null && record['scenario_order'] != null) {
+        record['order'] = record['scenario_order'];
+      }
+
+      for (const key of ['id', 'courseId', 'programId', 'lessonId'] as const) {
+        if (record[key] != null) {
+          record[key] = String(record[key]);
+        }
+      }
+
+      return record as unknown as Scenario;
+    });
+  }
+
+  /** Парсит `cardSource` (JSON-строка, режим-строка или объект) в объект. */
+  private parseCardSource(value: unknown): Record<string, unknown> {
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      try {
+        const parsed: unknown = JSON.parse(trimmed);
+        if (parsed && typeof parsed === 'object') {
+          return this.normalizeCardSourceIds(parsed as Record<string, unknown>);
+        }
+        if (typeof parsed === 'string') {
+          return { mode: parsed };
+        }
+      } catch {
+        // Не JSON — возможно, backend прислал просто режим ('fixed'/'criteria').
+      }
+
+      if (trimmed === 'fixed' || trimmed === 'criteria' || trimmed === 'snapshot') {
+        return { mode: trimmed };
+      }
+
+      return { mode: 'fixed', cardIds: [] };
+    }
+
+    if (value && typeof value === 'object') {
+      return this.normalizeCardSourceIds(value as Record<string, unknown>);
+    }
+
+    return { mode: 'fixed', cardIds: [] };
+  }
+
+  /** Приводит `cardIds` внутри `cardSource` к строкам. */
+  private normalizeCardSourceIds(source: Record<string, unknown>): Record<string, unknown> {
+    if (!Array.isArray(source['cardIds'])) return source;
+    return { ...source, cardIds: toStringIds(source['cardIds']) };
+  }
+
+  /**
+   * Объединяет сценарии бандла и API.
+   *
+   * @remarks
+   * Порядок бандла сохраняется; для совпадающих ID поля из API имеют
+   * приоритет (там есть `lessonId` и нормализованный `cardSource`).
+   * Сценарии, которых нет в бандле, дописываются в порядке API.
+   */
+  private mergeScenarios(
+    bundleScenarios: readonly Scenario[],
+    apiScenarios: readonly Scenario[],
+  ): readonly Scenario[] {
+    const apiById = new Map(apiScenarios.map((scenario) => [String(scenario.id), scenario]));
+    const result: Scenario[] = [];
+    const seen = new Set<string>();
+
+    for (const scenario of bundleScenarios) {
+      const key = String(scenario.id);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const fromApi = apiById.get(key);
+      result.push(fromApi ? { ...scenario, ...fromApi } : scenario);
+    }
+
+    for (const scenario of apiScenarios) {
+      const key = String(scenario.id);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push(scenario);
+    }
+
+    return result;
+  }
+
+  /**
+   * Объединяет карточки бандла и API.
+   *
+   * @remarks
+   * Порядок бандла сохраняется; для совпадающих ID данные бандла имеют
+   * приоритет, недостающие поля (например, `scenarioId`) берутся из API.
+   */
+  private mergeCards(bundleCards: readonly Card[], apiCards: readonly Card[]): readonly Card[] {
+    const apiById = new Map(apiCards.map((card) => [String(card.id), card]));
+    const result: Card[] = [];
+    const seen = new Set<string>();
+
+    for (const card of bundleCards) {
+      const key = String(card.id);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const fromApi = apiById.get(key);
+      result.push(
+        fromApi ? ({ ...fromApi, ...card, meta: card.meta ?? fromApi.meta } as Card) : card,
+      );
+    }
+
+    for (const card of apiCards) {
+      const key = String(card.id);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push(card);
     }
 
     return result;
@@ -317,9 +651,10 @@ export class ExportService {
   private async fetchScenariosForLessons(lessons: readonly Lesson[]): Promise<readonly Scenario[]> {
     const groups = await Promise.all(
       lessons.map(async (lesson) => {
-        const scenarioIds = lesson.scenarioIds ?? [];
+        const lessonId = String(lesson.id);
+        const scenarioIds = toStringIds(lesson.scenarioIds);
         const [byLesson, byIds] = await Promise.all([
-          this.safeFetch(() => this.scenariosApi.getByLessonId(lesson.id)),
+          this.safeFetch(() => this.scenariosApi.getByLessonId(lessonId)),
           scenarioIds.length > 0
             ? this.safeFetch(() => this.scenariosApi.getByIdBatch(scenarioIds))
             : Promise.resolve<readonly Scenario[]>([]),
@@ -341,7 +676,7 @@ export class ExportService {
   private async fetchCardsForScenarios(scenarios: readonly Scenario[]): Promise<readonly Card[]> {
     const cardIds = scenarios.flatMap((scenario) =>
       scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot'
-        ? (scenario.cardSource.cardIds ?? [])
+        ? toStringIds(scenario.cardSource.cardIds)
         : [],
     );
     if (cardIds.length === 0) return [];
@@ -367,24 +702,21 @@ export class ExportService {
    * Выводит минимальную область экспорта из загруженных сущностей.
    *
    * @remarks
-   * Приоритет: course → program → lesson → scenario → card. Нужна для
-   * обратной совместимости: старые вызовы `export()` без `scope` продолжают
-   * работать и получают корректный заголовок документа.
+   * Название берётся у корневой сущности выбранного kind (а не у первого
+   * предка), чтобы после загрузки ancestors заголовок оставался корректным.
+   * Нужна для обратной совместимости: старые вызовы `export()` без `scope`
+   * продолжают работать и получают корректный заголовок документа.
    */
   private deriveScope(
     entityKind: ExportEntityKind,
     entityId: string,
     allEntities: Record<string, readonly unknown[]>,
   ): ExportScope {
-    const priority: readonly string[] = ['course', 'program', 'lesson', 'scenario', 'card'];
-    for (const key of priority) {
-      const first = allEntities[key]?.[0] as { title?: unknown } | undefined;
-      const title = typeof first?.title === 'string' ? first.title.trim() : '';
-      if (title.length > 0) {
-        return { kind: entityKind, id: entityId, title };
-      }
-    }
-    return { kind: entityKind, id: entityId, title: entityId };
+    const root = (allEntities[entityKind] ?? []).find(
+      (entity) => String((entity as { id?: unknown }).id) === entityId,
+    ) as { title?: unknown } | undefined;
+    const title = typeof root?.title === 'string' ? root.title.trim() : '';
+    return { kind: entityKind, id: entityId, title: title.length > 0 ? title : entityId };
   }
 
   /**

@@ -1002,7 +1002,17 @@ export class ContentExplorerPageComponent implements OnInit {
         break;
       }
       case 'json': {
-        await this.exportService.exportEntityJson(node.kind, node.id);
+        const scope = this.buildExportScope(node);
+        try {
+          await this.exportService.exportEntityJson(node.kind, node.id, { scope });
+        } catch (error) {
+          // ExportService уже выставил error() и показал error-toast.
+          // Глотаем здесь, чтобы клик по кнопке не порождал unhandled rejection.
+          this.logger.debug(
+            'ContentExplorer: JSON export failed (handled by ExportService)',
+            error,
+          );
+        }
         break;
       }
       case 'scorm': {
@@ -1019,19 +1029,20 @@ export class ContentExplorerPageComponent implements OnInit {
   }
 
   /**
-   * Строит область PDF-экспорта из выбранного узла и его предков.
+   * Строит область экспорта (PDF и JSON) из выбранного узла и его предков.
    *
    * @remarks
    * Payload карточки содержит только `{ kind }`, поэтому ID/названия предков
    * берутся из уже загруженного дерева (`store.pathOf`). Для course-корня
-   * предков нет — `ancestors` не заполняется.
+   * предков нет — `ancestors` не заполняется. Виртуальные узлы и сам узел
+   * в `ancestors` не попадают.
    */
   private buildExportScope(node: ExplorerNode): ExportScope {
     const ancestors: NonNullable<ExportScope['ancestors']> = {};
 
     for (const ancestor of this.store.pathOf(node)) {
       if (ancestor.virtual) continue;
-      if (ancestor.kind === node.kind && ancestor.id === node.id) continue;
+      if (ancestor.key === node.key) continue;
 
       const ref = { id: ancestor.id, title: ancestor.title() };
       switch (ancestor.kind) {

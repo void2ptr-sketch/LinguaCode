@@ -3,6 +3,7 @@
  */
 
 export type {
+  ExportBundleVersion,
   ExportEntityKind,
   ExportFormat,
   ExportOptions,

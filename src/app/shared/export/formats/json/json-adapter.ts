@@ -14,16 +14,31 @@
 
 import type { FormatAdapter } from '../../../../shared/export/core/format-adapter';
 import type { ExportContext } from '../../../../shared/export/core/export-context';
-import type { ExportOptions, ExportResult } from '../../../../shared/export/types';
-import type { CourseBundle } from '../../../../entities/course/utils/course-bundle.types';
+import type {
+  ExportBundleVersion,
+  ExportOptions,
+  ExportResult,
+} from '../../../../shared/export/types';
+import type {
+  CourseBundle,
+  CourseBundleV1,
+  CourseBundleV3,
+} from '../../../../entities/course/utils/course-bundle.types';
 import { transformToV2 } from './coursebundle-v2';
 import { transformToV1 } from './coursebundle-v1';
-import { serializeCourseBundle, getExportFileName } from './json-serializers';
+import { transformToV3 } from './coursebundle-v3';
+import {
+  serializeCourseBundle,
+  getExportFileName,
+  getScopedJsonFileName,
+} from './json-serializers';
 
 /** Обогащённый контекст для JSON экспорта. */
 export type JsonEnrichedContext = {
   bundle: Record<string, unknown>;
-  version: 'v1' | 'v2';
+  version: ExportBundleVersion;
+  /** Корневая сущность v3 (для имени файла). */
+  rootEntity?: Record<string, unknown>;
 };
 
 /**
@@ -46,24 +61,38 @@ export const JsonFormatAdapter: FormatAdapter<ExportResult> = {
    */
   enrich(context: ExportContext, options: ExportOptions = {}): ExportContext {
     const { entities } = context;
-    const version = options.bundleVersion ?? 'v2';
+    const version = options.bundleVersion ?? 'v3';
+    const sourceAuthorId = options.sourceAuthorId;
 
     // Преобразуем ExtractedEntities в CourseBundle
     let bundle: Record<string, unknown>;
+    let rootEntity: Record<string, unknown> | undefined;
 
     if (version === 'v1') {
       bundle = transformToV1(entities as Parameters<typeof transformToV1>[0], {
-        sourceAuthorId: options['sourceAuthorId'] as string | undefined,
+        sourceAuthorId,
+      });
+    } else if (version === 'v2') {
+      bundle = transformToV2(entities as Parameters<typeof transformToV2>[0], {
+        sourceAuthorId,
       });
     } else {
-      bundle = transformToV2(entities as Parameters<typeof transformToV2>[0], {
-        sourceAuthorId: options['sourceAuthorId'] as string | undefined,
-      });
+      const v3Bundle = transformToV3(
+        entities,
+        context.ancestors,
+        context.scope,
+        context.entityKind,
+        context.entityId,
+        { sourceAuthorId },
+      );
+      bundle = v3Bundle as unknown as Record<string, unknown>;
+      rootEntity = pickV3RootEntity(v3Bundle);
     }
 
     context.enriched = {
       bundle,
       version,
+      rootEntity,
     } as JsonEnrichedContext;
 
     return context;
@@ -77,11 +106,17 @@ export const JsonFormatAdapter: FormatAdapter<ExportResult> = {
    */
   serialize(context: ExportContext): ExportResult {
     const enriched = context.enriched as JsonEnrichedContext;
-    const version = enriched.version as 'v1' | 'v2';
-    const bundle = enriched.bundle as Record<string, unknown>;
+    const version = enriched.version;
+    const bundle = enriched.bundle as CourseBundle | CourseBundleV1 | CourseBundleV3;
 
-    const blob = serializeCourseBundle(bundle as CourseBundle);
-    const fileName = getExportFileName(version);
+    const blob = serializeCourseBundle(bundle);
+    const fileName =
+      version === 'v3'
+        ? getScopedJsonFileName(
+            (bundle as CourseBundleV3).scope,
+            enriched.rootEntity ?? pickV3RootEntity(bundle as CourseBundleV3),
+          )
+        : getExportFileName(version);
 
     return {
       format: 'json',
@@ -90,6 +125,29 @@ export const JsonFormatAdapter: FormatAdapter<ExportResult> = {
     };
   },
 };
+
+/** Извлекает корневую сущность v3 для имени файла. */
+function pickV3RootEntity(bundle: CourseBundleV3): Record<string, unknown> | undefined {
+  const program = bundle.programs[0];
+  const lesson = program?.lessons[0];
+  const scenario = lesson?.scenarios[0];
+  const card = scenario?.cards[0] ?? bundle.detachedCards?.[0];
+
+  switch (bundle.root.kind) {
+    case 'course':
+      return bundle.course as unknown as Record<string, unknown>;
+    case 'program':
+      return program?.program as unknown as Record<string, unknown> | undefined;
+    case 'lesson':
+      return lesson?.lesson as unknown as Record<string, unknown> | undefined;
+    case 'scenario':
+      return scenario?.scenario as unknown as Record<string, unknown> | undefined;
+    case 'card':
+      return card?.card as unknown as Record<string, unknown> | undefined;
+    default:
+      return undefined;
+  }
+}
 
 /**
  * Регистрирует JSON формат в ExportRegistry.
