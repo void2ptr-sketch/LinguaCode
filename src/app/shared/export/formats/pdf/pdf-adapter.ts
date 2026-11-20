@@ -11,7 +11,148 @@ import type { ExportResult } from '../../../../shared/export/types/export.types'
 import type { CardEntry } from './pdf-serializers';
 import { parseIdeaStages, generateDefaultStages, type IdeaStage } from './pdf-enricher';
 import { generatePdf, type PdfGenerationOptions } from './pdf-serializers';
-import type { Course } from '../../../../entities/course/model';
+import type { Course, Lesson } from '../../../../entities/course/model';
+import type { Scenario } from '../../../../entities/scenario/model/scenario.types';
+
+/**
+ * Аргументы вызова {@link generatePdf}, собранные из обогащённых данных.
+ */
+export type PdfGenerationRequest = {
+  /** Название курса. */
+  courseTitle: string;
+  /** Этапы из authoring.idea. */
+  stages: IdeaStage[];
+  /** Карточки в порядке курса. */
+  cardEntries: CardEntry[];
+  /** Уроки курса. */
+  lessons: readonly Lesson[];
+  /** Сценарии курса. */
+  scenarios: readonly Scenario[];
+  /** Опции генерации (шрифт + подсказки). */
+  options: PdfGenerationOptions;
+};
+
+/**
+ * Собирает аргументы генерации PDF из обогащённых данных.
+ *
+ * @remarks
+ * Выделено из {@link PdfFormatAdapter.serialize} как чистая функция, чтобы
+ * контракт (`cardId` в `CardEntry`, `showHints` из `includeHints`) можно было
+ * проверить unit-тестом без мока jsPDF. `serialize()` передаёт поля результата
+ * в `generatePdf()` без изменений.
+ *
+ * @param enriched — обогащённые данные из enrich().
+ * @param generationOptions — опции генерации PDF (шрифт).
+ * @returns аргументы для generatePdf().
+ */
+export function buildPdfGenerationRequest(
+  enriched: Record<string, unknown>,
+  generationOptions: PdfGenerationOptions,
+): PdfGenerationRequest {
+  const course = enriched['course'] as Course;
+  const stages = enriched['stages'] as IdeaStage[];
+  const lessons = enriched['lessons'] as { id: string | number; title: string }[];
+  const scenarios = enriched['scenarios'] as Record<string, unknown>[];
+  const rawCards = enriched['cards'] as Record<string, unknown>[];
+
+  // Строим маппинг: lessonId → lessonTitle
+  const lessonIdToTitle = new Map<string, string>();
+  for (const lesson of lessons) {
+    lessonIdToTitle.set(String(lesson.id), String(lesson.title));
+  }
+
+  // Строим маппинг: scenario.id → scenario.title
+  const scenarioById = new Map<string, { title: string }>();
+  for (const scenario of scenarios) {
+    scenarioById.set(String(scenario['id']), {
+      title: String(scenario['title']),
+    });
+  }
+
+  // Собираем CardEntry в порядке курса
+  const cardEntries: CardEntry[] = [];
+  for (let i = 0; i < rawCards.length; i++) {
+    // Пропускаем невалидные карточки
+    if (!rawCards[i] || typeof rawCards[i] !== 'object' || !('kind' in rawCards[i])) {
+      continue;
+    }
+
+    const rawCard = rawCards[i];
+    const cardLessonId = rawCard['lessonId'];
+    const cardScenarioId = rawCard['scenarioId'];
+
+    // Карты уже распаршены CardBackendAdapter — поля promptKnown, optionsLearning и т.д. уже на месте.
+    const enrichedCard = rawCard as Record<string, unknown>;
+
+    // Fallback: если promptKnown пустой, извлекаем из title
+    // Формат title: "Вопрос (X/Y)" — убираем суффикс позиции
+    if (!enrichedCard['promptKnown'] || String(enrichedCard['promptKnown']).trim() === '') {
+      const title = String(enrichedCard['title'] ?? '');
+      // Извлекаем вопрос: убираем суффикс "(X/Y)" в конце
+      const questionMatch = title.match(/^(.+?)\s*\(\d+\/\d+\)\s*$/);
+      if (questionMatch) {
+        enrichedCard['promptKnown'] = questionMatch[1].trim();
+      } else {
+        enrichedCard['promptKnown'] = title;
+      }
+    }
+
+    let mapping: { scenarioTitle: string; lessonTitle: string } | undefined;
+
+    // 1. card.scenarioId → scenario.title (education_cards.scenario_id)
+    if (cardScenarioId) {
+      const scenario = scenarioById.get(String(cardScenarioId));
+      if (scenario) {
+        const lessonTitle = cardLessonId
+          ? (lessonIdToTitle.get(String(cardLessonId)) ?? 'Без урока')
+          : 'Без урока';
+        mapping = {
+          scenarioTitle: scenario.title,
+          lessonTitle,
+        };
+      }
+    }
+
+    // 2. card.lessonId → lesson.title (education_cards.lesson_id)
+    if (!mapping && cardLessonId) {
+      mapping = {
+        scenarioTitle: cardScenarioId
+          ? (scenarioById.get(String(cardScenarioId))?.title ?? 'Без сценария')
+          : 'Без сценария',
+        lessonTitle: lessonIdToTitle.get(String(cardLessonId)) ?? 'Без урока',
+      };
+    }
+
+    if (mapping) {
+      // UUID карточки — стабильный ключ якоря для ссылок оглавления.
+      // Fallback `card-${i}` гарантирует уникальность, если id отсутствует.
+      const cardId = String(enrichedCard['id'] ?? '') || `card-${i}`;
+
+      cardEntries.push({
+        card: enrichedCard as CardEntry['card'],
+        scenarioTitle: mapping.scenarioTitle,
+        lessonTitle: String(mapping.lessonTitle),
+        cardTitle: String(enrichedCard['promptKnown'] ?? enrichedCard['title'] ?? ''),
+        cardId,
+      });
+    }
+  }
+
+  // Опции экспорта приходят из enrich(): includeHints включает ответы в PDF.
+  const exportOptions = (enriched['options'] ?? {}) as { includeHints?: boolean };
+
+  return {
+    courseTitle: course.title,
+    stages,
+    cardEntries,
+    lessons: lessons as unknown as readonly Lesson[],
+    scenarios: scenarios as unknown as readonly Scenario[],
+    options: {
+      ...generationOptions,
+      showHints: Boolean(exportOptions.includeHints),
+    },
+  };
+}
 
 /**
  * Адаптер формата PDF для экспорта курсов.
@@ -82,104 +223,21 @@ export const PdfFormatAdapter = {
       throw new Error('fontData is required for PDF generation');
     }
 
-    const course = enriched['course'] as Course;
-    const stages = enriched['stages'] as IdeaStage[];
-    const lessons = enriched['lessons'] as { id: string | number; title: string }[];
-    const scenarios = enriched['scenarios'] as Record<string, unknown>[];
-    const rawCards = enriched['cards'] as Record<string, unknown>[];
-
-    // Строим маппинг: lessonId → lessonTitle
-    const lessonIdToTitle = new Map<string, string>();
-    for (const lesson of lessons) {
-      lessonIdToTitle.set(String(lesson.id), String(lesson.title));
-    }
-
-    // Строим маппинг: scenario.id → scenario.title
-    const scenarioById = new Map<string, { title: string }>();
-    for (const scenario of scenarios) {
-      scenarioById.set(String(scenario['id']), {
-        title: String(scenario['title']),
-      });
-    }
-
-    // Собираем CardEntry в порядке курса
-    const cardEntries: CardEntry[] = [];
-    for (const rawCard of rawCards) {
-      // Пропускаем невалидные карточки
-      if (!rawCard || typeof rawCard !== 'object' || !('kind' in rawCard)) {
-        continue;
-      }
-
-      const cardLessonId = rawCard['lessonId'];
-      const cardScenarioId = rawCard['scenarioId'];
-
-      // Карты уже распаршены CardBackendAdapter — поля promptKnown, optionsLearning и т.д. уже на месте.
-      const enrichedCard = rawCard as Record<string, unknown>;
-
-      // Fallback: если promptKnown пустой, извлекаем из title
-      // Формат title: "Вопрос (X/Y)" — убираем суффикс позиции
-      if (!enrichedCard['promptKnown'] || String(enrichedCard['promptKnown']).trim() === '') {
-        const title = String(enrichedCard['title'] ?? '');
-        // Извлекаем вопрос: убираем суффикс "(X/Y)" в конце
-        const questionMatch = title.match(/^(.+?)\s*\(\d+\/\d+\)\s*$/);
-        if (questionMatch) {
-          enrichedCard['promptKnown'] = questionMatch[1].trim();
-        } else {
-          enrichedCard['promptKnown'] = title;
-        }
-      }
-
-      let mapping: { scenarioTitle: string; lessonTitle: string } | undefined;
-
-      // 1. card.scenarioId → scenario.title (education_cards.scenario_id)
-      if (cardScenarioId) {
-        const scenario = scenarioById.get(String(cardScenarioId));
-        if (scenario) {
-          const lessonTitle = cardLessonId
-            ? (lessonIdToTitle.get(String(cardLessonId)) ?? 'Без урока')
-            : 'Без урока';
-          mapping = {
-            scenarioTitle: scenario.title,
-            lessonTitle,
-          };
-        }
-      }
-
-      // 2. card.lessonId → lesson.title (education_cards.lesson_id)
-      if (!mapping && cardLessonId) {
-        mapping = {
-          scenarioTitle: cardScenarioId
-            ? (scenarioById.get(String(cardScenarioId))?.title ?? 'Без сценария')
-            : 'Без сценария',
-          lessonTitle: lessonIdToTitle.get(String(cardLessonId)) ?? 'Без урока',
-        };
-      }
-
-      if (mapping) {
-        cardEntries.push({
-          card: enrichedCard as CardEntry['card'],
-          scenarioTitle: mapping.scenarioTitle,
-          lessonTitle: String(mapping.lessonTitle),
-          cardTitle: String(enrichedCard['promptKnown'] ?? enrichedCard['title'] ?? ''),
-        });
-      }
-    }
+    const request = buildPdfGenerationRequest(enriched, generationOptions);
 
     const blob = await generatePdf(
-      course.title,
-      stages,
-      cardEntries,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      lessons as any,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      scenarios as any,
-      generationOptions,
+      request.courseTitle,
+      request.stages,
+      request.cardEntries,
+      request.lessons,
+      request.scenarios,
+      request.options,
     );
 
     return {
       format: 'pdf',
       blob,
-      fileName: `${course.title ?? 'export'}.pdf`,
+      fileName: `${request.courseTitle ?? 'export'}.pdf`,
     };
   },
 };

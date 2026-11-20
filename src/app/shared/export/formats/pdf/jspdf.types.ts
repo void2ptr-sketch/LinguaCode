@@ -14,6 +14,28 @@ export type jsPDFConstructor = new (options?: {
   compress?: boolean;
 }) => jsPDFInstance;
 
+/**
+ * Плагин закладок jsPDF (outline).
+ *
+ * @remarks
+ * Тип намеренно свободный (`unknown` для дескрипторов), чтобы не зависеть от
+ * конкретной версии jsPDF. Плагин может отсутствовать в некоторых сборках,
+ * поэтому в `jsPDFInstance` он опционален.
+ */
+export type jsPDFOutline = {
+  /**
+   * Добавляет закладку.
+   *
+   * @param parent — родительский дескриптор (`null` — корень).
+   * @param title — текст закладки.
+   * @param options — параметры, обязательно номер целевой страницы.
+   * @returns дескриптор добавленной закладки.
+   */
+  add(parent: unknown, title: string, options: { pageNumber: number }): unknown;
+  /** Включает генерацию именованных назначений страниц (`page_N`). */
+  createNamedDestinations: boolean;
+};
+
 /** Экземпляр jsPDF. */
 export type jsPDFInstance = {
   addFileToVFS: (fileName: string, data: string) => void;
@@ -33,6 +55,9 @@ export type jsPDFInstance = {
   link: (x: number, y: number, w: number, h: number, options: unknown) => void;
   output: (type: string) => Blob;
   addPage: () => void;
+  setPage: (page: number) => void;
   setLineHeight: (value: number) => void;
   lineHeight: number;
+  /** Плагин закладок (может отсутствовать в некоторых сборках jsPDF). */
+  outline?: jsPDFOutline;
 };
