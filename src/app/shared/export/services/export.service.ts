@@ -204,15 +204,20 @@ export class ExportService {
      const result: Record<string, readonly unknown[]> = {};
 
      switch (entityKind) {
-       case 'course': {
-         const bundle = await this.coursesApi.getBundle(entityId);
-         result['course'] = [...bundle.courses];
-         result['program'] = [...bundle.programs];
-         result['lesson'] = [...bundle.lessons];
-         result['scenario'] = [...bundle.scenarios];
-         result['card'] = [...bundle.cards];
-         break;
-       }
+        case 'course': {
+          const bundle = await this.coursesApi.getBundle(entityId);
+          result['course'] = [...bundle.courses];
+          result['program'] = [...bundle.programs];
+          result['lesson'] = [...bundle.lessons];
+          result['scenario'] = [...bundle.scenarios];
+          // Бэкенд возвращает карточки как BackendCardDto (kind в UPPER_CASE, JSONB content)
+          // — конвертируем через CardBackendAdapter для корректной работы PDF-экспорта
+          const rawCards = bundle.cards as unknown as BackendCardDto[];
+          result['card'] = rawCards.length > 0
+            ? CardBackendAdapter.toCards(rawCards)
+            : [];
+          break;
+        }
 
        case 'program': {
          // Program → Lessons → Scenarios → Cards
