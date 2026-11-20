@@ -41,7 +41,6 @@ describe('ExportImportPanelComponent', () => {
         imports: [
           TestHostComponent,
           MatButtonModule,
-          MatDividerModule,
           MatIconModule,
           MatTooltipModule,
         ],
@@ -72,13 +71,7 @@ describe('ExportImportPanelComponent', () => {
       expect(hintsButton).toBeDefined();
     });
 
-    // 4. Divider between export/import — mat-divider present after SCORM button
-    it('should render mat-divider between export and import buttons', () => {
-      const divider = fixture.nativeElement.querySelector('mat-divider[vertical]');
-      expect(divider).toBeDefined();
-    });
-
-    // 5. Group role — role="group" and aria-label="Экспорт и импорт" on container
+    // 4. Group role — role="group" and aria-label="Экспорт и импорт" on container
     it('should have role="group" and aria-label on the inline container', () => {
       const container = fixture.nativeElement.querySelector(
         '.export-import-panel__inline',
@@ -112,7 +105,6 @@ describe('ExportImportPanelComponent', () => {
         imports: [
           TestHostComponent,
           MatButtonModule,
-          MatDividerModule,
           MatIconModule,
           MatTooltipModule,
         ],
@@ -163,7 +155,6 @@ describe('ExportImportPanelComponent', () => {
         imports: [
           TestHostComponent,
           MatButtonModule,
-          MatDividerModule,
           MatIconModule,
           MatTooltipModule,
         ],
@@ -198,7 +189,6 @@ describe('ExportImportPanelComponent', () => {
         imports: [
           TestHostComponent,
           MatButtonModule,
-          MatDividerModule,
           MatIconModule,
           MatTooltipModule,
         ],

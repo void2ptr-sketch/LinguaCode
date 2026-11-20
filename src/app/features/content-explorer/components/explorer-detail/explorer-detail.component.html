@@ -84,9 +84,31 @@
         </button>
       }
 
-      @if (store.selectedNode()) {
+      @if (store.selectedNode()!.kind === 'course' && canManageCourse()) {
         <app-export-import-panel
-          [entityKind]="store.selectedNode()!.kind"
+          [entityKind]="'course'"
+          [entityId]="store.selectedNode()!.id"
+          mode="inline"
+          [showImport]="true"
+          [disabled]="acting()"
+          (actionRequested)="onExportImportAction($event)"
+        />
+      }
+
+      @if (store.selectedNode()!.kind === 'program' && canEdit()) {
+        <app-export-import-panel
+          [entityKind]="'program'"
+          [entityId]="store.selectedNode()!.id"
+          mode="inline"
+          [showImport]="true"
+          [disabled]="acting()"
+          (actionRequested)="onExportImportAction($event)"
+        />
+      }
+
+      @if (store.selectedNode()!.kind === 'lesson' && canEdit()) {
+        <app-export-import-panel
+          [entityKind]="'lesson'"
           [entityId]="store.selectedNode()!.id"
           mode="inline"
           [showImport]="true"
@@ -125,6 +147,15 @@
             </button>
           }
         </mat-menu>
+
+        <app-export-import-panel
+          [entityKind]="'scenario'"
+          [entityId]="store.selectedNode()!.id"
+          mode="inline"
+          [showImport]="true"
+          [disabled]="acting()"
+          (actionRequested)="onExportImportAction($event)"
+        />
       }
 
       @if (store.selectedNode()!.kind === 'scenario' && canEditOwnScenario()) {
@@ -183,6 +214,15 @@
             </button>
           }
         </mat-menu>
+
+        <app-export-import-panel
+          [entityKind]="'card'"
+          [entityId]="store.selectedNode()!.id"
+          mode="inline"
+          [showImport]="true"
+          [disabled]="acting()"
+          (actionRequested)="onExportImportAction($event)"
+        />
 
         <button
           mat-stroked-button
