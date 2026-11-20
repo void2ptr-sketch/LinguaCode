@@ -49,7 +49,7 @@ src/app/shared/export/
 │   └── index.ts
 │
 ├── types/                         # Domain-agnostic типы
-│   ├── export.types.ts            # ExportFormat, ExportOptions, ExportResult, EntityKind
+│   ├── export.types.ts            # ExportFormat, ExportOptions, ExportScope, ExportResult, EntityKind
 │   ├── import.types.ts            # ImportResult, ImportPreview, ImportFormat, ImportConflict
 │   └── index.ts
 │
@@ -80,7 +80,7 @@ src/app/shared/export/
 | `import-pipeline.ts` | Orchestrator: `runImportPipeline(registry, file, format)`                                       |
 | `entity-adapter.ts`  | Интерфейс `EntityAdapter<T>`: `extract()`, `normalize()`, `collectDependencyClosure()`          |
 | `format-adapter.ts`  | Интерфейс `FormatAdapter<T>`: `enrich()`, `serialize()`                                         |
-| `export-context.ts`  | `ExportContext`: entityKind, entityId, format, entities, enriched, progress                     |
+| `export-context.ts`  | `ExportContext`: entityKind, entityId, format, options, scope, entities, enriched, progress     |
 | `export-registry.ts` | `ExportRegistry`: регистрация и получение Entity/Format адаптеров                               |
 | `import-context.ts`  | `ImportContext`: file, format, parsed data                                                      |
 | `import-registry.ts` | `ImportRegistry`: регистрация парсеров и валидаторов                                            |
@@ -96,7 +96,7 @@ src/app/shared/export/
 | `jspdf.types.ts`      | Типы `jsPDFInstance`, `jsPDFConstructor`                                                                                                                                               |
 | `pdf-enricher.ts`     | `parseIdeaStages()`, `generateDefaultStages()`, `buildLessonPageMap()`, константы                                                                                                      |
 | `card-renderers.ts`   | 9 функций рендеринга: `renderSelectCard`, `renderCodeSelectCard`, `renderMemoryCard`, `renderSymbolCard`, `renderOptionCard`, `renderKeyboardCard`, `renderDrawCard`, `renderToneCard` |
-| `pdf-serializers.ts`  | `describeCardForPdf()`, `generatePdf()`, `renderTitlePage()`, `renderCard()`, `renderFooter()`, `CardEntry`                                                                            |
+| `pdf-serializers.ts`  | `describeCardForPdf()`, `generatePdf()`, `buildPdfTocSections()`, `renderTitlePage()`, `renderCard()`, `renderFooter()`, `CardEntry`, `PdfTocLesson/Scenario/Card`                       |
 | `pdf-adapter.ts`      | `PdfFormatAdapter` с методами `enrich(context, options)` и `serialize(context)`                                                                                                        |
 | `pdf-registration.ts` | `registerPdfFormat()`, `initPdfFormat()` — регистрация в ExportRegistry                                                                                                                |
 
@@ -123,18 +123,51 @@ export class ExportService {
   readonly progress = signal<ExportProgress>({ percent: 0, status: 'idle' });
   readonly error = signal<string | null>(null);
 
-  async export(entityKind, entityId, format, options): Promise<ExportResult>;
+  async export(entityKind, entityId, format, options: ExportOptions): Promise<ExportResult>;
   async exportCoursePdf(courseId, withHints): Promise<ExportResult>;
   async exportCourseJson(courseId, version): Promise<ExportResult>;
   async exportEntityJson(entityKind, entityId, version): Promise<ExportResult>;
 }
 ```
 
+**Контракт области экспорта (`ExportScope`):**
+
+```typescript
+export type ExportScope = {
+  kind: 'course' | 'program' | 'lesson' | 'scenario' | 'card';
+  id: string;
+  title: string;
+  ancestors?: {
+    course?: { id: string; title: string };
+    program?: { id: string; title: string };
+    lesson?: { id: string; title: string };
+    scenario?: { id: string; title: string };
+  };
+};
+```
+
+`ExportScope` передаётся в `options.scope` и протягивается по цепочке
+`ExportOptions` → `ExportContext.scope` → `runExportPipeline()` → `PdfFormatAdapter.enrich()/serialize()`.
+Если `scope` не задан, `ExportService.export()` выводит минимальную корневую область из загруженных сущностей (обратная совместимость); названия предков при этом отдельно не запрашиваются. `ExportScope` использует только PDF — JSON-экспорт не меняется.
+
+**Сбор поддерева по kind (`fetchAllEntities`):**
+
+| Корень     | Источники загрузки                                                                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `course`   | `coursesApi.getBundle(courseId)` — без изменений                                                                                                                                                                     |
+| `program`  | `programsApi.getById` + `lessonsApi.getByProgramId`; сценарии — merge `scenariosApi.getByLessonId` и `scenariosApi.getByIdBatch(lesson.scenarioIds)`; карточки — `cardsApi.getByIds` для `fixed`/`snapshot`           |
+| `lesson`   | `lessonsApi.getById` + тот же merge сценариев; карточки — `cardsApi.getByIds` для `fixed`/`snapshot`                                                                                                                 |
+| `scenario` | `scenariosApi.getById` + карточки из `fixed`/`snapshot`                                                                                                                                                               |
+| `card`     | `cardsApi.getById`; названия предков — из `scope.ancestors`                                                                                                                                                          |
+
+Все коллекции дедуплицируются по `id`. Entity-адаптеры используют `programIds`/`lessonIds`/`scenarioIds`/`cardIds` только для порядка и приоритета: фактически загруженные дети не отбрасываются, даже если ID-массив устарел.
+
 **Pipeline:**
 
-1. `fetchAllEntities(entityKind, entityId)` — загружает полную иерархию через API
-2. `runExportPipeline(registry, entityKind, entityId, format, options, allEntities)` — запускает extract → normalize → enrich → serialize
-3. `downloadBlob(result.blob, result.fileName)` — скачивает результат
+1. `fetchAllEntities(entityKind, entityId)` — загружает поддерево выбранного узла через API
+2. `options.scope ?? deriveScope(...)` — определяет область экспорта и передаёт её в `runExportPipeline()`
+3. `runExportPipeline(registry, entityKind, entityId, format, resolvedOptions, allEntities)` — запускает extract → normalize → enrich → serialize
+4. `downloadBlob(result.blob, result.fileName)` — скачивает результат
 
 **Зависимости:** `CoursesApiService`, `ScenariosApiService`, `LessonsApiService`, `CardsApiService`, `ProgramsApiService`.
 
@@ -190,13 +223,15 @@ export class ImportService {
    → реализовано внутри collectDependencyClosure
 
 3. ENRICH: FormatAdapter.enrich(context, format)
-   → format-specific enrichment
-   → PDF: TOC из authoring.idea, buildTOC
+   → format-specific enrichment; context.scope доступен адаптеру
+   → PDF: documentTitle/root scope, buildPdfTocSections() (root-agnostic)
    → JSON: CourseBundle v1/v2 transformer
 
 4. SERIALIZE: FormatAdapter.serialize(context, format)
    → Blob / ZIP / JSON string
 ```
+
+`scope` создаётся в `ExportService` и проходит через весь пайплайн: `runExportPipeline()` кладёт его в `ExportContext`, а `PdfFormatAdapter.enrich()`/`serialize()` используют для заголовка документа, оглавления и имени файла.
 
 ## Зависимости между сущностями
 
@@ -209,6 +244,8 @@ Course
 ```
 
 Каждый уровень подтягивает все дочерние сущности через `collectDependencyClosure`.
+
+`ExportService.fetchAllEntities()` собирает поддерево от выбранного корня: `course` — через `getBundle`, `program`/`lesson`/`scenario`/`card` — через точечные API-запросы с merge сценариев (`getByLessonId` + `getByIdBatch`) и загрузкой карточек `fixed`/`snapshot`. Для `card`-корня загружается только сама карточка, а названия предков берутся из `ExportScope.ancestors`.
 
 ## Отношение к старому коду
 

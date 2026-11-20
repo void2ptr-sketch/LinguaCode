@@ -1232,6 +1232,30 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
     title: 'Course',
     editable: true,
   });
+  const programNode = new ExplorerNode({
+    kind: 'program',
+    id: 'program-1',
+    parentId: courseNode.key,
+    title: 'Program',
+  });
+  const lessonNode = new ExplorerNode({
+    kind: 'lesson',
+    id: 'lesson-1',
+    parentId: programNode.key,
+    title: 'Lesson',
+  });
+  const scenarioNode = new ExplorerNode({
+    kind: 'scenario',
+    id: 'scenario-1',
+    parentId: lessonNode.key,
+    title: 'Scenario',
+  });
+  const cardNode = new ExplorerNode({
+    kind: 'card',
+    id: 'card-1',
+    parentId: scenarioNode.key,
+    title: 'Card',
+  });
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -1275,21 +1299,105 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
 
   it('exports course as PDF without hints', async () => {
     mockStore.selectedNode.mockReturnValue(courseNode);
+    mockStore.pathOf.mockReturnValue([courseNode]);
 
     await component['onExportImportAction']({ action: 'pdf-without-hints' });
 
     expect(mockExportService.export).toHaveBeenCalledWith('course', 'course-1', 'pdf', {
       includeHints: false,
+      scope: { kind: 'course', id: 'course-1', title: 'Course' },
     });
   });
 
   it('exports course as PDF with hints', async () => {
     mockStore.selectedNode.mockReturnValue(courseNode);
+    mockStore.pathOf.mockReturnValue([courseNode]);
 
     await component['onExportImportAction']({ action: 'pdf-with-hints' });
 
     expect(mockExportService.export).toHaveBeenCalledWith('course', 'course-1', 'pdf', {
       includeHints: true,
+      scope: { kind: 'course', id: 'course-1', title: 'Course' },
+    });
+  });
+
+  it('exports program as scoped PDF with its ancestors', async () => {
+    mockStore.selectedNode.mockReturnValue(programNode);
+    mockStore.pathOf.mockReturnValue([courseNode, programNode]);
+
+    await component['onExportImportAction']({ action: 'pdf-without-hints' });
+
+    expect(mockExportService.export).toHaveBeenCalledWith('program', 'program-1', 'pdf', {
+      includeHints: false,
+      scope: {
+        kind: 'program',
+        id: 'program-1',
+        title: 'Program',
+        ancestors: { course: { id: 'course-1', title: 'Course' } },
+      },
+    });
+  });
+
+  it('exports lesson as scoped PDF with course/program ancestors', async () => {
+    mockStore.selectedNode.mockReturnValue(lessonNode);
+    mockStore.pathOf.mockReturnValue([courseNode, programNode, lessonNode]);
+
+    await component['onExportImportAction']({ action: 'pdf-with-hints' });
+
+    expect(mockExportService.export).toHaveBeenCalledWith('lesson', 'lesson-1', 'pdf', {
+      includeHints: true,
+      scope: {
+        kind: 'lesson',
+        id: 'lesson-1',
+        title: 'Lesson',
+        ancestors: {
+          course: { id: 'course-1', title: 'Course' },
+          program: { id: 'program-1', title: 'Program' },
+        },
+      },
+    });
+  });
+
+  it('exports scenario as scoped PDF with course/program/lesson ancestors', async () => {
+    mockStore.selectedNode.mockReturnValue(scenarioNode);
+    mockStore.pathOf.mockReturnValue([courseNode, programNode, lessonNode, scenarioNode]);
+
+    await component['onExportImportAction']({ action: 'pdf-without-hints' });
+
+    expect(mockExportService.export).toHaveBeenCalledWith('scenario', 'scenario-1', 'pdf', {
+      includeHints: false,
+      scope: {
+        kind: 'scenario',
+        id: 'scenario-1',
+        title: 'Scenario',
+        ancestors: {
+          course: { id: 'course-1', title: 'Course' },
+          program: { id: 'program-1', title: 'Program' },
+          lesson: { id: 'lesson-1', title: 'Lesson' },
+        },
+      },
+    });
+  });
+
+  it('exports card as scoped PDF with the full ancestor chain', async () => {
+    mockStore.selectedNode.mockReturnValue(cardNode);
+    mockStore.pathOf.mockReturnValue([courseNode, programNode, lessonNode, scenarioNode, cardNode]);
+
+    await component['onExportImportAction']({ action: 'pdf-with-hints' });
+
+    expect(mockExportService.export).toHaveBeenCalledWith('card', 'card-1', 'pdf', {
+      includeHints: true,
+      scope: {
+        kind: 'card',
+        id: 'card-1',
+        title: 'Card',
+        ancestors: {
+          course: { id: 'course-1', title: 'Course' },
+          program: { id: 'program-1', title: 'Program' },
+          lesson: { id: 'lesson-1', title: 'Lesson' },
+          scenario: { id: 'scenario-1', title: 'Scenario' },
+        },
+      },
     });
   });
 

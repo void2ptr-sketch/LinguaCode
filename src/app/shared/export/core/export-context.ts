@@ -6,7 +6,13 @@
  * опции, обогащённые данные и прогресс.
  */
 
-import type { ExportEntityKind, ExportFormat, ExportOptions, ExportProgress } from '../types';
+import type {
+  ExportEntityKind,
+  ExportFormat,
+  ExportOptions,
+  ExportProgress,
+  ExportScope,
+} from '../types';
 
 /** Нормализованная сущность. */
 export type NormalizedEntity = {
@@ -37,6 +43,8 @@ export type ExportContext = {
   format: ExportFormat;
   /** Опции экспорта. */
   options: ExportOptions;
+  /** Область экспорта (корневой узел + предки), если задана. */
+  scope?: ExportScope;
   /** Извлечённые сущности (dependency closure). */
   entities: ExtractedEntities;
   /** Обогащённые данные (заполняется FormatAdapter.enrich). */

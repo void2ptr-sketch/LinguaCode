@@ -11,6 +11,7 @@ import type {
   ExtractedEntities,
   NormalizedEntity,
 } from '../../../shared/export/core/export-context';
+import { dedupeEntitiesById } from '../../../shared/export/core/entity-ordering';
 import type { ExportEntityKind } from '../../../shared/export/types/export.types';
 import type { Card } from '../model';
 
@@ -37,10 +38,10 @@ export const CardAdapter: EntityAdapter<Card> = {
     _id: string,
     allEntities: Record<ExportEntityKind, unknown>,
   ): ExtractedEntities {
-    const cards = allEntities['card'] as Card[];
+    const cards = (allEntities['card'] as Card[]) ?? [];
 
     return {
-      cards: (cards ?? []).map((card) => this.normalize(card)),
+      cards: dedupeEntitiesById(cards).map((card) => this.normalize(card)),
       scenarios: [],
       lessons: [],
       programs: [],

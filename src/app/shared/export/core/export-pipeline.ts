@@ -27,6 +27,7 @@ function createExportContext(
     entityId,
     format,
     options,
+    scope: options.scope,
     entities: {
       cards: [],
       scenarios: [],

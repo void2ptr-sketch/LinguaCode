@@ -8,6 +8,8 @@ export type {
   ExportOptions,
   ExportResult,
   ExportProgress,
+  ExportScope,
+  ExportScopeAncestor,
 } from './export.types';
 
 export type {

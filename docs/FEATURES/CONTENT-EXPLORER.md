@@ -280,17 +280,19 @@ await courseSearchService.update(courseNodeId, payload);
 
 ### Экспорт/импорт
 
-**ExportImportPanel** — универсальная панель в detail-панели для всех типов узлов:
+**ExportImportPanel** — универсальная панель в detail-панели для всех типов узлов (`mode="inline"`, отдельный экземпляр на kind):
 
 | Экспорт             | Метод                                                                               | Результат          |
 | ------------------- | ----------------------------------------------------------------------------------- | ------------------ |
-| PDF без подсказок   | `exportService.export(kind, id, 'pdf', { includeHints: false })`                    | Скачивание PDF     |
-| PDF с подсказками   | `exportService.export(kind, id, 'pdf', { includeHints: true })`                     | Скачивание PDF     |
+| PDF без подсказок   | `exportService.export(kind, id, 'pdf', { includeHints: false, scope })`             | Скачивание PDF     |
+| PDF с подсказками   | `exportService.export(kind, id, 'pdf', { includeHints: true, scope })`              | Скачивание PDF     |
 | JSON (CourseBundle) | `exportService.exportEntityJson(kind, id)`                                          | `.json`            |
 | SCORM/xAPI          | Snackbar «в разработке»                                                             | —                  |
 | Импорт JSON         | `importService.preview()` → `importDialog.open()` → `importService.confirmImport()` | Загрузка в overlay |
 
-Поддерживаемые `entityKind`: `course`, `program`, `lesson`, `scenario`, `card`.
+**Область PDF-экспорта (`ExportScope`):** страница строит `scope` из выбранного узла и `store.pathOf(node)` и передаёт его в `export()`. PDF содержит узел и его потомков: `course` → всё дерево курса; `program` → программа + уроки + сценарии + карточки; `lesson` → урок + сценарии + карточки; `scenario` → сценарий + карточки; `card` → одна карточка. JSON-экспорт не использует `ExportScope` и остаётся без изменений.
+
+Поддерживаемые `entityKind`: `course`, `program`, `lesson`, `scenario`, `card`. Контракт `ExportScope` — в [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md#exportservice), формат PDF — в [PDF-FORMAT.md](../FORMATS/PDF-FORMAT.md).
 
 ### Каталог сценариев
 

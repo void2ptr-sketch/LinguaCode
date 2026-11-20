@@ -65,28 +65,43 @@
 
 **Файл:** `shared/export/ui/export-import-panel/export-import-panel.component.ts`
 
-`ExportImportPanel` встраивается в `ExplorerDetailComponent` как универсальная панель экспорта/импорта для **всех** типов узлов (course, program, lesson, scenario, card):
+`ExportImportPanel` встраивается в `ExplorerDetailComponent` отдельным экземпляром для каждого типа узла (course, program, lesson, scenario, card) в режиме `mode="inline"` — компактные иконки-кнопки в строке действий:
 
 ```html
+<!-- один panel на kind; ниже — пример для course -->
 <app-export-import-panel
-  [entityKind]="store.selectedNode()!.kind"
+  [entityKind]="'course'"
   [entityId]="store.selectedNode()!.id"
-  mode="tab"
+  mode="inline"
   [showImport]="true"
   [disabled]="acting()"
   (actionRequested)="onExportImportAction($event)"
 />
 ```
 
+Остальные панели отличаются только `[entityKind]`: `'program'`, `'lesson'`, `'scenario'`, `'card'`.
+
 **Поддержка всех entity kinds:**
 
-| Entity kind | Экспорт   | Импорт |
-| ----------- | --------- | ------ |
-| `course`    | PDF, JSON | ✅     |
-| `program`   | PDF, JSON | ✅     |
-| `lesson`    | PDF, JSON | ✅     |
-| `scenario`  | PDF, JSON | ✅     |
-| `card`      | PDF, JSON | ✅     |
+| Entity kind | PDF | JSON | Импорт |
+| ----------- | --- | ---- | ------ |
+| `course`    | ✅  | ✅   | ✅     |
+| `program`   | ✅  | ✅   | ✅     |
+| `lesson`    | ✅  | ✅   | ✅     |
+| `scenario`  | ✅  | ✅   | ✅     |
+| `card`      | ✅  | ✅   | ✅     |
+
+**Область PDF-экспорта (`ExportScope`):** страница строит `scope` из выбранного узла и `store.pathOf(node)` и передаёт его в `ExportService.export()`. Содержимое PDF ограничено узлом и его потомками:
+
+| Корень     | Что попадает в PDF                                              |
+| ---------- | --------------------------------------------------------------- |
+| `course`   | всё дерево курса (Course → Programs → Lessons → Scenarios → Cards) |
+| `program`  | программа + её уроки, сценарии и карточки                       |
+| `lesson`   | урок + его сценарии и карточки                                  |
+| `scenario` | сценарий + его карточки                                         |
+| `card`     | ровно одна карточка                                             |
+
+JSON-экспорт не использует `ExportScope` и остаётся без изменений. Контракт `ExportScope` описан в [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md#exportservice).
 
 **Обработчик в `ContentExplorerPageComponent`:**
 
@@ -96,12 +111,16 @@ protected async onExportImportAction(event: ExportImportRequestedEvent): Promise
   if (!node || node.virtual) return;
 
   switch (event.action) {
-    case 'pdf-without-hints':
-      await this.exportService.export(node.kind, node.id, 'pdf', { includeHints: false });
+    case 'pdf-without-hints': {
+      const scope = this.buildExportScope(node);
+      await this.exportService.export(node.kind, node.id, 'pdf', { includeHints: false, scope });
       break;
-    case 'pdf-with-hints':
-      await this.exportService.export(node.kind, node.id, 'pdf', { includeHints: true });
+    }
+    case 'pdf-with-hints': {
+      const scope = this.buildExportScope(node);
+      await this.exportService.export(node.kind, node.id, 'pdf', { includeHints: true, scope });
       break;
+    }
     case 'json':
       await this.exportService.exportEntityJson(node.kind, node.id);
       break;
@@ -114,6 +133,8 @@ protected async onExportImportAction(event: ExportImportRequestedEvent): Promise
   }
 }
 ```
+
+`buildExportScope(node)` собирает `{ kind, id, title }` из выбранного узла и добавляет `ancestors` (`course`/`program`/`lesson`/`scenario`) из `store.pathOf(node)`; виртуальные узлы и сам корень в `ancestors` не попадают.
 
 ## ExportDialog: параметризованный диалог
 
@@ -208,12 +229,20 @@ export type ImportConflict = {
 
 ### PDF
 
-- **Что экспортируется:** корневая сущность + вся иерархия (Course → Programs → Lessons → Scenarios → Cards)
-- **Опции:** `includeHints: boolean` — включать подсказки/ответы
-- **Структура:** титул с оглавлением (урок → сценарий → карточка) → по одной карточке на страницу → футер
+- **Что экспортируется:** выбранный узел и его потомки; область задаётся `ExportScope` (`options.scope`):
+  - `course` → всё дерево курса (Course → Programs → Lessons → Scenarios → Cards);
+  - `program` → программа + её уроки, сценарии и карточки;
+  - `lesson` → урок + его сценарии и карточки;
+  - `scenario` → сценарий + его карточки;
+  - `card` → ровно одна карточка.
+- **Опции:** `includeHints: boolean` — включать подсказки/ответы; `scope?: ExportScope` — корневой узел и названия предков
+- **Структура:** титул с названием корневого узла и оглавлением (`PdfTocLesson → PdfTocScenario → PdfTocCard`) → по одной карточке на страницу → футер
+- **Имя файла:** `<title>.pdf` (заголовок корневого узла санитизируется)
 - **Рендеринг:** 9 функций по одной на kind карточки
 
-> Подробное описание формата — [PDF-FORMAT.md](../FORMATS/PDF-FORMAT.md): двухпроходная вёрстка оглавления, модель якорей, геометрия кликабельных областей, закладки и ограничения jsPDF.
+> `criteria`-сценарии не имеют статических `cardIds`: в PDF остаётся заголовок сценария и строка оглавления без страниц карточек; экспорт при этом не падает.
+>
+> Подробное описание формата — [PDF-FORMAT.md](../FORMATS/PDF-FORMAT.md): двухпроходная вёрстка оглавления, модель якорей, геометрия кликабельных областей, закладки и ограничения jsPDF. Контракт `ExportScope` — в [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md#exportservice).
 
 ### JSON (CourseBundle)
 
@@ -288,13 +317,15 @@ async onImportRequested(file: File): Promise<void> {
 ### Экспорт/импорт в Content Explorer
 
 ```html
-<!-- explorer-detail.component.html -->
+<!-- explorer-detail.component.html: один panel на kind, mode="inline" -->
 <app-export-import-panel
-  [entityKind]="store.selectedNode()!.kind"
+  [entityKind]="'scenario'"
   [entityId]="store.selectedNode()!.id"
-  mode="tab"
+  mode="inline"
   [showImport]="true"
   [disabled]="acting()"
   (actionRequested)="onExportImportAction($event)"
 />
 ```
+
+Аналогичные панели рендерятся для `course`, `program`, `lesson` и `card`.

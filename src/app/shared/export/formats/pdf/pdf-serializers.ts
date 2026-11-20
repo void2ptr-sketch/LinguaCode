@@ -15,6 +15,7 @@
 import type { Card } from '../../../../entities/card/model';
 import type { Lesson } from '../../../../entities/course/model';
 import type { Scenario } from '../../../../entities/scenario/model/scenario.types';
+import type { ExportScope } from '../../types/export.types';
 import type { jsPDFInstance } from './jspdf.types';
 import type { IdeaStage } from './pdf-enricher';
 import {
@@ -74,6 +75,48 @@ export type CardEntry = {
   cardTitle: string;
   /** UUID карточки — стабильный ключ якоря и дедупликации строк оглавления. */
   cardId: string;
+};
+
+/**
+ * Строка карточки в универсальной модели оглавления.
+ */
+export type PdfTocCard = {
+  /** UUID карточки (ключ якоря). */
+  id: string;
+  /** Заголовок/вопрос карточки. */
+  title: string;
+};
+
+/**
+ * Сценарий в универсальной модели оглавления.
+ */
+export type PdfTocScenario = {
+  /** Ключ якоря строки сценария (`scenario:<id>` или синтетический). */
+  anchorKey: PdfAnchorKey;
+  /** Название сценария. */
+  title: string;
+  /** UUID первой карточки — цель ссылки со строки сценария. */
+  firstCardId?: string;
+  /** Карточки сценария. */
+  cards: PdfTocCard[];
+};
+
+/**
+ * Урок (верхний уровень универсальной модели оглавления).
+ *
+ * @remarks
+ * Для scenario/card-корней отсутствующие уровни синтезируются, поэтому
+ * оглавление всегда содержит хотя бы одну строку.
+ */
+export type PdfTocLesson = {
+  /** Ключ якоря строки урока (`lesson:<id>` или синтетический). */
+  anchorKey: PdfAnchorKey;
+  /** Название урока. */
+  title: string;
+  /** UUID первой карточки — цель ссылки со строки урока. */
+  firstCardId?: string;
+  /** Сценарии урока. */
+  scenarios: PdfTocScenario[];
 };
 
 /**
@@ -277,6 +320,170 @@ function pushTocLink(tocLinks: TocLink[], key: PdfAnchorKey, rect: TocRect, tocP
   tocLinks.push({ key, ...rect, tocPage });
 }
 
+/**
+ * Строит синтетический ключ якоря для уровня без реального ID.
+ *
+ * @remarks
+ * Используется для scenario/card-корней, где в документе нет полноценной
+ * цепочки уроков/сценариев, но строки оглавления всё равно нужны.
+ */
+function syntheticAnchorKey(prefix: 'lesson' | 'scenario', ...parts: string[]): PdfAnchorKey {
+  const slug = parts
+    .join('::')
+    .toLowerCase()
+    .replace(/[^a-z0-9а-яё_-]+/gi, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  return `${prefix}:__${slug || 'none'}`;
+}
+
+/**
+ * Строит универсальную модель оглавления из карточек и scope.
+ *
+ * @remarks
+ * Модель не зависит от kind корня: верхний уровень — уроки, внутри —
+ * сценарии, внутри — карточки. Для course-корня порядок и состав строк
+ * повторяют прежнюю логику (уроки из `lessons`, сценарии сортируются по
+ * `scenario.order`, карточки — в порядке `cardEntries`). Для scenario/card/
+ * lesson-корней отсутствующие уровни синтезируются из `scope`, поэтому
+ * оглавление никогда не остаётся пустым.
+ *
+ * @param cardEntries — карточки с метаданными расположения.
+ * @param lessons — доступные уроки (может быть пусто для scenario/card-корней).
+ * @param scenarios — доступные сценарии.
+ * @param scope — область экспорта (для синтеза уровней и заголовков).
+ * @returns массив уроков оглавления.
+ */
+export function buildPdfTocSections(
+  cardEntries: readonly CardEntry[],
+  lessons: readonly Lesson[],
+  scenarios: readonly Scenario[],
+  scope?: ExportScope,
+): PdfTocLesson[] {
+  const groups = new Map<string, { title: string; scenarios: Map<string, PdfTocCard[]> }>();
+  const firstCardByLesson = new Map<string, string>();
+  const firstCardByScenario = new Map<string, string>();
+
+  for (const entry of cardEntries) {
+    const lessonTitle = entry.lessonTitle || 'Без урока';
+    const scenarioTitle = entry.scenarioTitle || 'Без сценария';
+
+    let lessonGroup = groups.get(lessonTitle);
+    if (!lessonGroup) {
+      lessonGroup = { title: lessonTitle, scenarios: new Map() };
+      groups.set(lessonTitle, lessonGroup);
+    }
+
+    let scenarioCards = lessonGroup.scenarios.get(scenarioTitle);
+    if (!scenarioCards) {
+      scenarioCards = [];
+      lessonGroup.scenarios.set(scenarioTitle, scenarioCards);
+    }
+    if (!scenarioCards.some((card) => card.id === entry.cardId)) {
+      scenarioCards.push({ id: entry.cardId, title: entry.cardTitle || entry.card.title || '' });
+    }
+
+    if (!firstCardByLesson.has(lessonTitle)) {
+      firstCardByLesson.set(lessonTitle, entry.cardId);
+    }
+    const groupKey = buildGroupKey(lessonTitle, scenarioTitle);
+    if (!firstCardByScenario.has(groupKey)) {
+      firstCardByScenario.set(groupKey, entry.cardId);
+    }
+  }
+
+  const lessonIdByTitle = buildLessonIdByTitle(lessons);
+  const scenarioIdByTitle = buildScenarioIdByTitle(scenarios);
+  const scenarioById = new Map<string, Scenario>();
+  for (const scenario of scenarios) {
+    if (scenario) scenarioById.set(String(scenario.id), scenario);
+  }
+
+  // Сначала уроки в порядке массива (курс/программа/урок), затем —
+  // оставшиеся группы в порядке первого появления (orphan-карточки).
+  const orderedLessonTitles: string[] = [];
+  const seenTitles = new Set<string>();
+  for (const lesson of lessons) {
+    if (!lesson) continue;
+    const title = String(lesson.title);
+    if (groups.has(title) && !seenTitles.has(title)) {
+      seenTitles.add(title);
+      orderedLessonTitles.push(title);
+    }
+  }
+  for (const title of groups.keys()) {
+    if (!seenTitles.has(title)) {
+      seenTitles.add(title);
+      orderedLessonTitles.push(title);
+    }
+  }
+
+  const sections: PdfTocLesson[] = [];
+  for (const lessonTitle of orderedLessonTitles) {
+    const lessonGroup = groups.get(lessonTitle);
+    if (!lessonGroup) continue;
+
+    const scenarioTitles = [...lessonGroup.scenarios.keys()];
+    scenarioTitles.sort((a, b) => {
+      const scenarioA = scenarioById.get(scenarioIdByTitle.get(a) ?? '');
+      const scenarioB = scenarioById.get(scenarioIdByTitle.get(b) ?? '');
+      return (scenarioA?.order ?? 0) - (scenarioB?.order ?? 0);
+    });
+
+    const scenarioSections: PdfTocScenario[] = [];
+    for (const scenarioTitle of scenarioTitles) {
+      const scenarioId = scenarioIdByTitle.get(scenarioTitle);
+      scenarioSections.push({
+        anchorKey: scenarioId
+          ? `scenario:${scenarioId}`
+          : syntheticAnchorKey('scenario', lessonTitle, scenarioTitle),
+        title: scenarioTitle,
+        firstCardId: firstCardByScenario.get(buildGroupKey(lessonTitle, scenarioTitle)),
+        cards: lessonGroup.scenarios.get(scenarioTitle) ?? [],
+      });
+    }
+
+    const lessonId = lessonIdByTitle.get(lessonTitle);
+    sections.push({
+      anchorKey: lessonId ? `lesson:${lessonId}` : syntheticAnchorKey('lesson', lessonTitle),
+      title: lessonTitle,
+      firstCardId: firstCardByLesson.get(lessonTitle),
+      scenarios: scenarioSections,
+    });
+  }
+
+  // Scenario/card/lesson-корень без карточек (например, criteria-сценарий):
+  // синтезируем уровни, чтобы оглавление содержало хотя бы одну строку.
+  if (sections.length === 0 && scope && scope.kind !== 'course' && scope.kind !== 'program') {
+    const lessonTitle =
+      scope.kind === 'lesson' ? scope.title : (scope.ancestors?.lesson?.title ?? 'Без урока');
+    const scenarioTitle =
+      scope.kind === 'scenario'
+        ? scope.title
+        : (scope.ancestors?.scenario?.title ?? 'Без сценария');
+
+    sections.push({
+      anchorKey:
+        scope.kind === 'lesson' && scope.id
+          ? `lesson:${scope.id}`
+          : syntheticAnchorKey('lesson', lessonTitle),
+      title: lessonTitle,
+      scenarios: [
+        {
+          anchorKey:
+            scope.kind === 'scenario' && scope.id
+              ? `scenario:${scope.id}`
+              : syntheticAnchorKey('scenario', lessonTitle, scenarioTitle),
+          title: scenarioTitle,
+          cards: [],
+        },
+      ],
+    });
+  }
+
+  return sections;
+}
+
 // -------------------------------------------------------------------------
 // Генерация PDF
 // -------------------------------------------------------------------------
@@ -297,21 +504,23 @@ function pushTocLink(tocLinks: TocLink[], key: PdfAnchorKey, rect: TocRect, tocP
  * 2. Рендерим реальный документ, зная `tocPages`, и только после создания
  *    всех страниц добавляем аннотации ссылок на нужные страницы оглавления.
  *
- * @param courseTitle — название курса.
- * @param stages — этапы из authoring.idea (игнорируются, оглавление строится из структуры курса).
- * @param cardEntries — карточки в порядке курса.
- * @param lessons — уроки курса.
- * @param scenarios — сценарии курса.
+ * @param documentTitle — заголовок документа (курс/программа/урок/сценарий/карточка).
+ * @param stages — этапы из authoring.idea (игнорируются, оглавление строится из структуры).
+ * @param cardEntries — карточки в порядке документа.
+ * @param lessons — доступные уроки.
+ * @param scenarios — доступные сценарии.
  * @param options — опции генерации (шрифт, подсказки).
+ * @param sections — универсальная модель оглавления (если не задана, строится здесь).
  * @returns Blob с PDF.
  */
 export async function generatePdf(
-  courseTitle: string,
+  documentTitle: string,
   stages: IdeaStage[],
   cardEntries: CardEntry[],
   lessons: readonly Lesson[],
   scenarios: readonly Scenario[],
   options: PdfGenerationOptions,
+  sections?: readonly PdfTocLesson[],
 ): Promise<Blob> {
   // Lazy load jsPDF to reduce initial bundle size
   const jsPDFModule = await import('jspdf');
@@ -347,7 +556,16 @@ export async function generatePdf(
       });
     }
 
-    renderTitlePage(measureDoc, courseTitle, cardEntries, lessons, scenarios, measureAnchors, []);
+    renderTitlePage(
+      measureDoc,
+      documentTitle,
+      cardEntries,
+      lessons,
+      scenarios,
+      measureAnchors,
+      [],
+      sections,
+    );
 
     const measured = Math.max(1, measureDoc.getNumberOfPages());
     if (measured === tocPages) break;
@@ -364,7 +582,7 @@ export async function generatePdf(
   // --- Проход 2: реальный документ ---
   const doc = createDocument();
   const tocLinks: TocLink[] = [];
-  renderTitlePage(doc, courseTitle, cardEntries, lessons, scenarios, anchors, tocLinks);
+  renderTitlePage(doc, documentTitle, cardEntries, lessons, scenarios, anchors, tocLinks, sections);
 
   const showHints = options.showHints ?? false;
   const lessonIdByTitle = buildLessonIdByTitle(lessons);
@@ -386,7 +604,7 @@ export async function generatePdf(
       entry.card,
       entry.scenarioTitle,
       entry.lessonTitle,
-      courseTitle,
+      documentTitle,
       pageNum,
       showHints,
       anchors,
@@ -413,34 +631,38 @@ export async function generatePdf(
   }
 
   // --- Закладки (outline) ---
-  buildOutline(doc, courseTitle, cardEntries, lessons, scenarios, anchors);
+  buildOutline(doc, documentTitle, cardEntries, lessons, scenarios, anchors, sections);
 
   return doc.output('blob');
 }
 
 /**
- * Строит дерево закладок: курс → урок → сценарий → карточка.
+ * Строит дерево закладок из универсальной модели оглавления.
  *
  * @remarks
  * Закладки — опциональная возможность jsPDF: при отсутствии плагина или
  * ошибке генерация PDF не должна падать. Для уроков и сценариев закладка
  * ведёт на страницу их первой карточки (контент), а не на строку оглавления;
- * `lesson:*`/`scenario:*` якоря используются как fallback.
+ * `lesson:*`/`scenario:*` якоря используются как fallback. Корневая закладка
+ * всегда называется заголовком документа (курс/программа/урок/сценарий/
+ * карточка), а доступные уровни берутся из модели секций.
  *
  * @param doc — jsPDF документ.
- * @param courseTitle — название курса.
- * @param cardEntries — карточки в порядке курса.
- * @param lessons — уроки курса.
- * @param scenarios — сценарии курса.
+ * @param documentTitle — заголовок документа (корневая закладка).
+ * @param cardEntries — карточки в порядке документа.
+ * @param lessons — доступные уроки.
+ * @param scenarios — доступные сценарии.
  * @param anchors — карта якорей.
+ * @param sections — универсальная модель оглавления.
  */
 function buildOutline(
   doc: jsPDFInstance,
-  courseTitle: string,
+  documentTitle: string,
   cardEntries: CardEntry[],
   lessons: readonly Lesson[],
   scenarios: readonly Scenario[],
   anchors: PdfAnchorMap,
+  sections?: readonly PdfTocLesson[],
 ): void {
   const outline = doc.outline;
   if (!outline) return;
@@ -449,79 +671,33 @@ function buildOutline(
     // Включает генерацию именованных назначений страниц (page_N)
     outline.createNamedDestinations = true;
 
-    const lessonIdByTitle = buildLessonIdByTitle(lessons);
-    const scenarioIdByTitle = buildScenarioIdByTitle(scenarios);
+    const resolvedSections = sections ?? buildPdfTocSections(cardEntries, lessons, scenarios);
+    const rootItem = outline.add(null, documentTitle || 'Курс', { pageNumber: 1 });
 
-    const firstCardPageByLesson = new Map<string, number>();
-    const firstCardPageByScenario = new Map<string, number>();
-    for (const entry of cardEntries) {
-      const anchor = anchors.get(`card:${entry.cardId}`);
-      if (!anchor) continue;
-      if (!firstCardPageByLesson.has(entry.lessonTitle)) {
-        firstCardPageByLesson.set(entry.lessonTitle, anchor.page);
+    for (const lesson of resolvedSections) {
+      const lessonPage =
+        (lesson.firstCardId ? anchors.get(`card:${lesson.firstCardId}`)?.page : undefined) ??
+        anchors.get(lesson.anchorKey)?.page;
+      if (!lessonPage) continue;
+
+      const lessonItem = outline.add(rootItem, lesson.title, { pageNumber: lessonPage });
+
+      for (const scenario of lesson.scenarios) {
+        const scenarioPage =
+          (scenario.firstCardId ? anchors.get(`card:${scenario.firstCardId}`)?.page : undefined) ??
+          anchors.get(scenario.anchorKey)?.page;
+        if (!scenarioPage) continue;
+
+        const scenarioItem = outline.add(lessonItem, scenario.title, {
+          pageNumber: scenarioPage,
+        });
+
+        for (const card of scenario.cards) {
+          const anchor = anchors.get(`card:${card.id}`);
+          if (!anchor) continue;
+          outline.add(scenarioItem, card.title || 'Карточка', { pageNumber: anchor.page });
+        }
       }
-      const groupKey = buildGroupKey(entry.lessonTitle, entry.scenarioTitle);
-      if (!firstCardPageByScenario.has(groupKey)) {
-        firstCardPageByScenario.set(groupKey, anchor.page);
-      }
-    }
-
-    const courseItem = outline.add(null, courseTitle || 'Курс', { pageNumber: 1 });
-    const lessonItems = new Map<string, unknown>();
-    const scenarioItems = new Map<string, unknown>();
-
-    const ensureLessonItem = (lessonId: string | undefined, lessonTitle: string): unknown => {
-      if (!lessonId) return courseItem;
-      const cached = lessonItems.get(lessonId);
-      if (cached !== undefined) return cached;
-      const pageNumber =
-        firstCardPageByLesson.get(lessonTitle) ?? anchors.get(`lesson:${lessonId}`)?.page;
-      if (!pageNumber) return courseItem;
-      const item = outline.add(courseItem, lessonTitle, { pageNumber });
-      lessonItems.set(lessonId, item);
-      return item;
-    };
-
-    const ensureScenarioItem = (
-      lessonId: string | undefined,
-      scenarioId: string | undefined,
-      scenarioTitle: string,
-      lessonTitle: string,
-      parent: unknown,
-    ): unknown => {
-      if (!scenarioId) return parent;
-      const key = `${lessonId ?? ''}:${scenarioId}`;
-      const cached = scenarioItems.get(key);
-      if (cached !== undefined) return cached;
-      const pageNumber =
-        firstCardPageByScenario.get(buildGroupKey(lessonTitle, scenarioTitle)) ??
-        anchors.get(`scenario:${scenarioId}`)?.page;
-      if (!pageNumber) return parent;
-      const item = outline.add(parent, scenarioTitle, { pageNumber });
-      scenarioItems.set(key, item);
-      return item;
-    };
-
-    for (const entry of cardEntries) {
-      const anchor = anchors.get(`card:${entry.cardId}`);
-      if (!anchor) continue;
-
-      const lessonId = entry.card.lessonId
-        ? String(entry.card.lessonId)
-        : lessonIdByTitle.get(entry.lessonTitle);
-      const scenarioId = entry.card.scenarioId
-        ? String(entry.card.scenarioId)
-        : scenarioIdByTitle.get(entry.scenarioTitle);
-
-      const lessonItem = ensureLessonItem(lessonId, entry.lessonTitle);
-      const scenarioItem = ensureScenarioItem(
-        lessonId,
-        scenarioId,
-        entry.scenarioTitle,
-        entry.lessonTitle,
-        lessonItem,
-      );
-      outline.add(scenarioItem, entry.cardTitle || entry.card.title, { pageNumber: anchor.page });
     }
   } catch {
     // Закладки не критичны: PDF всё равно должен быть создан.
@@ -535,9 +711,11 @@ function buildOutline(
 /**
  * Рендерит титульную страницу с оглавлением.
  *
- * Оглавление строится из реальной иерархии курса:
- * - Уроки (из lessons)
- * - Сценарии каждого урока (из cardEntries)
+ * Оглавление строится из универсальной модели секций
+ * ({@link buildPdfTocSections}), поэтому одинаково работает для course,
+ * program, lesson, scenario и card-корней:
+ * - Уроки (верхний уровень)
+ * - Сценарии каждого урока
  * - Карточки каждого сценария (ключ — UUID карточки, а не заголовок)
  *
  * @remarks
@@ -547,29 +725,31 @@ function buildOutline(
  * страниц — иначе `doc.link()` привязал бы их к текущей (первой) странице.
  *
  * @param doc — jsPDF документ.
- * @param courseTitle — название курса.
- * @param cardEntries — карточки в порядке курса.
- * @param lessons — уроки курса.
- * @param scenarios — сценарии курса.
+ * @param documentTitle — заголовок документа.
+ * @param cardEntries — карточки в порядке документа.
+ * @param lessons — доступные уроки.
+ * @param scenarios — доступные сценарии.
  * @param anchors — карта якорей (пополняется позициями строк оглавления).
  * @param tocLinks — коллекция ссылок (пополняется).
+ * @param sections — универсальная модель оглавления (если не задана, строится здесь).
  */
 export function renderTitlePage(
   doc: jsPDFInstance,
-  courseTitle: string,
+  documentTitle: string,
   cardEntries: CardEntry[],
   lessons: readonly Lesson[],
   scenarios: readonly Scenario[],
   anchors: PdfAnchorMap,
   tocLinks: TocLink[],
+  sections?: readonly PdfTocLesson[],
 ): void {
   let y = MARGIN;
-  const safeCourseTitle = courseTitle ?? '';
+  const safeTitle = documentTitle ?? '';
 
-  // Заголовок курса
+  // Заголовок документа
   doc.setFontSize(18);
   doc.setTextColor(26, 26, 26);
-  doc.text(safeCourseTitle, MARGIN, y);
+  doc.text(safeTitle, MARGIN, y);
   y += 24;
 
   // Подзаголовок "Оглавление"
@@ -578,53 +758,11 @@ export function renderTitlePage(
   doc.text('Оглавление', MARGIN, y);
   y += 20;
 
-  // Строим иерархию из cardEntries
-  const lessonScenarioMap = new Map<string, string[]>();
-  const scenarioCardsMap = new Map<string, { id: string; title: string }[]>();
-  const firstCardByScenario = new Map<string, string>();
-  const firstCardByLesson = new Map<string, string>();
-
-  for (const entry of cardEntries) {
-    // lessonTitle → scenarioTitles
-    const lessonScenarios = lessonScenarioMap.get(entry.lessonTitle) ?? [];
-    if (!lessonScenarios.includes(entry.scenarioTitle)) {
-      lessonScenarios.push(entry.scenarioTitle);
-    }
-    lessonScenarioMap.set(entry.lessonTitle, lessonScenarios);
-
-    // (lessonTitle, scenarioTitle) → карточки (дедупликация по UUID)
-    const groupKey = buildGroupKey(entry.lessonTitle, entry.scenarioTitle);
-    const cards = scenarioCardsMap.get(groupKey) ?? [];
-    if (!cards.some((card) => card.id === entry.cardId)) {
-      cards.push({ id: entry.cardId, title: entry.cardTitle });
-    }
-    scenarioCardsMap.set(groupKey, cards);
-
-    // Первая карточка сценария/урока — цель строк оглавления
-    if (!firstCardByScenario.has(groupKey)) {
-      firstCardByScenario.set(groupKey, entry.cardId);
-    }
-    if (!firstCardByLesson.has(entry.lessonTitle)) {
-      firstCardByLesson.set(entry.lessonTitle, entry.cardId);
-    }
-  }
-
-  // Карты сценариев: id → сценарий (для сортировки), title → id (для якорей)
-  const scenarioById = new Map<string, Scenario>();
-  for (const scenario of scenarios) {
-    if (scenario) scenarioById.set(String(scenario.id), scenario);
-  }
-  const scenarioIdByTitle = buildScenarioIdByTitle(scenarios);
+  const resolvedSections = sections ?? buildPdfTocSections(cardEntries, lessons, scenarios);
 
   // --- Оглавление ---
-  for (const lesson of lessons) {
-    if (!lesson) continue;
-
-    const lessonTitle = lesson.title;
-    const scenarioTitles = lessonScenarioMap.get(lessonTitle) ?? [];
-
-    // Если нет сценариев для этого урока — пропускаем
-    if (scenarioTitles.length === 0) continue;
+  for (const lesson of resolvedSections) {
+    if (!lesson || lesson.scenarios.length === 0) continue;
 
     // Заголовок урока (с переносом длинных названий)
     const lessonStyle: TocRowStyle = {
@@ -633,7 +771,7 @@ export function renderTitlePage(
       fontSize: 12,
       color: [51, 51, 51],
     };
-    const lessonLayout = measureTocRow(doc, lessonTitle, lessonStyle);
+    const lessonLayout = measureTocRow(doc, lesson.title, lessonStyle);
 
     // Проверяем переполнение перед заголовком урока
     if (y + lessonLayout.height > PAGE_HEIGHT - MARGIN - 20) {
@@ -642,30 +780,22 @@ export function renderTitlePage(
     }
 
     // Якорь строки урока — цель ссылки «назад в оглавление» со страницы карточки
-    const lessonAnchorKey = `lesson:${String(lesson.id)}`;
-    anchors.set(lessonAnchorKey, { page: doc.getNumberOfPages(), top: y });
+    anchors.set(lesson.anchorKey, { page: doc.getNumberOfPages(), top: y });
 
     const lessonRect = drawTocRow(doc, y, lessonStyle, lessonLayout);
-    const lessonTargetCardId = firstCardByLesson.get(lessonTitle);
-    if (lessonTargetCardId) {
-      pushTocLink(tocLinks, `card:${lessonTargetCardId}`, lessonRect, doc.getNumberOfPages());
+    if (lesson.firstCardId) {
+      pushTocLink(tocLinks, `card:${lesson.firstCardId}`, lessonRect, doc.getNumberOfPages());
     }
     y += Math.max(lessonLayout.height, 16);
 
-    // Сортируем сценарии по order (из scenarioById)
-    scenarioTitles.sort((a, b) => {
-      const sa = scenarioById.get(scenarioIdByTitle.get(a) ?? '');
-      const sb = scenarioById.get(scenarioIdByTitle.get(b) ?? '');
-      return (sa?.order ?? 0) - (sb?.order ?? 0);
-    });
-
-    // Рендерим сценарии
-    for (const scenarioTitle of scenarioTitles) {
-      const groupKey = buildGroupKey(lessonTitle, scenarioTitle);
-      const firstCardId = firstCardByScenario.get(groupKey);
-      const pageRef = firstCardId ? anchors.get(`card:${firstCardId}`)?.page : undefined;
+    // Рендерим сценарии (порядок уже задан моделью секций)
+    for (const scenario of lesson.scenarios) {
+      if (!scenario) continue;
+      const pageRef = scenario.firstCardId
+        ? anchors.get(`card:${scenario.firstCardId}`)?.page
+        : undefined;
       const pageStr = pageRef ? ` → с. ${pageRef}` : '';
-      const scenarioText = `  • ${scenarioTitle}${pageStr}`;
+      const scenarioText = `  • ${scenario.title}${pageStr}`;
 
       const scenarioStyle: TocRowStyle = {
         x: MARGIN + 10,
@@ -681,20 +811,16 @@ export function renderTitlePage(
       }
 
       // Якорь строки сценария — цель ссылки «назад в оглавление»
-      const scenarioId = scenarioIdByTitle.get(scenarioTitle);
-      if (scenarioId) {
-        anchors.set(`scenario:${scenarioId}`, { page: doc.getNumberOfPages(), top: y });
-      }
+      anchors.set(scenario.anchorKey, { page: doc.getNumberOfPages(), top: y });
 
       const scenarioRect = drawTocRow(doc, y, scenarioStyle, scenarioLayout);
-      if (firstCardId) {
-        pushTocLink(tocLinks, `card:${firstCardId}`, scenarioRect, doc.getNumberOfPages());
+      if (scenario.firstCardId) {
+        pushTocLink(tocLinks, `card:${scenario.firstCardId}`, scenarioRect, doc.getNumberOfPages());
       }
       y += scenarioLayout.height + 4;
 
       // Рендерим карточки этого сценария
-      const cards = scenarioCardsMap.get(groupKey) ?? [];
-      if (cards.length === 0) continue;
+      if (scenario.cards.length === 0) continue;
 
       // Отступ перед карточками
       y += 4;
@@ -706,7 +832,7 @@ export function renderTitlePage(
         color: [136, 136, 136],
       };
 
-      for (const cardRef of cards) {
+      for (const cardRef of scenario.cards) {
         const cardAnchor = anchors.get(`card:${cardRef.id}`);
         const cardPageStr = cardAnchor ? ` → с. ${cardAnchor.page}` : '';
         const cardText = `    ‣ ${cardRef.title}${cardPageStr}`;

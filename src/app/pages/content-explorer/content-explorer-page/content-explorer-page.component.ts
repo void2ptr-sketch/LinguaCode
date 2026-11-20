@@ -83,6 +83,7 @@ import { ExportService } from '../../../shared/export/services/export.service';
 import { ImportDialogService } from '../../../shared/export/ui/import-dialog/import-dialog.service';
 import { ImportService } from '../../../shared/export/services/import.service';
 import type { ExportImportRequestedEvent } from '../../../shared/export/ui/export-import-panel';
+import type { ExportScope } from '../../../shared/export/types';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -991,11 +992,13 @@ export class ContentExplorerPageComponent implements OnInit {
 
     switch (event.action) {
       case 'pdf-without-hints': {
-        await this.exportService.export(node.kind, node.id, 'pdf', { includeHints: false });
+        const scope = this.buildExportScope(node);
+        await this.exportService.export(node.kind, node.id, 'pdf', { includeHints: false, scope });
         break;
       }
       case 'pdf-with-hints': {
-        await this.exportService.export(node.kind, node.id, 'pdf', { includeHints: true });
+        const scope = this.buildExportScope(node);
+        await this.exportService.export(node.kind, node.id, 'pdf', { includeHints: true, scope });
         break;
       }
       case 'json': {
@@ -1013,6 +1016,49 @@ export class ContentExplorerPageComponent implements OnInit {
         break;
       }
     }
+  }
+
+  /**
+   * Строит область PDF-экспорта из выбранного узла и его предков.
+   *
+   * @remarks
+   * Payload карточки содержит только `{ kind }`, поэтому ID/названия предков
+   * берутся из уже загруженного дерева (`store.pathOf`). Для course-корня
+   * предков нет — `ancestors` не заполняется.
+   */
+  private buildExportScope(node: ExplorerNode): ExportScope {
+    const ancestors: NonNullable<ExportScope['ancestors']> = {};
+
+    for (const ancestor of this.store.pathOf(node)) {
+      if (ancestor.virtual) continue;
+      if (ancestor.kind === node.kind && ancestor.id === node.id) continue;
+
+      const ref = { id: ancestor.id, title: ancestor.title() };
+      switch (ancestor.kind) {
+        case 'course':
+          ancestors.course = ref;
+          break;
+        case 'program':
+          ancestors.program = ref;
+          break;
+        case 'lesson':
+          ancestors.lesson = ref;
+          break;
+        case 'scenario':
+          ancestors.scenario = ref;
+          break;
+        default:
+          break;
+      }
+    }
+
+    const hasAncestors = Object.keys(ancestors).length > 0;
+    return {
+      kind: node.kind,
+      id: node.id,
+      title: node.title(),
+      ...(hasAncestors ? { ancestors } : {}),
+    };
   }
 
   /**

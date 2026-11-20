@@ -15,6 +15,7 @@ import type {
   ExtractedEntities,
   NormalizedEntity,
 } from '../../../shared/export/core/export-context';
+import { orderEntitiesByIds } from '../../../shared/export/core/entity-ordering';
 import type { ExportEntityKind } from '../../../shared/export/types/export.types';
 import type { Scenario } from '../model';
 import type { Card } from '../../card/model/card.types';
@@ -42,32 +43,18 @@ export const ScenarioAdapter: EntityAdapter<Scenario> = {
     _id: string,
     allEntities: Record<ExportEntityKind, unknown>,
   ): ExtractedEntities {
-    const scenarios = allEntities['scenario'] as Scenario[];
-    const cards = allEntities['card'] as Card[];
+    const scenarios = (allEntities['scenario'] as Scenario[]) ?? [];
+    const cards = (allEntities['card'] as Card[]) ?? [];
 
-    // Extract card IDs from all scenarios and detect criteria mode
-    const scenarioCardIds = new Set<string>();
-    let hasCriteriaMode = false;
-
-    for (const scenario of scenarios ?? []) {
-      if (scenario.cardSource.mode === 'criteria') {
-        hasCriteriaMode = true;
-      } else if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
-        const cardIds = scenario.cardSource.cardIds;
-        if (cardIds) {
-          for (const cardId of cardIds) {
-            scenarioCardIds.add(cardId);
-          }
-        }
+    // `cardIds` задаёт порядок/приоритет, но не фильтрует фактически
+    // загруженные карточки. `criteria`-сценарии не имеют статических ID.
+    const scenarioCardIds: string[] = [];
+    for (const scenario of scenarios) {
+      if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
+        scenarioCardIds.push(...(scenario.cardSource.cardIds ?? []));
       }
     }
-
-    // If any scenario uses criteria mode, include all cards
-    const relatedCards = hasCriteriaMode
-      ? (cards ?? [])
-      : scenarioCardIds.size > 0
-        ? (cards ?? []).filter((card) => scenarioCardIds.has(card.id))
-        : (cards ?? []);
+    const relatedCards = orderEntitiesByIds(cards, scenarioCardIds);
 
     return {
       cards: relatedCards.map((card) => ({
@@ -75,7 +62,7 @@ export const ScenarioAdapter: EntityAdapter<Scenario> = {
         kind: 'card',
         data: { ...card },
       })),
-      scenarios: (scenarios ?? []).map((scenario) => this.normalize(scenario)),
+      scenarios: scenarios.map((scenario) => this.normalize(scenario)),
       lessons: [],
       programs: [],
       courses: [],
