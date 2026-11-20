@@ -88,7 +88,7 @@
         <app-export-import-panel
           [entityKind]="store.selectedNode()!.kind"
           [entityId]="store.selectedNode()!.id"
-          mode="tab"
+          mode="inline"
           [showImport]="true"
           [disabled]="acting()"
           (actionRequested)="onExportImportAction($event)"
