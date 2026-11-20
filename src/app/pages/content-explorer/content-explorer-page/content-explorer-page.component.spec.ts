@@ -21,6 +21,9 @@ import { ScenarioBuilderStore } from '../../../features/scenario-builder/service
 import { CourseSearchService } from '../../../entities/course/search/course-search.service';
 import { ScormExportService } from '../../../entities/course/api/scorm-export.service';
 import { AppLoggerService } from '../../../shared/logger/app-logger.service';
+import { ExportService } from '../../../shared/export/services/export.service';
+import { ImportService } from '../../../shared/export/services/import.service';
+import { ImportDialogService } from '../../../shared/export/ui/import-dialog/import-dialog.service';
 import type { CourseWithPrograms } from '../../../entities/course/model';
 
 import { ContentExplorerPageComponent } from './content-explorer-page.component';
@@ -1162,5 +1165,197 @@ describe('ContentExplorerPageComponent — onCreateCardRequested (card creation)
 
     expect(mockStore.refreshNode).not.toHaveBeenCalled();
     expect(mockSnackBar.open).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Спецификация экспорта/импорта из ExportImportPanel:
+ * `onExportImportAction` делегирует PDF/JSON экспорт в ExportService,
+ * показывает placeholder для SCORM, и запускает импорт-флоу.
+ */
+describe('ContentExplorerPageComponent — onExportImportAction', () => {
+  let component: ContentExplorerPageComponent;
+  let fixture: ComponentFixture<ContentExplorerPageComponent>;
+
+  const mockStore = {
+    selectedNode: vi.fn<() => ExplorerNode | null>(() => null),
+    pathOf: vi.fn<() => readonly ExplorerNode[]>(() => []),
+    refreshNode: vi.fn(async () => undefined),
+    selectNode: vi.fn(),
+    clearSelection: vi.fn(),
+    loadRoots: vi.fn(async () => undefined),
+    getByKey: vi.fn<() => ExplorerNode | null>(() => null),
+  };
+
+  const mockExportService = {
+    export: vi.fn(async () => ({ blob: new Blob(), fileName: 'test.pdf' })),
+    exportEntityJson: vi.fn(async () => ({ blob: new Blob(), fileName: 'test.json' })),
+  };
+
+  const mockImportService = {
+    preview: vi.fn<() => Promise<{ format: string; entityCounts: Record<string, number>; conflicts: unknown[]; totalEntities: number } | null>>(
+      async () => ({
+        format: 'json',
+        entityCounts: { course: 1, program: 0, lesson: 0, scenario: 0, card: 0 },
+        conflicts: [],
+        totalEntities: 1,
+      }),
+    ),
+    confirmImport: vi.fn(async () => ({ successCount: 1, skippedCount: 0, errors: [] })),
+  };
+
+  const mockImportDialog = {
+    open: vi.fn<() => Promise<{ confirmed: boolean } | undefined>>(async () => ({ confirmed: true })),
+  };
+
+  const mockSnackBar = {
+    open: vi.fn(),
+  };
+
+  const mockDialog = {
+    open: vi.fn(() => ({
+      afterClosed: () => of(true as boolean),
+    })),
+  };
+
+  const courseNode = new ExplorerNode({
+    kind: 'course',
+    id: 'course-1',
+    parentId: null,
+    title: 'Course',
+    editable: true,
+  });
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+
+    await TestBed.configureTestingModule({
+      imports: [ContentExplorerPageComponent],
+      providers: [
+        { provide: ContentExplorerStore, useValue: mockStore },
+        { provide: ScenarioBuilderDialogService, useValue: { openCreate: vi.fn(), openEdit: vi.fn() } },
+        { provide: CourseSearchService, useValue: {} },
+        { provide: ScenarioSearchService, useValue: {} },
+        { provide: MatSnackBar, useValue: mockSnackBar },
+        {
+          provide: AppLoggerService,
+          useValue: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+        },
+        { provide: MatDialog, useValue: mockDialog },
+        { provide: ScenarioBuilderStore, useValue: {} },
+        { provide: CourseBuilderDialogService, useValue: {} },
+        { provide: CourseBuilderStore, useValue: {} },
+        { provide: CardEditorDialogService, useValue: {} },
+        { provide: ProgramBuilderDialogService, useValue: {} },
+        { provide: LessonBuilderDialogService, useValue: {} },
+        { provide: ScormExportService, useValue: {} },
+        { provide: ExportService, useValue: mockExportService },
+        { provide: ImportService, useValue: mockImportService },
+        { provide: ImportDialogService, useValue: mockImportDialog },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: { get: () => null } } },
+        },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(ContentExplorerPageComponent);
+    component = fixture.componentInstance;
+  });
+
+  it('exports course as PDF without hints', async () => {
+    mockStore.selectedNode.mockReturnValue(courseNode);
+
+    await component['onExportImportAction']({ action: 'pdf-without-hints' });
+
+    expect(mockExportService.export).toHaveBeenCalledWith('course', 'course-1', 'pdf', {
+      includeHints: false,
+    });
+  });
+
+  it('exports course as PDF with hints', async () => {
+    mockStore.selectedNode.mockReturnValue(courseNode);
+
+    await component['onExportImportAction']({ action: 'pdf-with-hints' });
+
+    expect(mockExportService.export).toHaveBeenCalledWith('course', 'course-1', 'pdf', {
+      includeHints: true,
+    });
+  });
+
+  it('exports entity as JSON', async () => {
+    mockStore.selectedNode.mockReturnValue(courseNode);
+
+    await component['onExportImportAction']({ action: 'json' });
+
+    expect(mockExportService.exportEntityJson).toHaveBeenCalledWith('course', 'course-1');
+  });
+
+  it('shows "in development" snackbar for SCORM export', async () => {
+    mockStore.selectedNode.mockReturnValue(courseNode);
+
+    await component['onExportImportAction']({ action: 'scorm' });
+
+    expect(mockExportService.export).not.toHaveBeenCalled();
+    expect(mockSnackBar.open).toHaveBeenCalledWith('Экспорт в SCORM в разработке', 'Закрыть', {
+      duration: 5000,
+    });
+  });
+
+  it('does nothing for virtual nodes', async () => {
+    const virtualNode = new ExplorerNode({
+      kind: 'course',
+      id: 'virtual-1',
+      parentId: null,
+      title: 'Virtual',
+      virtual: true,
+    });
+    mockStore.selectedNode.mockReturnValue(virtualNode);
+
+    await component['onExportImportAction']({ action: 'json' });
+
+    expect(mockExportService.exportEntityJson).not.toHaveBeenCalled();
+  });
+
+  it('imports a JSON file: preview → confirm → refresh tree', async () => {
+    mockStore.selectedNode.mockReturnValue(courseNode);
+    const mockFile = new File(['{}'], 'test.json', { type: 'application/json' });
+
+    await component['onExportImportAction']({ action: 'import', file: mockFile });
+
+    expect(mockImportService.preview).toHaveBeenCalledWith(mockFile);
+    expect(mockImportDialog.open).toHaveBeenCalled();
+    expect(mockImportService.confirmImport).toHaveBeenCalled();
+    expect(mockSnackBar.open).toHaveBeenCalledWith(
+      'Импорт завершён: 1 сущностей',
+      'Закрыть',
+      { duration: 5000 },
+    );
+    expect(mockStore.loadRoots).toHaveBeenCalled();
+  });
+
+  it('skips import when preview fails', async () => {
+    mockStore.selectedNode.mockReturnValue(courseNode);
+    const mockFile = new File(['invalid'], 'test.json', { type: 'application/json' });
+    mockImportService.preview.mockResolvedValue(null);
+
+    await component['onExportImportAction']({ action: 'import', file: mockFile });
+
+    expect(mockSnackBar.open).toHaveBeenCalledWith('Не удалось прочитать пакет', 'Закрыть', {
+      duration: 5000,
+    });
+    expect(mockImportDialog.open).not.toHaveBeenCalled();
+    expect(mockStore.loadRoots).not.toHaveBeenCalled();
+  });
+
+  it('skips import when user cancels the confirmation dialog', async () => {
+    mockStore.selectedNode.mockReturnValue(courseNode);
+    const mockFile = new File(['{}'], 'test.json', { type: 'application/json' });
+    mockImportDialog.open.mockResolvedValue(undefined);
+
+    await component['onExportImportAction']({ action: 'import', file: mockFile });
+
+    expect(mockImportService.confirmImport).not.toHaveBeenCalled();
+    expect(mockStore.loadRoots).not.toHaveBeenCalled();
   });
 });

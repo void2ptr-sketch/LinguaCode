@@ -84,14 +84,18 @@
         </button>
       }
 
-      @if (isCourse() && canManageCourse()) {
-        <!-- Export tab replaces the old export buttons -->
-        <app-export-tab
-          [nodeKind]="'course'"
-          [nodeId]="store.selectedNode()!.id"
-          [acting]="acting()"
+      @if (store.selectedNode()) {
+        <app-export-import-panel
+          [entityKind]="store.selectedNode()!.kind"
+          [entityId]="store.selectedNode()!.id"
+          mode="tab"
+          [showImport]="true"
+          [disabled]="acting()"
+          (actionRequested)="onExportImportAction($event)"
         />
+      }
 
+      @if (isCourse() && canManageCourse()) {
         <button
           mat-stroked-button
           type="button"

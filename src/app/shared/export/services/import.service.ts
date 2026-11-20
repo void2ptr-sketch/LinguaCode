@@ -46,7 +46,7 @@ export class ImportService {
 
   // Signal-based state
   readonly loading = signal(false);
-  readonly preview = signal<ImportPreview | null>(null);
+  readonly previewState = signal<ImportPreview | null>(null);
   readonly error = signal<string | null>(null);
 
   /**
@@ -99,7 +99,7 @@ export class ImportService {
         totalEntities,
       };
 
-      this.preview.set(preview);
+      this.previewState.set(preview);
       this.logger.info(`Import preview: ${totalEntities} entities (${Object.keys(entities.courses).length} courses)`);
 
       return preview;
@@ -143,7 +143,7 @@ export class ImportService {
       };
 
       this.logger.info(`Import completed: ${successCount} entities imported`);
-      this.preview.set(null);
+      this.previewState.set(null);
 
       return result;
     } catch (error) {

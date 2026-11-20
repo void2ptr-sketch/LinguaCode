@@ -64,7 +64,7 @@ export function parseCourseBundleRaw(raw: unknown): CourseBundleTyped | null {
     return null;
   }
 
-  const formatVersion = bundle.formatVersion as number | undefined;
+  const formatVersion = (bundle as Record<string, unknown>)['formatVersion'] as number | undefined;
 
   if (formatVersion === 2) {
     return bundle as CourseBundle;

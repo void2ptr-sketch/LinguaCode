@@ -79,6 +79,10 @@ import {
   readUserContentOverlay,
   writeUserContentOverlay,
 } from '../../../entities/user/overlay/user-content-overlay.storage';
+import { ExportService } from '../../../shared/export/services/export.service';
+import { ImportDialogService } from '../../../shared/export/ui/import-dialog/import-dialog.service';
+import { ImportService } from '../../../shared/export/services/import.service';
+import type { ExportImportRequestedEvent } from '../../../shared/export/ui/export-import-panel';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -127,6 +131,9 @@ export class ContentExplorerPageComponent implements OnInit {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly ngZone = inject(NgZone);
+  private readonly exportService = inject(ExportService);
+  private readonly importDialog = inject(ImportDialogService);
+  private readonly importService = inject(ImportService);
 
   /** Whether a dialog flow is in progress (passed to the detail panel). */
   protected readonly acting = signal(false);
@@ -967,5 +974,81 @@ export class ContentExplorerPageComponent implements OnInit {
       scenarioId: params.get('scenarioId') ?? undefined,
       cardId: params.get('cardId') ?? undefined,
     });
+  }
+
+  /**
+   * Обработка действий экспорта/импорта из ExportImportPanel.
+   *
+   * @remarks
+   * Деlegates PDF/JSON экспорт в ExportService, импорт — через
+   * ImportService.preview → ImportDialogService.open → ImportService.confirmImport.
+   */
+  protected async onExportImportAction(event: ExportImportRequestedEvent): Promise<void> {
+    const node = this.store.selectedNode();
+    if (!node || node.virtual) {
+      return;
+    }
+
+    switch (event.action) {
+      case 'pdf-without-hints': {
+        await this.exportService.export(node.kind, node.id, 'pdf', { includeHints: false });
+        break;
+      }
+      case 'pdf-with-hints': {
+        await this.exportService.export(node.kind, node.id, 'pdf', { includeHints: true });
+        break;
+      }
+      case 'json': {
+        await this.exportService.exportEntityJson(node.kind, node.id);
+        break;
+      }
+      case 'scorm': {
+        this.snackBar.open('Экспорт в SCORM в разработке', 'Закрыть', { duration: 5000 });
+        break;
+      }
+      case 'import': {
+        if (event.file) {
+          await this.handleImport(event.file);
+        }
+        break;
+      }
+    }
+  }
+
+  /**
+   * Выполняет импорт JSON-пакета: парсинг → превью → подтверждение → подтверждённый импорт.
+   *
+   * @remarks
+   * После успешного импорта перезагружает дерево проводника.
+   */
+  private async handleImport(file: File): Promise<void> {
+    const preview = await this.importService.preview(file);
+    if (!preview) {
+      this.snackBar.open('Не удалось прочитать пакет', 'Закрыть', { duration: 5000 });
+      return;
+    }
+
+    // Адаптируем ImportPreview из ImportService в формат ImportDialogComponent
+    const dialogPreview = {
+      courseTitle: 'Импортированный пакет',
+      programCount: preview.entityCounts.program,
+      lessonCount: preview.entityCounts.lesson,
+      scenarioCount: preview.entityCounts.scenario,
+      cardCount: preview.entityCounts.card,
+      fileSize: undefined,
+    };
+
+    const confirmed = await this.importDialog.open(dialogPreview);
+    if (!confirmed) {
+      return;
+    }
+
+    const result = await this.importService.confirmImport(preview);
+    this.snackBar.open(
+      `Импорт завершён: ${result.successCount} сущностей`,
+      'Закрыть',
+      { duration: 5000 },
+    );
+    await this.store.loadRoots();
   }
 }

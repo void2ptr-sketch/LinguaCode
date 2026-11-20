@@ -128,10 +128,7 @@ ContentExplorerPageComponent
 | `addLessonRequested`          | + Урок (контекст трека)                                         |
 | `addScenarioRequested`        | + Сценарий (контекст урока)                                     |
 | `showUsagesRequested`         | Где используется карточка                                       |
-| `exportPdfRequested`          | PDF без подсказок                                               |
-| `exportPdfWithHintsRequested` | PDF с подсказками                                               |
-| `exportJsonRequested`         | JSON (CourseBundle)                                             |
-| `exportScormRequested`        | SCORM/xAPI-пакет                                                |
+| `actionRequested`             | Экспорт/импорт (`ExportImportRequestedEvent`)                   |
 | `deleteRequested`             | Удалить курс                                                    |
 | `deleteScenarioRequested`     | Удалить сценарий                                                |
 | `deleteProgramRequested`      | Удалить программу                                               |
@@ -281,14 +278,19 @@ await courseSearchService.update(courseNodeId, payload);
 | scenario | `ScenarioDeleteConfirmDialog` | `scenarioBuilderStore.deleteScenario()` + `unbindScenarioFromLesson()` | Каскад: удаление из `lesson.scenarioIds` |
 | card     | `CardDeleteConfirmDialog`     | `cardEditorStore.deleteCard()`                                         | `store.refreshNode(parentScenario)`      |
 
-### Экспорт курсов
+### Экспорт/импорт
 
-| Экспорт             | Метод                                       | Результат                 |
-| ------------------- | ------------------------------------------- | ------------------------- |
-| PDF без подсказок   | `courseBuilderStore.exportPdf(id, false)`   | Скачивание PDF            |
-| PDF с подсказками   | `courseBuilderStore.exportPdf(id, true)`    | Скачивание PDF            |
-| JSON (CourseBundle) | `courseBuilderStore.exportCourseBundle(id)` | `.linguacode-course.json` |
-| SCORM/xAPI          | `scormExportService.export(id)`             | `*.scorm.json`            |
+**ExportImportPanel** — универсальная панель в detail-панели для всех типов узлов:
+
+| Экспорт             | Метод                                                      | Результат                 |
+| ------------------- | ---------------------------------------------------------- | ------------------------- |
+| PDF без подсказок   | `exportService.export(kind, id, 'pdf', { includeHints: false })` | Скачивание PDF      |
+| PDF с подсказками   | `exportService.export(kind, id, 'pdf', { includeHints: true })`  | Скачивание PDF      |
+| JSON (CourseBundle) | `exportService.exportEntityJson(kind, id)`                 | `.json`                   |
+| SCORM/xAPI          | Snackbar «в разработке»                                     | —                         |
+| Импорт JSON         | `importService.preview()` → `importDialog.open()` → `importService.confirmImport()` | Загрузка в overlay |
+
+Поддерживаемые `entityKind`: `course`, `program`, `lesson`, `scenario`, `card`.
 
 ### Каталог сценариев
 

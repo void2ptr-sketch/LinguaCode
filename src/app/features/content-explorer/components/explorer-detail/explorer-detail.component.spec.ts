@@ -7,7 +7,7 @@ import { ProgramsApiService } from '../../../../entities/program/api/programs-ap
 import { ScenarioSearchService } from '../../../../entities/scenario/search/scenario-search.service';
 import { CardSearchService } from '../../../../entities/card/search/card-search.service';
 import { AppLoggerService } from '../../../../shared/logger/app-logger.service';
-import { ExportTabComponent } from '../../../../shared/export/ui/export-tab/export-tab.component';
+import { ExportImportPanelComponent } from '../../../../shared/export/ui/export-import-panel';
 
 import { ContentExplorerStore, ExplorerNode } from '../../services/content-explorer.store';
 import { ExplorerDetailComponent } from './explorer-detail.component';
@@ -19,7 +19,7 @@ describe('ExplorerDetailComponent — course management actions', () => {
   function setup(): void {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      imports: [ExplorerDetailComponent, ExportTabComponent],
+      imports: [ExplorerDetailComponent, ExportImportPanelComponent],
       providers: [
         ContentExplorerStore,
         {
@@ -89,18 +89,18 @@ describe('ExplorerDetailComponent — course management actions', () => {
     expect(fixture.nativeElement.textContent).toContain('Выберите элемент в дереве контента');
   });
 
-  it('should show export/delete buttons for an own (editable) course', () => {
+  it('should show export/import panel and delete button for an own (editable) course', () => {
     selectCourseNode(true);
     expect(findButton('Добавить программу')).toBeDefined();
-    // Экспорт теперь через ExportTabComponent
-    expect(fixture.nativeElement.querySelector('app-export-tab')).toBeDefined();
+    expect(fixture.nativeElement.querySelector('app-export-import-panel')).toBeDefined();
     expect(findButton('Удалить')).toBeDefined();
   });
 
-  it('should hide export/delete buttons for a foreign (read-only) course', () => {
+  it('should show export/import panel for any selected node', () => {
     selectCourseNode(false);
     expect(findButton('Добавить программу')).toBeUndefined();
-    expect(fixture.nativeElement.querySelector('app-export-tab')).toBeNull();
+    // ExportImportPanel доступен для любого узла
+    expect(fixture.nativeElement.querySelector('app-export-import-panel')).toBeDefined();
     expect(findButton('Удалить')).toBeUndefined();
   });
 
@@ -211,5 +211,20 @@ describe('ExplorerDetailComponent — course management actions', () => {
     expect(codes).toContain('select');
     expect(codes).toContain('flip');
     expect(codes).toContain('code-trace');
+  });
+
+  it('should emit actionRequested when export/import action is triggered', () => {
+    selectCourseNode(true);
+    const spy = vi.fn();
+    fixture.componentInstance.actionRequested.subscribe(spy);
+
+    const panel = fixture.nativeElement.querySelector('app-export-import-panel');
+    expect(panel).toBeDefined();
+
+    // Simulate action from the panel
+    fixture.componentInstance.onExportImportAction({ action: 'pdf-without-hints' });
+    fixture.detectChanges();
+
+    expect(spy).toHaveBeenCalledWith({ action: 'pdf-without-hints' });
   });
 });

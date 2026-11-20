@@ -14,7 +14,8 @@ import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
-import { ExportTabComponent } from '../../../../shared/export/ui/export-tab/export-tab.component';
+import { ExportImportPanelComponent } from '../../../../shared/export/ui/export-import-panel';
+import type { ExportImportRequestedEvent } from '../../../../shared/export/ui/export-import-panel';
 
 import type { ScenarioIndexEntry } from '../../../../entities/scenario/model';
 import { ContentExplorerStore } from '../../services/content-explorer.store';
@@ -34,7 +35,7 @@ import {
     MatListModule,
     MatMenuModule,
     MatTooltipModule,
-    ExportTabComponent,
+    ExportImportPanelComponent,
   ],
   templateUrl: './explorer-detail.component.html',
   styleUrl: './explorer-detail.component.scss',
@@ -82,6 +83,8 @@ export class ExplorerDetailComponent {
   readonly createCardRequested = output<string>();
   /** Удаление карточки (card context). */
   readonly deleteCardRequested = output<void>();
+  /** Экспорт/импорт действие (delegated to the page for orchestration). */
+  readonly actionRequested = output<ExportImportRequestedEvent>();
 
   protected readonly kindIcon = computed(() => {
     const node = this.store.selectedNode();
@@ -212,5 +215,16 @@ export class ExplorerDetailComponent {
 
   protected onDeleteCard(): void {
     this.deleteCardRequested.emit();
+  }
+
+  /**
+   * Делегирует действие экспорта/импорта на страницу для оркестрации.
+   *
+   * @remarks
+   * FSD запрещает импортировать ExportService/ImportService в features/ —
+   * страница обрабатывает событие и вызывает нужные сервисы.
+   */
+  onExportImportAction(event: ExportImportRequestedEvent): void {
+    this.actionRequested.emit(event);
   }
 }

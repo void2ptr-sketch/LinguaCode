@@ -61,44 +61,58 @@
 
 > **Примечание:** CourseImportDialog удалён — используется общий `ImportDialogComponent` из `shared/export/ui/import-dialog/`.
 
-## Content Explorer: `export-tab`
+## Content Explorer: `ExportImportPanel`
 
-**Файл:** `shared/export/ui/export-tab/export-tab.component.ts`
+**Файл:** `shared/export/ui/export-import-panel/export-import-panel.component.ts`
 
-Компонент `app-export-tab` встраивается в `ExplorerDetailComponent` как tab-панель «Экспорт»:
+`ExportImportPanel` встраивается в `ExplorerDetailComponent` как универсальная панель экспорта/импорта для **всех** типов узлов (course, program, lesson, scenario, card):
 
 ```html
-<mat-tab label="Экспорт">
-  <app-export-tab [node]="selectedNode()" />
-</mat-tab>
+<app-export-import-panel
+  [entityKind]="store.selectedNode()!.kind"
+  [entityId]="store.selectedNode()!.id"
+  mode="tab"
+  [showImport]="true"
+  [disabled]="acting()"
+  (actionRequested)="onExportImportAction($event)"
+/>
 ```
 
-**Динамическое определение кнопок:**
+**Поддержка всех entity kinds:**
+
+| Entity kind | Экспорт | Импорт |
+|-------------|---------|--------|
+| `course`    | PDF, JSON | ✅ |
+| `program`   | PDF, JSON | ✅ |
+| `lesson`    | PDF, JSON | ✅ |
+| `scenario`  | PDF, JSON | ✅ |
+| `card`      | PDF, JSON | ✅ |
+
+**Обработчик в `ContentExplorerPageComponent`:**
 
 ```typescript
-readonly context = computed<ExportDialogContext>(() => {
+protected async onExportImportAction(event: ExportImportRequestedEvent): Promise<void> {
   const node = this.store.selectedNode();
-  if (!node) return null!;
+  if (!node || node.virtual) return;
 
-  const kind = node.kind;
-  const actions: ExportAction[] = [];
-  
-  if (kind === 'course' || kind === 'program') {
-    actions.push({ type: 'pdf', withHints: false });
-    actions.push({ type: 'pdf', withHints: true });
-    actions.push({ type: 'json', version: 'v2' });
-    actions.push({ type: 'scorm' });
-  } else if (kind === 'lesson' || kind === 'scenario') {
-    actions.push({ type: 'pdf', withHints: false });
-    actions.push({ type: 'pdf', withHints: true });
-    actions.push({ type: 'json', version: 'v2' });
-  } else if (kind === 'card') {
-    actions.push({ type: 'pdf', withHints: false });
-    actions.push({ type: 'pdf', withHints: true });
+  switch (event.action) {
+    case 'pdf-without-hints':
+      await this.exportService.export(node.kind, node.id, 'pdf', { includeHints: false });
+      break;
+    case 'pdf-with-hints':
+      await this.exportService.export(node.kind, node.id, 'pdf', { includeHints: true });
+      break;
+    case 'json':
+      await this.exportService.exportEntityJson(node.kind, node.id);
+      break;
+    case 'scorm':
+      this.snackBar.open('Экспорт в SCORM в разработке', 'Закрыть', { duration: 5000 });
+      break;
+    case 'import':
+      if (event.file) await this.handleImport(event.file);
+      break;
   }
-
-  return { entityKind: kind, exportActions: actions, importActions: false, data: {} };
-});
+}
 ```
 
 ## ExportDialog: параметризованный диалог
@@ -268,11 +282,16 @@ async onImportRequested(file: File): Promise<void> {
 }
 ```
 
-### Экспорт карточки через export-tab
+### Экспорт/импорт в Content Explorer
 
 ```html
 <!-- explorer-detail.component.html -->
-<mat-tab label="Экспорт">
-  <app-export-tab [node]="selectedNode()" />
-</mat-tab>
+<app-export-import-panel
+  [entityKind]="store.selectedNode()!.kind"
+  [entityId]="store.selectedNode()!.id"
+  mode="tab"
+  [showImport]="true"
+  [disabled]="acting()"
+  (actionRequested)="onExportImportAction($event)"
+/>
 ```
