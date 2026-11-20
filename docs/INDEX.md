@@ -42,7 +42,7 @@
 | [ARCHITECTURE.roles-ui.md](./ARCHITECTURE/ARCHITECTURE.roles-ui.md)                   | UI по ролям: меню, виджеты, guards, шаблоны                                        |
 | [ARCHITECTURE.subscription.md](./ARCHITECTURE/ARCHITECTURE.subscription.md)           | Подписки, тарифы, уровни доступа, монетизация                                      |
 | [CARD-CATALOG.md](./COMMON/CARD-CATALOG.md)                                           | Индекс карточек, поиск, пагинация, API                                             |
-| [API-CONTRACT.md](./API-CONTRACT.md)                                                  | HTTP API: эндпоинты, обёртки, ошибки                                               |
+| [API-CONTRACT.md](./API/API-CONTRACT.md)                                              | HTTP API: эндпоинты, обёртки, ошибки                                               |
 | [SCENARIO-BUILDER.md](./FEATURES/SCENARIO-BUILDER.md)                                 | Сценарии: `ScenarioCardSource`, диалог, Проводник контента                         |
 | [EDITOR-UX.md](./FEATURES/EDITOR-UX.md)                                               | UX редактора карточек (G12)                                                        |
 | [CONTENT-EXPLORER.md](./FEATURES/CONTENT-EXPLORER.md)                                 | Проводник контента `/tools/content`: дерево иерархии, CRUD, экспорт                |
@@ -54,6 +54,7 @@
 | [LESSON-BUILDER.md](./FEATURES/LESSON-BUILDER.md)                                     | Конструктор уроков: dialog CRUD для уроков внутри программ                         |
 | [PROGRAM-BUILDER.md](./FEATURES/PROGRAM-BUILDER.md)                                   | Конструктор программ: dialog CRUD для треков внутри курсов                         |
 | [EXPORT-IMPORT.md](./FEATURES/EXPORT-IMPORT.md)                                       | GUI: экспорт, импорт, экспорт-закладки, preview + confirm                          |
+| [PDF-FORMAT.md](./FORMATS/PDF-FORMAT.md)                                              | PDF-экспорт курса: структура, оглавление, якоря, закладки, ограничения jsPDF       |
 
 ## Паттерны и архитектура
 
@@ -84,7 +85,7 @@
 
 - **Объект изучения vs карточка (компоненты, затенение известного)** — [BUSINESS.md § Объект и карточка](./PRODUCT/BUSINESS.md#объект-изучения-и-карточка)
 - **Иерархия Card → Scenario → Lesson → Program → Course** — [DOMAIN.md § Иерархия](./PRODUCT/DOMAIN.md#иерархия-контента) · [BUSINESS.md § Иерархия](./PRODUCT/BUSINESS.md#иерархия-учебного-контента)
-- **«Курс» vs программа (`Course`) vs трек (`Program`)** — [DOMAIN.md § Термины](./PRODUCT/DOMAIN.md#термины-не-путать-курс-и-languagepair) · [LANGUAGE-PAIR.md](./FEATURES/LANGUAGE-PAIR.md)
+- **«Курс» vs программа (`Course`) vs трек (`Program`)** — [DOMAIN.md § Термины](./PRODUCT/DOMAIN.md#термины-не-путать-курс-course-и-program) · [LANGUAGE-PAIR.md](./FEATURES/LANGUAGE-PAIR.md)
 - **Dashboard `/home` и практика `/cards/select`** — [DOMAIN.md § Learning Home](./PRODUCT/DOMAIN.md#learning-home-g13)
 - **Модели TypeScript** — [DOMAIN.md § Модели](./PRODUCT/DOMAIN.md#модели)
 - **Уровень подготовки в профиле** — [DOMAIN.md § UserPreferences](./PRODUCT/DOMAIN.md#сущности) · `learning-proficiency.types.ts`
