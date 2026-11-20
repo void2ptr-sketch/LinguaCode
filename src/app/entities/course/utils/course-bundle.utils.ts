@@ -114,8 +114,11 @@ export function collectCourseBundle(
   const cardIds = new Set<string>();
   for (const scenario of bundleScenarios) {
     if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
-      for (const cid of scenario.cardSource.cardIds) {
-        cardIds.add(cid);
+      const ids = scenario.cardSource.cardIds;
+      if (ids) {
+        for (const cid of ids) {
+          cardIds.add(cid);
+        }
       }
     }
   }
@@ -186,32 +189,35 @@ export function collectCourseBundle(
 
       const bundledCards: import('./course-bundle.types').CardBundle[] = [];
       if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
-        for (const cid of scenario.cardSource.cardIds) {
-          const card = cardMap.get(cid);
-          const meta = card ? bundleMeta[cid] : undefined;
-          if (card && meta) {
-            // Remove cross-entity references from card
-            /* eslint-disable @typescript-eslint/no-unused-vars */
-            const {
-              courseId: _cc,
-              lessonId: _cl,
-              scenarioId: _cs,
-              programId: _cp,
-              ...cardClean
-            } = card;
-            /* eslint-enable @typescript-eslint/no-unused-vars */
-            bundledCards.push({
-              card: {
-                ...cardClean,
-                authorId: card.authorId,
-                slug: card.slug,
-                published: card.published ?? true,
-                requiredTier: card.requiredTier,
+        const ids = scenario.cardSource.cardIds;
+        if (ids) {
+          for (const cid of ids) {
+            const card = cardMap.get(cid);
+            const meta = card ? bundleMeta[cid] : undefined;
+            if (card && meta) {
+              // Remove cross-entity references from card
+              /* eslint-disable @typescript-eslint/no-unused-vars */
+              const {
+                courseId: _cc,
+                lessonId: _cl,
+                scenarioId: _cs,
+                programId: _cp,
+                ...cardClean
+              } = card;
+              /* eslint-enable @typescript-eslint/no-unused-vars */
+              bundledCards.push({
+                card: {
+                  ...cardClean,
+                  authorId: card.authorId,
+                  slug: card.slug,
+                  published: card.published ?? true,
+                  requiredTier: card.requiredTier,
+                  order: card.order ?? bundledCards.length,
+                },
                 order: card.order ?? bundledCards.length,
-              },
-              order: card.order ?? bundledCards.length,
-              meta,
-            });
+                meta,
+              });
+            }
           }
         }
       }
@@ -389,8 +395,11 @@ function validateCourseBundleV1(bundle: CourseBundleV1): CourseBundleValidation 
     }
 
     if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
-      for (const cid of scenario.cardSource.cardIds) {
-        allCardIds.add(cid);
+      const ids = scenario.cardSource.cardIds;
+      if (ids) {
+        for (const cid of ids) {
+          allCardIds.add(cid);
+        }
       }
     }
   }
@@ -470,9 +479,12 @@ function validateCourseBundleV2(bundle: CourseBundle): CourseBundleValidation {
 
         // Проверить замкнутость ссылок в сценарии
         if (sb.scenario.cardSource.mode === 'fixed' || sb.scenario.cardSource.mode === 'snapshot') {
-          for (const cid of sb.scenario.cardSource.cardIds) {
-            if (!cardIds.has(cid)) {
-              errors.push(`Карточка ${cid} указана в сценарии, но отсутствует в пакете`);
+          const ids = sb.scenario.cardSource.cardIds;
+          if (ids) {
+            for (const cid of ids) {
+              if (!cardIds.has(cid)) {
+                errors.push(`Карточка ${cid} указана в сценарии, но отсутствует в пакете`);
+              }
             }
           }
         }

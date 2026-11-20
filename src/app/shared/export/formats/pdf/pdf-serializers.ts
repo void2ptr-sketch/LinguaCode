@@ -125,9 +125,11 @@ export async function generatePdf(
   }
 
   // --- Страницы карточек (стр. 2+) ---
+  // Страница 1 — титульная, карточки начинаются со страницы 2
+  const CARD_PAGE_OFFSET = 1;
   for (let i = 0; i < cardEntries.length; i++) {
     const { card, scenarioTitle, lessonTitle } = cardEntries[i];
-    const pageNum = i + 1;
+    const pageNum = i + CARD_PAGE_OFFSET + 1; // +1 за титульную страницу
 
     doc.addPage();
     renderCard(doc, card, scenarioTitle, lessonTitle, courseTitle, pageNum, false, lessonPageMap);

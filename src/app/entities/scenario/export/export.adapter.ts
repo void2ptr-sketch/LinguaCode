@@ -50,8 +50,11 @@ export const ScenarioAdapter: EntityAdapter<Scenario> = {
       if (scenario.cardSource.mode === 'criteria') {
         hasCriteriaMode = true;
       } else if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
-        for (const cardId of scenario.cardSource.cardIds) {
-          scenarioCardIds.add(cardId);
+        const cardIds = scenario.cardSource.cardIds;
+        if (cardIds) {
+          for (const cardId of cardIds) {
+            scenarioCardIds.add(cardId);
+          }
         }
       }
     }

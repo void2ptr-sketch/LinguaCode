@@ -118,6 +118,8 @@ export const PdfFormatAdapter = {
       const cardIds = scenario?.cardSource?.mode === 'fixed' || scenario?.cardSource?.mode === 'snapshot'
         ? (scenario.cardSource?.cardIds ?? [])
         : [];
+      // cardIds может быть undefined — пропускаем если нет
+      if (!cardIds) continue;
       for (const cardId of cardIds) {
         cardToScenario.set(String(cardId), {
           scenarioTitle: info.title,
@@ -134,7 +136,26 @@ export const PdfFormatAdapter = {
         continue;
       }
       const cardId = (rawCard as { id?: string }).id;
-      const mapping = cardId ? cardToScenario.get(String(cardId)) : undefined;
+      let mapping = cardId ? cardToScenario.get(String(cardId)) : undefined;
+
+      // Fallback: если карточка не найдена в cardToScenario (cardIds отсутствует
+      // в сценарии или cardSource.mode !== fixed/snapshot), ищем сценарий по card.scenarioId
+      if (!mapping && cardId) {
+        const card = rawCard as { scenarioId?: string };
+        if (card.scenarioId) {
+          const fallbackScenario = scenarios.find((s) => String(s.id) === String(card.scenarioId));
+          if (fallbackScenario) {
+            const fallbackLesson = lessons.find((l) =>
+              (l.scenarioIds ?? []).includes(String(fallbackScenario.id)),
+            );
+            mapping = {
+              scenarioTitle: fallbackScenario.title ?? 'Без названия',
+              lessonTitle: fallbackLesson?.title ?? 'Без урока',
+            };
+          }
+        }
+      }
+
       if (mapping) {
         cardEntries.push({
           card: rawCard as CardEntry['card'],

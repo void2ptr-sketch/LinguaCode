@@ -90,8 +90,11 @@ export const CourseAdapter: EntityAdapter<Course> = {
         // Criteria mode — dynamic card selection, no static cardIds
         hasCriteriaMode = true;
       } else if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
-        for (const cardId of scenario.cardSource.cardIds) {
-          scenarioCardIds.add(cardId);
+        const cardIds = scenario.cardSource.cardIds;
+        if (cardIds) {
+          for (const cardId of cardIds) {
+            scenarioCardIds.add(cardId);
+          }
         }
       }
     }
