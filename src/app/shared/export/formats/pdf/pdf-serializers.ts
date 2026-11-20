@@ -168,11 +168,12 @@ export function renderTitlePage(
   lessonPageMap: Map<string, { pageNumber: number; y: number }>,
 ): void {
   let y = MARGIN;
+  const safeCourseTitle = courseTitle ?? '';
 
   // Заголовок курса
   doc.setFontSize(18);
   doc.setTextColor(26, 26, 26);
-  doc.text(courseTitle, MARGIN, y);
+  doc.text(safeCourseTitle, MARGIN, y);
   y += 24;
 
   // Подзаголовок "Оглавление"
@@ -314,17 +315,21 @@ export function renderCard(
 
   // --- Название урока (кликабельная ссылка на соответствующий раздел в оглавлении) ---
   doc.setFontSize(10);
-  const tocTarget = lessonPageMap.get(lessonTitle);
-  if (tocTarget !== undefined) {
+  const safeLessonTitle = lessonTitle ?? '';
+  const tocTarget = lessonPageMap.get(safeLessonTitle);
+  if (tocTarget !== undefined && safeLessonTitle.length > 0) {
     doc.setTextColor(51, 102, 204);
-    doc.text(lessonTitle, MARGIN, y);
-    doc.link(MARGIN, y - 8, doc.getTextWidth(lessonTitle) + 4, 12, {
-      pageNumber: tocTarget.pageNumber,
-      y: tocTarget.y,
-    });
+    doc.text(safeLessonTitle, MARGIN, y);
+    const textWidth = doc.getTextWidth(safeLessonTitle);
+    if (Number.isFinite(textWidth) && textWidth > 0) {
+      doc.link(MARGIN, y - 8, textWidth + 4, 12, {
+        pageNumber: tocTarget.pageNumber,
+        y: tocTarget.y,
+      });
+    }
   } else {
     doc.setTextColor(102, 102, 102);
-    doc.text(lessonTitle, MARGIN, y);
+    doc.text(safeLessonTitle, MARGIN, y);
   }
 
   y += 10;
