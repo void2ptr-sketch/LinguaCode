@@ -102,7 +102,7 @@ export async function runExportPipeline(
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const result = formatAdapter.serialize(enrichedContext as any, generationOptions);
+  const result = await formatAdapter.serialize(enrichedContext as any, generationOptions);
 
   context.progress = { percent: 100, status: 'completed', entityKind };
 

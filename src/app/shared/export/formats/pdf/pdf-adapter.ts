@@ -7,6 +7,7 @@
  */
 
 import type { ExportContext } from '../../../../shared/export/core/export-context';
+import type { ExportResult } from '../../../../shared/export/types/export.types';
 import type { CardEntry } from './pdf-serializers';
 import {
   parseIdeaStages,
@@ -73,12 +74,12 @@ export const PdfFormatAdapter = {
    *
    * @param enriched — обогащённые данные из enrich().
    * @param generationOptions — опции генерации PDF (шрифт и др.).
-   * @returns PDF Blob.
+   * @returns ExportResult с PDF Blob.
    */
   async serialize(
     enriched: Record<string, unknown>,
     generationOptions?: PdfGenerationOptions,
-  ): Promise<Blob> {
+  ): Promise<ExportResult> {
     if (!generationOptions || !generationOptions.fontData) {
       throw new Error('fontData is required for PDF generation');
     }
@@ -143,7 +144,7 @@ export const PdfFormatAdapter = {
       }
     }
 
-    return generatePdf(
+    const blob = await generatePdf(
       course.title,
       stages,
       cardEntries,
@@ -151,5 +152,11 @@ export const PdfFormatAdapter = {
       lessons as any,
       generationOptions,
     );
+
+    return {
+      format: 'pdf',
+      blob,
+      fileName: `${course.title ?? 'export'}.pdf`,
+    };
   },
 };
