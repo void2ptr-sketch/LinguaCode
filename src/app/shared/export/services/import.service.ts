@@ -100,7 +100,9 @@ export class ImportService {
       };
 
       this.previewState.set(preview);
-      this.logger.info(`Import preview: ${totalEntities} entities (${Object.keys(entities.courses).length} courses)`);
+      this.logger.info(
+        `Import preview: ${totalEntities} entities (${Object.keys(entities.courses).length} courses)`,
+      );
 
       return preview;
     } catch (error) {
@@ -121,9 +123,7 @@ export class ImportService {
    * @param resolution — разрешение конфликтов (skip | overwrite | rename).
    * @returns ImportResult с количеством успешно импортированных сущностей.
    */
-  async confirmImport(
-    preview: ImportPreview,
-  ): Promise<ImportResult> {
+  async confirmImport(preview: ImportPreview): Promise<ImportResult> {
     this.loading.set(true);
     this.error.set(null);
 

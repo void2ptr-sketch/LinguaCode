@@ -3,7 +3,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
 import { ExportDialogService } from '../../../shared/export/ui/export-dialog/export-dialog.service';
-import type { ExportDialogContext, ExportAction } from '../../../shared/export/ui/export-dialog/export-dialog.types';
+import type {
+  ExportDialogContext,
+  ExportAction,
+} from '../../../shared/export/ui/export-dialog/export-dialog.types';
 
 /**
  * Universal export button component.

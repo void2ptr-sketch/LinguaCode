@@ -96,6 +96,8 @@ export const JsonFormatAdapter: FormatAdapter<ExportResult> = {
  *
  * @param registry — ExportRegistry для регистрации.
  */
-export function registerJsonFormat(registry: { registerFormat: (adapter: FormatAdapter) => void }): void {
+export function registerJsonFormat(registry: {
+  registerFormat: (adapter: FormatAdapter) => void;
+}): void {
   registry.registerFormat(JsonFormatAdapter);
 }

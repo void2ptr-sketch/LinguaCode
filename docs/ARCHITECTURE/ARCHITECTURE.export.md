@@ -74,16 +74,16 @@ src/app/shared/export/
 
 ### `shared/export/core/` — domain-agnostic ядро
 
-| Файл | Назначение |
-|------|-----------|
+| Файл                 | Назначение                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------------- |
 | `export-pipeline.ts` | Orchestrator: `runExportPipeline(registry, entityKind, entityId, format, options, allEntities)` |
-| `import-pipeline.ts` | Orchestrator: `runImportPipeline(registry, file, format)` |
-| `entity-adapter.ts` | Интерфейс `EntityAdapter<T>`: `extract()`, `normalize()`, `collectDependencyClosure()` |
-| `format-adapter.ts` | Интерфейс `FormatAdapter<T>`: `enrich()`, `serialize()` |
-| `export-context.ts` | `ExportContext`: entityKind, entityId, format, entities, enriched, progress |
-| `export-registry.ts` | `ExportRegistry`: регистрация и получение Entity/Format адаптеров |
-| `import-context.ts` | `ImportContext`: file, format, parsed data |
-| `import-registry.ts` | `ImportRegistry`: регистрация парсеров и валидаторов |
+| `import-pipeline.ts` | Orchestrator: `runImportPipeline(registry, file, format)`                                       |
+| `entity-adapter.ts`  | Интерфейс `EntityAdapter<T>`: `extract()`, `normalize()`, `collectDependencyClosure()`          |
+| `format-adapter.ts`  | Интерфейс `FormatAdapter<T>`: `enrich()`, `serialize()`                                         |
+| `export-context.ts`  | `ExportContext`: entityKind, entityId, format, entities, enriched, progress                     |
+| `export-registry.ts` | `ExportRegistry`: регистрация и получение Entity/Format адаптеров                               |
+| `import-context.ts`  | `ImportContext`: file, format, parsed data                                                      |
+| `import-registry.ts` | `ImportRegistry`: регистрация парсеров и валидаторов                                            |
 
 **Зависимости:** ничего из `src/app` — только внешние пакеты.
 
@@ -91,24 +91,24 @@ src/app/shared/export/
 
 #### PDF Format
 
-| Файл | Назначение |
-|------|-----------|
-| `jspdf.types.ts` | Типы `jsPDFInstance`, `jsPDFConstructor` |
-| `pdf-enricher.ts` | `parseIdeaStages()`, `generateDefaultStages()`, `buildLessonPageMap()`, константы |
-| `card-renderers.ts` | 9 функций рендеринга: `renderSelectCard`, `renderCodeSelectCard`, `renderMemoryCard`, `renderSymbolCard`, `renderOptionCard`, `renderKeyboardCard`, `renderDrawCard`, `renderToneCard` |
-| `pdf-serializers.ts` | `describeCardForPdf()`, `generatePdf()`, `renderTitlePage()`, `renderCard()`, `renderFooter()`, `CardEntry` |
-| `pdf-adapter.ts` | `PdfFormatAdapter` с методами `enrich(context, options)` и `serialize(context)` |
-| `pdf-registration.ts` | `registerPdfFormat()`, `initPdfFormat()` — регистрация в ExportRegistry |
+| Файл                  | Назначение                                                                                                                                                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `jspdf.types.ts`      | Типы `jsPDFInstance`, `jsPDFConstructor`                                                                                                                                               |
+| `pdf-enricher.ts`     | `parseIdeaStages()`, `generateDefaultStages()`, `buildLessonPageMap()`, константы                                                                                                      |
+| `card-renderers.ts`   | 9 функций рендеринга: `renderSelectCard`, `renderCodeSelectCard`, `renderMemoryCard`, `renderSymbolCard`, `renderOptionCard`, `renderKeyboardCard`, `renderDrawCard`, `renderToneCard` |
+| `pdf-serializers.ts`  | `describeCardForPdf()`, `generatePdf()`, `renderTitlePage()`, `renderCard()`, `renderFooter()`, `CardEntry`                                                                            |
+| `pdf-adapter.ts`      | `PdfFormatAdapter` с методами `enrich(context, options)` и `serialize(context)`                                                                                                        |
+| `pdf-registration.ts` | `registerPdfFormat()`, `initPdfFormat()` — регистрация в ExportRegistry                                                                                                                |
 
 #### JSON Format
 
-| Файл | Назначение |
-|------|-----------|
-| `coursebundle-v2.ts` | `transformToV2()`: normalized → CourseBundle v2 |
-| `coursebundle-v1.ts` | `transformToV1()`: normalized → CourseBundle v1 |
-| `json-serializers.ts` | `JSON.stringify` + Blob download |
-| `json-parsers.ts` | `parseCourseBundle()`, `parseScormExport()` — парсеры для импорта |
-| `json-adapter.ts` | `JsonFormatAdapter` с методами `enrich(context, options)` и `serialize(context)` |
+| Файл                  | Назначение                                                                       |
+| --------------------- | -------------------------------------------------------------------------------- |
+| `coursebundle-v2.ts`  | `transformToV2()`: normalized → CourseBundle v2                                  |
+| `coursebundle-v1.ts`  | `transformToV1()`: normalized → CourseBundle v1                                  |
+| `json-serializers.ts` | `JSON.stringify` + Blob download                                                 |
+| `json-parsers.ts`     | `parseCourseBundle()`, `parseScormExport()` — парсеры для импорта                |
+| `json-adapter.ts`     | `JsonFormatAdapter` с методами `enrich(context, options)` и `serialize(context)` |
 
 **FSD-зависимости:** `formats/` импортирует `CourseBundle` типы из `entities/course/utils/` — это mapping-слой, допустимый в FSD. eslint и audit-fsd имеют исключения для `shared/export/formats/`.
 
@@ -123,14 +123,15 @@ export class ExportService {
   readonly progress = signal<ExportProgress>({ percent: 0, status: 'idle' });
   readonly error = signal<string | null>(null);
 
-  async export(entityKind, entityId, format, options): Promise<ExportResult>
-  async exportCoursePdf(courseId, withHints): Promise<ExportResult>
-  async exportCourseJson(courseId, version): Promise<ExportResult>
-  async exportEntityJson(entityKind, entityId, version): Promise<ExportResult>
+  async export(entityKind, entityId, format, options): Promise<ExportResult>;
+  async exportCoursePdf(courseId, withHints): Promise<ExportResult>;
+  async exportCourseJson(courseId, version): Promise<ExportResult>;
+  async exportEntityJson(entityKind, entityId, version): Promise<ExportResult>;
 }
 ```
 
 **Pipeline:**
+
 1. `fetchAllEntities(entityKind, entityId)` — загружает полную иерархию через API
 2. `runExportPipeline(registry, entityKind, entityId, format, options, allEntities)` — запускает extract → normalize → enrich → serialize
 3. `downloadBlob(result.blob, result.fileName)` — скачивает результат
@@ -142,13 +143,14 @@ export class ExportService {
 ```typescript
 @Injectable({ providedIn: 'root' })
 export class ImportService {
-  async preview(file, format): Promise<ImportPreview>
-  async confirm(preview): Promise<boolean>
-  async rollback(): Promise<void>
+  async preview(file, format): Promise<ImportPreview>;
+  async confirm(preview): Promise<boolean>;
+  async rollback(): Promise<void>;
 }
 ```
 
 **Pipeline:**
+
 1. `parse(file)` — читает файл, определяет формат
 2. `validate(parsed)` — проверяет структуру по schema
 3. `normalize(parsed)` — приводит к единой форме
@@ -157,24 +159,24 @@ export class ImportService {
 
 ### `entities/*/export.adapter.ts` — Entity Adapters
 
-| Адаптер | Назначение | Зависимости |
-|---------|-----------|-------------|
-| `CardAdapter` | `extract(cards)`, `normalize(cards)`, `collectDependencyClosure` (Card — leaf) | CardRepository (для разрешения card IDs) |
-| `ScenarioAdapter` | `extract(scenarios)`, `normalize(scenarios)`, `collectDependencyClosure` | CardRepository (для cardSource.cardIds) |
-| `LessonAdapter` | `extract(lessons)`, `normalize(lessons)`, `collectDependencyClosure` | ScenarioRepository |
-| `ProgramAdapter` | `extract(programs)`, `normalize(programs)`, `collectDependencyClosure` | LessonRepository |
-| `CourseAdapter` | `extract(course)`, `normalize(course)`, `collectDependencyClosure` | ProgramRepository (рекурсивно) |
+| Адаптер           | Назначение                                                                     | Зависимости                              |
+| ----------------- | ------------------------------------------------------------------------------ | ---------------------------------------- |
+| `CardAdapter`     | `extract(cards)`, `normalize(cards)`, `collectDependencyClosure` (Card — leaf) | CardRepository (для разрешения card IDs) |
+| `ScenarioAdapter` | `extract(scenarios)`, `normalize(scenarios)`, `collectDependencyClosure`       | CardRepository (для cardSource.cardIds)  |
+| `LessonAdapter`   | `extract(lessons)`, `normalize(lessons)`, `collectDependencyClosure`           | ScenarioRepository                       |
+| `ProgramAdapter`  | `extract(programs)`, `normalize(programs)`, `collectDependencyClosure`         | LessonRepository                         |
+| `CourseAdapter`   | `extract(course)`, `normalize(course)`, `collectDependencyClosure`             | ProgramRepository (рекурсивно)           |
 
 **FSD:** Adapters живут в `entities/*/` — они знают о доменных моделях, это mapping-слой, допустимый в FSD.
 
 ### `widgets/export-ui/` — GUI-компоненты
 
-| Компонент | Назначение |
-|-----------|-----------|
+| Компонент        | Назначение                                                       |
+| ---------------- | ---------------------------------------------------------------- |
 | `export-dialog/` | Параметризованный диалог для SCORM и импорта (preview + confirm) |
-| `import-dialog/` | Диалог импорта: выбор файла, preview, подтверждение |
-| `export-button/` | Универсальная кнопка экспорта для builder-диалогов |
-| `export-tab/` | Tab-панель для встраивания в `ExplorerDetailComponent` |
+| `import-dialog/` | Диалог импорта: выбор файла, preview, подтверждение              |
+| `export-button/` | Универсальная кнопка экспорта для builder-диалогов               |
+| `export-tab/`    | Tab-панель для встраивания в `ExplorerDetailComponent`           |
 
 ## Pipeline: Extract → Normalize → Enrich → Serialize
 
@@ -210,12 +212,12 @@ Course
 
 ## Отношение к старому коду
 
-| Старый файл | Действие |
-|------------|----------|
-| `CoursePdfExportService` (1189 строк) | **Удалён** — заменён `shared/export/formats/pdf/` |
-| `course-bundle-import.utils.ts` (130 строк) | **Удалён** — заменён `shared/export/formats/json/` |
-| `course-import-dialog` | **Перенесён** в `widgets/export-ui/import-dialog/` |
-| `CourseExportType` / `ProgramExportType` | **Удалены** — кнопки вызывают `ExportService` напрямую |
+| Старый файл                                 | Действие                                               |
+| ------------------------------------------- | ------------------------------------------------------ |
+| `CoursePdfExportService` (1189 строк)       | **Удалён** — заменён `shared/export/formats/pdf/`      |
+| `course-bundle-import.utils.ts` (130 строк) | **Удалён** — заменён `shared/export/formats/json/`     |
+| `course-import-dialog`                      | **Перенесён** в `widgets/export-ui/import-dialog/`     |
+| `CourseExportType` / `ProgramExportType`    | **Удалены** — кнопки вызывают `ExportService` напрямую |
 
 ## Расширяемость
 
@@ -231,20 +233,21 @@ Course
 
 ## Тесты
 
-| Тест | Покрытие |
-|------|---------|
-| `export-pipeline.spec.ts` | Pipeline orchestration |
-| `import-pipeline.spec.ts` | Import orchestration |
-| `card.adapter.spec.ts` | CardAdapter: extract, normalize, closure |
-| `course.adapter.spec.ts` | CourseAdapter: full dependency closure |
-| `card-renderers.spec.ts` | 9 render functions |
-| `coursebundle-v2.spec.ts` | Normalized → CourseBundle v2 |
-| `coursebundle-v1.spec.ts` | Normalized → CourseBundle v1 |
-| `export-dialog.component.spec.ts` | Parameterized dialog |
-| `export.service.spec.ts` | ExportService with mocks |
-| `import.service.spec.ts` | ImportService with mocks + conflicts |
+| Тест                              | Покрытие                                 |
+| --------------------------------- | ---------------------------------------- |
+| `export-pipeline.spec.ts`         | Pipeline orchestration                   |
+| `import-pipeline.spec.ts`         | Import orchestration                     |
+| `card.adapter.spec.ts`            | CardAdapter: extract, normalize, closure |
+| `course.adapter.spec.ts`          | CourseAdapter: full dependency closure   |
+| `card-renderers.spec.ts`          | 9 render functions                       |
+| `coursebundle-v2.spec.ts`         | Normalized → CourseBundle v2             |
+| `coursebundle-v1.spec.ts`         | Normalized → CourseBundle v1             |
+| `export-dialog.component.spec.ts` | Parameterized dialog                     |
+| `export.service.spec.ts`          | ExportService with mocks                 |
+| `import.service.spec.ts`          | ImportService with mocks + conflicts     |
 
 Перенесённые тесты:
+
 - `course-pdf-export.service.spec.ts` → `card-renderers.spec.ts`
 - `course-bundle-import.utils.spec.ts` → `coursebundle-v2.spec.ts`
 - `course-import-dialog.component.spec.ts` → `import-dialog.component.spec.ts`

@@ -12,11 +12,11 @@
 
 Единый компонент, заменяющий все разрозненные UI экспорта/импорта. Поддерживает три режима:
 
-| Режим | Где | Как выглядит |
-|-------|-----|---------------|
-| `tab` | Builder-диалоги (Course, Program, Lesson, Scenario) | Полноценная вкладка с заголовками и секциями |
-| `inline` | Content Explorer, карточки | Компактные иконки-кнопки в одну строку |
-| `dialog` | Course Catalog | Одна кнопка, открывающая ExportDialogComponent |
+| Режим    | Где                                                 | Как выглядит                                   |
+| -------- | --------------------------------------------------- | ---------------------------------------------- |
+| `tab`    | Builder-диалоги (Course, Program, Lesson, Scenario) | Полноценная вкладка с заголовками и секциями   |
+| `inline` | Content Explorer, карточки                          | Компактные иконки-кнопки в одну строку         |
+| `dialog` | Course Catalog                                      | Одна кнопка, открывающая ExportDialogComponent |
 
 **API:**
 
@@ -33,8 +33,8 @@
 
 **События:**
 
-| Событие | Тип | Описание |
-|---------|-----|----------|
+| Событие           | Тип                          | Описание                                                                                                  |
+| ----------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `actionRequested` | `ExportImportRequestedEvent` | Действие: `'pdf-without-hints'`, `'pdf-with-hints'`, `'json'`, `'scorm'`, `'import'` + опционально `file` |
 
 ## Экспорт-закладки в builder-диалогах
@@ -43,21 +43,21 @@
 
 ### Сводная таблица кнопок
 
-| Контекст | entityKind | Компонент |
-|----------|------------|-----------|
-| Редактирование курса | `course` | `<app-export-import-panel mode="tab">` |
-| Редактирование программы | `program` | `<app-export-import-panel mode="tab">` |
-| Редактирование урока | `lesson` | `<app-export-import-panel mode="tab">` |
-| Редактирование сценария | `scenario` | `<app-export-import-panel mode="tab">` |
+| Контекст                 | entityKind | Компонент                              |
+| ------------------------ | ---------- | -------------------------------------- |
+| Редактирование курса     | `course`   | `<app-export-import-panel mode="tab">` |
+| Редактирование программы | `program`  | `<app-export-import-panel mode="tab">` |
+| Редактирование урока     | `lesson`   | `<app-export-import-panel mode="tab">` |
+| Редактирование сценария  | `scenario` | `<app-export-import-panel mode="tab">` |
 
 **Обработка событий:** каждый диалог получает `ExportImportRequestedEvent` через `(actionRequested)` и делегирует действие `ExportService` или `ImportDialogService`.
 
-| Диалог | Обработчик | Действия |
-|--------|-----------|----------|
-| `course-builder-dialog` | `onActionRequested(event)` | PDF → `exportCoursePdf()`, JSON → `exportCourseBundle()`, Import → `importDialog.open()` + `importCourseBundle()` |
-| `program-builder-dialog` | `onActionRequested(event)` | Placeholder: snackbar «в разработке» |
-| `lesson-builder-dialog` | `onActionRequested(event)` | PDF/JSON → `exportService.export()`, Import → placeholder |
-| `scenario-builder-dialog` | `onActionRequested(event)` | Placeholder: snackbar «в разработке» |
+| Диалог                    | Обработчик                 | Действия                                                                                                          |
+| ------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `course-builder-dialog`   | `onActionRequested(event)` | PDF → `exportCoursePdf()`, JSON → `exportCourseBundle()`, Import → `importDialog.open()` + `importCourseBundle()` |
+| `program-builder-dialog`  | `onActionRequested(event)` | Placeholder: snackbar «в разработке»                                                                              |
+| `lesson-builder-dialog`   | `onActionRequested(event)` | PDF/JSON → `exportService.export()`, Import → placeholder                                                         |
+| `scenario-builder-dialog` | `onActionRequested(event)` | Placeholder: snackbar «в разработке»                                                                              |
 
 > **Примечание:** CourseImportDialog удалён — используется общий `ImportDialogComponent` из `shared/export/ui/import-dialog/`.
 
@@ -80,13 +80,13 @@
 
 **Поддержка всех entity kinds:**
 
-| Entity kind | Экспорт | Импорт |
-|-------------|---------|--------|
-| `course`    | PDF, JSON | ✅ |
-| `program`   | PDF, JSON | ✅ |
-| `lesson`    | PDF, JSON | ✅ |
-| `scenario`  | PDF, JSON | ✅ |
-| `card`      | PDF, JSON | ✅ |
+| Entity kind | Экспорт   | Импорт |
+| ----------- | --------- | ------ |
+| `course`    | PDF, JSON | ✅     |
+| `program`   | PDF, JSON | ✅     |
+| `lesson`    | PDF, JSON | ✅     |
+| `scenario`  | PDF, JSON | ✅     |
+| `card`      | PDF, JSON | ✅     |
 
 **Обработчик в `ContentExplorerPageComponent`:**
 
@@ -132,8 +132,8 @@ export type ExportAction =
 
 export type ExportDialogContext = {
   entityKind: 'course' | 'program' | 'lesson' | 'scenario' | 'card';
-  exportActions: ExportAction[];  // динамический набор кнопок
-  importActions: boolean;         // показать кнопку импорта
+  exportActions: ExportAction[]; // динамический набор кнопок
+  importActions: boolean; // показать кнопку импорта
   data: CourseData | ProgramData | LessonData | ScenarioData | CardData;
 };
 ```
@@ -172,6 +172,7 @@ async onExportRequested(): Promise<void> {
 **Файл:** `widgets/export-ui/import-dialog/import-dialog.component.ts`
 
 Диалог импорта JSON (CourseBundle):
+
 1. Пользователь выбирает файл
 2. Парсинг и валидация bundle
 3. Preview: количество курсов, программ, уроков, сценариев, карточек
@@ -229,13 +230,13 @@ HTTP-обёртка `ScormExportService` (`entities/course/api/scorm-export.serv
 
 ### Что изменено
 
-| Файл | Было | Стало |
-|------|------|-------|
-| `course-builder-dialog.component.ts` | `CoursePdfExportService` | `ExportService` |
-| `course-builder.store.ts` | `pdfExport.export(course, hints)` | `exportService.exportCoursePdf(courseId, hints)` |
-| `course-form.component.html` | Закладка «Экспорт» с кнопками | Кнопки вызывают `exportService` напрямую |
-| `course-pdf-export.service.ts` | 1189 строк | **Удалён** |
-| `course-bundle-import.utils.ts` | 130 строк | Перенесён в `shared/export/formats/json/` |
+| Файл                                 | Было                              | Стало                                            |
+| ------------------------------------ | --------------------------------- | ------------------------------------------------ |
+| `course-builder-dialog.component.ts` | `CoursePdfExportService`          | `ExportService`                                  |
+| `course-builder.store.ts`            | `pdfExport.export(course, hints)` | `exportService.exportCoursePdf(courseId, hints)` |
+| `course-form.component.html`         | Закладка «Экспорт» с кнопками     | Кнопки вызывают `exportService` напрямую         |
+| `course-pdf-export.service.ts`       | 1189 строк                        | **Удалён**                                       |
+| `course-bundle-import.utils.ts`      | 130 строк                         | Перенесён в `shared/export/formats/json/`        |
 
 ### Что добавлено
 

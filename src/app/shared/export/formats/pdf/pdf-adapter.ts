@@ -9,37 +9,9 @@
 import type { ExportContext } from '../../../../shared/export/core/export-context';
 import type { ExportResult } from '../../../../shared/export/types/export.types';
 import type { CardEntry } from './pdf-serializers';
-import {
-  parseIdeaStages,
-  generateDefaultStages,
-  type IdeaStage,
-} from './pdf-enricher';
+import { parseIdeaStages, generateDefaultStages, type IdeaStage } from './pdf-enricher';
 import { generatePdf, type PdfGenerationOptions } from './pdf-serializers';
 import type { Course } from '../../../../entities/course/model';
-
-/**
- * Парсит JSONB-строку `dataJson` карточки и извлекает kind-specific поля.
- *
- * @remarks
- * Бэкенд возвращает карточки в формате BackendCardDto, где kind-specific
- * данные хранятся в `dataJson` как JSON-строка. Эта функция парсит её
- * и объединяет с flat-полями карточки.
- */
-function parseCardDataJson(card: Record<string, unknown>): Record<string, unknown> {
-  const dataJson = card['dataJson'];
-  if (typeof dataJson === 'string' && dataJson.trim()) {
-    try {
-      return JSON.parse(dataJson);
-    } catch {
-      // Если не парсится — возвращаем пустой объект
-    }
-  }
-  // dataJson уже объект (mock data)
-  if (typeof dataJson === 'object' && dataJson !== null) {
-    return dataJson as Record<string, unknown>;
-  }
-  return {};
-}
 
 /**
  * Адаптер формата PDF для экспорта курсов.
@@ -60,10 +32,7 @@ export const PdfFormatAdapter = {
    * @param options — опции экспорта.
    * @returns обогащённые данные для сериализации.
    */
-  enrich(
-    context: ExportContext,
-    options?: Record<string, unknown>,
-  ): Record<string, unknown> {
+  enrich(context: ExportContext, options?: Record<string, unknown>): Record<string, unknown> {
     // ExtractedEntities использует множественное число: courses, lessons, scenarios, cards
     // Каждый элемент — NormalizedEntity { id, kind, data }
     const courses = context.entities.courses;
@@ -78,8 +47,13 @@ export const PdfFormatAdapter = {
 
     // Если stages пустые — генерируем из структуры курса
     if (stages.length === 0) {
-      const lessons = context.entities.lessons.map((l) => l.data as { id: string; title: string; scenarioIds?: readonly string[]; order: number });
-      const scenarios = context.entities.scenarios.map((s) => s.data as { id: string; title: string });
+      const lessons = context.entities.lessons.map(
+        (l) =>
+          l.data as { id: string; title: string; scenarioIds?: readonly string[]; order: number },
+      );
+      const scenarios = context.entities.scenarios.map(
+        (s) => s.data as { id: string; title: string },
+      );
       stages = generateDefaultStages(lessons, scenarios);
     }
 
@@ -120,9 +94,6 @@ export const PdfFormatAdapter = {
       lessonIdToTitle.set(String(lesson.id), String(lesson.title));
     }
 
-    console.log('[PDF Adapter] lessons:', lessons.map((l: any) => ({ id: l.id, type: typeof l.id, title: l.title })));
-    console.log('[PDF Adapter] lessonIdToTitle:', Array.from(lessonIdToTitle.entries()));
-
     // Строим маппинг: scenario.id → scenario.title
     const scenarioById = new Map<string, { title: string }>();
     for (const scenario of scenarios) {
@@ -142,32 +113,19 @@ export const PdfFormatAdapter = {
       const cardLessonId = rawCard['lessonId'];
       const cardScenarioId = rawCard['scenarioId'];
 
-      console.log('[PDF Adapter] card:', {
-        id: rawCard['id'],
-        lessonId: cardLessonId,
-        lessonIdType: typeof cardLessonId,
-        scenarioId: cardScenarioId,
-        lessonFound: cardLessonId ? lessonIdToTitle.has(String(cardLessonId)) : false,
-        scenarioFound: cardScenarioId ? scenarioById.has(String(cardScenarioId)) : false,
-      });
-
-      // Парсим dataJson для извлечения kind-specific полей
-      const parsedData = parseCardDataJson(rawCard);
-
-      // Обновляем rawCard с распаршенными данными
-      const enrichedCard = { ...rawCard, ...parsedData };
+      // Карты уже распаршены CardBackendAdapter — поля promptKnown, optionsLearning и т.д. уже на месте.
+      const enrichedCard = rawCard as Record<string, unknown>;
 
       // Fallback: если promptKnown пустой, извлекаем из title
       // Формат title: "Вопрос (X/Y)" — убираем суффикс позиции
-      const enrichedCardWithPrompt = enrichedCard as Record<string, unknown>;
-      if (!enrichedCardWithPrompt['promptKnown'] || String(enrichedCardWithPrompt['promptKnown']).trim() === '') {
-        const title = String(enrichedCardWithPrompt['title'] ?? '');
+      if (!enrichedCard['promptKnown'] || String(enrichedCard['promptKnown']).trim() === '') {
+        const title = String(enrichedCard['title'] ?? '');
         // Извлекаем вопрос: убираем суффикс "(X/Y)" в конце
         const questionMatch = title.match(/^(.+?)\s*\(\d+\/\d+\)\s*$/);
         if (questionMatch) {
-          enrichedCardWithPrompt['promptKnown'] = questionMatch[1].trim();
+          enrichedCard['promptKnown'] = questionMatch[1].trim();
         } else {
-          enrichedCardWithPrompt['promptKnown'] = title;
+          enrichedCard['promptKnown'] = title;
         }
       }
 
@@ -199,23 +157,11 @@ export const PdfFormatAdapter = {
 
       if (mapping) {
         cardEntries.push({
-          card: enrichedCardWithPrompt as CardEntry['card'],
+          card: enrichedCard as CardEntry['card'],
           scenarioTitle: mapping.scenarioTitle,
           lessonTitle: String(mapping.lessonTitle),
         });
       }
-    }
-
-    console.log('[PDF Adapter] cardEntries:', cardEntries.length, 'of', rawCards.length);
-    if (cardEntries.length > 0) {
-      console.log('[PDF Adapter] cardEntries sample:', JSON.stringify(cardEntries.slice(0, 2).map((e: any) => ({
-        cardId: e.card.id,
-        kind: e.card.kind,
-        title: e.card.title,
-        promptKnown: String(e.card.promptKnown).slice(0, 120),
-        scenarioTitle: e.scenarioTitle,
-        lessonTitle: e.lessonTitle,
-      })), null, 2));
     }
 
     const blob = await generatePdf(

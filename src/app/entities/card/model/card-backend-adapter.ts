@@ -84,13 +84,17 @@ function mapDifficulty(backendDiff: BackendCardDifficulty | null): CardDifficult
  */
 function parseCardContent(dto: BackendCardDto): ParsedCardContent {
   try {
-    // When dataJson is already a structured object (e.g., from mock interceptor
-    // returning a frontend Card directly), use it as-is instead of parsing.
-    const rawContent = dto.dataJson;
+    // Priority: dataJson (mock/frontend) → content (real API) → empty object
+    const rawContent: unknown =
+      dto.dataJson !== undefined
+        ? dto.dataJson
+        : (dto as Record<string, unknown>)['content'] !== undefined
+          ? (dto as Record<string, unknown>)['content']
+          : {};
     const parsed: Record<string, unknown> =
       typeof rawContent === 'string'
         ? JSON.parse(rawContent)
-        : ((rawContent as Record<string, unknown>) || {});
+        : (rawContent as Record<string, unknown>) || {};
 
     // Normalize kind to uppercase for the switch statement (mock data may have lowercase)
     const kind = String(parsed['kind'] ?? dto.kind).toUpperCase() as BackendCardKind;
@@ -609,7 +613,12 @@ export const CardBackendAdapter = {
     // Backend DTOs have kind in UPPER_CASE (e.g. 'SELECT') — must go through
     // the full conversion pipeline to normalise kind to lowercase.
     const kindStr = String(dto.kind ?? '');
-    if (kindStr === kindStr.toLowerCase() && typeof dto.dataJson !== 'string') {
+    const dataJsonStr = typeof dto.dataJson === 'string' ? dto.dataJson : undefined;
+    const contentStr =
+      typeof (dto as Record<string, unknown>)['content'] === 'string'
+        ? ((dto as Record<string, unknown>)['content'] as string)
+        : undefined;
+    if (kindStr === kindStr.toLowerCase() && !dataJsonStr && !contentStr) {
       return dto as unknown as Card;
     }
 

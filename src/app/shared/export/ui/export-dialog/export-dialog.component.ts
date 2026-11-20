@@ -24,9 +24,8 @@ import type { ExportAction, ExportDialogContext, ExportDialogResult } from './ex
   styleUrl: './export-dialog.component.scss',
 })
 export class ExportDialogComponent {
-  private readonly dialogRef = inject<MatDialogRef<ExportDialogComponent, ExportDialogResult>>(
-    MatDialogRef,
-  );
+  private readonly dialogRef =
+    inject<MatDialogRef<ExportDialogComponent, ExportDialogResult>>(MatDialogRef);
   readonly data = inject<ExportDialogContext>(MAT_DIALOG_DATA);
 
   /** Computed list of export actions to display. */

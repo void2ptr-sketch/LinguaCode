@@ -216,7 +216,9 @@ describe('CourseBuilderDialogComponent', () => {
         editingCourse: signal(null),
       },
     );
-    await component.onActionRequested({ action: 'pdf-without-hints' } as ExportImportRequestedEvent);
+    await component.onActionRequested({
+      action: 'pdf-without-hints',
+    } as ExportImportRequestedEvent);
     expect(snackBarOpen).toHaveBeenCalledWith('Курс не загружен', 'Закрыть', { duration: 3000 });
   });
 
@@ -242,7 +244,11 @@ describe('CourseBuilderDialogComponent', () => {
     );
 
     const exportService = TestBed.inject(ExportService);
-    vi.spyOn(exportService, 'exportCoursePdf').mockResolvedValue({ blob: new Blob(), fileName: 'test.pdf', format: 'pdf' });
+    vi.spyOn(exportService, 'exportCoursePdf').mockResolvedValue({
+      blob: new Blob(),
+      fileName: 'test.pdf',
+      format: 'pdf',
+    });
 
     await component.onActionRequested({ action: 'pdf-with-hints' } as ExportImportRequestedEvent);
 
@@ -275,7 +281,9 @@ describe('CourseBuilderDialogComponent', () => {
     const exportService = TestBed.inject(ExportService);
     vi.spyOn(exportService, 'exportCoursePdf').mockRejectedValue(new Error('Export failed'));
 
-    await component.onActionRequested({ action: 'pdf-without-hints' } as ExportImportRequestedEvent);
+    await component.onActionRequested({
+      action: 'pdf-without-hints',
+    } as ExportImportRequestedEvent);
 
     expect(snackBarOpen).toHaveBeenCalledWith('Ошибка при выгрузке PDF', 'Закрыть', {
       duration: 5000,

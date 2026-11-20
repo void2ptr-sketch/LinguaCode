@@ -7,7 +7,10 @@
  */
 
 import type { EntityAdapter } from '../../../shared/export/core/entity-adapter';
-import type { ExtractedEntities, NormalizedEntity } from '../../../shared/export/core/export-context';
+import type {
+  ExtractedEntities,
+  NormalizedEntity,
+} from '../../../shared/export/core/export-context';
 import type { ExportEntityKind } from '../../../shared/export/types/export.types';
 import type { Lesson } from '../../course/model';
 import type { Scenario } from '../../scenario/model/scenario.types';
@@ -49,9 +52,10 @@ export const LessonAdapter: EntityAdapter<Lesson> = {
     }
 
     // Filter scenarios by extracted IDs
-    const relatedScenarios = lessonScenarioIds.size > 0
-      ? (scenarios ?? []).filter((s) => lessonScenarioIds.has(s.id))
-      : (scenarios ?? []);
+    const relatedScenarios =
+      lessonScenarioIds.size > 0
+        ? (scenarios ?? []).filter((s) => lessonScenarioIds.has(s.id))
+        : (scenarios ?? []);
 
     // Extract card IDs from related scenarios and detect criteria mode
     const scenarioCardIds = new Set<string>();

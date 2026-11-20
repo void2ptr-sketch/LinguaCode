@@ -32,7 +32,8 @@ function normalizeCard(card: Card): NormalizedEntity {
       pairs: 'pairs' in card ? record['pairs'] : null,
       symbols: 'symbols' in card ? record['symbols'] : null,
       toneOptions: 'toneOptions' in card ? record['toneOptions'] : null,
-      acceptedAnswersLearning: 'acceptedAnswersLearning' in card ? record['acceptedAnswersLearning'] : null,
+      acceptedAnswersLearning:
+        'acceptedAnswersLearning' in card ? record['acceptedAnswersLearning'] : null,
       acceptedAnswersKnown: 'acceptedAnswersKnown' in card ? record['acceptedAnswersKnown'] : null,
       referenceHintKnown: 'referenceHintKnown' in card ? record['referenceHintKnown'] : null,
       meaningKnown: 'meaningKnown' in card ? record['meaningKnown'] : null,
@@ -78,7 +79,10 @@ export const CardAdapter: EntityAdapter<Card> = {
    * Замыкание зависимостей для карточки пусто.
    * Карточки — листья иерархии.
    */
-  collectDependencyClosure(_id: string, allEntities: Record<ExportEntityKind, unknown>): ExtractedEntities {
+  collectDependencyClosure(
+    _id: string,
+    allEntities: Record<ExportEntityKind, unknown>,
+  ): ExtractedEntities {
     const cards = (allEntities.card as Card[]) ?? [];
     return {
       cards: cards.map(normalizeCard),

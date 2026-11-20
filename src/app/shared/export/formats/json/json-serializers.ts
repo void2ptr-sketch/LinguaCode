@@ -6,7 +6,11 @@
  * Используется JsonFormatAdapter.serialize().
  */
 
-import type { CourseBundle, CourseBundleTyped, CourseBundleV1 } from '../../../../entities/course/utils/course-bundle.types';
+import type {
+  CourseBundle,
+  CourseBundleTyped,
+  CourseBundleV1,
+} from '../../../../entities/course/utils/course-bundle.types';
 
 /** Опции сериализации JSON. */
 export type JsonSerializationOptions = {

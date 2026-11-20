@@ -68,12 +68,7 @@ module.exports = tseslint.config(
         {
           patterns: [
             {
-              group: [
-                '**/features/**',
-                '**/widgets/**',
-                '**/pages/**',
-                '**/app/**',
-              ],
+              group: ['**/features/**', '**/widgets/**', '**/pages/**', '**/app/**'],
               message:
                 'FSD: shared/export/formats must not import from features/widgets/pages/app.',
             },
@@ -91,12 +86,7 @@ module.exports = tseslint.config(
         {
           patterns: [
             {
-              group: [
-                '**/features/**',
-                '**/widgets/**',
-                '**/pages/**',
-                '**/app/**',
-              ],
+              group: ['**/features/**', '**/widgets/**', '**/pages/**', '**/app/**'],
               message:
                 'FSD: shared/export/services must not import from features/widgets/pages/app.',
             },

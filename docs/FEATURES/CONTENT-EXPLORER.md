@@ -121,20 +121,20 @@ ContentExplorerPageComponent
 | `cardKind`          | `string`                       | Kind карточки для create-action            |
 | `cardKinds`         | `ExplorerCardKindOption[]`     | Типы карточек для меню «Добавить карточку» |
 
-| Output                        | Назначение                                                      |
-| ----------------------------- | --------------------------------------------------------------- |
-| `editRequested`               | Редактировать узел                                              |
-| `addProgramRequested`         | + Программа (контекст курса)                                    |
-| `addLessonRequested`          | + Урок (контекст трека)                                         |
-| `addScenarioRequested`        | + Сценарий (контекст урока)                                     |
-| `showUsagesRequested`         | Где используется карточка                                       |
-| `actionRequested`             | Экспорт/импорт (`ExportImportRequestedEvent`)                   |
-| `deleteRequested`             | Удалить курс                                                    |
-| `deleteScenarioRequested`     | Удалить сценарий                                                |
-| `deleteProgramRequested`      | Удалить программу                                               |
-| `deleteLessonRequested`       | Удалить урок                                                    |
-| `createCardRequested`         | Создать карточку (kind из меню у сценария / из данных карточки) |
-| `deleteCardRequested`         | Удалить карточку                                                |
+| Output                    | Назначение                                                      |
+| ------------------------- | --------------------------------------------------------------- |
+| `editRequested`           | Редактировать узел                                              |
+| `addProgramRequested`     | + Программа (контекст курса)                                    |
+| `addLessonRequested`      | + Урок (контекст трека)                                         |
+| `addScenarioRequested`    | + Сценарий (контекст урока)                                     |
+| `showUsagesRequested`     | Где используется карточка                                       |
+| `actionRequested`         | Экспорт/импорт (`ExportImportRequestedEvent`)                   |
+| `deleteRequested`         | Удалить курс                                                    |
+| `deleteScenarioRequested` | Удалить сценарий                                                |
+| `deleteProgramRequested`  | Удалить программу                                               |
+| `deleteLessonRequested`   | Удалить урок                                                    |
+| `createCardRequested`     | Создать карточку (kind из меню у сценария / из данных карточки) |
+| `deleteCardRequested`     | Удалить карточку                                                |
 
 **Computed свойства:**
 
@@ -282,12 +282,12 @@ await courseSearchService.update(courseNodeId, payload);
 
 **ExportImportPanel** — универсальная панель в detail-панели для всех типов узлов:
 
-| Экспорт             | Метод                                                      | Результат                 |
-| ------------------- | ---------------------------------------------------------- | ------------------------- |
-| PDF без подсказок   | `exportService.export(kind, id, 'pdf', { includeHints: false })` | Скачивание PDF      |
-| PDF с подсказками   | `exportService.export(kind, id, 'pdf', { includeHints: true })`  | Скачивание PDF      |
-| JSON (CourseBundle) | `exportService.exportEntityJson(kind, id)`                 | `.json`                   |
-| SCORM/xAPI          | Snackbar «в разработке»                                     | —                         |
+| Экспорт             | Метод                                                                               | Результат          |
+| ------------------- | ----------------------------------------------------------------------------------- | ------------------ |
+| PDF без подсказок   | `exportService.export(kind, id, 'pdf', { includeHints: false })`                    | Скачивание PDF     |
+| PDF с подсказками   | `exportService.export(kind, id, 'pdf', { includeHints: true })`                     | Скачивание PDF     |
+| JSON (CourseBundle) | `exportService.exportEntityJson(kind, id)`                                          | `.json`            |
+| SCORM/xAPI          | Snackbar «в разработке»                                                             | —                  |
 | Импорт JSON         | `importService.preview()` → `importDialog.open()` → `importService.confirmImport()` | Загрузка в overlay |
 
 Поддерживаемые `entityKind`: `course`, `program`, `lesson`, `scenario`, `card`.

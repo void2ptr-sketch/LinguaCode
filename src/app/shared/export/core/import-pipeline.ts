@@ -14,9 +14,7 @@ import type { ImportContext } from './import-context';
  * @param context — контекст импорта.
  * @returns Превью с количеством сущностей и потенциальными конфликтами.
  */
-export function createImportPreview(
-  context: ImportContext,
-): ImportPreview {
+export function createImportPreview(context: ImportContext): ImportPreview {
   const entityCounts: Record<string, number> = {
     cards: 0,
     scenarios: 0,

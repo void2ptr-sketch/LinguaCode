@@ -164,10 +164,7 @@ export class ExportService {
    * @param courseId — ID курса.
    * @param version — версия CourseBundle (v1 или v2).
    */
-  async exportCourseJson(
-    courseId: string,
-    version: 'v1' | 'v2' = 'v2',
-  ): Promise<ExportResult> {
+  async exportCourseJson(courseId: string, version: 'v1' | 'v2' = 'v2'): Promise<ExportResult> {
     return this.export('course', courseId, 'json', { bundleVersion: version });
   }
 
@@ -186,185 +183,190 @@ export class ExportService {
     return this.export(entityKind, entityId, 'json', { bundleVersion: version });
   }
 
-   /**
-    * Загружает все сущности для dependency closure.
-    *
-    * @remarks
-    * Для каждой сущности загружает полную иерархию:
-    * Course → Programs → Lessons → Scenarios → Cards
-    *
-    * @param entityKind — kind корневой сущности.
-    * @param entityId — ID корневой сущности.
-    * @returns Record<entityKind, readonly unknown[]> для pipeline.
-    */
-   private async fetchAllEntities(
-     entityKind: ExportEntityKind,
-     entityId: string,
-   ): Promise<Record<string, readonly unknown[]>> {
-     const result: Record<string, readonly unknown[]> = {};
+  /**
+   * Загружает все сущности для dependency closure.
+   *
+   * @remarks
+   * Для каждой сущности загружает полную иерархию:
+   * Course → Programs → Lessons → Scenarios → Cards
+   *
+   * @param entityKind — kind корневой сущности.
+   * @param entityId — ID корневой сущности.
+   * @returns Record<entityKind, readonly unknown[]> для pipeline.
+   */
+  private async fetchAllEntities(
+    entityKind: ExportEntityKind,
+    entityId: string,
+  ): Promise<Record<string, readonly unknown[]>> {
+    const result: Record<string, readonly unknown[]> = {};
 
-     switch (entityKind) {
-        case 'course': {
-          const bundle = await this.coursesApi.getBundle(entityId);
-          result['course'] = [...bundle.courses];
-          result['program'] = [...bundle.programs];
-          result['lesson'] = [...bundle.lessons];
-          result['scenario'] = [...bundle.scenarios];
-          // Бэкенд может возвращать карточки в двух форматах:
-          // 1. BackendCardDto[] (kind: 'SELECT', id: number, dataJson: JSONB string)
-          // 2. Card[] (kind: 'select', id: string, dataJson: undefined/object)
-          // Определяем формат по первому элементу и конвертируем при необходимости
-          const rawCards = bundle.cards as unknown[];
-          if (rawCards.length > 0) {
-            const first = rawCards[0] as Record<string, unknown>;
-            const kind = first['kind'];
-            // BackendCardDto: kind в UPPER_CASE (SELECT) ИЛИ dataJson — строка (JSONB)
-            // Frontend Card: kind в lowercase (select), dataJson — undefined/object
-            const dataJson = first['dataJson'];
-            const isBackendDto = typeof kind === 'string' && kind === kind.toUpperCase() && kind !== kind.toLowerCase()
-              || typeof dataJson === 'string';
-            result['card'] = isBackendDto
-              ? CardBackendAdapter.toCards(rawCards as unknown as BackendCardDto[])
-              : rawCards as Card[];
-          } else {
-            result['card'] = [];
-          }
-          break;
+    switch (entityKind) {
+      case 'course': {
+        const bundle = await this.coursesApi.getBundle(entityId);
+        result['course'] = [...bundle.courses];
+        result['program'] = [...bundle.programs];
+        result['lesson'] = [...bundle.lessons];
+        result['scenario'] = [...bundle.scenarios];
+        // Бэкенд может возвращать карточки в двух форматах:
+        // 1. BackendCardDto[] (kind: 'SELECT', id: number, dataJson: JSONB string)
+        // 2. Card[] (kind: 'select', id: string, dataJson: undefined/object)
+        // Определяем формат по первому элементу и конвертируем при необходимости
+        const rawCards = bundle.cards as unknown[];
+        if (rawCards.length > 0) {
+          const first = rawCards[0] as Record<string, unknown>;
+          const kind = first['kind'];
+          // BackendCardDto: kind в UPPER_CASE (SELECT) ИЛИ dataJson/content — строка (JSONB)
+          // Frontend Card: kind в lowercase (select), dataJson/content — undefined/object
+          const dataJson = first['dataJson'];
+          const content = first['content'];
+          const isBackendDto =
+            (typeof kind === 'string' &&
+              kind === kind.toUpperCase() &&
+              kind !== kind.toLowerCase()) ||
+            typeof dataJson === 'string' ||
+            typeof content === 'string';
+          result['card'] = isBackendDto
+            ? CardBackendAdapter.toCards(rawCards as unknown as BackendCardDto[])
+            : (rawCards as Card[]);
+        } else {
+          result['card'] = [];
         }
-
-        case 'program': {
-          // Program → Lessons → Scenarios → Cards
-          const program = await this.programsApi.getById(entityId);
-          result['program'] = [program];
-
-          // Fetch lessons
-          const lessons = await this.fetchLessonsForProgram(entityId);
-          result['lesson'] = [...lessons];
-
-          // Fetch scenarios
-          const scenarioIds = lessons.flatMap((l) => l.scenarioIds ?? []);
-          const scenarios = await this.fetchScenariosByIds(scenarioIds);
-          result['scenario'] = [...scenarios];
-
-          // Fetch cards
-          const cardIds = scenarios.flatMap(
-            (s) => (s.cardSource.mode === 'fixed' || s.cardSource.mode === 'snapshot')
-              ? (s.cardSource.cardIds ?? [])
-              : [],
-          );
-          const cards = await this.fetchCardsByIds(cardIds);
-          result['card'] = [...cards];
-          break;
-        }
-
-        case 'lesson': {
-          // Lesson → Scenarios → Cards
-          const lessons = await this.fetchLessonsByIds([entityId]);
-          result['lesson'] = [...lessons];
-
-          const scenarios = await this.fetchScenariosForLesson(entityId);
-          result['scenario'] = [...scenarios];
-
-          const cardIds = scenarios.flatMap(
-            (s) => (s.cardSource.mode === 'fixed' || s.cardSource.mode === 'snapshot')
-              ? (s.cardSource.cardIds ?? [])
-              : [],
-          );
-          const cards = await this.fetchCardsByIds(cardIds);
-          result['card'] = [...cards];
-          break;
-        }
-
-        case 'scenario': {
-          // Scenario → Cards
-          const scenarios = await this.fetchScenariosByIds([entityId]);
-          result['scenario'] = [...scenarios];
-
-          const scenario = scenarios[0] as Scenario | undefined;
-          if (scenario) {
-            const cardIds =
-              (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot')
-                ? (scenario.cardSource.cardIds ?? [])
-                : [];
-            const cards = await this.fetchCardsByIds(cardIds);
-            result['card'] = [...cards];
-          }
-          break;
-        }
-
-        case 'card': {
-          // Card — leaf node, no dependencies
-          const cards = await this.fetchCardsByIds([entityId]);
-          result['card'] = [...cards];
-          break;
-        }
-
-        default: {
-          throw new Error(`Unsupported entity kind for export: ${entityKind}`);
-        }
+        break;
       }
 
-      return result;
+      case 'program': {
+        // Program → Lessons → Scenarios → Cards
+        const program = await this.programsApi.getById(entityId);
+        result['program'] = [program];
+
+        // Fetch lessons
+        const lessons = await this.fetchLessonsForProgram(entityId);
+        result['lesson'] = [...lessons];
+
+        // Fetch scenarios
+        const scenarioIds = lessons.flatMap((l) => l.scenarioIds ?? []);
+        const scenarios = await this.fetchScenariosByIds(scenarioIds);
+        result['scenario'] = [...scenarios];
+
+        // Fetch cards
+        const cardIds = scenarios.flatMap((s) =>
+          s.cardSource.mode === 'fixed' || s.cardSource.mode === 'snapshot'
+            ? (s.cardSource.cardIds ?? [])
+            : [],
+        );
+        const cards = await this.fetchCardsByIds(cardIds);
+        result['card'] = [...cards];
+        break;
+      }
+
+      case 'lesson': {
+        // Lesson → Scenarios → Cards
+        const lessons = await this.fetchLessonsByIds([entityId]);
+        result['lesson'] = [...lessons];
+
+        const scenarios = await this.fetchScenariosForLesson(entityId);
+        result['scenario'] = [...scenarios];
+
+        const cardIds = scenarios.flatMap((s) =>
+          s.cardSource.mode === 'fixed' || s.cardSource.mode === 'snapshot'
+            ? (s.cardSource.cardIds ?? [])
+            : [],
+        );
+        const cards = await this.fetchCardsByIds(cardIds);
+        result['card'] = [...cards];
+        break;
+      }
+
+      case 'scenario': {
+        // Scenario → Cards
+        const scenarios = await this.fetchScenariosByIds([entityId]);
+        result['scenario'] = [...scenarios];
+
+        const scenario = scenarios[0] as Scenario | undefined;
+        if (scenario) {
+          const cardIds =
+            scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot'
+              ? (scenario.cardSource.cardIds ?? [])
+              : [];
+          const cards = await this.fetchCardsByIds(cardIds);
+          result['card'] = [...cards];
+        }
+        break;
+      }
+
+      case 'card': {
+        // Card — leaf node, no dependencies
+        const cards = await this.fetchCardsByIds([entityId]);
+        result['card'] = [...cards];
+        break;
+      }
+
+      default: {
+        throw new Error(`Unsupported entity kind for export: ${entityKind}`);
+      }
     }
 
-    /**
-     * Загружает карточки по ID.
-     */
-    private async fetchCardsByIds(cardIds: readonly string[]): Promise<readonly Card[]> {
-      if (cardIds.length === 0) return [];
-      return await this.cardsApi.getByIds(cardIds);
+    return result;
+  }
+
+  /**
+   * Загружает карточки по ID.
+   */
+  private async fetchCardsByIds(cardIds: readonly string[]): Promise<readonly Card[]> {
+    if (cardIds.length === 0) return [];
+    return await this.cardsApi.getByIds(cardIds);
+  }
+
+  /**
+   * Загружает сценарии по ID.
+   */
+  private async fetchScenariosByIds(scenarioIds: readonly string[]): Promise<readonly Scenario[]> {
+    if (scenarioIds.length === 0) return [];
+    return await this.scenariosApi.getByIdBatch(scenarioIds);
+  }
+
+  /**
+   * Загружает сценарии для урока.
+   */
+  private async fetchScenariosForLesson(lessonId: string): Promise<readonly Scenario[]> {
+    return this.scenariosApi.getByLessonId(lessonId);
+  }
+
+  /**
+   * Загружает уроки для программы.
+   */
+  private async fetchLessonsForProgram(programId: string): Promise<readonly Lesson[]> {
+    return this.lessonsApi.getByProgramId(programId);
+  }
+
+  /**
+   * Загружает уроки по ID.
+   */
+  private async fetchLessonsByIds(lessonIds: readonly string[]): Promise<readonly Lesson[]> {
+    if (lessonIds.length === 0) return [];
+    const promises = lessonIds.map((id) => this.lessonsApi.getById(id));
+    return await Promise.all(promises);
+  }
+
+  /**
+   * Скачивает Blob через временный anchor.
+   */
+  private downloadBlob(blob: Blob, filename: string): void {
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  /**
+   * Извлекает сообщение об ошибке.
+   */
+  private getErrorMessage(error: unknown): string {
+    if (error instanceof Error) {
+      return error.message;
     }
-
-    /**
-     * Загружает сценарии по ID.
-     */
-    private async fetchScenariosByIds(scenarioIds: readonly string[]): Promise<readonly Scenario[]> {
-      if (scenarioIds.length === 0) return [];
-      return await this.scenariosApi.getByIdBatch(scenarioIds);
-    }
-
-    /**
-     * Загружает сценарии для урока.
-     */
-    private async fetchScenariosForLesson(lessonId: string): Promise<readonly Scenario[]> {
-      return this.scenariosApi.getByLessonId(lessonId);
-    }
-
-    /**
-     * Загружает уроки для программы.
-     */
-    private async fetchLessonsForProgram(programId: string): Promise<readonly Lesson[]> {
-      return this.lessonsApi.getByProgramId(programId);
-    }
-
-    /**
-     * Загружает уроки по ID.
-     */
-    private async fetchLessonsByIds(lessonIds: readonly string[]): Promise<readonly Lesson[]> {
-      if (lessonIds.length === 0) return [];
-      const promises = lessonIds.map((id) => this.lessonsApi.getById(id));
-      return await Promise.all(promises);
-    }
-
-   /**
-    * Скачивает Blob через временный anchor.
-    */
-   private downloadBlob(blob: Blob, filename: string): void {
-     const url = URL.createObjectURL(blob);
-     const anchor = document.createElement('a');
-     anchor.href = url;
-     anchor.download = filename;
-     anchor.click();
-     URL.revokeObjectURL(url);
-   }
-
-   /**
-    * Извлекает сообщение об ошибке.
-    */
-   private getErrorMessage(error: unknown): string {
-     if (error instanceof Error) {
-       return error.message;
-     }
-     return 'Произошла ошибка при экспорте';
-   }
+    return 'Произошла ошибка при экспорте';
+  }
 }

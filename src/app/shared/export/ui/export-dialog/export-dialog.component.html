@@ -4,7 +4,10 @@
   <p class="export-dialog__hint">Выберите формат экспорта:</p>
 
   <div class="export-dialog__actions">
-    @for (action of actions(); track action.type + (action.withHints ?? '') + (action.version ?? '')) {
+    @for (
+      action of actions();
+      track action.type + (action.withHints ?? '') + (action.version ?? '')
+    ) {
       <button
         mat-stroked-button
         type="button"

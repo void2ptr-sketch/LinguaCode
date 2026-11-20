@@ -9,11 +9,7 @@
 import type { Card } from '../../../../entities/card/model';
 import type { jsPDFInstance } from './jspdf.types';
 import { shuffleArray, hashSeed } from '../../../../entities/card/utils/card-shuffle.util';
-import {
-  PDF_MARGIN as MARGIN,
-  CONTENT_WIDTH,
-  PAGE_WIDTH,
-} from './pdf-enricher';
+import { PDF_MARGIN as MARGIN, CONTENT_WIDTH, PAGE_WIDTH } from './pdf-enricher';
 
 // -------------------------------------------------------------------------
 // Утилиты
@@ -29,11 +25,7 @@ function shuffle<T>(array: readonly T[], seed: string): T[] {
  *
  * @returns следующая Y-координата после вопроса.
  */
-function renderQuestion(
-  doc: jsPDFInstance,
-  prompt: string,
-  startY: number,
-): number {
+function renderQuestion(doc: jsPDFInstance, prompt: string, startY: number): number {
   let y = startY;
 
   doc.setFontSize(11);
@@ -57,10 +49,7 @@ function renderQuestion(
  *
  * @returns следующая Y-координата после метки.
  */
-function renderAnswerLabel(
-  doc: jsPDFInstance,
-  startY: number,
-): number {
+function renderAnswerLabel(doc: jsPDFInstance, startY: number): number {
   let y = startY;
 
   doc.setDrawColor(238, 238, 238);

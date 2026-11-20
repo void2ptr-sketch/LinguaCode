@@ -9,7 +9,8 @@ export type ExportImportMode = 'inline' | 'dialog' | 'tab';
 export type ExportImportEntityKind = 'course' | 'program' | 'lesson' | 'scenario' | 'card';
 
 /** Export action type (delegated to ExportService). */
-export type ExportImportAction = 'pdf-without-hints' | 'pdf-with-hints' | 'json' | 'scorm' | 'import';
+export type ExportImportAction =
+  'pdf-without-hints' | 'pdf-with-hints' | 'json' | 'scorm' | 'import';
 
 /** Context passed to the ExportImportPanel component. */
 export type ExportImportContext = {

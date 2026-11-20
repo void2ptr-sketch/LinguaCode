@@ -70,7 +70,9 @@ export class ExportImportPanelComponent {
   });
 
   /** Handles export action selection. */
-  async onExportAction(action: 'pdf-without-hints' | 'pdf-with-hints' | 'json' | 'scorm'): Promise<void> {
+  async onExportAction(
+    action: 'pdf-without-hints' | 'pdf-with-hints' | 'json' | 'scorm',
+  ): Promise<void> {
     if (!this.canExport()) return;
 
     if (action === 'scorm') {

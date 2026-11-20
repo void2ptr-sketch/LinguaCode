@@ -1044,11 +1044,9 @@ export class ContentExplorerPageComponent implements OnInit {
     }
 
     const result = await this.importService.confirmImport(preview);
-    this.snackBar.open(
-      `Импорт завершён: ${result.successCount} сущностей`,
-      'Закрыть',
-      { duration: 5000 },
-    );
+    this.snackBar.open(`Импорт завершён: ${result.successCount} сущностей`, 'Закрыть', {
+      duration: 5000,
+    });
     await this.store.loadRoots();
   }
 }

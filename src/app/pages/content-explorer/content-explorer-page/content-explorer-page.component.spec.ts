@@ -1193,19 +1193,26 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
   };
 
   const mockImportService = {
-    preview: vi.fn<() => Promise<{ format: string; entityCounts: Record<string, number>; conflicts: unknown[]; totalEntities: number } | null>>(
-      async () => ({
-        format: 'json',
-        entityCounts: { course: 1, program: 0, lesson: 0, scenario: 0, card: 0 },
-        conflicts: [],
-        totalEntities: 1,
-      }),
-    ),
+    preview: vi.fn<
+      () => Promise<{
+        format: string;
+        entityCounts: Record<string, number>;
+        conflicts: unknown[];
+        totalEntities: number;
+      } | null>
+    >(async () => ({
+      format: 'json',
+      entityCounts: { course: 1, program: 0, lesson: 0, scenario: 0, card: 0 },
+      conflicts: [],
+      totalEntities: 1,
+    })),
     confirmImport: vi.fn(async () => ({ successCount: 1, skippedCount: 0, errors: [] })),
   };
 
   const mockImportDialog = {
-    open: vi.fn<() => Promise<{ confirmed: boolean } | undefined>>(async () => ({ confirmed: true })),
+    open: vi.fn<() => Promise<{ confirmed: boolean } | undefined>>(async () => ({
+      confirmed: true,
+    })),
   };
 
   const mockSnackBar = {
@@ -1233,7 +1240,10 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
       imports: [ContentExplorerPageComponent],
       providers: [
         { provide: ContentExplorerStore, useValue: mockStore },
-        { provide: ScenarioBuilderDialogService, useValue: { openCreate: vi.fn(), openEdit: vi.fn() } },
+        {
+          provide: ScenarioBuilderDialogService,
+          useValue: { openCreate: vi.fn(), openEdit: vi.fn() },
+        },
         { provide: CourseSearchService, useValue: {} },
         { provide: ScenarioSearchService, useValue: {} },
         { provide: MatSnackBar, useValue: mockSnackBar },
@@ -1326,11 +1336,9 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
     expect(mockImportService.preview).toHaveBeenCalledWith(mockFile);
     expect(mockImportDialog.open).toHaveBeenCalled();
     expect(mockImportService.confirmImport).toHaveBeenCalled();
-    expect(mockSnackBar.open).toHaveBeenCalledWith(
-      'Импорт завершён: 1 сущностей',
-      'Закрыть',
-      { duration: 5000 },
-    );
+    expect(mockSnackBar.open).toHaveBeenCalledWith('Импорт завершён: 1 сущностей', 'Закрыть', {
+      duration: 5000,
+    });
     expect(mockStore.loadRoots).toHaveBeenCalled();
   });
 

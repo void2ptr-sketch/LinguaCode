@@ -38,12 +38,7 @@ describe('ExportImportPanelComponent', () => {
 
     beforeEach(() => {
       TestBed.configureTestingModule({
-        imports: [
-          TestHostComponent,
-          MatButtonModule,
-          MatIconModule,
-          MatTooltipModule,
-        ],
+        imports: [TestHostComponent, MatButtonModule, MatIconModule, MatTooltipModule],
       });
       fixture = TestBed.createComponent(TestHostComponent);
       fixture.detectChanges();
@@ -65,17 +60,13 @@ describe('ExportImportPanelComponent', () => {
 
     // 3. PDF hints button has primary color class
     it('should apply __pdf-hints class to the PDF-with-hints button', () => {
-      const hintsButton = fixture.nativeElement.querySelector(
-        '.export-import-panel__pdf-hints',
-      );
+      const hintsButton = fixture.nativeElement.querySelector('.export-import-panel__pdf-hints');
       expect(hintsButton).toBeDefined();
     });
 
     // 4. Group role — role="group" and aria-label="Экспорт и импорт" on container
     it('should have role="group" and aria-label on the inline container', () => {
-      const container = fixture.nativeElement.querySelector(
-        '.export-import-panel__inline',
-      );
+      const container = fixture.nativeElement.querySelector('.export-import-panel__inline');
       expect(container).toBeDefined();
       expect(container.getAttribute('role')).toBe('group');
       expect(container.getAttribute('aria-label')).toBe('Экспорт и импорт');
@@ -102,12 +93,7 @@ describe('ExportImportPanelComponent', () => {
 
     beforeEach(() => {
       TestBed.configureTestingModule({
-        imports: [
-          TestHostComponent,
-          MatButtonModule,
-          MatIconModule,
-          MatTooltipModule,
-        ],
+        imports: [TestHostComponent, MatButtonModule, MatIconModule, MatTooltipModule],
       });
       fixture = TestBed.createComponent(TestHostComponent);
       fixture.detectChanges();
@@ -152,12 +138,7 @@ describe('ExportImportPanelComponent', () => {
 
     beforeEach(() => {
       TestBed.configureTestingModule({
-        imports: [
-          TestHostComponent,
-          MatButtonModule,
-          MatIconModule,
-          MatTooltipModule,
-        ],
+        imports: [TestHostComponent, MatButtonModule, MatIconModule, MatTooltipModule],
       });
       fixture = TestBed.createComponent(TestHostComponent);
       fixture.componentRef.setInput('mode', 'tab');
@@ -186,12 +167,7 @@ describe('ExportImportPanelComponent', () => {
 
     beforeEach(() => {
       TestBed.configureTestingModule({
-        imports: [
-          TestHostComponent,
-          MatButtonModule,
-          MatIconModule,
-          MatTooltipModule,
-        ],
+        imports: [TestHostComponent, MatButtonModule, MatIconModule, MatTooltipModule],
       });
       fixture = TestBed.createComponent(TestHostComponent);
       fixture.componentRef.setInput('mode', 'dialog');
@@ -200,9 +176,7 @@ describe('ExportImportPanelComponent', () => {
 
     // 9. Dialog mode unchanged — dialog-режим работает как раньше
     it('should render dialog mode with a single export button', () => {
-      const dialogButton = fixture.nativeElement.querySelector(
-        'button[mat-stroked-button]',
-      );
+      const dialogButton = fixture.nativeElement.querySelector('button[mat-stroked-button]');
       expect(dialogButton).toBeDefined();
       expect(dialogButton.textContent).toContain('Экспорт');
     });
