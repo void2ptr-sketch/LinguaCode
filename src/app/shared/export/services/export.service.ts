@@ -32,6 +32,8 @@ import { ProgramsApiService } from '../../../entities/program/api/programs-api.s
 import type { Lesson } from '../../../entities/course/model/lesson.types';
 import type { Scenario } from '../../../entities/scenario/model/scenario.types';
 import type { Card } from '../../../entities/card/model/card.types';
+import type { BackendCardDto } from '../../../entities/card/model/card-backend-dto.types';
+import { CardBackendAdapter } from '../../../entities/card/model/card-backend-adapter';
 
 // ──────────────────────────────────────────────
 // Глобальный реестр (инициализируется при старте)
