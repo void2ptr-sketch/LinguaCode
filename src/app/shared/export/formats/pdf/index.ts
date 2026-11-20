@@ -9,3 +9,5 @@ export * from './jspdf.types';
 export * from './pdf-enricher';
 export * from './card-renderers';
 export * from './pdf-serializers';
+export * from './pdf-adapter';
+export * from './pdf-registration';

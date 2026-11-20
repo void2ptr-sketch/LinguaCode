@@ -876,6 +876,100 @@ Definition of Done:
 - [✓] `LANGUAGE-PAIR.md`: согласовать термины (Курс vs Course vs Program)
 - [✓] `PROGRAM-BUILDER.md`
 
+### Экспорт/импорт
+
+План: [.gigacode_vsc/plans/1795092181351-kind-river.md](.gigacode_vsc/plans/1795092181351-kind-river.md). Подсистема единого экспорта/импорта для всех сущностей (Card / Scenario / Lesson / Program / Course) в форматах PDF и JSON (CourseBundle).
+
+> **Статус:** Этап 3 частично готов · **Docs:** [ARCHITECTURE.export.md] (в разработке)
+
+**Этап 1: Core (базовые абстракции)** ✅
+
+- [✓] `shared/export/types/export.types.ts` — ExportFormat, ExportOptions, ExportResult, EntityKind, ExportProgress
+- [✓] `shared/export/types/import.types.ts` — ImportResult, ImportPreview, ImportFormat, ImportConflict
+- [✓] `shared/export/types/index.ts` — barrel export
+- [✓] `shared/export/core/export-context.ts` — ExportContext
+- [✓] `shared/export/core/import-context.ts` — ImportContext
+- [✓] `shared/export/core/entity-adapter.ts` — EntityAdapter<T> интерфейс
+- [✓] `shared/export/core/format-adapter.ts` — FormatAdapter<T> интерфейс
+- [✓] `shared/export/core/export-pipeline.ts` — Orchestrator: extract → normalize → enrich → serialize
+- [✓] `shared/export/core/import-pipeline.ts` — Orchestrator: parse → validate → normalize → persist
+- [✓] `shared/export/core/export-registry.ts` — ExportRegistry: adapters + format steps
+- [✓] `shared/export/core/import-registry.ts` — ImportRegistry
+- [✓] `shared/export/core/index.ts` — barrel export
+
+**Этап 2: Entity Adapters** ✅
+
+- [✓] `entities/card/export.adapter.ts` — CardAdapter
+- [✓] `entities/scenario/export.adapter.ts` — ScenarioAdapter
+- [✓] `entities/lesson/export.adapter.ts` — LessonAdapter
+- [✓] `entities/program/export.adapter.ts` — ProgramAdapter
+- [✓] `entities/course/export.adapter.ts` — CourseAdapter
+- [✓] Barrel export в `entities/*/index.ts`
+
+**Этап 3: PDF Format** ✅
+
+- [✓] `shared/export/formats/pdf/jspdf.types.ts` — jsPDFInstance, jsPDFConstructor
+- [✓] `shared/export/formats/pdf/pdf-enricher.ts` — parseIdeaStages, generateDefaultStages, buildLessonPageMap, константы
+- [✓] `shared/export/formats/pdf/card-renderers.ts` — 9 функций рендеринга: renderSelectCard, renderCodeSelectCard, renderMemoryCard, renderSymbolCard, renderOptionCard, renderKeyboardCard, renderDrawCard, renderToneCard
+- [✓] `shared/export/formats/pdf/pdf-serializers.ts` — describeCardForPdf, generatePdf, renderTitlePage, renderCard, renderFooter, CardEntry
+- [✓] `shared/export/formats/pdf/pdf-adapter.ts` — PdfFormatAdapter с методами enrich() и serialize()
+- [✓] `shared/export/formats/pdf/pdf-registration.ts` — registerPdfFormat(), initPdfFormat()
+- [✓] `shared/export/formats/pdf/index.ts` — barrel export
+- [✓] DEPRECATED комментарий в CoursePdfExportService
+- [✓] eslint.config.js — исключение shared/export/formats/ для импорта из entities/
+- [✓] scripts/audit-fsd.mjs — аналогичное исключение для FSD-аудита
+
+**Этап 4: JSON Format** ⏳
+
+- [ ] `shared/export/formats/json/coursebundle-v2.ts` — Transformer normalized → CourseBundle v2
+- [ ] `shared/export/formats/json/coursebundle-v1.ts` — Transformer normalized → CourseBundle v1
+- [ ] `shared/export/formats/json/json-serializers.ts` — JSON.stringify + Blob
+- [ ] `shared/export/formats/json/json-parsers.ts` — Парсеры: parseCourseBundle, parseScormExport
+- [ ] `shared/export/formats/json/json-adapter.ts` — JsonFormatAdapter
+- [ ] `shared/export/formats/json/index.ts` — barrel export
+
+**Этап 5: Services** ⏳
+
+- [ ] `shared/export/services/export.service.ts` — ExportService
+- [ ] `shared/export/services/import.service.ts` — ImportService
+- [ ] `shared/export/services/index.ts` — barrel export
+
+**Этап 6: GUI** ⏳
+
+- [ ] `widgets/export-ui/import-dialog/` — ImportDialogComponent
+- [ ] `widgets/export-ui/export-dialog/` — ExportDialogComponent (параметризованный)
+- [ ] `widgets/export-ui/export-button/` — ExportButtonComponent
+- [ ] `widgets/export-ui/export-tab/` — ExportTabComponent для ExplorerDetailComponent
+- [ ] `widgets/export-ui/index.ts` — barrel export
+
+**Этап 7: Интеграция и деprecation** ⏳
+
+- [ ] Интеграция export-tab в ExplorerDetailComponent
+- [ ] Добавление закладок «Экспорт» в builder-диалоги
+- [ ] Удаление CoursePdfExportService
+- [ ] Обновление barrel exports
+
+**Этап 8: Документация** ⏳
+
+- [ ] `docs/ARCHITECTURE/ARCHITECTURE.export.md` — архитектура подсистемы
+- [ ] `docs/FEATURES/EXPORT-IMPORT.md` — feature spec GUI
+- [ ] Обновление `docs/INDEX.md`
+
+**Матрица: файл ↔ задача ↔ документ (экспорт/импорт)**
+
+| Файл (путь)                                                     | Задача       | Документ                           | Статус |
+| --------------------------------------------------------------- | ------------ | ---------------------------------- | ------ |
+| `shared/export/core/export-context.ts`                          | Этап 1       | `ARCHITECTURE.export.md`           | ✓      |
+| `shared/export/core/export-registry.ts`                         | Этап 1       | `ARCHITECTURE.export.md`           | ✓      |
+| `shared/export/types/export.types.ts`                           | Этап 1       | `ARCHITECTURE.export.md`           | ✓      |
+| `entities/card/export.adapter.ts`                               | Этап 2       | `ARCHITECTURE.export.md`           | ✓      |
+| `shared/export/formats/pdf/pdf-enricher.ts`                     | Этап 3       | `ARCHITECTURE.export.md`           | ✓      |
+| `shared/export/formats/pdf/card-renderers.ts`                   | Этап 3       | `ARCHITECTURE.export.md`           | ✓      |
+| `shared/export/formats/pdf/pdf-serializers.ts`                  | Этап 3       | `ARCHITECTURE.export.md`           | ✓      |
+| `shared/export/formats/pdf/pdf-adapter.ts`                      | Этап 3       | `ARCHITECTURE.export.md`           | ✓      |
+| `features/course-builder/services/course-pdf-export.service.ts` | Этап 3       | `ARCHITECTURE.export.md`           | →      |
+
+
 **G12 — Editor UX (упрощение редактора карточек)**
 
 Контекст: `card-form` (~650 строк TS + ~350 HTML) + `card-validation` (~490 строк) обслуживают **10** `CardKind`; дублируются блоки вариантов (select / timed / reading / sound / symbol); на каждый вариант — **строка + полная лексема** (pinyin, zhuyin, palladius, ipa). Цель: **≤ 8 полей** в базовом режиме для типовой select-карточки; новый kind — **один файл формы**, не правка god-component.
@@ -1044,6 +1138,9 @@ Definition of Done:
 | `shared/utils/markdown-field/`                                  | —           | —                                  | ✓      |
 | `shared/utils/pagination/`                                      | —           | `CARD-CATALOG.md`                  | ✓      |
 | `shared/utils/cards/`                                           | —           | —                                  | ✓      |
+| `shared/export/core/`                                         | Экспорт/импорт | `ARCHITECTURE.export.md`        | ✓      |
+| `shared/export/formats/pdf/`                                  | Экспорт/импорт | `ARCHITECTURE.export.md`        | ✓      |
+| `entities/card/export.adapter.ts`                             | Экспорт/импорт | `ARCHITECTURE.export.md`        | ✓      |
 | `app/app.routes.ts`                                             | G14f        | `ARCHITECTURE.md`                  | ✓      |
 | `app/app.config.ts`                                             | G15         | `ARCHITECTURE.md`                  | ✓      |
 | `widgets/sidebar-navigation-left/`                              | G8          | —                                  | ✓      |
