@@ -26,6 +26,11 @@ import { ExportRegistry } from '../shared/export/core/export-registry';
 import { registerPdfFormat } from '../shared/export/formats/pdf/pdf-registration';
 import { registerJsonFormat } from '../shared/export/formats/json/json-adapter';
 import { initExportRegistry } from '../shared/export/services/export.service';
+import { CourseAdapter } from '../entities/course/export/export.adapter';
+import { ProgramAdapter } from '../entities/program/export/export.adapter';
+import { LessonAdapter } from '../entities/lesson/export/export.adapter';
+import { ScenarioAdapter } from '../entities/scenario/export/export.adapter';
+import { CardAdapter } from '../entities/card/export/export.adapter';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -53,8 +58,15 @@ export const appConfig: ApplicationConfig = {
       repairUserContentOverlayIfNeeded();
       injector.get(SyncQueueBootstrap);
 
-      // Инициализация реестра экспорта (PDF, JSON форматы)
+      // Инициализация реестра экспорта (entity + format адаптеры)
       const exportRegistry = new ExportRegistry();
+      // Entity adapters
+      exportRegistry.registerEntity(CourseAdapter);
+      exportRegistry.registerEntity(ProgramAdapter);
+      exportRegistry.registerEntity(LessonAdapter);
+      exportRegistry.registerEntity(ScenarioAdapter);
+      exportRegistry.registerEntity(CardAdapter);
+      // Format adapters
       registerPdfFormat(exportRegistry);
       registerJsonFormat(exportRegistry);
       initExportRegistry(exportRegistry);

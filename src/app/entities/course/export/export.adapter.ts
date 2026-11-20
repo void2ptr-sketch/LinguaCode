@@ -9,7 +9,9 @@
 import type { EntityAdapter } from '../../../shared/export/core/entity-adapter';
 import type { ExtractedEntities, NormalizedEntity } from '../../../shared/export/core/export-context';
 import type { ExportEntityKind } from '../../../shared/export/types/export.types';
-import type { Course } from '../model';
+import type { Course, Lesson, Program } from '../model';
+import type { Scenario } from '../../scenario/model/scenario.types';
+import type { Card } from '../../card/model/card.types';
 
 /**
  * Адаптер для извлечения и нормализации курсов.

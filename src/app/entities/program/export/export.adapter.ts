@@ -10,6 +10,9 @@ import type { EntityAdapter } from '../../../shared/export/core/entity-adapter';
 import type { ExtractedEntities, NormalizedEntity } from '../../../shared/export/core/export-context';
 import type { ExportEntityKind } from '../../../shared/export/types/export.types';
 import type { Program } from '../model';
+import type { Lesson } from '../../course/model/lesson.types';
+import type { Scenario } from '../../scenario/model/scenario.types';
+import type { Card } from '../../card/model/card.types';
 
 /**
  * Адаптер для извлечения и нормализации программ.
