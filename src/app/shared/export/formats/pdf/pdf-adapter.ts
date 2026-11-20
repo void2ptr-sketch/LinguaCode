@@ -160,6 +160,7 @@ export const PdfFormatAdapter = {
           card: enrichedCard as CardEntry['card'],
           scenarioTitle: mapping.scenarioTitle,
           lessonTitle: String(mapping.lessonTitle),
+          cardTitle: String(enrichedCard['promptKnown'] ?? enrichedCard['title'] ?? ''),
         });
       }
     }
@@ -170,6 +171,8 @@ export const PdfFormatAdapter = {
       cardEntries,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       lessons as any,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      scenarios as any,
       generationOptions,
     );
 
