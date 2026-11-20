@@ -39,11 +39,13 @@ export const PdfFormatAdapter = {
     context: ExportContext,
     options?: Record<string, unknown>,
   ): Record<string, unknown> {
-    const entities = context.entities as Record<string, unknown>;
-    const course = entities['course'] as Course;
-    if (!course) {
+    // ExtractedEntities использует множественное число: courses, lessons, scenarios, cards
+    // Каждый элемент — NormalizedEntity { id, kind, data }
+    const courses = context.entities.courses;
+    if (!courses || courses.length === 0) {
       throw new Error('Course is required for PDF export');
     }
+    const course = courses[0].data as Course;
 
     // Парсим этапы из authoring.idea
     const idea = course.authoring?.idea ?? '';
@@ -51,18 +53,17 @@ export const PdfFormatAdapter = {
 
     // Если stages пустые — генерируем из структуры курса
     if (stages.length === 0) {
-      const entities = context.entities as Record<string, unknown>;
-      const lessons = entities['lessons'] as { id: string; title: string; scenarioIds?: readonly string[]; order: number }[];
-      const scenarios = entities['scenarios'] as { id: string; title: string }[];
+      const lessons = context.entities.lessons.map((l) => l.data as { id: string; title: string; scenarioIds?: readonly string[]; order: number });
+      const scenarios = context.entities.scenarios.map((s) => s.data as { id: string; title: string });
       stages = generateDefaultStages(lessons, scenarios);
     }
 
     return {
       course,
       stages,
-      lessons: context.entities.lessons,
-      scenarios: context.entities.scenarios,
-      cards: context.entities.cards,
+      lessons: context.entities.lessons.map((l) => l.data),
+      scenarios: context.entities.scenarios.map((s) => s.data),
+      cards: context.entities.cards.map((c) => c.data),
       options,
     };
   },
