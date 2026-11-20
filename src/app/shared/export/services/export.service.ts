@@ -210,12 +210,23 @@ export class ExportService {
           result['program'] = [...bundle.programs];
           result['lesson'] = [...bundle.lessons];
           result['scenario'] = [...bundle.scenarios];
-          // Бэкенд возвращает карточки как BackendCardDto (kind в UPPER_CASE, JSONB content)
-          // — конвертируем через CardBackendAdapter для корректной работы PDF-экспорта
-          const rawCards = bundle.cards as unknown as BackendCardDto[];
-          result['card'] = rawCards.length > 0
-            ? CardBackendAdapter.toCards(rawCards)
-            : [];
+          // Бэкенд может возвращать карточки в двух форматах:
+          // 1. BackendCardDto[] (kind: 'SELECT', id: number, dataJson: JSONB string)
+          // 2. Card[] (kind: 'select', id: string, dataJson: undefined/object)
+          // Определяем формат по первому элементу и конвертируем при необходимости
+          const rawCards = bundle.cards as unknown[];
+          if (rawCards.length > 0) {
+            const first = rawCards[0] as Record<string, unknown>;
+            const kind = first['kind'];
+            // BackendCardDto: kind в UPPER_CASE (SELECT)
+            // Frontend Card: kind в lowercase (select)
+            const isBackendDto = typeof kind === 'string' && kind === kind.toUpperCase() && kind !== kind.toLowerCase();
+            result['card'] = isBackendDto
+              ? CardBackendAdapter.toCards(rawCards as unknown as BackendCardDto[])
+              : rawCards as Card[];
+          } else {
+            result['card'] = [];
+          }
           break;
         }
 

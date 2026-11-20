@@ -135,6 +135,7 @@ export const PdfFormatAdapter = {
       if (!rawCard || typeof rawCard !== 'object' || !('kind' in rawCard)) {
         continue;
       }
+
       const cardId = (rawCard as { id?: string }).id;
       let mapping = cardId ? cardToScenario.get(String(cardId)) : undefined;
 

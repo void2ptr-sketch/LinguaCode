@@ -90,7 +90,7 @@ function parseCardContent(dto: BackendCardDto): ParsedCardContent {
     const parsed: Record<string, unknown> =
       typeof rawContent === 'string'
         ? JSON.parse(rawContent)
-        : (rawContent as Record<string, unknown>);
+        : ((rawContent as Record<string, unknown>) || {});
 
     // Normalize kind to uppercase for the switch statement (mock data may have lowercase)
     const kind = String(parsed['kind'] ?? dto.kind).toUpperCase() as BackendCardKind;
@@ -605,9 +605,11 @@ export const CardBackendAdapter = {
    * it is returned as-is without transformation.
    */
   toCard(dto: BackendCardDto): Card {
-    // Fast-path: if dataJson is already a structured object (mock returns frontend Card),
-    // the dto itself is likely a frontend Card — return as-is.
-    if (typeof dto.dataJson !== 'string') {
+    // Fast-path: only if this is already a frontend Card (kind is lowercase).
+    // Backend DTOs have kind in UPPER_CASE (e.g. 'SELECT') — must go through
+    // the full conversion pipeline to normalise kind to lowercase.
+    const kindStr = String(dto.kind ?? '');
+    if (kindStr === kindStr.toLowerCase() && typeof dto.dataJson !== 'string') {
       return dto as unknown as Card;
     }
 
