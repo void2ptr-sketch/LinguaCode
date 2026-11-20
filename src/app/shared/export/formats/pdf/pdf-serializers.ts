@@ -120,9 +120,7 @@ export async function generatePdf(
   // --- Титульная страница с оглавлением (стр. 1) ---
   // lessonPageMap: lessonTitle → { pageNumber, y } — страница и Y-координата заголовка этапа в оглавлении
   const lessonPageMap = new Map<string, { pageNumber: number; y: number }>();
-  if (stages.length > 0) {
-    renderTitlePage(doc, courseTitle, stages, cardEntries, lessons, lessonPageMap);
-  }
+  renderTitlePage(doc, courseTitle, stages, cardEntries, lessons, lessonPageMap);
 
   // --- Страницы карточек (стр. 2+) ---
   // Страница 1 — титульная, карточки начинаются со страницы 2
@@ -195,72 +193,137 @@ export function renderTitlePage(
     }
   }
 
-  // Сопоставляем этапы идеи с уроками по порядку
-  for (let stageIdx = 0; stageIdx < stages.length; stageIdx++) {
-    const stage = stages[stageIdx];
-    const lesson = lessons[stageIdx];
-    if (!lesson) continue;
+  // --- Оглавление ---
+  // Если stages пустой — строим из lessons → сценарии
+  if (stages.length === 0) {
+    for (const lesson of lessons) {
+      if (!lesson) continue;
 
-    // Проверяем переполнение перед заголовком этапа (заголовок + отступ)
-    const stageHeaderHeight = 16;
-    if (y + stageHeaderHeight > PAGE_HEIGHT - MARGIN - 20) {
-      doc.addPage();
-      y = MARGIN;
-    }
-
-    // Заголовок этапа — запоминаем страницу и Y-координату для этого урока
-    lessonPageMap.set(lesson.title, {
-      pageNumber: doc.getNumberOfPages(),
-      y,
-    });
-
-    // Заголовок этапа
-    doc.setFontSize(12);
-    doc.setTextColor(51, 51, 51);
-    const stageHeader = `Этап ${stageIdx + 1}: ${stage.title}`;
-    doc.text(stageHeader, MARGIN, y);
-    y += stageHeaderHeight;
-
-    // Собираем все сценарии этого урока
-    const lessonScenarioTitles = cardEntries
-      .filter((e) => e.lessonTitle === lesson.title)
-      .reduce<string[]>((acc, e) => {
-        if (!acc.includes(e.scenarioTitle)) acc.push(e.scenarioTitle);
-        return acc;
-      }, []);
-
-    // Сопоставляем вопросы из идеи со сценариями урока по названию
-    for (const question of stage.questions) {
-      const scenarioTitle = lessonScenarioTitles.find((st) => st === question);
-      const pageRef = scenarioTitle ? scenarioFirstPage.get(scenarioTitle) : null;
-      const pageStr = pageRef ? ` → с. ${pageRef}` : '';
-
-      doc.setFontSize(9);
-      doc.setTextColor(85, 85, 85);
-      const text = `  • ${question}${pageStr}`;
-
-      // Проверяем переполнение страницы
-      const lines = doc.splitTextToSize(text, CONTENT_WIDTH - 20);
-      const h = lines.length * 12;
-
-      if (y + h > PAGE_HEIGHT - MARGIN - 20) {
+      // Проверяем переполнение перед заголовком урока
+      const lessonHeaderHeight = 16;
+      if (y + lessonHeaderHeight > PAGE_HEIGHT - MARGIN - 20) {
         doc.addPage();
         y = MARGIN;
       }
 
-      doc.text(lines, MARGIN + 10, y);
+      // Запоминаем позицию урока для ссылок
+      lessonPageMap.set(lesson.title, {
+        pageNumber: doc.getNumberOfPages(),
+        y,
+      });
 
-      // Добавляем кликабельную ссылку на страницу карточки
-      if (pageRef) {
-        doc.link(MARGIN + 10, y - 8, CONTENT_WIDTH - 20, h + 4, {
-          pageNumber: pageRef,
-        });
+      // Заголовок урока
+      doc.setFontSize(12);
+      doc.setTextColor(51, 51, 51);
+      doc.text(lesson.title, MARGIN, y);
+      y += lessonHeaderHeight;
+
+      // Собираем уникальные сценарии этого урока
+      const lessonScenarioTitles = cardEntries
+        .filter((e) => e.lessonTitle === lesson.title)
+        .reduce<string[]>((acc, e) => {
+          if (!acc.includes(e.scenarioTitle)) acc.push(e.scenarioTitle);
+          return acc;
+        }, []);
+
+      // Рендерим сценарии
+      for (const scenarioTitle of lessonScenarioTitles) {
+        const pageRef = scenarioFirstPage.get(scenarioTitle);
+        const pageStr = pageRef ? ` → с. ${pageRef}` : '';
+
+        doc.setFontSize(9);
+        doc.setTextColor(85, 85, 85);
+        const text = `  • ${scenarioTitle}${pageStr}`;
+
+        const lines = doc.splitTextToSize(text, CONTENT_WIDTH - 20);
+        const h = lines.length * 12;
+
+        if (y + h > PAGE_HEIGHT - MARGIN - 20) {
+          doc.addPage();
+          y = MARGIN;
+        }
+
+        doc.text(lines, MARGIN + 10, y);
+
+        if (pageRef) {
+          doc.link(MARGIN + 10, y - 8, CONTENT_WIDTH - 20, h + 4, {
+            pageNumber: pageRef,
+          });
+        }
+
+        y += h + 4;
       }
 
-      y += h + 4;
+      y += 8;
     }
+  } else {
+    // Сопоставляем этапы идеи с уроками по порядку
+    for (let stageIdx = 0; stageIdx < stages.length; stageIdx++) {
+      const stage = stages[stageIdx];
+      const lesson = lessons[stageIdx];
+      if (!lesson) continue;
 
-    y += 8;
+      // Проверяем переполнение перед заголовком этапа (заголовок + отступ)
+      const stageHeaderHeight = 16;
+      if (y + stageHeaderHeight > PAGE_HEIGHT - MARGIN - 20) {
+        doc.addPage();
+        y = MARGIN;
+      }
+
+      // Заголовок этапа — запоминаем страницу и Y-координату для этого урока
+      lessonPageMap.set(lesson.title, {
+        pageNumber: doc.getNumberOfPages(),
+        y,
+      });
+
+      // Заголовок этапа
+      doc.setFontSize(12);
+      doc.setTextColor(51, 51, 51);
+      const stageHeader = `Этап ${stageIdx + 1}: ${stage.title}`;
+      doc.text(stageHeader, MARGIN, y);
+      y += stageHeaderHeight;
+
+      // Собираем все сценарии этого урока
+      const lessonScenarioTitles = cardEntries
+        .filter((e) => e.lessonTitle === lesson.title)
+        .reduce<string[]>((acc, e) => {
+          if (!acc.includes(e.scenarioTitle)) acc.push(e.scenarioTitle);
+          return acc;
+        }, []);
+
+      // Сопоставляем вопросы из идеи со сценариями урока по названию
+      for (const question of stage.questions) {
+        const scenarioTitle = lessonScenarioTitles.find((st) => st === question);
+        const pageRef = scenarioTitle ? scenarioFirstPage.get(scenarioTitle) : null;
+        const pageStr = pageRef ? ` → с. ${pageRef}` : '';
+
+        doc.setFontSize(9);
+        doc.setTextColor(85, 85, 85);
+        const text = `  • ${question}${pageStr}`;
+
+        // Проверяем переполнение страницы
+        const lines = doc.splitTextToSize(text, CONTENT_WIDTH - 20);
+        const h = lines.length * 12;
+
+        if (y + h > PAGE_HEIGHT - MARGIN - 20) {
+          doc.addPage();
+          y = MARGIN;
+        }
+
+        doc.text(lines, MARGIN + 10, y);
+
+        // Добавляем кликабельную ссылку на страницу карточки
+        if (pageRef) {
+          doc.link(MARGIN + 10, y - 8, CONTENT_WIDTH - 20, h + 4, {
+            pageNumber: pageRef,
+          });
+        }
+
+        y += h + 4;
+      }
+
+      y += 8;
+    }
   }
 
   // Нижний колонтитул
