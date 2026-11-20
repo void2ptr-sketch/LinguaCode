@@ -22,14 +22,15 @@ export type FormatAdapter<T = ExportResult> = {
    * Обогащает данные контекста специфичными для формата данными.
    * @param context — контекст экспорта.
    * @param options — опции экспорта.
-   * @returns Обновлённый контекст с обогащёнными данными.
+   * @returns Обогащённые данные для сериализации.
    */
-  enrich(context: ExportContext, options: ExportOptions): ExportContext;
+  enrich(context: ExportContext, options: ExportOptions): Record<string, unknown>;
 
   /**
    * Сериализует обогащённые данные в результирующий формат.
-   * @param context — обогащённый контекст экспорта.
+   * @param enriched — обогащённые данные из enrich().
+   * @param generationOptions — опции генерации (для PDF: шрифт и др.).
    * @returns Результат сериализации.
    */
-  serialize(context: ExportContext): T;
+  serialize(enriched: Record<string, unknown>, generationOptions?: Record<string, unknown>): T;
 };

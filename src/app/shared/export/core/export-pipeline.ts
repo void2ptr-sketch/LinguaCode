@@ -10,6 +10,9 @@ import type { ExportEntityKind, ExportFormat, ExportOptions, ExportResult } from
 import type { ExportContext } from './export-context';
 import { ExportRegistry } from './export-registry';
 
+/** Путь к шрифту относительно корня проекта (public/). */
+const FONT_PATH = 'assets/fonts/DejaVuSansCondensed.ttf';
+
 /**
  * Создаёт контекст экспорта.
  */
@@ -82,9 +85,38 @@ export async function runExportPipeline(
 
   // 5. SERIALIZE: FormatAdapter.serialize
   context.progress = { percent: 80, status: 'serializing', entityKind };
-  const result = formatAdapter.serialize(enrichedContext);
+
+  // Для PDF загружаем шрифт и передаём generationOptions
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let generationOptions: any | undefined;
+  if (format === 'pdf') {
+    try {
+      const fontUrl = `${FONT_PATH}`;
+      const fontResponse = await fetch(fontUrl);
+      const fontArrayBuffer = await fontResponse.arrayBuffer();
+      const fontBase64 = arrayBufferToBase64(fontArrayBuffer);
+      generationOptions = { fontData: fontBase64 };
+    } catch {
+      throw new Error('Не удалось загрузить шрифт для PDF-экспорта');
+    }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const result = formatAdapter.serialize(enrichedContext as any, generationOptions);
 
   context.progress = { percent: 100, status: 'completed', entityKind };
 
   return result;
+}
+
+/**
+ * Конвертирует ArrayBuffer в base64-строку.
+ */
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
 }
