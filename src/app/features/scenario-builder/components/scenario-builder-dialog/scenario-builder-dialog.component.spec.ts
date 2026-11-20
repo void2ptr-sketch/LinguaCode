@@ -207,6 +207,7 @@ describe('ScenarioBuilderDialogComponent', () => {
       editorLoading: vi.fn().mockReturnValue(false),
       error: vi.fn().mockReturnValue(null),
       courses: vi.fn().mockReturnValue([]),
+      editingScenario: vi.fn().mockReturnValue(null),
     };
 
     beforeEach(async () => {

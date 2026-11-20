@@ -12,12 +12,14 @@
 
     <app-lesson-form
       [draft]="draft()"
+      [entityId]="store.editingLesson()?.id ?? ''"
       [candidateLessons]="store.candidateLessons()"
       [readOnly]="store.isReadOnly()"
       [languagePairs]="languagePairs()"
       [courses]="courses()"
       [programs]="programs()"
       (draftChange)="updateDraft($event)"
+      (actionRequested)="onActionRequested($event)"
     />
   }
 </mat-dialog-content>

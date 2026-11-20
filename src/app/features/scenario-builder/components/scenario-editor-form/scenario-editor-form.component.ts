@@ -3,11 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
-import { MatTooltipModule } from '@angular/material/tooltip';
 
 import {
   ContentHierarchySelectorComponent,
@@ -19,6 +17,10 @@ import type { ProgramWithLessons } from '../../../../entities/program/model';
 import type { Lesson } from '../../../../entities/course/model/lesson.types';
 import type { LanguagePairDto } from '../../../../entities/language-pair/api';
 import type { ScenarioFormDraft } from '../../utils/scenario-form-draft.utils';
+import {
+  ExportImportPanelComponent,
+  type ExportImportRequestedEvent,
+} from '../../../../shared/export/ui/export-import-panel';
 
 /** Payment tier labels in Russian. */
 const TIER_LABELS: Record<string, string> = {
@@ -40,12 +42,11 @@ const TIER_LABELS: Record<string, string> = {
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
-    MatIconModule,
     MatInputModule,
     MatSelectModule,
     MatTabsModule,
-    MatTooltipModule,
     ContentHierarchySelectorComponent,
+    ExportImportPanelComponent,
   ],
   templateUrl: './scenario-editor-form.component.html',
   styleUrl: './scenario-editor-form.component.scss',
@@ -53,6 +54,8 @@ const TIER_LABELS: Record<string, string> = {
 export class ScenarioEditorFormComponent {
   /** Required scenario form draft being edited. */
   readonly draft = input.required<ScenarioFormDraft>();
+  /** Entity ID (empty for new/uncreated entities). */
+  readonly entityId = input<string>('');
   /** Whether the form is in read-only mode. */
   readonly readOnly = input(false);
   /** Available courses for the current language pair. */
@@ -68,21 +71,9 @@ export class ScenarioEditorFormComponent {
   readonly draftChange = output<ScenarioFormDraft>();
 
   /**
-   * Emits when the user requests a scenario export.
-   *
-   * @remarks
-   * The payload indicates the export type: pdf-without-hints, pdf-with-hints,
-   * or json (CourseBundle).
+   * Emits when the user requests an export or import action via ExportImportPanel.
    */
-  readonly exportRequested = output<'pdf-without-hints' | 'pdf-with-hints' | 'json'>();
-
-  /**
-   * Emits when the user requests to import a JSON file.
-   *
-   * @remarks
-   * The payload is the selected `File` object.
-   */
-  readonly importRequested = output<File>();
+  readonly actionRequested = output<ExportImportRequestedEvent>();
 
   /** Levels rendered on the scenario «Размещение» tab. */
   readonly hierarchyLevels: readonly HierarchyLevel[] = [
@@ -175,40 +166,12 @@ export class ScenarioEditorFormComponent {
     return (this.draft().scenarioOrder ?? 0) <= 0;
   }
 
-  // ── Export ──
-
   /**
-   * Emits when the user requests a PDF export without hints.
-   */
-  onExportPdfWithoutHints(): void {
-    this.exportRequested.emit('pdf-without-hints');
-  }
-
-  /**
-   * Emits when the user requests a PDF export with answers (hints).
-   */
-  onExportPdfWithHints(): void {
-    this.exportRequested.emit('pdf-with-hints');
-  }
-
-  /**
-   * Emits when the user requests a JSON (CourseBundle) export.
-   */
-  onExportJson(): void {
-    this.exportRequested.emit('json');
-  }
-
-  /**
-   * Emits when the user selects a file for JSON import.
+   * Delegates export/import actions to the parent component.
    *
-   * @param event — The file input change event.
+   * @param event — The action requested via ExportImportPanel.
    */
-  onImportFile(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (file) {
-      this.importRequested.emit(file);
-    }
-    input.value = '';
+  onActionRequested(event: ExportImportRequestedEvent): void {
+    this.actionRequested.emit(event);
   }
 }

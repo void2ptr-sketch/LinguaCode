@@ -1,0 +1,56 @@
+.export-import-panel {
+  &__tab {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  &__hint {
+    margin: 0;
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__import-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  &__import-hint {
+    margin: 0;
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  &__import-actions {
+    display: flex;
+    align-items: center;
+  }
+
+  &__import-label {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  &__file-input {
+    display: none;
+  }
+
+  // ── Inline mode ──
+  &__inline {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+}

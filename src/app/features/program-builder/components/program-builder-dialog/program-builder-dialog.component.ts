@@ -31,12 +31,12 @@ import {
   serializeProgramFormDraft,
 } from '../../utils/program-form-draft.utils';
 import { ProgramFormComponent } from '../program-form/program-form.component';
-import type { ProgramExportType } from '../program-form/program-form.component';
 import type {
   ProgramBuilderDialogData,
   ProgramBuilderDialogResult,
 } from './program-builder-dialog.types';
 import type { ProgramFormDraft } from '../../types';
+import type { ExportImportRequestedEvent } from '../../../../shared/export/ui/export-import-panel';
 
 /**
  * Modal dialog component for creating and editing programs.
@@ -213,18 +213,18 @@ export class ProgramBuilderDialogComponent implements OnInit {
   }
 
   /**
-   * Handles export requests from the program form's Export tab.
+   * Handles export/import requests from the program form's ExportImportPanel.
    *
-   * @param type — The requested export type (pdf-without-hints, pdf-with-hints, json, scorm).
+   * @param event — The action requested via ExportImportPanel.
    */
-  async onExportRequested(type: ProgramExportType): Promise<void> {
+  async onActionRequested(event: ExportImportRequestedEvent): Promise<void> {
     const program = this.store.editingProgram();
     if (!program) {
       this.snackBar.open('Программа не загружена', 'Закрыть', { duration: 3000 });
       return;
     }
 
-    switch (type) {
+    switch (event.action) {
       case 'pdf-without-hints':
       case 'pdf-with-hints': {
         this.snackBar.open('PDF-экспорт — в разработке', 'Закрыть', { duration: 3000 });
@@ -240,13 +240,11 @@ export class ProgramBuilderDialogComponent implements OnInit {
         this.snackBar.open('SCORM / xAPI — в разработке', 'Закрыть', { duration: 3000 });
         return;
       }
-    }
-  }
 
-  /**
-   * Handles import requests from the program form's Import section.
-   */
-  async onImportRequested(): Promise<void> {
-    this.snackBar.open('Импорт JSON — в разработке', 'Закрыть', { duration: 3000 });
+      case 'import': {
+        this.snackBar.open('Импорт JSON — в разработке', 'Закрыть', { duration: 3000 });
+        return;
+      }
+    }
   }
 }

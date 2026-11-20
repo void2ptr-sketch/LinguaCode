@@ -1,0 +1,34 @@
+/**
+ * Types for the universal ExportImportPanel component.
+ */
+
+/** Rendering mode for the export/import panel. */
+export type ExportImportMode = 'inline' | 'dialog' | 'tab';
+
+/** Entity kinds supported by the panel. */
+export type ExportImportEntityKind = 'course' | 'program' | 'lesson' | 'scenario' | 'card';
+
+/** Export action type (delegated to ExportService). */
+export type ExportImportAction = 'pdf-without-hints' | 'pdf-with-hints' | 'json' | 'scorm' | 'import';
+
+/** Context passed to the ExportImportPanel component. */
+export type ExportImportContext = {
+  /** Kind of the entity being exported/imported. */
+  entityKind: ExportImportEntityKind;
+  /** ID of the entity (may be empty for new/uncreated entities). */
+  entityId: string;
+  /** Rendering mode: inline buttons, dialog opener, or full tab. */
+  mode?: ExportImportMode;
+  /** Disable all actions. */
+  disabled?: boolean;
+  /** Show import button/action. */
+  showImport?: boolean;
+};
+
+/** Event emitted when an export/import action is requested. */
+export type ExportImportRequestedEvent = {
+  /** The action to perform. */
+  action: ExportImportAction;
+  /** The file selected for import (only for 'import' action). */
+  file?: File;
+};

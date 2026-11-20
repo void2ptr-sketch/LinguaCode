@@ -3,11 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
-import { MatTooltipModule } from '@angular/material/tooltip';
 
 import {
   ContentHierarchySelectorComponent,
@@ -20,6 +18,10 @@ import type { LanguagePairDto } from '../../../../entities/language-pair/api';
 import type { ProgramWithLessons } from '../../../../entities/program/model';
 import type { LessonFormDraft } from '../../types';
 import { AppSettingsService } from '../../../../shared/api/app-settings.service';
+import {
+  ExportImportPanelComponent,
+  type ExportImportRequestedEvent,
+} from '../../../../shared/export/ui/export-import-panel';
 
 /** Tier labels for the access level selector (RU). */
 const TIER_LABELS: Record<string, string> = {
@@ -52,12 +54,11 @@ const TIER_LABELS: Record<string, string> = {
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
-    MatIconModule,
     MatInputModule,
     MatSelectModule,
     MatTabsModule,
-    MatTooltipModule,
     ContentHierarchySelectorComponent,
+    ExportImportPanelComponent,
   ],
   templateUrl: './lesson-form.component.html',
   styleUrl: './lesson-form.component.scss',
@@ -72,6 +73,14 @@ export class LessonFormComponent {
    * Immutable from the component's perspective — use `draftChange` to emit updates.
    */
   readonly draft = input.required<LessonFormDraft>();
+
+  /**
+   * Entity ID (empty for new/uncreated entities).
+   *
+   * @remarks
+   * Used by ExportImportPanel to determine if export is available.
+   */
+  readonly entityId = input<string>('');
 
   /**
    * Candidate lessons for the prerequisite selector.
@@ -122,6 +131,11 @@ export class LessonFormComponent {
    * with the new draft value.
    */
   readonly draftChange = output<LessonFormDraft>();
+
+  /**
+   * Emits when the user requests an export or import action via ExportImportPanel.
+   */
+  readonly actionRequested = output<ExportImportRequestedEvent>();
 
   /** Levels rendered on the lesson «Размещение» tab. */
   readonly hierarchyLevels: readonly HierarchyLevel[] = ['languagePair', 'course', 'program'];
@@ -211,5 +225,14 @@ export class LessonFormComponent {
       ...this.draft(),
       programId: programId ?? '',
     });
+  }
+
+  /**
+   * Delegates export/import actions to the parent component.
+   *
+   * @param event — The action requested via ExportImportPanel.
+   */
+  onActionRequested(event: ExportImportRequestedEvent): void {
+    this.actionRequested.emit(event);
   }
 }

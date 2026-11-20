@@ -3,11 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
-import { MatTooltipModule } from '@angular/material/tooltip';
 
 import {
   ContentHierarchySelectorComponent,
@@ -20,9 +18,10 @@ import type { ProgramRequiredTier } from '../../../../entities/program/model';
 import type { ProgramFormDraft } from '../../types';
 import { AppSettingsService } from '../../../../shared/api/app-settings.service';
 import { MarkdownFieldComponent } from '../../../../shared/utils/markdown-field';
-
-/** Types of program export operations. */
-export type ProgramExportType = 'pdf-without-hints' | 'pdf-with-hints' | 'json' | 'scorm';
+import {
+  ExportImportPanelComponent,
+  type ExportImportRequestedEvent,
+} from '../../../../shared/export/ui/export-import-panel';
 
 /** Labels for program access tiers (RU). */
 const TIER_LABELS: Record<ProgramRequiredTier, string> = {
@@ -52,13 +51,12 @@ const TIER_LABELS: Record<ProgramRequiredTier, string> = {
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
-    MatIconModule,
     MatInputModule,
     MatSelectModule,
     MatTabsModule,
-    MatTooltipModule,
     ContentHierarchySelectorComponent,
     MarkdownFieldComponent,
+    ExportImportPanelComponent,
   ],
   templateUrl: './program-form.component.html',
   styleUrl: './program-form.component.scss',
@@ -73,6 +71,14 @@ export class ProgramFormComponent {
    * Immutable from the component's perspective — use `draftChange` to emit updates.
    */
   readonly draft = input.required<ProgramFormDraft>();
+
+  /**
+   * Entity ID (empty for new/uncreated entities).
+   *
+   * @remarks
+   * Used by ExportImportPanel to determine if export is available.
+   */
+  readonly entityId = input<string>('');
 
   /**
    * Whether the form is in read-only mode.
@@ -108,18 +114,9 @@ export class ProgramFormComponent {
   readonly draftChange = output<ProgramFormDraft>();
 
   /**
-   * Emits when the user requests a program export.
-   *
-   * @remarks
-   * The payload indicates the export type: pdf-without-hints, pdf-with-hints,
-   * json (CourseBundle), or scorm (SCORM/xAPI package).
+   * Emits when the user requests an export or import action via ExportImportPanel.
    */
-  readonly exportRequested = output<ProgramExportType>();
-
-  /**
-   * Emits when the user requests to import a CourseBundle JSON file.
-   */
-  readonly importRequested = output<void>();
+  readonly actionRequested = output<ExportImportRequestedEvent>();
 
   /** Levels rendered on the program «Размещение» tab. */
   readonly hierarchyLevels: readonly HierarchyLevel[] = ['languagePair', 'course'];
@@ -201,22 +198,11 @@ export class ProgramFormComponent {
   }
 
   /**
-   * Handles PDF export requests from the Export tab.
+   * Delegates export/import actions to the parent component.
    *
-   * @param withHints — Whether to include correct answers (hints) in the PDF.
+   * @param event — The action requested via ExportImportPanel.
    */
-  onExportPdf(withHints: boolean): void {
-    const type: ProgramExportType = withHints ? 'pdf-with-hints' : 'pdf-without-hints';
-    this.exportRequested.emit(type);
-  }
-
-  /**
-   * Handles file selection for JSON import.
-   */
-  onImportFile(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.importRequested.emit();
-    // Reset input for re-selection of the same file
-    input.value = '';
+  onActionRequested(event: ExportImportRequestedEvent): void {
+    this.actionRequested.emit(event);
   }
 }

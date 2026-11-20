@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   MAT_DIALOG_DATA,
   MatDialog,
@@ -14,7 +15,6 @@ import {
   MatDialogRef,
 } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
 
 import { CardCatalogSearchStore } from '../../../../entities/card/lib/store/card-catalog-search.store';
@@ -39,6 +39,7 @@ import type {
 } from './scenario-builder-dialog.types';
 import type { ProgramWithLessons } from '../../../../entities/program/model';
 import type { Lesson } from '../../../../entities/course/model/lesson.types';
+import type { ExportImportRequestedEvent } from '../../../../shared/export/ui/export-import-panel';
 
 /**
  * Scenario builder dialog component. Provides a modal interface for creating and editing scenarios,
@@ -264,16 +265,19 @@ export class ScenarioBuilderDialogComponent implements OnInit {
   // ── Export / Import stubs ──
 
   /**
-   * Handles export requests from the scenario form's Export tab.
+   * Handles export/import requests from the scenario form's ExportImportPanel.
+   *
+   * @param event — The action requested via ExportImportPanel.
    */
-  onExportRequested(): void {
-    this.snackBar.open('Экспорт — в разработке', 'Закрыть', { duration: 3000 });
-  }
-
-  /**
-   * Handles import requests from the scenario form's Import section.
-   */
-  onImportRequested(): void {
-    this.snackBar.open('Импорт — в разработке', 'Закрыть', { duration: 3000 });
+  onActionRequested(event: ExportImportRequestedEvent): void {
+    switch (event.action) {
+      case 'pdf-without-hints':
+      case 'pdf-with-hints':
+      case 'json':
+      case 'scorm':
+      case 'import':
+        this.snackBar.open('Экспорт/Импорт — в разработке', 'Закрыть', { duration: 3000 });
+        return;
+    }
   }
 }

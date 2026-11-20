@@ -23,7 +23,6 @@ import {
   serializeCourseFormDraft,
 } from '../../utils/course-form-draft.utils';
 import { CourseFormComponent } from '../course-form/course-form.component';
-import type { CourseExportType } from '../course-form/course-form.component';
 import type {
   CourseBuilderDialogData,
   CourseBuilderDialogResult,
@@ -33,8 +32,9 @@ import { extractEntitiesFromBundle } from '../../utils/course-bundle-import.util
 import { validateCourseBundle } from '../../../../entities/course/utils/course-bundle.utils';
 import type { CourseBundleTyped } from '../../../../entities/course/utils/course-bundle.types';
 import type { Course } from '../../../../entities/course/model';
-import { CourseImportDialogService } from '../course-import-dialog/course-import-dialog.service';
-import type { ImportPreview } from '../course-import-dialog/course-import-dialog.types';
+import type { ExportImportRequestedEvent } from '../../../../shared/export/ui/export-import-panel';
+import { ImportDialogService } from '../../../../shared/export/ui/import-dialog/import-dialog.service';
+import type { ImportPreview } from '../../../../shared/export/ui/export-dialog/export-dialog.types';
 
 /**
  * Modal dialog component for creating and editing courses.
@@ -63,7 +63,7 @@ export class CourseBuilderDialogComponent implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly logger = inject(AppLoggerService);
   private readonly languagePairsApi = inject(LanguagePairsApiService);
-  private readonly importDialog = inject(CourseImportDialogService);
+  private readonly importDialog = inject(ImportDialogService);
   readonly data = inject<CourseBuilderDialogData>(MAT_DIALOG_DATA);
   readonly store = inject(CourseBuilderStore);
 
@@ -178,13 +178,13 @@ export class CourseBuilderDialogComponent implements OnInit {
   }
 
   /**
-   * Handles export requests from the course form's Export tab.
+   * Handles export/import requests from the course form's ExportImportPanel.
    *
-   * @param type — The export type: pdf-without-hints, pdf-with-hints, json, or scorm.
+   * @param event — The action requested via ExportImportPanel.
    * @remarks
    * PDF and JSON export are implemented; SCORM is a placeholder.
    */
-  async onExportRequested(type: CourseExportType): Promise<void> {
+  async onActionRequested(event: ExportImportRequestedEvent): Promise<void> {
     const course = this.store.editingCourse();
     if (!course) {
       this.snackBar.open('Курс не загружен', 'Закрыть', { duration: 3000 });
@@ -192,14 +192,9 @@ export class CourseBuilderDialogComponent implements OnInit {
     }
 
     // ── PDF export ──
-    if (type === 'pdf-without-hints' || type === 'pdf-with-hints') {
-      const withHints = type === 'pdf-with-hints';
+    if (event.action === 'pdf-without-hints' || event.action === 'pdf-with-hints') {
+      const withHints = event.action === 'pdf-with-hints';
       try {
-        const course = this.store.editingCourse();
-        if (!course) {
-          this.snackBar.open('Курс не загружен', 'Закрыть', { duration: 3000 });
-          return;
-        }
         await this.exportService.exportCoursePdf(course.id, withHints);
         this.snackBar.open('PDF успешно выгружен', 'Закрыть', { duration: 3000 });
       } catch (err) {
@@ -210,7 +205,7 @@ export class CourseBuilderDialogComponent implements OnInit {
     }
 
     // ── JSON export ──
-    if (type === 'json') {
+    if (event.action === 'json') {
       try {
         const json = await this.store.exportCourseBundle(course.id);
         if (!json) {
@@ -229,7 +224,15 @@ export class CourseBuilderDialogComponent implements OnInit {
     }
 
     // ── SCORM — placeholder ──
-    this.snackBar.open('SCORM / xAPI — в разработке', 'Закрыть', { duration: 3000 });
+    if (event.action === 'scorm') {
+      this.snackBar.open('SCORM / xAPI — в разработке', 'Закрыть', { duration: 3000 });
+      return;
+    }
+
+    // ── Import ──
+    if (event.action === 'import' && event.file) {
+      await this.handleImport(event.file);
+    }
   }
 
   /**
@@ -237,7 +240,7 @@ export class CourseBuilderDialogComponent implements OnInit {
    *
    * @param file — The JSON file selected by the user.
    */
-  async onImportRequested(file: File): Promise<void> {
+  private async handleImport(file: File): Promise<void> {
     const text = await file.text();
     const preview = await this.parseBundlePreview(text, file.size);
     if (!preview) {

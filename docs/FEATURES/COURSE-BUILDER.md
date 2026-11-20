@@ -52,31 +52,35 @@ Modal dialog для создания и редактирования курсо�
 
 ### CourseFormComponent
 
-Многовкладочная форма курса с 4 вкладками:
+Многовкладочная форма курса с 5 вкладками:
 
 | Вкладка           | Содержание                                                                                                  |
 | ----------------- | ----------------------------------------------------------------------------------------------------------- |
 | **Основное**      | Название каталога, описание, статус авторства, published                                                    |
 | **Практика**      | Режим навигации (guided/open), requireLessonForScenarios, enforceLessonPrerequisites, allowDifficultyFilter |
 | **Идея каталога** | Markdown-поле для описания идеи курса                                                                       |
-| **Экспорт**       | PDF без подсказок, PDF с ответами, JSON (CourseBundle), SCORM/xAPI                                          |
+| **Размещение**    | Селектор иерархии контента (languagePair)                                                                   |
+| **Публикация**    | Published флаг, requiredTier                                                                                |
+
+Вкладка «Экспорт» заменена на `<app-export-import-panel>` с `mode="tab"`.
 
 | Input      | Тип               | Назначение      |
 | ---------- | ----------------- | --------------- |
 | `draft`    | `CourseFormDraft` | Черновик формы  |
+| `entityId` | `string`          | ID сущности (для ExportImportPanel) |
 | `readOnly` | `boolean`         | Режим просмотра |
 
 | Output            | Назначение                                                                      |
 | ----------------- | ------------------------------------------------------------------------------- |
 | `draftChange`     | Изменение черновика                                                             |
-| `exportRequested` | Запрос экспорта: `'pdf-without-hints' \| 'pdf-with-hints' \| 'json' \| 'scorm'` |
+| `actionRequested` | Запрос действия экспорта/импорта (`ExportImportRequestedEvent`)                 |
 
 **Методы обновления черновика:**
 
 - `updateTitle(value)`, `updateDescription(value)`, `updatePublished(value)`
 - `updateAuthoringIdea(value)`, `updateAuthoringStatus(value)`
 - `updatePracticeMode(value)`, `updateRequireLessonForScenarios(value)`, `updateEnforceLessonPrerequisites(value)`, `updateAllowDifficultyFilter(value)`
-- `onExportPdf(withHints)` — обработка клика по кнопке экспорта PDF
+- `onActionRequested(event)` — делегирование действий ExportImportPanel
 
 ### ResetOverlayDialogComponent
 

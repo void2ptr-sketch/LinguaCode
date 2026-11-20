@@ -1,73 +1,65 @@
 # EXPORT-IMPORT.md — GUI: экспорт, импорт, экспорт-закладки
 
-> **Статус:** готово (Этап 6–7) · **Связанные документы:** [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md) · [TASKS.md#экспортимпорт](../../TASKS.md#экспортимпорт)
+> **Статус:** готово (Этап 6–8) · **Связанные документы:** [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md) · [TASKS.md#экспортимпорт](../../TASKS.md#экспортимпорт)
 
 ## Обзор
 
 Подсистема экспорта/импорта предоставляет единый интерфейс для всех сущностей LinguaCode (Card, Scenario, Lesson, Program, Course) в форматах PDF и JSON (CourseBundle).
 
+## ExportImportPanel — универсальная панель экспорта/импорта
+
+**Файл:** `shared/export/ui/export-import-panel/export-import-panel.component.ts`
+
+Единый компонент, заменяющий все разрозненные UI экспорта/импорта. Поддерживает три режима:
+
+| Режим | Где | Как выглядит |
+|-------|-----|---------------|
+| `tab` | Builder-диалоги (Course, Program, Lesson, Scenario) | Полноценная вкладка с заголовками и секциями |
+| `inline` | Content Explorer, карточки | Компактные иконки-кнопки в одну строку |
+| `dialog` | Course Catalog | Одна кнопка, открывающая ExportDialogComponent |
+
+**API:**
+
+```html
+<app-export-import-panel
+  [entityKind]="'course' | 'program' | 'lesson' | 'scenario' | 'card'"
+  [entityId]="entityId()"
+  mode="tab"
+  [showImport]="true"
+  [disabled]="readOnly()"
+  (actionRequested)="onActionRequested($event)"
+/>
+```
+
+**События:**
+
+| Событие | Тип | Описание |
+|---------|-----|----------|
+| `actionRequested` | `ExportImportRequestedEvent` | Действие: `'pdf-without-hints'`, `'pdf-with-hints'`, `'json'`, `'scorm'`, `'import'` + опционально `file` |
+
 ## Экспорт-закладки в builder-диалогах
 
-Каждый builder-диалог получает **закладку «Экспорт»** в своём `mat-tab-group`. Закладка содержит кнопки экспорта/импорта, специфичные для типа сущности.
+Каждый builder-диалог использует `<app-export-import-panel mode="tab">` вместо ручной вкладки «Экспорт». Это устранило ~160 строк дублирующегося HTML-кода.
 
 ### Сводная таблица кнопок
 
-| Контекст | entityKind | Кнопки |
-|----------|------------|--------|
-| Редактирование курса | `course` | `PDF без подсказок`, `PDF с ответами`, `JSON (CourseBundle v2)`, `JSON (CourseBundle v1)`, `SCORM / xAPI`, `Импорт JSON` |
-| Редактирование программы | `program` | `PDF без подсказок`, `PDF с ответами`, `JSON (CourseBundle v2)`, `SCORM / xAPI`, `Импорт JSON` |
-| Редактирование урока | `lesson` | `PDF без подсказок`, `PDF с ответами`, `JSON (CourseBundle)`, `Импорт JSON` |
-| Редактирование сценария | `scenario` | `PDF без подсказок`, `PDF с ответами`, `JSON (CourseBundle)`, `Импорт JSON` |
-| Редактирование карточки | `card` | `PDF без подсказок`, `PDF с ответами` |
-| Content Explorer | зависит от узла | динамически на основе `node.kind` |
+| Контекст | entityKind | Компонент |
+|----------|------------|-----------|
+| Редактирование курса | `course` | `<app-export-import-panel mode="tab">` |
+| Редактирование программы | `program` | `<app-export-import-panel mode="tab">` |
+| Редактирование урока | `lesson` | `<app-export-import-panel mode="tab">` |
+| Редактирование сценария | `scenario` | `<app-export-import-panel mode="tab">` |
 
-> **Примечание:** карточки не поддерживают экспорт в JSON (CourseBundle) — это формат для иерархических сущностей.
+**Обработка событий:** каждый диалог получает `ExportImportRequestedEvent` через `(actionRequested)` и делегирует действие `ExportService` или `ImportDialogService`.
 
-### 1. Course Builder Dialog (`course-builder-dialog`)
+| Диалог | Обработчик | Действия |
+|--------|-----------|----------|
+| `course-builder-dialog` | `onActionRequested(event)` | PDF → `exportCoursePdf()`, JSON → `exportCourseBundle()`, Import → `importDialog.open()` + `importCourseBundle()` |
+| `program-builder-dialog` | `onActionRequested(event)` | Placeholder: snackbar «в разработке» |
+| `lesson-builder-dialog` | `onActionRequested(event)` | PDF/JSON → `exportService.export()`, Import → placeholder |
+| `scenario-builder-dialog` | `onActionRequested(event)` | Placeholder: snackbar «в разработке» |
 
-**Файл:** `features/course-builder/components/course-builder-dialog/course-builder-dialog.component.ts`
-
-**Кнопки:**
-- `PDF без подсказок` → `exportService.exportCoursePdf(courseId, false)`
-- `PDF с ответами` → `exportService.exportCoursePdf(courseId, true)`
-- `JSON (CourseBundle v2)` → `exportService.exportCourseJson(courseId, 'v2')`
-- `JSON (CourseBundle v1)` → `exportService.exportCourseJson(courseId, 'v1')`
-- `SCORM / xAPI` → placeholder: snackbar «в разработке»
-- `Импорт JSON (CourseBundle)` → `importDialog.open(preview)`
-
-**Интеграция:** кнопки вызывают `ExportService` напрямую через `onExportRequested(type)` метод. Данные читаются из `CourseBuilderStore.draft()` / `editingCourse()`.
-
-### 2. Program Builder Dialog (`program-builder-dialog`)
-
-**Файл:** `features/program-builder/components/program-builder-dialog/`
-
-**Кнопки:** аналогично курсу, без `JSON v1`.
-
-### 3. Lesson Builder Dialog (`lesson-builder-dialog`)
-
-**Файл:** `features/lesson-builder/components/lesson-builder-dialog/`
-
-**Кнопки:**
-- `PDF без подсказок` → `exportService.exportEntityJson('lesson', lessonId, 'v2')`
-- `PDF с ответами` → `exportService.exportEntityJson('lesson', lessonId, 'v2')`
-- `JSON (CourseBundle)` → `exportService.exportEntityJson('lesson', lessonId, 'v2')`
-- `Импорт JSON` → `importService.previewAndImport(file)`
-
-### 4. Scenario Builder Dialog (`scenario-builder-dialog`)
-
-**Файл:** `features/scenario-builder/components/scenario-builder-dialog/`
-
-**Кнопки:** аналогично уроку.
-
-### 5. Card Editor Dialog (`card-editor-dialog`)
-
-**Файл:** `features/card-editor/components/card-editor-dialog/`
-
-**Кнопки:**
-- `PDF без подсказок` → `exportService.export('card', cardId, 'pdf', { includeHints: false })`
-- `PDF с ответами` → `exportService.export('card', cardId, 'pdf', { includeHints: true })`
-
-> JSON-экспорт не поддерживается для карточек.
+> **Примечание:** CourseImportDialog удалён — используется общий `ImportDialogComponent` из `shared/export/ui/import-dialog/`.
 
 ## Content Explorer: `export-tab`
 

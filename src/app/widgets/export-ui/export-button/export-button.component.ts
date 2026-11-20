@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
-import { ExportDialogService } from '../export-dialog/export-dialog.service';
-import type { ExportDialogContext, ExportAction } from '../export-dialog/export-dialog.types';
+import { ExportDialogService } from '../../../shared/export/ui/export-dialog/export-dialog.service';
+import type { ExportDialogContext, ExportAction } from '../../../shared/export/ui/export-dialog/export-dialog.types';
 
 /**
  * Universal export button component.

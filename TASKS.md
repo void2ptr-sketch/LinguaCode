@@ -988,6 +988,75 @@ Definition of Done:
 | `features/content-explorer/components/explorer-detail/`         | Этап 6       | `FEATURES/EXPORT-IMPORT.md`        | ✓      |
 | `pages/content-explorer/content-explorer-page.component.ts`     | Этап 6       | `FEATURES/EXPORT-IMPORT.md`        | ✓      |
 
+### G18. Единая система импорта/экспорта (ExportImportPanel)
+
+**Контекст:** Подсистема экспорта/импорта (Этапы 1–8) завершена. GUI-компоненты разрознены: `ExportTabComponent` выбивается из дизайна Content Explorer, `CourseImportDialog` дублирует `ImportDialogComponent`, `ScormExportButton` — свой компонент с собственной логикой, `CardFormExportTab` — stub. Цель: единый GUI для импорта/экспорта, встраиваемый на местах.
+
+План: [1795139580770-nimble-mountain.md](.gigacode_vsc/plans/1795139580770-nimble-mountain.md)
+
+**G18a — Удалить дублирующий `CourseImportDialog`**
+
+- [✓] Заменить `CourseImportDialogService` → `ImportDialogService` в `course-builder-dialog.component.ts`
+- [✓] Удалить `features/course-builder/components/course-import-dialog/` (7 файлов)
+- [✓] Обновить `course-builder-dialog.component.spec.ts`
+- [✓] Обновить `docs/FEATURES/EXPORT-IMPORT.md` — секция «Что изменено»
+
+**G18b — Добавить `mode="compact"` в `ExportTabComponent`**
+
+- [⊘] Отменено — вместо этого `ExportTabComponent` оставлен как есть, экспорт в Content Explorer решён через `ExportImportPanel mode="tab"` (не требовался compact-режим)
+
+**G18c — Создать `ExportImportPanel` — универсальный компонент**
+
+- [✓] Создать `shared/export/ui/export-import-panel/export-import-panel.types.ts`
+- [✓] Создать `shared/export/ui/export-import-panel/export-import-panel.component.ts`
+- [✓] Создать `shared/export/ui/export-import-panel/export-import-panel.component.html` (3 режима)
+- [✓] Создать `shared/export/ui/export-import-panel/export-import-panel.component.scss`
+- [✓] Создать `shared/export/ui/export-import-panel/index.ts`
+- [✓] Обновить `widgets/export-ui/index.ts` — добавить экспорт
+- [✓] Переместить `import-dialog` и `export-dialog` из `widgets/export-ui/` в `shared/export/ui/` (FSD compliance)
+- [✓] Обновить `docs/FEATURES/EXPORT-IMPORT.md` — секция «ExportImportPanel»
+
+**G18d — Подключить импорт в `ExportImportPanel`**
+
+- [✓] Кнопка импорта встроена в `ExportImportPanel` (показывается при `showImport=true`)
+- [✓] Обновить `docs/FEATURES/EXPORT-IMPORT.md` — таблицу кнопок
+
+**G18e — Заменить старые компоненты на `ExportImportPanel`**
+
+- [✓] Course Builder: вкладка «Экспорт» → `<app-export-import-panel mode="tab">` (сохранён full-tab UI)
+- [✓] Program Builder: вкладка «Экспорт» → `<app-export-import-panel mode="tab">`
+- [✓] Lesson Builder: вкладка «Экспорт» → `<app-export-import-panel mode="tab">` + добавлены обработчики экспорта/импорта (ранее были dead code)
+- [✓] Scenario Builder: вкладка «Экспорт» → `<app-export-import-panel mode="tab">`
+- [✓] Обновить `docs/FEATURES/EXPORT-IMPORT.md` — таблицу «Что изменено»
+
+**G18f — Тесты**
+
+- [✓] Обновить тесты изменённых компонентов (`course-builder-dialog.component.spec.ts`, `scenario-builder-dialog.component.spec.ts`)
+- [✓] `npm run verify` — build + tests green (5012 passed)
+
+**G18g — Документация**
+
+- [✓] Обновить `docs/FEATURES/COURSE-BUILDER.md` — заменить описание вкладки на ExportImportPanel
+- [✓] Обновить `docs/FEATURES/EXPORT-IMPORT.md` — добавить секцию ExportImportPanel, обновить таблицы
+
+- [ ] `docs/FEATURES/EXPORT-IMPORT.md` — секция ExportImportPanel, примеры, таблицы
+- [ ] `docs/ARCHITECTURE/ARCHITECTURE.export.md` — структура, GUI-компоненты, deprecated
+- [ ] `docs/INDEX.md` — проверить ссылки
+- [ ] `TASKS.md` — матрица файл ↔ задача ↔ документ
+
+**Матрица: файл ↔ задача ↔ документ (G18)**
+
+| Файл (путь)                                                     | Задача | Документ                           | Статус |
+| --------------------------------------------------------------- | ------ | ---------------------------------- | ------ |
+| `shared/export/ui/export-import-panel/`                         | G18c   | `FEATURES/EXPORT-IMPORT.md`        | ✓      |
+| `shared/export/ui/import-dialog/` (перемещён из widgets/)       | G18c   | —                                  | ✓      |
+| `shared/export/ui/export-dialog/` (перемещён из widgets/)       | G18c   | —                                  | ✓      |
+| `features/course-builder/components/course-builder-dialog/`     | G18a   | `FEATURES/EXPORT-IMPORT.md`        | ✓      |
+| `features/course-builder/components/course-form/`               | G18e   | `FEATURES/EXPORT-IMPORT.md`        | ✓      |
+| `features/program-builder/components/program-form/`             | G18e   | `FEATURES/EXPORT-IMPORT.md`        | ✓      |
+| `features/lesson-builder/components/lesson-form/`               | G18e   | `FEATURES/EXPORT-IMPORT.md`        | ✓      |
+| `features/scenario-builder/components/scenario-editor-form/`    | G18e   | `FEATURES/EXPORT-IMPORT.md`        | ✓      |
+
 
 **G12 — Editor UX (упрощение редактора карточек)**
 

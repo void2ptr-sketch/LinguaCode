@@ -2,13 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
-import { MatTooltipModule } from '@angular/material/tooltip';
 
 import {
   ContentHierarchySelectorComponent,
@@ -24,10 +22,11 @@ import {
 import type { CourseRequiredTier } from '../../../../entities/course/repository/course-catalog.port';
 import type { LanguagePairDto } from '../../../../entities/language-pair/api';
 import { MarkdownFieldComponent } from '../../../../shared/utils/markdown-field';
+import {
+  ExportImportPanelComponent,
+  type ExportImportRequestedEvent,
+} from '../../../../shared/export/ui/export-import-panel';
 import type { CourseFormDraft } from '../../types';
-
-/** Types of course export operations. */
-export type CourseExportType = 'pdf-without-hints' | 'pdf-with-hints' | 'json' | 'scorm';
 
 /**
  * Full form component for creating and editing courses.
@@ -48,13 +47,12 @@ export type CourseExportType = 'pdf-without-hints' | 'pdf-with-hints' | 'json' |
     MatCheckboxModule,
     MatDividerModule,
     MatFormFieldModule,
-    MatIconModule,
     MatInputModule,
     MatSelectModule,
     MatTabsModule,
-    MatTooltipModule,
     MarkdownFieldComponent,
     ContentHierarchySelectorComponent,
+    ExportImportPanelComponent,
   ],
   templateUrl: './course-form.component.html',
   styleUrl: './course-form.component.scss',
@@ -67,6 +65,13 @@ export class CourseFormComponent {
    * Immutable from the component's perspective — use `draftChange` to emit updates.
    */
   readonly draft = input.required<CourseFormDraft>();
+  /**
+   * Entity ID (empty for new/uncreated entities).
+   *
+   * @remarks
+   * Used by ExportImportPanel to determine if export is available.
+   */
+  readonly entityId = input<string>('');
   /**
    * Whether the form is in read-only mode.
    *
@@ -100,21 +105,12 @@ export class CourseFormComponent {
     languagePairId: this.draft().languagePairId,
   }));
   /**
-   * Emits when the user requests a course export.
+   * Emits when the user requests an export or import action via ExportImportPanel.
    *
    * @remarks
-   * The payload indicates the export type: pdf-without-hints, pdf-with-hints,
-   * json (CourseBundle), or scorm (SCORM/xAPI package).
+   * The payload contains the action type and optionally the selected file for import.
    */
-  readonly exportRequested = output<CourseExportType>();
-
-  /**
-   * Emits when the user requests to import a CourseBundle JSON file.
-   *
-   * @remarks
-   * The payload is the selected `File` object.
-   */
-  readonly importRequested = output<File>();
+  readonly actionRequested = output<ExportImportRequestedEvent>();
 
   /** Available authoring status options (e.g., 'draft', 'planned', 'generating'). */
   readonly authoringStatusOptions = COURSE_AUTHORING_STATUSES;
@@ -339,30 +335,12 @@ export class CourseFormComponent {
     });
   }
 
-  // ── Export ──
-
   /**
-   * Handles PDF export requests from the Export tab.
+   * Delegates export/import actions to the parent component.
    *
-   * @param withHints — Whether to include correct answers (hints) in the PDF.
+   * @param event — The action requested via ExportImportPanel.
    */
-  onExportPdf(withHints: boolean): void {
-    const type: CourseExportType = withHints ? 'pdf-with-hints' : 'pdf-without-hints';
-    this.exportRequested.emit(type);
-  }
-
-  /**
-   * Handles file selection for JSON import.
-   *
-   * @param event — The file input change event.
-   */
-  onImportFile(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (file) {
-      this.importRequested.emit(file);
-    }
-    // Reset input for re-selection of the same file
-    input.value = '';
+  onActionRequested(event: ExportImportRequestedEvent): void {
+    this.actionRequested.emit(event);
   }
 }

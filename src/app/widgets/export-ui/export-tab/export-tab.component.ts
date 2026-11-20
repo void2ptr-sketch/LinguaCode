@@ -4,7 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { ExportService } from '../../../shared/export/services/export.service';
-import type { ExportAction } from '../export-dialog/export-dialog.types';
+import type { ExportAction } from '../../../shared/export/ui/export-dialog/export-dialog.types';
 
 /**
  * Export tab panel for ExplorerDetailComponent.

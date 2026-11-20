@@ -85,55 +85,17 @@
       </div>
     </mat-tab>
 
-    <!-- ── Вкладка 4: Экспорт ── -->
+    <!-- ── Вкладка 4: Экспорт/Импорт ── -->
     <mat-tab label="Экспорт">
       <div class="scenario-editor-form__tab-panel">
-        <p class="scenario-editor-form__export-hint">
-          Выгрузите сценарий в одном из форматов для передачи maintainer'у или печати.
-        </p>
-
-        <div class="scenario-editor-form__export-actions">
-          <button mat-stroked-button type="button" (click)="onExportPdfWithoutHints()">
-            <mat-icon>picture_as_pdf</mat-icon>
-            <span>PDF без подсказок</span>
-          </button>
-
-          <button mat-stroked-button type="button" (click)="onExportPdfWithHints()">
-            <mat-icon>picture_as_pdf</mat-icon>
-            <span>PDF с ответами</span>
-          </button>
-
-          <button
-            mat-stroked-button
-            type="button"
-            (click)="onExportJson()"
-            matTooltip="CourseBundle для передачи maintainer'у"
-          >
-            <mat-icon>file_download</mat-icon>
-            <span>JSON (CourseBundle)</span>
-          </button>
-        </div>
-
-        <div class="scenario-editor-form__import-section">
-          <p class="scenario-editor-form__import-hint">
-            Загрузите ранее выгруженный JSON-пакет для импорта в локальный каталог.
-          </p>
-          <div class="scenario-editor-form__import-actions">
-            <label class="scenario-editor-form__import-label">
-              <input
-                type="file"
-                accept=".json,application/json"
-                class="scenario-editor-form__file-input"
-                (change)="onImportFile($event)"
-                hidden
-              />
-              <button mat-stroked-button type="button">
-                <mat-icon>file_upload</mat-icon>
-                <span>Импорт JSON (CourseBundle)</span>
-              </button>
-            </label>
-          </div>
-        </div>
+        <app-export-import-panel
+          [entityKind]="'scenario'"
+          [entityId]="entityId()"
+          mode="tab"
+          [showImport]="true"
+          [disabled]="readOnly()"
+          (actionRequested)="onActionRequested($event)"
+        />
       </div>
     </mat-tab>
   </mat-tab-group>
