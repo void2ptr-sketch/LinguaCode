@@ -34,6 +34,16 @@ function hierarchyFields(card?: {
 }
 
 /**
+ * Extracts the authoring idea from a card into a draft field.
+ *
+ * @param card - The card to extract the idea from (may be undefined for new cards).
+ * @returns An object with `authoringIdea` (empty string when absent).
+ */
+function ideaFields(card?: { authoringIdea?: string }) {
+  return { authoringIdea: card?.authoringIdea ?? '' };
+}
+
+/**
  * Creates an empty card draft for the specified card kind with default appearance.
  *
  * @param kind - The kind of card to create a draft for.
@@ -42,7 +52,7 @@ function hierarchyFields(card?: {
  */
 export const emptyCardDraft = (kind: CardKind, appearance: CardAppearance): CardDraft => {
   const lexemeFields = emptyLexemeCardDraft();
-  const h = hierarchyFields();
+  const h = { ...hierarchyFields(), ...ideaFields() };
 
   switch (kind) {
     case 'select':
@@ -226,7 +236,7 @@ export const cardToDraft = (card: Card): CardDraft => {
   const appearance = { ...card.appearance };
   const promptLexeme = lexemeToDraftFields('promptLexeme' in card ? card.promptLexeme : undefined);
   const audioUrl = 'audioUrl' in card ? (card.audioUrl ?? '') : '';
-  const h = hierarchyFields(card);
+  const h = { ...hierarchyFields(card), ...ideaFields(card) };
 
   switch (card.kind) {
     case 'select':

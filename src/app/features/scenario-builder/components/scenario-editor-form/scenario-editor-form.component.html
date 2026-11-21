@@ -46,7 +46,27 @@
       </div>
     </mat-tab>
 
-    <!-- ── Вкладка 2: Размещение ── -->
+    <!-- ── Вкладка 2: Идея сценария ── -->
+    <mat-tab label="Идея сценария">
+      <div class="scenario-editor-form__tab-panel">
+        <p class="scenario-editor-form__idea-hint">
+          Опишите цели, аудиторию и формат сценария в Markdown. На основе этой идеи можно будет
+          сгенерировать карточки.
+        </p>
+
+        <app-markdown-field
+          class="scenario-editor-form__idea-field"
+          label="Идея сценария"
+          [rows]="14"
+          [readOnly]="readOnly()"
+          [value]="draft().authoringIdea ?? ''"
+          hint="Markdown: заголовки (#), списки, **жирный**, `код`, ссылки"
+          (valueChange)="updateAuthoringIdea($event)"
+        />
+      </div>
+    </mat-tab>
+
+    <!-- ── Вкладка 3: Размещение ── -->
     <mat-tab label="Размещение">
       <div class="scenario-editor-form__tab-panel">
         <app-content-hierarchy-selector
@@ -58,7 +78,7 @@
       </div>
     </mat-tab>
 
-    <!-- ── Вкладка 3: Публикация ── -->
+    <!-- ── Вкладка 4: Публикация ── -->
     <mat-tab label="Публикация">
       <div class="scenario-editor-form__tab-panel">
         @if (!readOnly()) {
@@ -85,7 +105,7 @@
       </div>
     </mat-tab>
 
-    <!-- ── Вкладка 4: Экспорт/Импорт ── -->
+    <!-- ── Вкладка 5: Экспорт/Импорт ── -->
     <mat-tab label="Экспорт">
       <div class="scenario-editor-form__tab-panel">
         <app-export-import-panel

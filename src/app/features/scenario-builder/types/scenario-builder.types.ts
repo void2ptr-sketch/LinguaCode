@@ -28,6 +28,8 @@ export type ScenarioDraft = {
   requiredTier?: 'FREE' | 'STARTER' | 'GROWTH' | 'PREMIUM';
   /** Позиция сценария внутри урока. */
   order?: number;
+  /** Author's idea text for scenario generation (Markdown). */
+  authoringIdea?: string;
 };
 
 /**

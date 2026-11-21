@@ -59,6 +59,10 @@ classDiagram
 
 `ScenarioFormDraft` (`utils/scenario-form-draft.utils.ts`) содержит поля `published`, `sourceMode`, `fixedCardIds` (а также `criteria*`, `snapshotFrozenAt`), которые **не выводятся в UI**: текущая форма редактора показывает только «Название», «Описание», «Известный язык», «Новый язык». Для нового сценария `sourceMode = 'fixed'` с пустым `fixedCardIds`; при редактировании источник карточек сохраняется round-trip'ом через черновик (`scenarioToFormDraft` / `formDraftToScenarioDraft`).
 
+### Авторская идея
+
+`ScenarioFormDraft` содержит `authoringIdea`, которое round-trip'ом попадает в `ScenarioDraft` и `ScenarioWritePayload`. `ideaUpdatedAt` — серверное поле: читается из REST и сохраняется при экспорте/импорте, но не отправляется в payload. Вкладка «Идея сценария» использует `app-markdown-field`.
+
 ## Интеграция с Проводником контента
 
 Управление сценариями выполняется в Проводнике (`/tools/content`); фича-слайс предоставляет диалог, store и form-утилиты. Оркестрация — на page-слое Проводника (`pages/content-explorer/`), FSD-совместимо (pages → features).

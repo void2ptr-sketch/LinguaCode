@@ -27,6 +27,8 @@ export type LessonFormDraft = {
   languagePairId?: number;
   /** Course ID this lesson belongs to (inherited from parent program → course). */
   courseId?: string;
+  /** Author's idea text for lesson generation (Markdown). */
+  authoringIdea?: string;
 };
 
 /**

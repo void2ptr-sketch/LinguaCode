@@ -642,6 +642,8 @@ export const CardBackendAdapter = {
       published: dto.published,
       createdAt: dto.createdAt,
       updatedAt: dto.updatedAt,
+      authoringIdea: dto.authoringIdea,
+      ideaUpdatedAt: dto.ideaUpdatedAt,
     } as unknown as Record<string, unknown>;
 
     // Add kind-specific fields and return
@@ -827,6 +829,7 @@ export const CardBackendAdapter = {
         : {}),
       ...(card.order !== undefined ? { order: card.order } : {}),
       ...(card.published !== undefined ? { published: card.published } : {}),
+      ...(card.authoringIdea !== undefined ? { authoringIdea: card.authoringIdea } : {}),
     };
   },
 
@@ -882,6 +885,11 @@ export const CardBackendAdapter = {
     // Publication status.
     if (card.published !== undefined) {
       result.published = card.published;
+    }
+
+    // Author's idea (server stamps `ideaUpdatedAt`).
+    if (card.authoringIdea !== undefined) {
+      result.authoringIdea = card.authoringIdea;
     }
 
     return result;

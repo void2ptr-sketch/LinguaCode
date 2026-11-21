@@ -107,6 +107,8 @@ export class LessonsCatalogMockHandler {
       requiredTier: payload.requiredTier,
       languagePairId: payload.languagePairId,
       courseId: payload.courseId,
+      authoringIdea: payload.authoringIdea,
+      ideaUpdatedAt: payload.authoringIdea ? new Date().toISOString() : undefined,
     };
 
     this.catalog!.lessons ??= [];
@@ -134,6 +136,12 @@ export class LessonsCatalogMockHandler {
     }
 
     const existing = lessons[idx];
+    const nextAuthoringIdea =
+      payload.authoringIdea !== undefined ? payload.authoringIdea : existing.authoringIdea;
+    const nextIdeaUpdatedAt =
+      payload.authoringIdea !== undefined && payload.authoringIdea !== existing.authoringIdea
+        ? new Date().toISOString()
+        : existing.ideaUpdatedAt;
     const updated: Lesson = {
       ...existing,
       title: payload.title,
@@ -145,6 +153,8 @@ export class LessonsCatalogMockHandler {
       requiredTier: payload.requiredTier ?? existing.requiredTier,
       languagePairId: payload.languagePairId ?? existing.languagePairId,
       courseId: payload.courseId ?? existing.courseId,
+      authoringIdea: nextAuthoringIdea,
+      ideaUpdatedAt: nextIdeaUpdatedAt,
     };
 
     lessons[idx] = updated;

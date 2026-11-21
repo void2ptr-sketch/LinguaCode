@@ -19,6 +19,7 @@ export const emptyLessonFormDraft = (programId = ''): LessonFormDraft => ({
   published: false,
   languagePairId: undefined,
   courseId: undefined,
+  authoringIdea: '',
 });
 
 /** Maps a persisted lesson to its editable draft representation. */
@@ -34,6 +35,7 @@ export function lessonToFormDraft(lesson: Lesson): LessonFormDraft {
     requiredTier: lesson.requiredTier,
     languagePairId: lesson.languagePairId,
     courseId: lesson.courseId,
+    authoringIdea: lesson.authoringIdea ?? '',
   };
 }
 
@@ -57,6 +59,7 @@ export function serializeLessonFormDraft(draft: LessonFormDraft): string {
     requiredTier: draft.requiredTier,
     languagePairId: draft.languagePairId,
     courseId: draft.courseId,
+    authoringIdea: draft.authoringIdea ?? '',
   });
 }
 
@@ -107,6 +110,7 @@ export function formDraftToLessonCreatePayload(draft: LessonFormDraft): LessonCr
     requiredTier: draft.requiredTier ?? 'FREE',
     languagePairId: draft.languagePairId,
     courseId: draft.courseId,
+    authoringIdea: draft.authoringIdea,
   };
 }
 
@@ -127,5 +131,6 @@ export function formDraftToLessonUpdatePayload(draft: LessonFormDraft): LessonUp
     requiredTier: draft.requiredTier,
     languagePairId: draft.languagePairId,
     courseId: draft.courseId,
+    authoringIdea: draft.authoringIdea,
   };
 }

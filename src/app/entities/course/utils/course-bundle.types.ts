@@ -396,6 +396,10 @@ export type CardNodeV4 = {
   tags?: readonly string[];
   createdAt?: string;
   updatedAt?: string;
+  /** Авторская идея карточки (Markdown). */
+  authoringIdea?: string;
+  /** ISO 8601; серверное время последнего изменения идеи. */
+  ideaUpdatedAt?: string;
   /** Информационный; импорт использует позицию в `cards[]`. */
   order?: number;
   /** Заглушка внешней карточки (политика `placeholder`). */
@@ -414,6 +418,10 @@ export type ScenarioNodeV4 = {
   requiredTier?: ProgramRequiredTier;
   cardSource: ScenarioCardSourceV4;
   updatedAt?: string;
+  /** Авторская идея сценария (Markdown). */
+  authoringIdea?: string;
+  /** ISO 8601; серверное время последнего изменения идеи. */
+  ideaUpdatedAt?: string;
   order?: number;
   cards: CardNodeV4[];
 };
@@ -429,6 +437,10 @@ export type LessonNodeV4 = {
   /** Ссылки на уроки-пререквизиты внутри файла. */
   prerequisiteRefs?: string[];
   updatedAt?: string;
+  /** Авторская идея урока (Markdown). */
+  authoringIdea?: string;
+  /** ISO 8601; серверное время последнего изменения идеи. */
+  ideaUpdatedAt?: string;
   order?: number;
   /** Заглушка внешнего урока (политика `placeholder`). */
   placeholder?: true;

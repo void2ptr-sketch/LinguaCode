@@ -1154,6 +1154,27 @@ describe('card-validation.utils', () => {
     expect(card?.programId).toBe('prog-1');
   });
 
+  it('should include authoringIdea when provided via dispatcher', () => {
+    const card = normalizeCardDraft(
+      {
+        kind: 'select',
+        title: 'Test',
+        direction: 'known-to-learning',
+        promptKnown: 'Q?',
+        optionsLearning: ['A', 'B'],
+        optionsKnown: ['A', 'B'],
+        optionsLexemes: emptyOptionLexemes(2),
+        correctIndex: 0,
+        appearance,
+        ...lexemeDraft,
+        authoringIdea: '# Card idea',
+      },
+      'card-idea',
+    );
+
+    expect(card?.authoringIdea).toBe('# Card idea');
+  });
+
   // ── new kinds: flip, cloze, code-trace ──
 
   it('should normalize a flip draft', () => {

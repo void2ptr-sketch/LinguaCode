@@ -18,6 +18,7 @@ import type { LanguagePairDto } from '../../../../entities/language-pair/api';
 import type { ProgramWithLessons } from '../../../../entities/program/model';
 import type { LessonFormDraft } from '../../types';
 import { AppSettingsService } from '../../../../shared/api/app-settings.service';
+import { MarkdownFieldComponent } from '../../../../shared/utils/markdown-field';
 import {
   ExportImportPanelComponent,
   type ExportImportRequestedEvent,
@@ -58,6 +59,7 @@ const TIER_LABELS: Record<string, string> = {
     MatSelectModule,
     MatTabsModule,
     ContentHierarchySelectorComponent,
+    MarkdownFieldComponent,
     ExportImportPanelComponent,
   ],
   templateUrl: './lesson-form.component.html',
@@ -187,6 +189,11 @@ export class LessonFormComponent {
       ...this.draft(),
       requiredTier: (tier as LessonFormDraft['requiredTier']) ?? undefined,
     });
+  }
+
+  /** Emits the draft with an updated authoring idea. */
+  updateAuthoringIdea(authoringIdea: string): void {
+    this.draftChange.emit({ ...this.draft(), authoringIdea });
   }
 
   /** Emits the draft with an updated language pair ID. */

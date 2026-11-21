@@ -63,6 +63,15 @@
 
 > **Примечание:** CourseImportDialog удалён — используется общий `ImportDialogComponent` из `shared/export/ui/import-dialog/`.
 
+### Идея в CourseBundle
+
+Поля `authoringIdea` и `ideaUpdatedAt` входят в CourseBundle для программы, урока, сценария и карточки:
+
+- v4 сериализует их в узлах `program`, `lesson`, `scenario` и `card` и восстанавливает при импорте;
+- v2/v3 сохраняют поля через spread доменных сущностей;
+- `ideaUpdatedAt` — серверное поле: клиент не отправляет его в write-payload, но сохраняет при экспорте/импорте;
+- закладки `Идея каталога`, `Идея программы`, `Идея урока`, `Идея сценария` и `Идея карточки` доступны во всех соответствующих диалогах.
+
 ## Content Explorer: `ExportImportPanel`
 
 **Файл:** `shared/export/ui/export-import-panel/export-import-panel.component.ts`

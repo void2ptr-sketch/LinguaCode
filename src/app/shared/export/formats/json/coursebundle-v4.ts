@@ -187,6 +187,10 @@ export function transformToV4(
     if (slug) node['slug'] = slug;
     const naturalKey = asString(data['naturalKey']);
     if (naturalKey) node['naturalKey'] = naturalKey;
+    const authoringIdea = asString(data['authoringIdea']);
+    if (authoringIdea) node['authoringIdea'] = authoringIdea;
+    const ideaUpdatedAt = asString(data['ideaUpdatedAt']);
+    if (ideaUpdatedAt) node['ideaUpdatedAt'] = ideaUpdatedAt;
 
     node['kind'] = asString(data['kind']) ?? 'select';
     node['title'] = asString(data['title']) ?? '';
@@ -278,6 +282,10 @@ export function transformToV4(
     if (requiredTier) node.requiredTier = requiredTier as ScenarioNodeV4['requiredTier'];
     const updatedAt = asString(data['updatedAt']);
     if (updatedAt) node.updatedAt = updatedAt;
+    const authoringIdea = asString(data['authoringIdea']);
+    if (authoringIdea) node.authoringIdea = authoringIdea;
+    const ideaUpdatedAt = asString(data['ideaUpdatedAt']);
+    if (ideaUpdatedAt) node.ideaUpdatedAt = ideaUpdatedAt;
 
     idToRef.set(String(scenarioEntityToBuild.id), ref);
     return node;
@@ -321,6 +329,10 @@ export function transformToV4(
     if (requiredTier) node.requiredTier = requiredTier as LessonNodeV4['requiredTier'];
     const updatedAt = asString(data['updatedAt']);
     if (updatedAt) node.updatedAt = updatedAt;
+    const authoringIdea = asString(data['authoringIdea']);
+    if (authoringIdea) node.authoringIdea = authoringIdea;
+    const ideaUpdatedAt = asString(data['ideaUpdatedAt']);
+    if (ideaUpdatedAt) node.ideaUpdatedAt = ideaUpdatedAt;
     if (data['placeholder'] === true) node.placeholder = true;
 
     idToRef.set(String(lessonEntityToBuild.id), ref);

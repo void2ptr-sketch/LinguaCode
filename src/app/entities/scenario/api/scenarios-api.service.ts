@@ -395,6 +395,7 @@ export class ScenariosApiService implements ScenarioCatalogPort {
       lessonId: payload.lessonId,
       requiredTier: payload.requiredTier,
       order: payload.order,
+      authoringIdea: payload.authoringIdea,
     };
     return firstValueFrom(
       this.http.post<ApiResponse<Scenario>>(buildApiUrl('/scenarios'), body),
@@ -430,6 +431,7 @@ export class ScenariosApiService implements ScenarioCatalogPort {
       lessonId: payload.lessonId,
       requiredTier: payload.requiredTier,
       order: payload.order,
+      authoringIdea: payload.authoringIdea,
     };
     return firstValueFrom(
       this.http.put<ApiResponse<Scenario>>(buildApiUrl(`/scenarios/${scenarioId}`), body),

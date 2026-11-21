@@ -109,8 +109,10 @@ type LanguagePairDto = {
 | `order`                                              | optional | optional | Позиция в сценарии (≥ 1)                                     |
 | `published`                                          | optional | optional | Публикация                                                   |
 | `slug`                                               | optional | optional | Пустой/blank не отправляется — бэкенд генерирует             |
+| `authoringIdea`                                      | optional | optional | Markdown-идея карточки; пустая строка очищает значение       |
 
-> `id`, `authorId`, `createdAt`, `updatedAt` фронтенд не отправляет.
+> `id`, `authorId`, `createdAt`, `updatedAt`, `ideaUpdatedAt` фронтенд не отправляет.
+> `ideaUpdatedAt` — серверное поле: клиент только читает его из ответа и сохраняет при экспорте/импорте.
 
 ### Справочник тегов карточек (`/cards/tags`)
 
@@ -171,7 +173,7 @@ type LanguagePairDto = {
 (`courseId` / `programId` / `lessonId`), а также нормализует `order` (1-based).
 Для сценариев с `cardSource.mode = 'criteria'` операции возвращают `409 Conflict`.
 
-Пейлоад записи: `ScenarioWritePayload` (`title`, `description`, `cardSource`, `published`, `languagePairId?`, `courseId?`, `programId?`, `lessonId?`, `requiredTier?`).
+Пейлоад записи: `ScenarioWritePayload` (`title`, `description`, `cardSource`, `published`, `languagePairId?`, `courseId?`, `programId?`, `lessonId?`, `requiredTier?`, `authoringIdea?`).
 
 > **`languagePairId`** — опционально. Numeric ID из `language_pairs.id`. Фронтенд передаёт `languagePairId`; поле `languagePair` (code pair) устарело и не передаётся. Бэкенд разрешает `languagePairId` → `languagePair` через кэш `LanguagePairsApiService`.
 
@@ -189,8 +191,10 @@ type LanguagePairDto = {
 | `languagePairId`      | optional | optional | ID языковой пары (Long)                   |
 | `requiredTier`        | required | optional | `FREE` / `STARTER` / `GROWTH` / `PREMIUM` |
 | `order`               | optional | optional | Порядок в уроке (≥ 1)                     |
+| `authoringIdea`       | optional | optional | Markdown-идея сценария                    |
 
 > **`requiredTier`** — обязательное поле при создании (по умолчанию `FREE`). На update — опционально, по умолчанию сохраняется текущее значение.
+> **`ideaUpdatedAt`** — серверное поле: клиент не отправляет его в payload, но читает из ответа и сохраняет при экспорте/импорте.
 > **`courseId`**, **`programId`**, **`lessonId`** — опциональные ссылки на иерархию обучения. Бэкенд может игнорировать `courseId` в mapper'е (обрабатывается в service layer).
 
 ### Параметры поиска сценариев (`GET /scenarios/search`)
@@ -261,8 +265,8 @@ type LanguagePairDto = {
 | PUT    | `/lessons/:id`                   | Обновление урока                           |
 | DELETE | `/lessons/:id`                   | Удаление урока (каскад на cards/scenarios) |
 
-Пейлоад создания: `LessonCreatePayload` (`programId`, `title`, `description`, `order`, `prerequisiteLessonIds`, `languagePairId?`, `courseId?`).
-Пейлоад обновления: `LessonUpdatePayload` (`title`, `description`, `order`, `prerequisiteLessonIds`, `languagePairId?`, `courseId?`).
+Пейлоад создания: `LessonCreatePayload` (`programId`, `title`, `description`, `order`, `prerequisiteLessonIds`, `languagePairId?`, `courseId?`, `authoringIdea?`).
+Пейлоад обновления: `LessonUpdatePayload` (`title`, `description`, `order`, `prerequisiteLessonIds`, `languagePairId?`, `courseId?`, `authoringIdea?`).
 
 ### Поля `LessonCreatePayload`
 
@@ -275,6 +279,7 @@ type LanguagePairDto = {
 | `prerequisiteLessonIds` | string[] | JSON-массив ID пререквизитов (опционально)  |
 | `languagePairId`        | number   | ID языковой пары (извлекается из программы) |
 | `courseId`              | string   | ID курса (извлекается из программы)         |
+| `authoringIdea`         | string   | Markdown-идея урока (опционально)           |
 
 ### Поля `LessonUpdatePayload`
 
@@ -286,8 +291,10 @@ type LanguagePairDto = {
 | `prerequisiteLessonIds` | string[] | JSON-массив ID пререквизитов (опционально) |
 | `languagePairId`        | number   | ID языковой пары (опционально)             |
 | `courseId`              | string   | ID курса (опционально)                     |
+| `authoringIdea`         | string   | Markdown-идея урока (опционально)          |
 
 > **`prerequisiteLessonIds`** — строка (JSON), а не массив. Фронтенд сериализует/десериализует через `stringifyPrerequisiteLessonIds` / `parsePrerequisiteLessonIds`.
+> **`ideaUpdatedAt`** — серверное поле: клиент не отправляет его в payload, но читает из ответа и сохраняет при экспорте/импорте.
 > **`programId`** — immutable, не передаётся в update-пейлоаде.
 > **`scenarioIds`** — не передаётся в payload (управляется через scenario-builder).
 > **`languagePairId`** и **`courseId`** — наследуются из родительской программы при создании; на update — опционально, по умолчанию сохраняется текущее значение.

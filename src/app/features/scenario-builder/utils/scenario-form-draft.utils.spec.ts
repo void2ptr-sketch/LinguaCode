@@ -80,6 +80,7 @@ describe('emptyScenarioFormDraft', () => {
       criteriaSort: 'updatedAt',
       criteriaSeed: '',
       snapshotFrozenAt: null,
+      authoringIdea: '',
     });
   });
 
@@ -87,6 +88,10 @@ describe('emptyScenarioFormDraft', () => {
     const draft = emptyScenarioFormDraft(5);
 
     expect(draft.scenarioOrder).toBe(5);
+  });
+
+  it('defaults authoringIdea to an empty string', () => {
+    expect(emptyScenarioFormDraft().authoringIdea).toBe('');
   });
 });
 
@@ -154,6 +159,17 @@ describe('scenarioToFormDraft', () => {
     const draft = scenarioToFormDraft(scenario);
 
     expect(draft.languagePairId).toBe(undefined);
+  });
+
+  it('maps authoringIdea from the scenario and back into ScenarioDraft', () => {
+    const scenario = buildScenario({ authoringIdea: '# Scenario idea' });
+
+    const draft = scenarioToFormDraft(scenario);
+    const result = formDraftToScenarioDraft(draft);
+
+    expect(draft.authoringIdea).toBe('# Scenario idea');
+    expect(result.authoringIdea).toBe('# Scenario idea');
+    expect('ideaUpdatedAt' in result).toBe(false);
   });
 });
 

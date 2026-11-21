@@ -22,4 +22,8 @@ export type Lesson = {
   courseId?: string;
   /** ID of the lesson author. */
   authorId?: string;
+  /** Author's idea text for lesson generation (Markdown). */
+  authoringIdea?: string;
+  /** ISO 8601 timestamp of the last idea modification (server-managed, read-only). */
+  ideaUpdatedAt?: string;
 };

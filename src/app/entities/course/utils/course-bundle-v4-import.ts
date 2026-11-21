@@ -143,6 +143,8 @@ export function importCourseBundleV4(
         updatedAt: lessonNode.updatedAt ?? now,
         published: lessonNode.published,
         requiredTier: lessonNode.requiredTier,
+        authoringIdea: lessonNode.authoringIdea,
+        ideaUpdatedAt: lessonNode.ideaUpdatedAt,
       };
       lessons.push(lesson);
       lessonEntries.push({ ref: lessonRef, node: lessonNode, lesson });
@@ -196,6 +198,8 @@ export function importCourseBundleV4(
           programId,
           lessonId,
           order: scenarioIndex,
+          authoringIdea: scenarioNode.authoringIdea,
+          ideaUpdatedAt: scenarioNode.ideaUpdatedAt,
         };
         scenarios.push(scenario);
         lessonScenarioIds.push(scenarioId);

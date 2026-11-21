@@ -90,6 +90,10 @@ export type BackendCardDto = {
   createdAt: string;
   /** Last update timestamp (ISO 8601). */
   updatedAt: string;
+  /** Author's idea text for card generation (Markdown). */
+  authoringIdea?: string;
+  /** ISO 8601 timestamp of the last idea modification (server-managed). */
+  ideaUpdatedAt?: string;
 };
 
 /**
@@ -233,6 +237,8 @@ export type BackendCardCreatePayload = {
   order?: number;
   /** Whether the card is published and visible to learners. */
   published?: boolean;
+  /** Author's idea text for card generation (Markdown). */
+  authoringIdea?: string;
 };
 
 /**
@@ -263,4 +269,6 @@ export type BackendCardUpdatePayload = {
   order?: number;
   /** Whether the card is published and visible to learners. */
   published?: boolean;
+  /** Author's idea text for card generation (Markdown). */
+  authoringIdea?: string;
 };

@@ -107,6 +107,8 @@ export class ScenariosCatalogMockHandler {
       lessonId: payload.lessonId ? String(payload.lessonId) : undefined,
       requiredTier: payload.requiredTier ?? 'FREE',
       order: payload.order,
+      authoringIdea: payload.authoringIdea,
+      ideaUpdatedAt: payload.authoringIdea ? new Date().toISOString() : undefined,
     };
 
     this.scenarios = [...this.scenarios!, scenario];
@@ -127,6 +129,13 @@ export class ScenariosCatalogMockHandler {
     const languagePair = await this.resolveLanguagePair(languagePairId);
     await this.assertValidCardSource(payload.cardSource, languagePair);
 
+    const nextAuthoringIdea =
+      payload.authoringIdea !== undefined ? payload.authoringIdea : current.authoringIdea;
+    const nextIdeaUpdatedAt =
+      payload.authoringIdea !== undefined && payload.authoringIdea !== current.authoringIdea
+        ? new Date().toISOString()
+        : current.ideaUpdatedAt;
+
     const updated: Scenario = isSystemAuthor(current.authorId)
       ? {
           ...current,
@@ -135,6 +144,8 @@ export class ScenariosCatalogMockHandler {
           published: payload.published,
           order: payload.order,
           updatedAt: new Date().toISOString(),
+          authoringIdea: nextAuthoringIdea,
+          ideaUpdatedAt: nextIdeaUpdatedAt,
         }
       : {
           ...current,
@@ -146,6 +157,8 @@ export class ScenariosCatalogMockHandler {
           updatedAt: new Date().toISOString(),
           languagePairId,
           languagePair,
+          authoringIdea: nextAuthoringIdea,
+          ideaUpdatedAt: nextIdeaUpdatedAt,
         };
 
     this.scenarios = this.scenarios!.map((item) => (item.id === scenarioId ? updated : item));

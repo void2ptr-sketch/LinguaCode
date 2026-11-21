@@ -26,6 +26,8 @@ export type LessonCreatePayload = {
   languagePairId?: number;
   /** Course ID this lesson belongs to (inherited from parent program → course). */
   courseId?: string;
+  /** Author's idea text for lesson generation (Markdown). */
+  authoringIdea?: string;
 };
 
 /**
@@ -45,6 +47,8 @@ export type LessonUpdatePayload = {
   languagePairId?: number;
   /** Course ID this lesson belongs to. */
   courseId?: string;
+  /** Author's idea text for lesson generation (Markdown). */
+  authoringIdea?: string;
 };
 
 /**
@@ -126,6 +130,7 @@ export class LessonsApiService {
         // (LessonCreateRequest), но поддерживаются бэкендом.
         ...(payload.languagePairId != null ? { languagePairId: payload.languagePairId } : {}),
         ...(payload.courseId != null ? { courseId: payload.courseId } : {}),
+        ...(payload.authoringIdea !== undefined ? { authoringIdea: payload.authoringIdea } : {}),
       } as import('../../../shared/api/generated/models/lessonCreateRequest').LessonCreateRequest & {
         languagePairId?: number;
         courseId?: string;
@@ -159,6 +164,7 @@ export class LessonsApiService {
           // (LessonUpdateRequest), но поддерживаются бэкендом.
           ...(payload.languagePairId != null ? { languagePairId: payload.languagePairId } : {}),
           ...(payload.courseId != null ? { courseId: payload.courseId } : {}),
+          ...(payload.authoringIdea !== undefined ? { authoringIdea: payload.authoringIdea } : {}),
         } as import('../../../shared/api/generated/models/lessonUpdateRequest').LessonUpdateRequest & {
           languagePairId?: number;
           courseId?: string;
@@ -240,5 +246,7 @@ function mapLessonDto(dto: Lesson | undefined): LessonEntity {
     requiredTier: dto?.requiredTier,
     languagePairId: dto?.languagePairId as number | undefined,
     courseId: dto?.courseId ? String(dto.courseId) : undefined,
+    authoringIdea: dto?.authoringIdea,
+    ideaUpdatedAt: dto?.ideaUpdatedAt,
   };
 }

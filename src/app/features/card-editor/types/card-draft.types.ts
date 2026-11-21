@@ -354,6 +354,8 @@ export type CardDraft = (
 ) & {
   /** ID of the Program this card belongs to. */
   programId?: string;
+  /** Author's idea text for card generation (Markdown). */
+  authoringIdea?: string;
 };
 
 /**

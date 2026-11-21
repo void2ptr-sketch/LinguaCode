@@ -27,6 +27,10 @@ export type Scenario = {
   cardCount?: number;
   /** Позиция сценария внутри урока (education_scenarios.scenario_order). */
   order?: number;
+  /** Author's idea text for scenario generation (Markdown). */
+  authoringIdea?: string;
+  /** ISO 8601 timestamp of the last idea modification (server-managed, read-only). */
+  ideaUpdatedAt?: string;
 };
 
 /**
@@ -50,4 +54,8 @@ export type LegacyScenario = {
   lessonId?: string;
   languagePairId?: number;
   order?: number;
+  /** Author's idea text for scenario generation (Markdown). */
+  authoringIdea?: string;
+  /** ISO 8601 timestamp of the last idea modification (server-managed, read-only). */
+  ideaUpdatedAt?: string;
 };

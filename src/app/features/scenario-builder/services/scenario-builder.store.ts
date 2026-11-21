@@ -552,6 +552,7 @@ export class ScenarioBuilderStore {
       lessonId: draft.lessonId ? Number(draft.lessonId) : undefined,
       requiredTier: draft.requiredTier ?? 'FREE',
       order: draft.order,
+      authoringIdea: draft.authoringIdea,
     };
   }
 

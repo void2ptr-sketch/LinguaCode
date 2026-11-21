@@ -163,4 +163,32 @@ describe('CardsApiService', () => {
       expect(page.items).toBeDefined();
     });
   });
+
+  describe('authoring idea', () => {
+    it('persists authoringIdea on create and update and stamps ideaUpdatedAt', async () => {
+      const created = await service.create({
+        id: '',
+        kind: 'select',
+        title: 'Idea card',
+        appearance: { theme: 'azure-blue', fontSize: 'md' },
+        direction: 'known-to-learning',
+        promptKnown: 'Q',
+        optionsLearning: ['A', 'B'],
+        optionsKnown: ['A', 'B'],
+        correctIndex: 0,
+        authoringIdea: '# Card idea',
+      } as Card);
+
+      expect(created.authoringIdea).toBe('# Card idea');
+      expect(created.ideaUpdatedAt).toBeTruthy();
+
+      const updated = await service.update(created.id, {
+        ...created,
+        authoringIdea: '# Updated card idea',
+      });
+
+      expect(updated.authoringIdea).toBe('# Updated card idea');
+      expect(updated.ideaUpdatedAt).toBeTruthy();
+    });
+  });
 });

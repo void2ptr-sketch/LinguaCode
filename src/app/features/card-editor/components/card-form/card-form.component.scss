@@ -54,6 +54,17 @@ app-card-form-tabs {
   margin-bottom: 0.25rem;
 }
 
+/* ── Idea tab ── */
+
+.card-form__idea {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.card-form__idea-field {
+  width: 100%;
+}
+
 .card-form__hint strong {
   font-weight: 600;
 }

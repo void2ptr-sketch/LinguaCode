@@ -44,6 +44,7 @@ import { CardFormAppearanceTabComponent } from '../card-form-appearance-tab/card
 import { CardFormPlacementTabComponent } from '../card-form-placement-tab/card-form-placement-tab.component';
 import { CardFormPublishingTabComponent } from '../card-form-publishing-tab/card-form-publishing-tab.component';
 import { CardFormExportTabComponent } from '../card-form-export-tab/card-form-export-tab.component';
+import { MarkdownFieldComponent } from '../../../../shared/utils/markdown-field';
 
 /** Chooses the Russian plural form for «ошибка» based on the issue count. */
 const errorWord = (count: number): string => {
@@ -92,6 +93,7 @@ const errorWord = (count: number): string => {
     CardFormPlacementTabComponent,
     CardFormPublishingTabComponent,
     CardFormExportTabComponent,
+    MarkdownFieldComponent,
     CardPreviewComponent,
   ],
   templateUrl: './card-form.component.html',
@@ -219,6 +221,7 @@ export class CardFormComponent {
     return [
       this.createTab('content', 'Содержание', true, issues.content),
       this.createTab('answers', 'Ответы', kind !== 'flip', issues.answers),
+      this.createTab('idea', 'Идея карточки', true, 0),
       this.createTab('appearance', 'Оформление', advanced, 0),
       this.createTab('placement', 'Размещение', true, 0),
       this.createTab('publishing', 'Публикация', advanced, 0),
@@ -305,6 +308,11 @@ export class CardFormComponent {
     } catch {
       this.resolvedLanguagePairId.set(undefined);
     }
+  }
+
+  /** Emits the draft with an updated authoring idea. */
+  updateAuthoringIdea(authoringIdea: string): void {
+    this.draftChange.emit({ ...this.draft(), authoringIdea });
   }
 
   /**

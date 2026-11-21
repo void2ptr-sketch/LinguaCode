@@ -1067,6 +1067,7 @@ export const normalizeCardDraft = (draft: CardDraft, cardId: string): Card | nul
   return {
     ...card,
     programId: draft.programId || undefined,
+    authoringIdea: draft.authoringIdea,
   };
 };
 

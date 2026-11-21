@@ -11,6 +11,17 @@
     width: 100%;
   }
 
+  /* ── Idea tab ── */
+
+  &__idea-hint {
+    color: var(--mat-sys-on-surface-variant);
+    margin-bottom: 1rem;
+  }
+
+  &__idea-field {
+    width: 100%;
+  }
+
   /* ── Export tab ── */
 
   &__export-hint {

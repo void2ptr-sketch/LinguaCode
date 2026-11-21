@@ -186,6 +186,10 @@ export type CardNodeV4 = {
   tags?: readonly string[];
   createdAt?: string;
   updatedAt?: string;
+  /** Авторская идея карточки (Markdown). */
+  authoringIdea?: string;
+  /** ISO 8601; серверное время последнего изменения идеи. */
+  ideaUpdatedAt?: string;
   /** Информационный; импорт использует позицию в `cards[]`. */
   order?: number;
   /** Заглушка внешней карточки (политика `placeholder`). */
@@ -203,6 +207,10 @@ export type ScenarioNodeV4 = {
   requiredTier?: ProgramRequiredTier;
   cardSource: ScenarioCardSourceV4;
   updatedAt?: string;
+  /** Авторская идея сценария (Markdown). */
+  authoringIdea?: string;
+  /** ISO 8601; серверное время последнего изменения идеи. */
+  ideaUpdatedAt?: string;
   order?: number;
   cards: CardNodeV4[];
 };
@@ -217,6 +225,10 @@ export type LessonNodeV4 = {
   /** Ссылки на уроки-пререквизиты внутри файла. */
   prerequisiteRefs?: string[];
   updatedAt?: string;
+  /** Авторская идея урока (Markdown). */
+  authoringIdea?: string;
+  /** ISO 8601; серверное время последнего изменения идеи. */
+  ideaUpdatedAt?: string;
   order?: number;
   /** Заглушка внешнего урока (политика `placeholder`). */
   placeholder?: true;
@@ -912,6 +924,7 @@ Node-scoped экспорт (Content Explorer) сохраняет форму v3, 
 | `lesson.prerequisiteLessonIds[]`                              | `prerequisiteRefs[]`       | Файловые ref вместо DB ID           |
 | `lesson.languagePairId?` / `authorId?`                        | —                          | Наследуется / автор на bundle-level |
 | `lesson.title` / `description` / `published` / `requiredTier` | без изменений              | —                                   |
+| `lesson.authoringIdea?` / `ideaUpdatedAt?`                    | без изменений              | `ideaUpdatedAt` — серверное время   |
 | `lesson.updatedAt`                                            | `lesson.updatedAt?`        | Информационный                      |
 | `lessons[].order` / `sourceOrder?`                            | `lesson.order?` / позиция  | Импорт доверяет массиву             |
 
@@ -930,6 +943,7 @@ Node-scoped экспорт (Content Explorer) сохраняет форму v3, 
 | `scenario.cardCount?`                                           | —                                 | Производное от `cards.length`                                                                         |
 | `scenario.languagePairId?` / `authorId`                         | —                                 | Наследуется / автор на bundle-level                                                                   |
 | `scenario.title` / `description` / `published` / `requiredTier` | без изменений                     | —                                                                                                     |
+| `scenario.authoringIdea?` / `ideaUpdatedAt?`                    | без изменений                     | `ideaUpdatedAt` — серверное время                                                                     |
 | `scenario.updatedAt`                                            | `scenario.updatedAt?`             | Информационный                                                                                        |
 | `scenarios[].order` / `sourceOrder?`                            | `scenario.order?` / позиция       | Импорт доверяет массиву                                                                               |
 
@@ -948,6 +962,7 @@ Node-scoped экспорт (Content Explorer) сохраняет форму v3, 
 | `card.languagePairId?`                                                                                              | —                            | Наследуется из курса                                                                                                                    |
 | `card.authorId?`                                                                                                    | —                            | Автор только на bundle-level                                                                                                            |
 | `card.kind` / `title` / `appearance` / kind-specific поля                                                           | без изменений                | —                                                                                                                                       |
+| `card.authoringIdea?` / `ideaUpdatedAt?`                                                                            | без изменений                | `ideaUpdatedAt` — серверное время                                                                                                       |
 | `cards[].order` / `sourceOrder?`                                                                                    | `card.order?` / позиция      | Импорт доверяет массиву                                                                                                                 |
 
 > Если `difficulty`/`tags` присутствуют и на карточке, и в `meta`, каноническим считается `meta` (как в v3); импортёр мержит `meta` поверх card-level значений.

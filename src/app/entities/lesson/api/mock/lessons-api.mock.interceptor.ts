@@ -129,6 +129,7 @@ export const lessonsApiMockInterceptor: HttpInterceptorFn = (req, next) => {
       ),
       published: raw['published'] as boolean | undefined,
       requiredTier: (raw['requiredTier'] as LessonCreatePayload['requiredTier']) ?? 'FREE',
+      authoringIdea: raw['authoringIdea'] as string | undefined,
     };
 
     return defer(() => handler.create(payload)).pipe(
@@ -146,6 +147,7 @@ export const lessonsApiMockInterceptor: HttpInterceptorFn = (req, next) => {
       prerequisiteLessonIds: parsePrerequisiteLessonIds(
         raw['prerequisiteLessonIds'] as string | undefined,
       ),
+      authoringIdea: raw['authoringIdea'] as string | undefined,
     };
 
     return defer(() => handler.update(lessonId, payload)).pipe(

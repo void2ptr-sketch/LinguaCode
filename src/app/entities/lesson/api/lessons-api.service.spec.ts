@@ -160,6 +160,24 @@ describe('LessonsApiService', () => {
     await promise;
   });
 
+  it('should include authoringIdea in the create body', async () => {
+    const payload: LessonCreatePayload = {
+      programId: '10',
+      title: 'Lesson',
+      description: '',
+      order: 0,
+      prerequisiteLessonIds: [],
+      requiredTier: 'FREE',
+      authoringIdea: '# Lesson idea',
+    };
+    const promise = service.create(payload);
+
+    const req = httpMock.expectOne((r) => r.url === buildApiUrl('/lessons'));
+    expect(req.request.body.authoringIdea).toBe('# Lesson idea');
+    req.flush({ data: makeLessonDto({ id: 1 }) });
+    await promise;
+  });
+
   it('should omit languagePairId and courseId when not provided', async () => {
     const payload: LessonCreatePayload = {
       programId: '10',
@@ -230,6 +248,23 @@ describe('LessonsApiService', () => {
     const req = httpMock.expectOne((r) => r.url === buildApiUrl('/lessons/5'));
     expect(req.request.body.languagePairId).toBe(42);
     expect(req.request.body.courseId).toBe('course-1');
+    req.flush({ data: makeLessonDto({ id: 5 }) });
+    await promise;
+  });
+
+  it('should include authoringIdea in the update body', async () => {
+    const payload: LessonUpdatePayload = {
+      title: 'Updated',
+      description: '',
+      order: 0,
+      prerequisiteLessonIds: [],
+      authoringIdea: '# Updated idea',
+    };
+    const promise = service.update('5', payload);
+
+    const req = httpMock.expectOne((r) => r.url === buildApiUrl('/lessons/5'));
+    expect(req.request.body.authoringIdea).toBe('# Updated idea');
+    expect(req.request.body.ideaUpdatedAt).toBeUndefined();
     req.flush({ data: makeLessonDto({ id: 5 }) });
     await promise;
   });
@@ -354,6 +389,20 @@ describe('LessonsApiService', () => {
     const result = await promise;
     expect(result.languagePairId).toBe(42);
     expect(result.courseId).toBe('100');
+  });
+
+  it('should map authoringIdea and ideaUpdatedAt from dto', async () => {
+    const ideaUpdatedAt = '2026-02-01T12:00:00.000Z';
+    const promise = service.getById('1');
+
+    const req = httpMock.expectOne((r) => r.url === buildApiUrl('/lessons/1'));
+    req.flush({
+      data: makeLessonDto({ authoringIdea: '# Lesson idea', ideaUpdatedAt }),
+    });
+
+    const result = await promise;
+    expect(result.authoringIdea).toBe('# Lesson idea');
+    expect(result.ideaUpdatedAt).toBe(ideaUpdatedAt);
   });
 
   it('should handle undefined dto in getById', async () => {

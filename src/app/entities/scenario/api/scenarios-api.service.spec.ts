@@ -151,6 +151,20 @@ describe('ScenariosApiService', () => {
       expect(result).toEqual(mockScenario);
     });
 
+    it('should map authoringIdea and ideaUpdatedAt from the scenario dto', async () => {
+      const ideaUpdatedAt = '2026-02-01T12:00:00.000Z';
+      const promise = service.getById('scenario-1');
+
+      const req = httpMock.expectOne(buildApiUrl('/scenarios/scenario-1'));
+      req.flush({
+        data: { ...mockScenario, authoringIdea: '# Scenario idea', ideaUpdatedAt },
+      });
+
+      const result = await promise;
+      expect(result.authoringIdea).toBe('# Scenario idea');
+      expect(result.ideaUpdatedAt).toBe(ideaUpdatedAt);
+    });
+
     it('should throw when scenario is not found', async () => {
       const promise = service.getById('nonexistent');
 
@@ -243,6 +257,17 @@ describe('ScenariosApiService', () => {
       const result = await promise;
       expect(result).toEqual(mockScenario);
     });
+
+    it('should send authoringIdea in the create body', async () => {
+      const promise = service.create({ ...mockPayload, authoringIdea: '# Scenario idea' });
+
+      const req = httpMock.expectOne(buildApiUrl('/scenarios'));
+      expect(req.request.body.authoringIdea).toBe('# Scenario idea');
+      expect(req.request.body.ideaUpdatedAt).toBeUndefined();
+      req.flush({ data: mockScenario });
+
+      await promise;
+    });
   });
 
   describe('update', () => {
@@ -261,6 +286,20 @@ describe('ScenariosApiService', () => {
 
       const result = await promise;
       expect(result).toEqual(mockScenario);
+    });
+
+    it('should send authoringIdea in the update body and never send ideaUpdatedAt', async () => {
+      const promise = service.update('scenario-1', {
+        ...mockPayload,
+        authoringIdea: '# Updated idea',
+      });
+
+      const req = httpMock.expectOne(buildApiUrl('/scenarios/scenario-1'));
+      expect(req.request.body.authoringIdea).toBe('# Updated idea');
+      expect(req.request.body.ideaUpdatedAt).toBeUndefined();
+      req.flush({ data: mockScenario });
+
+      await promise;
     });
   });
 

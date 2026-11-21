@@ -78,6 +78,8 @@ export function normalizeScenario(raw: LegacyScenario): Scenario {
     lessonId: raw.lessonId,
     languagePairId: raw.languagePairId,
     order: raw.order,
+    authoringIdea: raw.authoringIdea,
+    ideaUpdatedAt: raw.ideaUpdatedAt,
   };
 
   if (raw.cardSource) {

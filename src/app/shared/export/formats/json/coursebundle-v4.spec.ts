@@ -486,6 +486,58 @@ function normalizeForCompare(value: unknown): unknown {
   return value;
 }
 
+describe('authoring idea round-trip', () => {
+  it('exports and imports authoringIdea/ideaUpdatedAt for lesson, scenario and card', () => {
+    const ideaUpdatedAt = '2026-04-01T00:00:00.000Z';
+    const entities = makeEntities({
+      courses: [course],
+      programs: [program],
+      lessons: [
+        entity('lesson-1', 'lesson', {
+          ...lesson1.data,
+          authoringIdea: '# Lesson idea',
+          ideaUpdatedAt,
+        }),
+      ],
+      scenarios: [
+        entity('scenario-1', 'scenario', {
+          ...scenario1.data,
+          authoringIdea: '# Scenario idea',
+          ideaUpdatedAt,
+        }),
+      ],
+      cards: [
+        entity('card-1', 'card', {
+          ...card1.data,
+          authoringIdea: '# Card idea',
+          ideaUpdatedAt,
+        }),
+      ],
+    });
+
+    const bundle = transformToV4(entities, {}, undefined, 'course', 'course-1');
+    const lessonNode = bundle.course.programs[0].lessons[0];
+    const scenarioNode = lessonNode.scenarios[0];
+    const cardNode = scenarioNode.cards[0];
+
+    expect(lessonNode.authoringIdea).toBe('# Lesson idea');
+    expect(lessonNode.ideaUpdatedAt).toBe(ideaUpdatedAt);
+    expect(scenarioNode.authoringIdea).toBe('# Scenario idea');
+    expect(scenarioNode.ideaUpdatedAt).toBe(ideaUpdatedAt);
+    expect(cardNode.authoringIdea).toBe('# Card idea');
+    expect(cardNode.ideaUpdatedAt).toBe(ideaUpdatedAt);
+
+    const imported = importCourseBundleV4(bundle);
+
+    expect(imported.lessons[0].authoringIdea).toBe('# Lesson idea');
+    expect(imported.lessons[0].ideaUpdatedAt).toBe(ideaUpdatedAt);
+    expect(imported.scenarios[0].authoringIdea).toBe('# Scenario idea');
+    expect(imported.scenarios[0].ideaUpdatedAt).toBe(ideaUpdatedAt);
+    expect(imported.cards[0].authoringIdea).toBe('# Card idea');
+    expect(imported.cards[0].ideaUpdatedAt).toBe(ideaUpdatedAt);
+  });
+});
+
 describe('round-trip v4', () => {
   it('export v4 → parse → in-app import → export v4', () => {
     const exported = transformToV4(roundTripEntities(), {}, undefined, 'course', 'course-1');

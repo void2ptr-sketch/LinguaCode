@@ -13,6 +13,17 @@
   padding-top: 0.75rem;
 }
 
+/* ── Idea tab ── */
+
+.scenario-editor-form__idea-hint {
+  color: var(--mat-sys-on-surface-variant);
+  margin: 0 0 1rem;
+}
+
+.scenario-editor-form__idea-field {
+  width: 100%;
+}
+
 .scenario-editor-form__cards h2,
 .scenario-editor-form__order h2 {
   font-size: 1rem;
