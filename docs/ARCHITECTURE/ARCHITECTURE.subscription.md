@@ -267,7 +267,7 @@ flowchart TD
 ## Связанные документы
 
 - [ARCHITECTURE.roles-zones.md](./ARCHITECTURE.roles-zones.md) — роли и зоны доступа
-- [DOMAIN.md](../DOMAIN.md) — доменная модель
+- [DOMAIN.md](../PRODUCT/DOMAIN.md) — доменная модель
 - [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) — обзор архитектуры
 - [auth.rule.md](../../.continue/rules/05.business.07.auth.rule.md) — аутентификация
 - [security.rule.md](../../.continue/rules/05.business.01.security.rule.md) — безопасность платежей

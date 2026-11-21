@@ -193,7 +193,7 @@ export class LessonsService {
     );
   }
 /**
- * Creates a new lesson
+ * Creates a new lesson. slug is optional; when omitted it is generated from title.
  * @summary Create lesson
  */
  lessonsCreate<TData = LessonResponse>(lessonCreateRequest: LessonCreateRequest, options?: HttpClientBodyOptions): Observable<TData>;
@@ -224,6 +224,40 @@ export class LessonsService {
     return this.http.post<TData>(
       `/api/v1/lessons`,
       lessonCreateRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Returns lesson details by content identifier (slug)
+ * @summary Get lesson by slug
+ */
+ lessonsGetBySlug<TData = LessonResponse>(slug: string, options?: HttpClientBodyOptions): Observable<TData>;
+ lessonsGetBySlug<TData = LessonResponse>(slug: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ lessonsGetBySlug<TData = LessonResponse>(slug: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  lessonsGetBySlug<TData = LessonResponse>(
+    slug: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/lessons/by-slug/${slug}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/lessons/by-slug/${slug}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/lessons/by-slug/${slug}`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -303,5 +337,6 @@ export type LessonsGetByIdClientResult = NonNullable<LessonResponse>
 export type LessonsUpdateClientResult = NonNullable<LessonResponse>
 export type LessonsDeleteClientResult = NonNullable<void>
 export type LessonsCreateClientResult = NonNullable<LessonResponse>
+export type LessonsGetBySlugClientResult = NonNullable<LessonResponse>
 export type LessonsGetByProgramClientResult = NonNullable<LessonList>
 export type LessonsGetByCourseClientResult = NonNullable<LessonList>

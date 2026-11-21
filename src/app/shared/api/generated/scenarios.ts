@@ -374,7 +374,7 @@ export class ScenariosService {
     );
   }
 /**
- * Creates a new scenario
+ * Creates a new scenario. slug is optional; when omitted it is generated from title.
  * @summary Create scenario
  */
  scenariosCreate<TData = ScenarioResponse>(scenarioCreateRequest: ScenarioCreateRequest, options?: HttpClientBodyOptions): Observable<TData>;
@@ -444,6 +444,40 @@ export class ScenariosService {
     ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
         params: filteredParams,}
+    );
+  }
+/**
+ * Returns scenario details by content identifier (slug)
+ * @summary Get scenario by slug
+ */
+ scenariosGetBySlug<TData = ScenarioResponse>(slug: string, options?: HttpClientBodyOptions): Observable<TData>;
+ scenariosGetBySlug<TData = ScenarioResponse>(slug: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ scenariosGetBySlug<TData = ScenarioResponse>(slug: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  scenariosGetBySlug<TData = ScenarioResponse>(
+    slug: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/scenarios/by-slug/${slug}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/scenarios/by-slug/${slug}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/scenarios/by-slug/${slug}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
     );
   }
 /**
@@ -522,5 +556,6 @@ export type ScenariosDeleteClientResult = NonNullable<void>
 export type ScenariosListClientResult = NonNullable<ScenarioList>
 export type ScenariosCreateClientResult = NonNullable<ScenarioResponse>
 export type ScenariosSearchClientResult = NonNullable<ScenarioList>
+export type ScenariosGetBySlugClientResult = NonNullable<ScenarioResponse>
 export type ScenariosGetByLessonIdClientResult = NonNullable<ScenarioList>
 export type ScenariosGetByCardIdClientResult = NonNullable<ScenarioList>

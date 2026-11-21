@@ -62,8 +62,8 @@ graph TB
   end
 
   subgraph "ROLE_AUTHOR — Автор"
-    A1["/tools/courses — Конструктор курсов"]
-    A2["/tools/content — Проводник контента (в т.ч. сценарии)"]
+    A1["/tools/content — Проводник контента (курсы, программы, уроки, сценарии)"]
+    A2["/tools/language-pairs — Языковые пары"]
     A3["/tools/cards — Карточки"]
   end
 
@@ -89,11 +89,11 @@ graph TB
 | `/user`                   | `UserPageComponent`               |    ✅     |     ✅      |     ✅     | `authGuard`   |
 | `/help`                   | `HelpPageComponent`               |    ✅     |     ✅      |     ✅     | `authGuard`   |
 | `/help/scenarios`         | `HelpUsageScenariosPageComponent` |    ✅     |     ✅      |     ✅     | `authGuard`   |
-| `/tools/courses`          | `CourseBuilderPageComponent`      |    ❌     |     ✅      |     ✅     | `authorGuard` |
+| `/tools/courses`          | — (redirect → `/tools/content`)   |    ❌     |     ✅      |     ✅     | `authorGuard` |
 | `/tools/content`          | `ContentExplorerPageComponent`    |    ❌     |     ✅      |     ✅     | `authorGuard` |
 | `/tools/scenario-builder` | — (redirect → `/tools/content`)   |    ❌     |     ✅      |     ✅     | `authorGuard` |
 | `/tools/cards`            | `CardEditorPageComponent`         |    ❌     |     ✅      |     ✅     | `authorGuard` |
-| `/tools/language-pairs`   | `PairRegistryComponent`           |    ❌     |     ✅      |     ✅     | `authorGuard` |
+| `/tools/language-pairs`   | `LanguagePairRegistryComponent`   |    ❌     |     ✅      |     ✅     | `authorGuard` |
 | `/admin`                  | `AdminPageComponent`              |    ❌     |     ❌      |     ✅     | `adminGuard`  |
 
 ## Карта меню и виджетов
@@ -165,13 +165,14 @@ export const adminGuard: CanMatchFn = () => {
 
 ```typescript
 {
-  path: 'tools/courses',
-  loadComponent: () => import('./pages/course-builder/...'),
+  path: 'tools/content',
+  loadComponent: () => import('../pages/content-explorer/...'),
   canMatch: [authorGuard],
 },
+{ path: 'tools/courses', redirectTo: 'tools/content', pathMatch: 'full' },
 {
   path: 'admin',
-  loadComponent: () => import('./pages/admin/...'),
+  loadComponent: () => import('../pages/admin/...'),
   canMatch: [adminGuard],
 }
 ```
@@ -260,12 +261,6 @@ export const SIDEBAR_NAV_CONFIG: readonly NavGroup[] = [
         label: 'Языковые пары',
         path: '/tools/language-pairs',
         icon: 'swap_horiz',
-        roles: ['ROLE_AUTHOR', 'ROLE_ADMIN'],
-      },
-      {
-        label: 'Конструктор курсов',
-        path: '/tools/courses',
-        icon: 'menu_book',
         roles: ['ROLE_AUTHOR', 'ROLE_ADMIN'],
       },
       {
@@ -363,7 +358,7 @@ export class SidebarNavigationLeftComponent {
 
 ## Связанные документы
 
-- [DOMAIN.md](../DOMAIN.md) — доменная модель
+- [DOMAIN.md](../PRODUCT/DOMAIN.md) — доменная модель
 - [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) — обзор архитектуры
 - [ARCHITECTURE.roles-zones.md](./ARCHITECTURE.roles-zones.md) — роли и зоны доступа
 - [ARCHITECTURE.subscription.md](./ARCHITECTURE.subscription.md) — подписка (бэклог)

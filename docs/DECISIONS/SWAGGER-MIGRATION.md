@@ -147,10 +147,10 @@ For entities with Port interfaces:
 // Generated service from orval
 class GeneratedAuthApiService { ... }
 
-// Port interface (UNCHANGED)
-interface AuthPort {
+// Port type (UNCHANGED)
+type AuthPort = {
   login(credentials: LoginCredentials): Promise<AuthSession>;
-}
+};
 
 // Wrapper that implements Port using generated service
 @Injectable({ providedIn: 'root' })

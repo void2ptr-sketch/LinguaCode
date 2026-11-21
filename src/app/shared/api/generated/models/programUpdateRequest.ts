@@ -26,4 +26,10 @@ export interface ProgramUpdateRequest {
   authoringIdea?: string;
   /** Дата обновления идеи (опционально) */
   ideaUpdatedAt?: string;
+  /**
+     * Уникальный строковый идентификатор (blank сохраняет текущее значение)
+     * @minLength 0
+     * @maxLength 255
+     */
+  slug?: string;
 }

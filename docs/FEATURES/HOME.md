@@ -2,30 +2,32 @@
 
 > **Статус:** готово. Dashboard обучения с двумя вкладками: «Обучение» (Learning) и «Прогресс» (Progress).
 
-Связанные документы: [INDEX.md](../INDEX.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [ARCHITECTURE.home.md](../ARCHITECTURE/ARCHITECTURE.home.md) · [TASKS.md](../TASKS.md).
+Связанные документы: [INDEX.md](../INDEX.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [ARCHITECTURE.home.md](../ARCHITECTURE/ARCHITECTURE.home.md) · [TASKS.md](../../TASKS.md).
 
 ## Маршрут и доступ
 
-| Маршрут | Компонент           | Роль             |
-| ------- | ------------------- | ---------------- |
-| `/home` | `HomePageComponent` | Все пользователи |
+| Маршрут          | Компонент                   | Роль             |
+| ---------------- | --------------------------- | ---------------- |
+| `/home`          | `HomeLearningTabComponent`  | Все пользователи |
+| `/home/progress` | `LearningProgressComponent` | Все пользователи |
 
-Пункт меню: «Главная» в sidebar.
+Пункт меню: «Обучение» в sidebar (`sidebar-nav-config.ts`).
 
 ## Архитектура страницы
 
 ```
 HomePageComponent
-└── MatTabGroup
-    ├── Learning (HomeLearningTabComponent)
-    │   ├── LearningContinueCard — CTA «Продолжить»
-    │   ├── LearningLessonRoadmap — Roadmap уроков
-    │   └── LearningProgramProgress — Прогресс программы
-    └── Progress (LearningProgressComponent from learning-results)
-        ├── Overall accuracy %
-        ├── Total results count
-        ├── Recent results
-        └── Per-scenario progress
+└── mat-tab-nav-bar (routerLink: /home, /home/progress)
+    └── router-outlet
+        ├── /home → HomeLearningTabComponent
+        │   ├── LearningContinueCard — CTA «Продолжить»
+        │   ├── LearningLessonRoadmap — Roadmap уроков
+        │   └── LearningProgramProgress — Прогресс программы
+        └── /home/progress → LearningProgressComponent (learning-results)
+            ├── Overall accuracy %
+            ├── Total results count
+            ├── Recent results
+            └── Per-scenario progress
 ```
 
 ## Компоненты

@@ -12,6 +12,8 @@ import type { ProgramRequiredTier } from './programRequiredTier';
 export interface Program {
   id?: number;
   title?: string;
+  /** Уникальный строковый идентификатор (content ID) */
+  slug?: string;
   programDescription?: string;
   courseId?: number;
   authorId?: number;

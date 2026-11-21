@@ -1,8 +1,8 @@
 # Конструктор курсов (Course Builder)
 
-> **Статус:** готово. Dialog-based CRUD для курсов. Используется Проводником контента и standalone-страницей.
+> **Статус:** готово. Dialog-based CRUD для курсов; открывается только из Проводника контента (standalone-страница `/tools/courses` удалена и редиректит на `/tools/content`).
 
-Связанные документы: [INDEX.md](../INDEX.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [TASKS.md](../TASKS.md).
+Связанные документы: [INDEX.md](../INDEX.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [TASKS.md](../../TASKS.md).
 
 ## Контекст
 
@@ -11,19 +11,20 @@
 
 ## Маршрут
 
-| Маршрут          | Компонент                           | Статус |
-| ---------------- | ----------------------------------- | ------ |
-| `/tools/content` | CourseBuilderDialog (из Проводника) | Dialog |
+| Маршрут          | Компонент                           | Статус                      |
+| ---------------- | ----------------------------------- | --------------------------- |
+| `/tools/content` | CourseBuilderDialog (из Проводника) | Dialog                      |
+| `/tools/courses` | —                                   | Redirect → `/tools/content` |
 
-Диалог также открывается из Проводника контента при клике «Редактировать» на course-узле.
+Диалог открывается из Проводника контента при клике «Редактировать» на course-узле.
 
 ## Компоненты
 
 ### CourseBuilderDialogComponent
 
-Modal dialog для создания и редактирования курсов.
+Modal dialog для создания и редактирования курсов. Режим и `courseId` передаются через `MAT_DIALOG_DATA` и читаются через `inject()`:
 
-| Input  | Тип                       | Назначение                                                        |
+| Данные | Тип                       | Назначение                                                        |
 | ------ | ------------------------- | ----------------------------------------------------------------- |
 | `data` | `CourseBuilderDialogData` | `{ mode: 'create' }` или `{ mode: 'edit', courseId, forceEdit? }` |
 
@@ -52,7 +53,7 @@ Modal dialog для создания и редактирования курсо�
 
 ### CourseFormComponent
 
-Многовкладочная форма курса с 5 вкладками:
+Многовкладочная форма курса с 6 вкладками:
 
 | Вкладка           | Содержание                                                                                                  |
 | ----------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -61,14 +62,16 @@ Modal dialog для создания и редактирования курсо�
 | **Идея каталога** | Markdown-поле для описания идеи курса                                                                       |
 | **Размещение**    | Селектор иерархии контента (languagePair)                                                                   |
 | **Публикация**    | Published флаг, requiredTier                                                                                |
+| **Экспорт**       | `<app-export-import-panel mode="tab">` — экспорт/импорт CourseBundle, PDF, SCORM                            |
 
-Вкладка «Экспорт» заменена на `<app-export-import-panel>` с `mode="tab"`.
+Все входы — signal-based (`input()` / `input.required()`), выход — `output()`:
 
-| Input      | Тип               | Назначение                          |
-| ---------- | ----------------- | ----------------------------------- |
-| `draft`    | `CourseFormDraft` | Черновик формы                      |
-| `entityId` | `string`          | ID сущности (для ExportImportPanel) |
-| `readOnly` | `boolean`         | Режим просмотра                     |
+| Input           | Тип                                 | Назначение                          |
+| --------------- | ----------------------------------- | ----------------------------------- |
+| `draft`         | `input.required<CourseFormDraft>`   | Черновик формы                      |
+| `entityId`      | `input<string>`                     | ID сущности (для ExportImportPanel) |
+| `readOnly`      | `input<boolean>`                    | Режим просмотра                     |
+| `languagePairs` | `input<readonly LanguagePairDto[]>` | Доступные языковые пары             |
 
 | Output            | Назначение                                                      |
 | ----------------- | --------------------------------------------------------------- |

@@ -376,7 +376,7 @@ export class ProgramsService {
     );
   }
 /**
- * Creates a new program
+ * Creates a new program. slug is optional; when omitted it is generated from title.
  * @summary Create program
  */
  programsCreate<TData = ProgramResponse>(programCreateRequest: ProgramCreateRequest, options?: HttpClientBodyOptions): Observable<TData>;
@@ -483,6 +483,40 @@ export class ProgramsService {
     );
   }
 /**
+ * Returns program details by content identifier (slug)
+ * @summary Get program by slug
+ */
+ programsGetBySlug<TData = ProgramResponse>(slug: string, options?: HttpClientBodyOptions): Observable<TData>;
+ programsGetBySlug<TData = ProgramResponse>(slug: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ programsGetBySlug<TData = ProgramResponse>(slug: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  programsGetBySlug<TData = ProgramResponse>(
+    slug: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/programs/by-slug/${slug}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/programs/by-slug/${slug}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/programs/by-slug/${slug}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
  * Returns all programs for a course (404 if course not found)
  * @summary Get programs by course
  */
@@ -559,5 +593,6 @@ export type ProgramsListClientResult = NonNullable<ProgramList>
 export type ProgramsCreateClientResult = NonNullable<ProgramResponse>
 export type ProgramsGetLessonsClientResult = NonNullable<LessonList>
 export type ProgramsSearchClientResult = NonNullable<ProgramList>
+export type ProgramsGetBySlugClientResult = NonNullable<ProgramResponse>
 export type ProgramsGetByCourseClientResult = NonNullable<ProgramList>
 export type ProgramsGetByCourseWithLessonsClientResult = NonNullable<ProgramWithLessonsList>

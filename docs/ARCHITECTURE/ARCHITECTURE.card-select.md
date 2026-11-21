@@ -95,4 +95,4 @@ Demo/radicals без `practiceSettings` — поведение без измен
 
 ## Связанные документы
 
-- [BUSINESS.md](../PRODUCT/BUSINESS.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md#learning-home-g13) · [SCENARIO-BUILDER.md](./FEATURES/SCENARIO-BUILDER.md)
+- [BUSINESS.md](../PRODUCT/BUSINESS.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md#learning-home-g13) · [SCENARIO-BUILDER.md](../FEATURES/SCENARIO-BUILDER.md)

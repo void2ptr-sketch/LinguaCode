@@ -1,6 +1,6 @@
 # Архитектура: сценарии (`scenario-builder`)
 
-> **Статус:** миграция в «Проводник контента» выполнена (план [crisp-tiger-plan-scenario.md](../../crisp-tiger-plan-scenario.md), этапы 1–7). Отдельная страница `pages/scenario-builder/` удалена; маршрут `/tools/scenario-builder` редиректит на `/tools/content` (`app.routes.ts`, под `authorGuard`). Feature-слайс `features/scenario-builder/` сохранён: общий диалог `scenario-builder-dialog`, `ScenarioBuilderStore` и form-утилиты используются Проводником контента — управление сценариями живёт в дереве Проводника и в «Каталоге сценариев» (см. [ARCHITECTURE.content-explorer.md](./ARCHITECTURE.content-explorer.md)).
+> **Статус:** миграция в «Проводник контента» выполнена (план миграции «crisp-tiger-plan-scenario», этапы 1–7). Отдельная страница `pages/scenario-builder/` удалена; маршрут `/tools/scenario-builder` редиректит на `/tools/content` (`app.routes.ts`, под `authorGuard`). Feature-слайс `features/scenario-builder/` сохранён: общий диалог `scenario-builder-dialog`, `ScenarioBuilderStore` и form-утилиты используются Проводником контента — управление сценариями живёт в дереве Проводника и в «Каталоге сценариев» (см. [ARCHITECTURE.content-explorer.md](./ARCHITECTURE.content-explorer.md)).
 
 CRUD сценариев, `ScenarioCardSource`, публикация.
 

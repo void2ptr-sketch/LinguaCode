@@ -6,8 +6,8 @@
  */
 
 export type ImportScormParams = {
-  /** Author user ID */
-  authorId: number;
+  /** Optional author user ID. Defaults to the authenticated user; setting another user's ID requires ADMIN. */
+  authorId?: number;
   /** Optional title override */
   title?: string;
 };

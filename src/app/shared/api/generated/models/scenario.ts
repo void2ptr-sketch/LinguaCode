@@ -12,6 +12,8 @@ import type { ScenarioRequiredTier } from './scenarioRequiredTier';
 export interface Scenario {
   id?: number;
   title?: string;
+  /** Уникальный строковый идентификатор (content ID) */
+  slug?: string;
   scenarioDescription?: string;
   cardSource?: string;
   programId?: number;

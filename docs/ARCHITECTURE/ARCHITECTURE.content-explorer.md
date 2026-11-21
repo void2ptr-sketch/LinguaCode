@@ -191,7 +191,7 @@ Backlinks: для карточек — «Где используется» че�
 
 ## Сценарии в Проводнике (после миграции из «Конструктора сценариев»)
 
-Страница `/tools/scenario-builder` удалена; маршрут редиректит на `/tools/content` (этапы 1–7 плана [crisp-tiger-plan-scenario.md](../../crisp-tiger-plan-scenario.md)). Управление сценариями — дерево Проводника + «Каталог сценариев»; детали фичи — [ARCHITECTURE.scenario-builder.md](./ARCHITECTURE.scenario-builder.md).
+Страница `/tools/scenario-builder` удалена; маршрут редиректит на `/tools/content` (этапы 1–7 плана миграции «crisp-tiger-plan-scenario»). Управление сценариями — дерево Проводника + «Каталог сценариев»; детали фичи — [ARCHITECTURE.scenario-builder.md](./ARCHITECTURE.scenario-builder.md).
 
 ### Привязка сценария к уроку («+ Сценарий» на узле урока)
 

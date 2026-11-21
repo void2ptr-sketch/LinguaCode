@@ -1,6 +1,6 @@
 # Архитектура LinguaCode
 
-Техническое описание frontend-приложения. Бизнес-контекст — в [BUSINESS.md](./PRODUCT/BUSINESS.md); доменная модель — в [DOMAIN.md](./PRODUCT/DOMAIN.md). Оглавление: [INDEX.md](./INDEX.md).
+Техническое описание frontend-приложения. Бизнес-контекст — в [BUSINESS.md](./BUSINESS.md); доменная модель — в [DOMAIN.md](./DOMAIN.md). Оглавление: [INDEX.md](../INDEX.md).
 
 ## Принципы
 
@@ -23,7 +23,7 @@ src/app/
 ├── pages/      # страницы-маршруты (*-page компоненты)
 ├── widgets/    # layout-оболочки и навигация (header, navigation, main-layout, footer, menu-\*)
 ├── features/   # изолированные фичи (по одной на сценарий использования)
-├── entities/   # доменные слайсы: card, course, lesson, program, scenario, user, learning, language-pair, phonetic, chinese, content-seed, journey
+├── entities/   # доменные слайсы: auth, card, chinese, content-hierarchy, content-seed, course, journey, language-pair, learning, lesson, phonetic, program, scenario, user
 └── shared/     # доменно-агностичный код: utils, security, api-инфраструктура, theme-типы, ui
 ```
 
@@ -73,24 +73,32 @@ features/card-select/
 
 ### `core/` (удалён)
 
-Слой `src/app/core/` **удалён** — shim-баррели больше не нужны. Потребители импортируют напрямую из `entities/*/`, `shared/`, `widgets/`, `app/`. Карта переноса: [ARCHITECTURE.core.md](./ARCHITECTURE/ARCHITECTURE.core.md#куда-переехал-core).
+Слой `src/app/core/` **удалён** — shim-баррели больше не нужны. Потребители импортируют напрямую из `entities/*/`, `shared/`, `widgets/`, `app/`. Карта переноса: [ARCHITECTURE.core.md](../ARCHITECTURE/ARCHITECTURE.core.md#куда-переехал-core).
 
 ## Архитектура подсистем
 
 Детальный структурный дизайн — в файлах `ARCHITECTURE.<подсистема>.md` (UML-диаграммы в формате Mermaid):
 
-| Подсистема                | Документ                                                                            |
-| ------------------------- | ----------------------------------------------------------------------------------- |
-| Бывший `core`             | [ARCHITECTURE.core.md](./ARCHITECTURE/ARCHITECTURE.core.md)                         |
-| `shared`                  | [ARCHITECTURE.shared.md](./ARCHITECTURE/ARCHITECTURE.shared.md)                     |
-| Практика (`card-select`)  | [ARCHITECTURE.card-select.md](./ARCHITECTURE/ARCHITECTURE.card-select.md)           |
-| Dashboard (`home`)        | [ARCHITECTURE.home.md](./ARCHITECTURE/ARCHITECTURE.home.md)                         |
-| Путь обучения (`journey`) | [ARCHITECTURE.journey.md](./ARCHITECTURE/ARCHITECTURE.journey.md)                   |
-| Редактор карточек         | [ARCHITECTURE.card-editor.md](./ARCHITECTURE/ARCHITECTURE.card-editor.md)           |
-| Сценарии                  | [ARCHITECTURE.scenario-builder.md](./ARCHITECTURE/ARCHITECTURE.scenario-builder.md) |
-| Программы (course)        | [ARCHITECTURE.course.md](./ARCHITECTURE/ARCHITECTURE.course.md)                     |
-| Результаты обучения       | [ARCHITECTURE.learning-results.md](./ARCHITECTURE/ARCHITECTURE.learning-results.md) |
-| Профиль пользователя      | [ARCHITECTURE.user.md](./ARCHITECTURE/ARCHITECTURE.user.md)                         |
+| Подсистема                | Документ                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------- |
+| Бывший `core`             | [ARCHITECTURE.core.md](../ARCHITECTURE/ARCHITECTURE.core.md)                           |
+| `shared`                  | [ARCHITECTURE.shared.md](../ARCHITECTURE/ARCHITECTURE.shared.md)                       |
+| Иерархия контента         | [ARCHITECTURE.content-hierarchy.md](../ARCHITECTURE/ARCHITECTURE.content-hierarchy.md) |
+| Практика (`card-select`)  | [ARCHITECTURE.card-select.md](../ARCHITECTURE/ARCHITECTURE.card-select.md)             |
+| Dashboard (`home`)        | [ARCHITECTURE.home.md](../ARCHITECTURE/ARCHITECTURE.home.md)                           |
+| Путь обучения (`journey`) | [ARCHITECTURE.journey.md](../ARCHITECTURE/ARCHITECTURE.journey.md)                     |
+| Редактор карточек         | [ARCHITECTURE.card-editor.md](../ARCHITECTURE/ARCHITECTURE.card-editor.md)             |
+| Проводник контента        | [ARCHITECTURE.content-explorer.md](../ARCHITECTURE/ARCHITECTURE.content-explorer.md)   |
+| Сценарии                  | [ARCHITECTURE.scenario-builder.md](../ARCHITECTURE/ARCHITECTURE.scenario-builder.md)   |
+| Курсы и каталог           | [ARCHITECTURE.course.md](../ARCHITECTURE/ARCHITECTURE.course.md)                       |
+| Учебные треки (`Program`) | [ARCHITECTURE.program.md](../ARCHITECTURE/ARCHITECTURE.program.md)                     |
+| Уроки (`Lesson`)          | [ARCHITECTURE.lesson.md](../ARCHITECTURE/ARCHITECTURE.lesson.md)                       |
+| Экспорт/импорт            | [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md)                       |
+| Результаты обучения       | [ARCHITECTURE.learning-results.md](../ARCHITECTURE/ARCHITECTURE.learning-results.md)   |
+| Профиль пользователя      | [ARCHITECTURE.user.md](../ARCHITECTURE/ARCHITECTURE.user.md)                           |
+| Роли и зоны доступа       | [ARCHITECTURE.roles-zones.md](../ARCHITECTURE/ARCHITECTURE.roles-zones.md)             |
+| Ролевой UI                | [ARCHITECTURE.roles-ui.md](../ARCHITECTURE/ARCHITECTURE.roles-ui.md)                   |
+| Подписки и тарифы         | [ARCHITECTURE.subscription.md](../ARCHITECTURE/ARCHITECTURE.subscription.md)           |
 
 ## Layout
 
@@ -109,24 +117,30 @@ Shell-приложение. Контент фич — через `<router-outlet
 
 ### Компоненты layout
 
-| Компонент             | Путь                              | Назначение                                                                       |
-| --------------------- | --------------------------------- | -------------------------------------------------------------------------------- |
-| MainHeader            | `widgets/main-header`             | Шапка, контейнер для menu-\*                                                     |
-| MenuCards             | `widgets/menu-cards`              | Навигация к карточкам и режимам обучения                                         |
-| MenuTools             | `widgets/menu-tools`              | Инструменты (Проводник контента, конструктор курсов и др.)                       |
-| MenuHelp              | `widgets/menu-help`               | Справка                                                                          |
-| MenuUser              | `widgets/menu-user`               | Профиль пользователя                                                             |
-| SidebarNavigationLeft | `widgets/sidebar-navigation-left` | Боковое меню: главная, обучение, каталог карточек, конструктор, справка, профиль |
-| MainLayout            | `widgets/main-layout`             | Область контента                                                                 |
-| MainFooter            | `widgets/main-footer`             | Подвал                                                                           |
+| Компонент             | Путь                              | Назначение                                                                                       |
+| --------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| MainHeader            | `widgets/main-header`             | Шапка, контейнер для menu-\*                                                                     |
+| MenuCards             | `widgets/menu-cards`              | Навигация к карточкам и режимам обучения                                                         |
+| MenuTools             | `widgets/menu-tools`              | Инструменты автора: Проводник контента, языковые пары, карточки; «Конструктор курсов» — редирект |
+| MenuHelp              | `widgets/menu-help`               | Справка                                                                                          |
+| MenuUser              | `widgets/menu-user`               | Профиль пользователя                                                                             |
+| SidebarNavigationLeft | `widgets/sidebar-navigation-left` | Боковое меню по ролям (`sidebar-nav-config.ts`)                                                  |
+| MainLayout            | `widgets/main-layout`             | Область контента                                                                                 |
+| MainFooter            | `widgets/main-footer`             | Подвал                                                                                           |
 
-Компоненты `menu-*` встроены в **header**; боковое **navigation** дублирует ключевые маршруты обучения и инструментов (шапка при этом сохраняется).
+Компоненты `menu-*` встроены в **header**; боковое **navigation** строится из `sidebar-nav-config.ts` и фильтруется по ролям.
 
-| Пункт (sidebar)    | Маршрут          | Дублирует в header                  |
-| ------------------ | ---------------- | ----------------------------------- |
-| Обучение           | `/cards/select`  | `menu-cards` → «Карточки»           |
-| Карточки           | `/tools/cards`   | `menu-tools` → «Карточки»           |
-| Проводник контента | `/tools/content` | `menu-tools` → «Проводник контента» |
+| Пункт (sidebar)    | Маршрут                 | Доступ             |
+| ------------------ | ----------------------- | ------------------ |
+| Карта              | `/journey`              | все авторизованные |
+| Практика           | `/cards/select`         | все авторизованные |
+| Обучение           | `/home`                 | все авторизованные |
+| Каталог курсов     | `/courses`              | все авторизованные |
+| Проводник контента | `/tools/content`        | `authorGuard`      |
+| Языковые пары      | `/tools/language-pairs` | `authorGuard`      |
+| Карточки           | `/tools/cards`          | `authorGuard`      |
+| Админ              | `/admin`                | `adminGuard`       |
+| Профиль            | `/user`                 | все авторизованные |
 
 ### Grid (SCSS)
 
@@ -150,101 +164,75 @@ Shell-приложение. Контент фич — через `<router-outlet
 ```typescript
 // src/app/app/app.routes.ts (схема)
 export const routes: Routes = [
+  // Auth — вне layout shell
+  {
+    path: 'login',
+    canMatch: [notAuthGuard],
+    loadComponent: () =>
+      import('../pages/auth/login/login-page.component').then((m) => m.LoginPageComponent),
+  },
+  { path: 'auth/forgot-password', loadComponent: () => /* ForgotPasswordPageComponent */ },
+  { path: 'auth/verify-code', loadComponent: () => /* VerifyCodePageComponent */ },
+  { path: 'auth/reset-password', loadComponent: () => /* ResetPasswordPageComponent */ },
+
+  // Main layout shell
   {
     path: '',
+    canMatch: [authGuard],
     loadComponent: () =>
-      import('./widgets/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
+      import('../widgets/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [
       { path: '', redirectTo: 'journey', pathMatch: 'full' },
       {
         path: 'home',
         loadComponent: () =>
-          import('./pages/home/home-page/home-page.component').then((m) => m.HomePageComponent),
+          import('../pages/home/home-page/home-page.component').then((m) => m.HomePageComponent),
+        children: [
+          { path: '', pathMatch: 'full', loadComponent: () => /* HomeLearningTabComponent */ },
+          { path: 'progress', loadComponent: () => /* LearningProgressComponent */ },
+          { path: '**', redirectTo: '', pathMatch: 'full' },
+        ],
       },
-      {
-        path: 'home/progress',
-        loadComponent: () =>
-          import('./features/learning-results/components/learning-progress/learning-progress.component').then(
-            (m) => m.LearningProgressComponent,
-          ),
-      },
-      {
-        path: 'home-learning-tab',
-        loadComponent: () =>
-          import('./features/home/components/home-learning-tab/home-learning-tab.component').then(
-            (m) => m.HomeLearningTabComponent,
-          ),
-      },
-      {
-        path: 'cards/select',
-        loadComponent: () =>
-          import('./pages/card-select/card-select-page/card-select-page.component').then(
-            (m) => m.CardSelectPageComponent,
-          ),
-      },
+      { path: 'journey', loadComponent: () => /* JourneyPageComponent */ },
+      { path: 'cards/select', loadComponent: () => /* CardSelectPageComponent */ },
       {
         path: 'courses',
-        loadComponent: () =>
-          import('./pages/course-catalog/course-catalog-page/course-catalog-page.component').then(
-            (m) => m.CourseCatalogPageComponent,
-          ),
+        loadComponent: () => /* CourseCatalogPageComponent */,
+        children: [
+          { path: 'tabs/courses', loadComponent: () => /* CourseCatalogCourseListComponent */ },
+          { path: 'tabs/settings', loadComponent: () => /* CourseCatalogSettingsComponent */ },
+          { path: 'tabs/programs', loadComponent: () => /* CourseCatalogProgramsComponent */ },
+          { path: '**', redirectTo: 'tabs/courses', pathMatch: 'full' },
+        ],
       },
       {
-        path: 'courses/tabs/courses',
-        loadComponent: () =>
-          import('./features/course-catalog/components/course-card-list/course-card-list.component').then(
-            (m) => m.CourseCatalogCoursesComponent,
-          ),
+        path: 'tools/content',
+        canMatch: [authorGuard],
+        loadComponent: () => /* ContentExplorerPageComponent */,
       },
-      {
-        path: 'courses/tabs/settings',
-        loadComponent: () =>
-          import('./features/course-catalog/components/course-settings/course-settings.component').then(
-            (m) => m.CourseCatalogSettingsComponent,
-          ),
-      },
-      {
-        path: 'courses/tabs/programs',
-        loadComponent: () =>
-          import('./features/course-catalog/components/program-list/program-list.component').then(
-            (m) => m.CourseCatalogProgramsComponent,
-          ),
-      },
-      // Страница /tools/scenario-builder удалена (миграция в Проводник контента):
-      // legacy-маршрут редиректит на /tools/content (обе зоны под authorGuard).
+      { path: 'tools/courses', redirectTo: 'tools/content', pathMatch: 'full' },
       { path: 'tools/scenario-builder', redirectTo: 'tools/content', pathMatch: 'full' },
       {
-        path: 'tools/courses',
-        loadComponent: () =>
-          import('./pages/course-builder/course-builder-page/course-builder-page.component').then(
-            (m) => m.CourseBuilderPageComponent,
-          ),
-      },
-      {
         path: 'tools/cards',
-        loadComponent: () =>
-          import('./pages/card-editor/card-editor-page/card-editor-page.component').then(
-            (m) => m.CardEditorPageComponent,
-          ),
+        canMatch: [authorGuard],
+        loadComponent: () => /* CardEditorPageComponent */,
       },
       { path: 'tools/card-editor', redirectTo: '/tools/cards', pathMatch: 'full' },
       { path: 'tools/card-catalog', redirectTo: '/tools/cards', pathMatch: 'full' },
       {
-        path: 'help',
-        loadComponent: () =>
-          import('./pages/help/help-page.component').then((m) => m.HelpPageComponent),
+        path: 'tools/language-pairs',
+        canMatch: [authorGuard],
+        loadComponent: () => /* LanguagePairRegistryComponent */,
       },
+      { path: 'help', loadComponent: () => /* HelpPageComponent */ },
+      { path: 'help/scenarios', loadComponent: () => /* HelpUsageScenariosPageComponent */ },
+      { path: 'user', loadComponent: () => /* UserPageComponent */ },
+      { path: 'settings/languages', redirectTo: 'user' },
+      { path: 'language-pairs', redirectTo: 'tools/language-pairs', pathMatch: 'full' },
       {
-        path: 'help/scenarios',
-        loadComponent: () =>
-          import('./pages/help-usage-scenarios/help-usage-scenarios-page.component').then(
-            (m) => m.HelpUsageScenariosPageComponent,
-          ),
-      },
-      {
-        path: 'user',
-        loadComponent: () =>
-          import('./pages/user/user-page.component').then((m) => m.UserPageComponent),
+        path: 'admin',
+        canMatch: [adminGuard],
+        loadComponent: () => /* AdminPageComponent */,
       },
       { path: '**', redirectTo: 'home' },
     ],
@@ -252,15 +240,18 @@ export const routes: Routes = [
 ];
 ```
 
-- Фичи подключаются **lazy** (`loadComponent`).
+- Все страницы и фичи подключаются **lazy** (`loadComponent`).
+- Auth-маршруты (`/login`, `/auth/*`) находятся **вне** layout shell; `/login` защищён `notAuthGuard`.
 - Корневой маршрут `''` редиректит на `/journey` (Journey Map); fallback `**` → `/home` (dashboard).
-- `menu-cards` в header ведёт на прохождение карточек (`/cards/select`); в sidebar — пункт **«Обучение»**.
-- `menu-tools` в header ведёт на инструменты; в sidebar — **«Проводник контента»** (`/tools/content`) и **«Карточки»** (`/tools/cards`).
-- Все маршруты — внутри `MainLayoutComponent` (shell).
+- `/home` — родительский маршрут с дочерними `''` (Learning Dashboard) и `progress` (прогресс обучения).
+- `/courses` — родительский маршрут с ленивыми вкладками `tabs/courses`, `tabs/settings`, `tabs/programs`.
+- `/tools/courses` и `/tools/scenario-builder` — legacy-редиректы на `/tools/content` (`authorGuard`); CRUD курсов и сценариев живёт в Проводнике контента.
+- `/tools/cards` и `/tools/language-pairs` защищены `authorGuard`; `/admin` — `adminGuard`.
+- `menu-cards` в header ведёт на прохождение карточек (`/cards/select`); sidebar содержит пункты **«Карта»**, **«Практика»**, **«Обучение»**, **«Каталог курсов»**.
 
 ## Модель данных
 
-Сущности и типы домена — в [DOMAIN.md](./COMMON/DOMAIN.md#модели).
+Сущности и типы домена — в [DOMAIN.md](./DOMAIN.md#модели).
 
 Кратко:
 
@@ -268,7 +259,7 @@ export const routes: Routes = [
 - `Card` — discriminated union по полю `kind` (13 типов: `select`, `code-select`, `memory`, `symbol`, `sound`, `timed`, `keyboard`, `draw`, `tone`, `reading`, `flip`, `cloze`, `code-trace`)
 - Все 13 `CardKind` реализованы
 - **Иерархия контента:** `Card → Scenario → Lesson → Program → Course` (G17)
-- **Сценарии** — создание и редактирование `Scenario` (`features/scenario-builder/` — общий диалог и store); управление — в Проводнике контента (`/tools/content`); см. [SCENARIO-BUILDER.md](./FEATURES/SCENARIO-BUILDER.md)
+- **Сценарии** — создание и редактирование `Scenario` (`features/scenario-builder/` — общий диалог и store); управление — в Проводнике контента (`/tools/content`); см. [SCENARIO-BUILDER.md](../FEATURES/SCENARIO-BUILDER.md)
 - **Конструктор программ** — CRUD `Program` внутри `Course` (`features/program-builder/`)
 - **13 типов карточек** (`CardKind`): `select`, `code-select`, `memory`, `symbol`, `sound`, `timed`, `keyboard`, `draw`, `tone`, `reading`, `flip`, `cloze`, `code-trace` — все реализованы.
 
@@ -313,6 +304,7 @@ export class CardSelectStore {
   // computed
   readonly currentCard = computed(() => this.cards()[this.currentIndex()] ?? null);
   readonly progressLabel = computed(() => `${this.currentIndex() + 1} / ${this.allCardIds().length}`);
+  readonly isLastCard = computed(() => /* ... */);
   readonly canCheckAnswer = computed(() => /* ... */);
   readonly canGoNext = computed(() => this.feedback() !== null && !this.completed());
 
@@ -329,42 +321,31 @@ export class CardSelectStore {
 
 ### Правила
 
-| Данные                             | Где хранить                                                                          |
-| ---------------------------------- | ------------------------------------------------------------------------------------ |
-| UI-состояние фичи                  | signal-сервис внутри `features/*/`                                                   |
-| Глобальные настройки, пользователь | `entities/user/model/` (`UserStore`, `UserPersistence`)                              |
-| Результаты обучения                | `entities/learning/model/` (`LearningResultsStore`)                                  |
-| Сценарии (конструктор)             | `features/scenario-builder/` · [SCENARIO-BUILDER.md](./FEATURES/SCENARIO-BUILDER.md) |
-| Ответ API                          | signal; конвертация из Observable через `toSignal()` или `rxResource`                |
+| Данные                             | Где хранить                                                                           |
+| ---------------------------------- | ------------------------------------------------------------------------------------- |
+| UI-состояние фичи                  | signal-сервис внутри `features/*/`                                                    |
+| Глобальные настройки, пользователь | `entities/user/model/` (`UserStore`, `UserPersistence`)                               |
+| Результаты обучения                | `entities/learning/model/` (`LearningResultsStore`)                                   |
+| Сценарии (конструктор)             | `features/scenario-builder/` · [SCENARIO-BUILDER.md](../FEATURES/SCENARIO-BUILDER.md) |
+| Ответ API                          | signal; конвертация из Observable через `toSignal()` или `rxResource`                 |
 
 RxJS — **только** на границе HTTP/WebSocket, не в шаблонах и не в компонентах напрямую.
 
 ## Данные и API
 
-### MVP
+HTTP-слой собран в `app/api/provide-api.http.ts`:
 
-Backend на старте **не требуется**. Данные — mock-сервис + JSON fixtures в `public/data/`.
-
-```typescript
-@Injectable({ providedIn: 'root' })
-export class CardApiService {
-  // MVP: читает fixtures
-  // позже: HttpClient + environment.apiUrl
-}
-```
-
-### После MVP
-
-- `HttpClient` + interceptors (`app/api/`):
-  - **auth** — токен в заголовке (когда появится авторизация);
-  - **error** — централизованная обработка HTTP-ошибок.
+- `provideApiHttp()` регистрирует `provideHttpClient` с цепочкой интерсепторов: `offlineInterceptor` → `authRefreshInterceptor` → `authInterceptor` → `retryInterceptor` → `timeoutInterceptor` → `errorInterceptor`.
+- Mock-интерсепторы (`cardsApiMockInterceptor`, `scenariosApiMockInterceptor`, `coursesApiMockInterceptor`, `programsApiMockInterceptor`, `lessonsApiMockInterceptor`, `scormExportMockInterceptor`, `referenceSettingsApiMockInterceptor`) включаются флагами `environment.use*ApiMock` и добавляются в начало цепочки.
+- `provideApiHttpTesting()` всегда включает mock-интерсепторы для smoke-тестов и не использует `withFetch()` (нужен `HttpTestingController`).
+- API-клиенты и сервисы — в `entities/*/api/`, общий клиент — `app/api/clients/client-api.service.ts`.
 - Базовые типы ответов API и `buildApiUrl` — `shared/api/` (используются `entities/*/api/`).
-- Конфигурация — `src/environments/environment.ts`.
-- Состояния загрузки и ошибок — signals в store-сервисах.
+- Конфигурация — `src/environments/environment.ts` (`apiUrl`, `apiVersion`, `authEnabled`, mock-флаги).
+- Состояния загрузки и ошибок — signals в store-сервисах (`AsyncState<T>` из `shared/types/async-state.types.ts`).
 
 ## Фичи
 
-### MVP: `card-select`
+### `card-select`
 
 1. Отображение карточки с вопросом и вариантами ответа.
 2. Выбор ответа и проверка (верно / неверно).
@@ -373,22 +354,22 @@ export class CardApiService {
 |             |                                                 |
 | ----------- | ----------------------------------------------- |
 | Маршрут     | `/cards/select`                                 |
-| Точка входа | `menu-cards` в header, **«Обучение»** в sidebar |
+| Точка входа | `menu-cards` в header, **«Практика»** в sidebar |
 | Путь        | `features/card-select/`                         |
 
 ### `scenario-builder`
 
-Сценарии: CRUD в `MatDialog` (`cardSource`: fixed / criteria / snapshot). Отдельная страница `/tools/scenario-builder` удалена (мигрирована в Проводник контента); управление сценариями — в дереве Проводника и «Каталоге сценариев» (см. [ARCHITECTURE.content-explorer.md](./ARCHITECTURE/ARCHITECTURE.content-explorer.md)).
+Сценарии: CRUD в `MatDialog` (`cardSource`: fixed / criteria / snapshot). Отдельная страница `/tools/scenario-builder` удалена (мигрирована в Проводник контента); управление сценариями — в дереве Проводника и «Каталоге сценариев» (см. [ARCHITECTURE.content-explorer.md](../ARCHITECTURE/ARCHITECTURE.content-explorer.md)).
 
-|                 |                                                                                   |
-| --------------- | --------------------------------------------------------------------------------- |
-| Маршрут         | `/tools/scenario-builder` → редирект `/tools/content` (`app.routes.ts`)           |
-| Точка входа     | Проводник контента: `menu-tools` / sidebar → «Проводник контента»                 |
-| Путь            | `features/scenario-builder/` (диалог + store; pages-слой удалён)                  |
-| Каталог         | `ScenarioBuilderStore` + `ScenarioSearchService` (scope, пагинация)               |
-| Редактор        | `ScenarioBuilderDialogComponent` + `ScenarioEditorFormComponent`                  |
-| Пара языков     | [LANGUAGE-PAIR.md](./FEATURES/LANGUAGE-PAIR.md) — `User.preferences.languagePair` |
-| Масштабирование | [SCENARIO-BUILDER.md](./FEATURES/SCENARIO-BUILDER.md)                             |
+|                 |                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------- |
+| Маршрут         | `/tools/scenario-builder` → редирект `/tools/content` (`app.routes.ts`)            |
+| Точка входа     | Проводник контента: `menu-tools` / sidebar → «Проводник контента»                  |
+| Путь            | `features/scenario-builder/` (диалог + store; pages-слой удалён)                   |
+| Каталог         | `ScenarioBuilderStore` + `ScenarioSearchService` (scope, пагинация)                |
+| Редактор        | `ScenarioBuilderDialogComponent` + `ScenarioEditorFormComponent`                   |
+| Пара языков     | [LANGUAGE-PAIR.md](../FEATURES/LANGUAGE-PAIR.md) — `User.preferences.languagePair` |
+| Масштабирование | [SCENARIO-BUILDER.md](../FEATURES/SCENARIO-BUILDER.md)                             |
 
 ### `card-management` (`features/card-editor/`)
 
@@ -401,6 +382,27 @@ export class CardApiService {
 | Путь        | `features/card-editor/`                                       |
 | Список      | `CardCatalogSearchStore` + `CardSearchService`                |
 | Редактор    | `CardEditorDialogComponent` + `CardEditorStore` + `card-form` |
+
+### `content-explorer` (`features/content-explorer/`)
+
+Единая страница управления контентом `/tools/content` (`authorGuard`): дерево `Course → Program → Lesson → Scenario → Card` и detail-панель. Диалоги `course-builder`, `program-builder`, `lesson-builder`, `scenario-builder` открываются из detail-панели; standalone-страницы конструкторов удалены.
+
+|              |                                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Маршрут      | `/tools/content`                                                                                                                              |
+| Точка входа  | `menu-tools` / sidebar → «Проводник контента»                                                                                                 |
+| Путь         | `features/content-explorer/` + `pages/content-explorer/`                                                                                      |
+| Дерево       | `ExplorerTreeComponent` / `ExplorerTreeNodeComponent`                                                                                         |
+| Детали       | `ExplorerDetailComponent`                                                                                                                     |
+| Документация | [CONTENT-EXPLORER.md](../FEATURES/CONTENT-EXPLORER.md) · [ARCHITECTURE.content-explorer.md](../ARCHITECTURE/ARCHITECTURE.content-explorer.md) |
+
+### Auth, admin и реестр языковых пар
+
+| Фича / страница   | Маршрут                 | Путь                                      | Доступ                    |
+| ----------------- | ----------------------- | ----------------------------------------- | ------------------------- |
+| Auth              | `/login`, `/auth/*`     | `pages/auth/`, `entities/auth/`           | `notAuthGuard` / публично |
+| Admin             | `/admin`                | `pages/admin/`, `entities/language-pair/` | `adminGuard`              |
+| Language registry | `/tools/language-pairs` | `features/language-registry/`             | `authorGuard`             |
 
 ## Безопасность
 
@@ -465,11 +467,11 @@ session.shouldShowHint(): boolean
 session.summary(): { character, totalMistakes, strokeCount }
 ```
 
-Интеграция: `draw-canvas`, `draw-card`, grading через `hanzi-stroke-match.utils`. Подробности: [TASKS.md](../TASKS.md) (H15).
+Интеграция: `draw-canvas`, `draw-card`, grading через `hanzi-stroke-match.utils`. Подробности: [TASKS.md](../../TASKS.md) (H15).
 
 ## Content seed + overlay
 
-Системный контент — `ContentSeedRepository` + `public/data/content-manifest.json`. Пользовательские правки — `UserContentOverlay` (`lingua-code.user-content.v1`). Merge в `user-content-overlay.resolver.ts`. Подробности: [ARCHITECTURE.core.md](./ARCHITECTURE/ARCHITECTURE.core.md#content-seed--overlay), [TASKS.md](../TASKS.md) (G15).
+Системный контент — `ContentSeedRepository` + `public/data/content-manifest.json`. Пользовательские правки — `UserContentOverlay` (`lingua-code.user-content.v1`). Merge в `user-content-overlay.resolver.ts`. Подробности: [ARCHITECTURE.core.md](../ARCHITECTURE/ARCHITECTURE.core.md#content-seed--overlay), [TASKS.md](../../TASKS.md) (G15).
 
 ## Офлайн и кэширование
 
@@ -556,10 +558,10 @@ session.summary(): { character, totalMistakes, strokeCount }
 
 ## Связанные документы
 
-- [INDEX.md](./INDEX.md) — оглавление документации
+- [INDEX.md](../INDEX.md) — оглавление документации
 - [BUSINESS.md](./BUSINESS.md) — бизнес-идеи и продуктовое видение
-- [DOMAIN.md](./COMMON/DOMAIN.md) — доменная модель, типы, конструктор сценариев
-- [CARD-CATALOG.md](./COMMON/CARD-CATALOG.md) — индекс карточек, поиск, пагинация
-- [TASKS.md](../TASKS.md) — чеклист реализации
-- [README.md](../README.md) — обзор и быстрый старт
-- [GIT-RULES.md](./SYSTEM/GIT-RULES.md) — Git-процесс
+- [DOMAIN.md](./DOMAIN.md) — доменная модель, типы, конструктор сценариев
+- [CARD-CATALOG.md](../COMMON/CARD-CATALOG.md) — индекс карточек, поиск, пагинация
+- [TASKS.md](../../TASKS.md) — чеклист реализации
+- [README.md](../../README.md) — обзор и быстрый старт
+- [GIT-RULES.md](../PROCESS/GIT-RULES.md) — Git-процесс

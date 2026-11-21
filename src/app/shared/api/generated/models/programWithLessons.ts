@@ -13,6 +13,8 @@ import type { ProgramWithLessonsRequiredTier } from './programWithLessonsRequire
 export interface ProgramWithLessons {
   id?: number;
   title?: string;
+  /** Уникальный строковый идентификатор (content ID) */
+  slug?: string;
   programDescription?: string;
   courseId?: number;
   authorId?: number;

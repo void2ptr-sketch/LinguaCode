@@ -1,6 +1,6 @@
 # `LinguaCode` — приложение для исследования и изучения языков
 
-Чеклист MVP и бэклога. Оглавление: [docs/INDEX.md](./docs/INDEX.md) · бизнес: [docs/BUSINESS.md](./docs/BUSINESS.md) · домен: [docs/PRODUCT/DOMAIN.md](./docs/PRODUCT/DOMAIN.md) · архитектура: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
+Чеклист MVP и бэклога. Оглавление: [docs/INDEX.md](./docs/INDEX.md) · бизнес: [BUSINESS.md](./docs/PRODUCT/BUSINESS.md) · домен: [DOMAIN.md](./docs/PRODUCT/DOMAIN.md) · архитектура: [ARCHITECTURE.md](./docs/PRODUCT/ARCHITECTURE.md).
 
 ## Статусы задач
 
@@ -92,7 +92,7 @@
 - [x] Написать smoke-тесты для критичных сценариев
 - [x] Проверить сборку production (`ng build`; скрипт `npm run build:prod`)
 - [x] Обновить `README.md` (описание, запуск, стек, структура)
-- [x] Заполнить / обновить `docs/ARCHITECTURE.md`
+- [x] Заполнить / обновить `docs/PRODUCT/ARCHITECTURE.md`
 - [x] Синхронизировать `README.md` с layout (`menu-cards`, `menu-tools`)
 - [x] Настроить CI (сборка + тесты на push; `npm run verify`)
 
@@ -149,7 +149,7 @@
 - [x] `hanzi-stroke-match.utils` — grading (distance, direction, Fréchet, length)
 - [x] `scripts/sync-hanzi-assets.mjs` + `npm run sync:hanzi`
 - [x] Unit tests: positioner, data service, quiz session
-- [x] Экспорт API в `docs/ARCHITECTURE.md` (раздел Hanzi Engine)
+- [x] Экспорт API в `docs/PRODUCT/ARCHITECTURE.md` (раздел Hanzi Engine)
 
 **H15b — Sprint 2: render (draw-canvas integration)** ✅
 
@@ -204,7 +204,7 @@ session.summary(): { character, totalMistakes, strokeCount }
 
 #### Ca3. Режим фокуса (полный экран)
 
-Контекст: [BUSINESS.md](./docs/BUSINESS.md#объект-изучения-и-карточка) — обучение без отвлечений; shell приложения скрывается.
+Контекст: [BUSINESS.md](./docs/PRODUCT/BUSINESS.md#объект-изучения-и-карточка) — обучение без отвлечений; shell приложения скрывается.
 
 - [x] **Ca3a** — `app-card-focus-shell`: overlay на весь viewport, блокировка scroll (`body.card-focus-shell-open`); при входе в fullscreen host **reparent в `document.body`** (portal), при выходе — возврат в исходный DOM
 - [x] **Ca3b** — обёртка в `CardHostComponent` — все `CardKind` (практика, try dialog, preview)
@@ -242,7 +242,7 @@ session.summary(): { character, totalMistakes, strokeCount }
 
 ### Каталог карточек (масштаб)
 
-Документация: [docs/SYSTEM/CARD-CATALOG.md](./docs/SYSTEM/CARD-CATALOG.md)
+Документация: [CARD-CATALOG.md](./docs/COMMON/CARD-CATALOG.md)
 
 - [x] `shared/pagination/` — `PageRequest`, `PageResponse`, утилиты, UI
 - [x] Типы `CardIndexEntry`, `CardSearchCriteria`, `ScenarioCardSource` в `core/models/`
@@ -313,7 +313,7 @@ session.summary(): { character, totalMistakes, strokeCount }
 
 ### Новый сценарий — dialog UI
 
-План: по образцу [card-editor-dialog](../src/app/features/card-editor/components/card-editor-dialog/) — каталог на странице, create/edit/view в `MatDialog`.
+План: по образцу [card-editor-dialog](src/app/features/card-editor/components/card-editor-dialog/) — каталог на странице, create/edit/view в `MatDialog`.
 
 - [x] `ScenarioEditorFormComponent` — title, description, published, `cardSource` (fixed / criteria / snapshot)
 - [x] `ScenarioBuilderDialogComponent` — MatDialog shell + form + save/cancel
@@ -381,7 +381,7 @@ session.summary(): { character, totalMistakes, strokeCount }
 - [x] `LearningResultsStore` — статистика с учётом пары
 - [x] Фильтр сценариев на `/cards/select` по паре пользователя
 
-**G5.1 — исправление toggle «Известный ↔ Новый»** (контекст: [BUSINESS.md](./docs/BUSINESS.md))
+**G5.1 — исправление toggle «Известный ↔ Новый»** (контекст: [BUSINESS.md](./docs/PRODUCT/BUSINESS.md))
 
 - [x] **G5.1a** — `effectiveCardDirection`: в сессии побеждает `sessionDirection`; `card.direction` — только default при загрузке сценария
 - [x] **G5.1b** — `resolveOptionCard` / keyboard: полный swap prompt ↔ options для `learning-to-known`
@@ -1145,7 +1145,7 @@ Definition of Done:
   - Структурный дизайн каждой подсистемы
   - Сводная информация об особенностях
   - UML-диаграммы (Mermaid) в каждом файле
-- [x] Файл `/docs/BUSINESS.md` содержит бизнес-идеи и use case проекта
+- [x] Файл `docs/PRODUCT/BUSINESS.md` содержит бизнес-идеи и use case проекта
 - [x] Файл `/docs/PRODUCT/DOMAIN.md` содержит модели проекта (таблица сущностей + схемы типов)
 - [x] Документацию вести на русском языке
 - [x] Формат документации UTF-8 (см. [INDEX.md § Формат](./docs/INDEX.md))

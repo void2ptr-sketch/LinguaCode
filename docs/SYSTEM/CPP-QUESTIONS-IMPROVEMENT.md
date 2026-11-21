@@ -29,7 +29,7 @@
 
 ### Инструменты
 
-- [`scripts/fix-cpp-card-questions.py`](../../scripts/fix-cpp-card-questions.py) —
+- `scripts/fix-cpp-card-questions.py` —
   детекция «плохих» карточек + замена контента из банков, сохраняя структуру.
 - `scripts/cpp-question-banks/*.json` — 20 банков, покрывающие все 145 сценариев:
   - basics (59 тем + 20 дублей `performance` через `aliases`)
@@ -117,7 +117,7 @@ python3 scripts/fix-cpp-card-questions.py --apply  # применить банк
 
 ## 📚 Ссылки
 
-- [Скрипт замены вопросов](../../scripts/fix-cpp-card-questions.py)
-- [Банки вопросов](../../scripts/cpp-question-banks/)
-- [Карточки курса](../../public/data/cpp/cards/)
+- Скрипт замены вопросов: `scripts/fix-cpp-card-questions.py`
+- Банки вопросов: `scripts/cpp-question-banks/`
+- Карточки курса: `public/data/cpp/cards/`
 - [Манифест контента](../../public/data/content-manifest.json)

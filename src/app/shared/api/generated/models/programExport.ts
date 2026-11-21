@@ -12,6 +12,7 @@ import type { LessonExport } from './lessonExport';
 export interface ProgramExport {
   id?: number;
   title?: string;
+  slug?: string;
   description?: string;
   courseId?: number;
   authorId?: number;

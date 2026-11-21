@@ -13,11 +13,11 @@
 | Ошибки           | HTTP status + тело `{ "message": string, "code"?: string, "details"?: unknown }`                     |
 | Аутентификация   | `Authorization: Bearer <accessToken>` (см. `authInterceptor` + `AuthTokenStorage`)                   |
 
-Типы обёрток: [`shared/api/api.types.ts`](../src/app/shared/api/api.types.ts). URL-хелпер: [`shared/api/api-url.ts`](../src/app/shared/api/api-url.ts). Версия API задаётся в `environment.apiVersion`.
+Типы обёрток: [`shared/api/api.types.ts`](../../src/app/shared/api/api.types.ts). URL-хелпер: [`shared/api/api-url.ts`](../../src/app/shared/api/api-url.ts). Версия API задаётся в `environment.apiVersion`.
 
 ## Языковые пары (`/language-pairs`)
 
-Реализация: `LanguagePairsApiService` · mock: нет (данные с бэкенда).
+Реализация: `LanguagePairsApiService` · mock: `language-pairs-api.mock.interceptor` (флаг `environment.useLanguagePairsApiMock`, по умолчанию `false`).
 
 | Метод  | Путь                  | Описание                           |
 | ------ | --------------------- | ---------------------------------- |
@@ -36,18 +36,20 @@ type LanguagePairDto = {
 };
 ```
 
-> **⚠️ Важно: `language_pairs` — справочник, НЕ настройки пользователя.**
+> **⚠️ Важно: `language_pairs` — глобальный справочник, НЕ настройки пользователя.**
 >
-> Таблица `language_pairs` (эндпоинт `/api/v1/language-pairs`) служит **только источником информации** для фронтенда — карточки "Зеркальная пара" и вложенные карточки "Языковые пары" получают из неё список **всех доступных** языковых пар.
+> Таблица `language_pairs` (эндпоинт `/api/v1/language-pairs`) — источник списка **всех доступных** языковых пар для карточек «Зеркальная пара» и вложенных карточек «Языковые пары».
+>
+> **CRUD справочника** (`POST` / `PATCH` / `DELETE /language-pairs`) выполняет только авторская зона `/tools/language-pairs` (`authorGuard`) через `LanguagePairsApiService.create/update/delete`.
 >
 > **Пользовательские настройки** (выбранные пары, активная пара) хранятся **исключительно** в таблице `users` (поле `preferences`):
 >
 > - `activeLanguagePairId` — ID активной пары
 > - `learningPairs` — массив `{ known, learning }` выбранных пар
 >
-> Фронтенд работает с настройками пользователя через `PATCH /api/v1/users/me/preferences` (`UserApiService.patchUserPreferences()`). **Никакие операции записи (POST/PUT/PATCH/DELETE) на `/api/v1/language-pairs` не выполняются.**
+> Фронтенд работает с настройками пользователя через `PATCH /api/v1/users/me/preferences` (`UserApiService.patchUserPreferences()`). Learner-профиль `/user` читает справочник read-only.
 >
-> Ошибка: попытка обновлять/удалять пары через `language-pairs` API. Это справочник, а не пользовательские данные.
+> Ошибка: записывать пользовательские настройки в `language_pairs` или выполнять CRUD справочника вне авторской зоны.
 
 ## Карточки (`/cards`)
 

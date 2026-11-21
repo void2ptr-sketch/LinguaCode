@@ -17,7 +17,11 @@ export interface CourseCreateRequest {
      */
   title: string;
   courseDescription?: string;
-  authorId: number;
+  /**
+     * Ignored; author and owner are derived from the authenticated user
+     * @deprecated
+     */
+  authorId?: number;
   languagePairId?: number;
   /** Настройки практики (JSONB) */
   practiceSettings?: string;

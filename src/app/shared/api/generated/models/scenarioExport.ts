@@ -11,6 +11,7 @@
 export interface ScenarioExport {
   id?: number;
   title?: string;
+  slug?: string;
   description?: string;
   cardSource?: string;
   published?: boolean;

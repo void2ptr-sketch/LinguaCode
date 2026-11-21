@@ -32,4 +32,6 @@ export interface Card {
   updatedAt?: string;
   authoringIdea?: string;
   ideaUpdatedAt?: string;
+  /** ID владельца контента */
+  ownerId?: number;
 }

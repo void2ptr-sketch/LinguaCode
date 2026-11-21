@@ -4,7 +4,7 @@
 
 Паттерн **Dirty State** — это архитектурное решение для отслеживания изменений в формах и редакторах, которые используются в модальных диалогах приложения LinguaCode. Паттерн позволяет определить, были ли внесены изменения в данных с момента их инициализации, и при необходимости предупредить пользователя о потере несохранённых изменений при закрытии.
 
-Связанные документы: [INDEX.md](./INDEX.md) · [MODAL-DIALOG.md](./MODAL-DIALOG.md) · [EDITOR-UX.md](./FEATURES/EDITOR-UX.md).
+Связанные документы: [INDEX.md](../INDEX.md) · [MODAL-DIALOG.md](./MODAL-DIALOG.md) · [EDITOR-UX.md](../FEATURES/EDITOR-UX.md).
 
 ---
 
@@ -303,10 +303,10 @@ readonly stepDirty = computed(() => {
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
 
-interface FormDraft {
+type FormDraft = {
   title: string;
   description: string;
-}
+};
 
 function serializeDraft(draft: FormDraft): string {
   return JSON.stringify(draft);

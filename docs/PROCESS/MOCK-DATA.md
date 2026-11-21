@@ -1,30 +1,45 @@
-# Mock-данные из файлов на диске
+# Seed-данные и mock-интерсепторы
 
-Когда Бэкенд недоступен, приложение может работать полностью автономно — все данные (карточки, сценарии, курсы) загружаются из JSON-файлов в `public/data/` и сохраняются в `localStorage`.
+Приложение может работать без бэкенда в двух режимах:
 
-## Включение
+- **Seed-контент** — системные курсы в `public/data/export/*.linguacode-course.json`, перечисленные в `public/data/content-manifest.json` (поле `courseFiles`); загружаются `ContentSeedRepository` и кэшируются в IndexedDB.
+- **Mock-интерсепторы** — HTTP-ответы для `/api/**` при включённых флагах `use*ApiMock`; данные берутся из seed и пользовательского overlay (`localStorage` + IndexedDB).
 
-В `src/environments/environment.ts` установите флажки:
+## Включение mock-интерсепторов
+
+В `src/environments/environment.ts` установите нужные флажки (по умолчанию все `false`):
 
 ```typescript
 export const environment: Environment = {
   production: false,
   apiUrl: '/api',
-  fixturesUrl: '/data',
-  appName: 'LinguaCode',
+  apiVersion: 'v1',
+  authEnabled: false,
   useCardsApiMock: true,
   useScenariosApiMock: true,
   useCoursesApiMock: true,
+  useProgramsApiMock: true,
+  useLessonsApiMock: true,
+  useScormMock: true,
+  useLanguagePairsApiMock: true,
+  useAuthApiMock: true,
+  useReferenceSettingsApiMock: true,
 };
 ```
 
-| Флаг                        | Что мокает                                                                           | Интерсептор                   |
-| --------------------------- | ------------------------------------------------------------------------------------ | ----------------------------- |
-| `useCardsApiMock: true`     | `/api/cards/search`, `/api/cards/:id`, `/api/cards/batch`, `/api/cards/difficulties` | `cardsApiMockInterceptor`     |
-| `useScenariosApiMock: true` | `/api/scenarios/search`, `/api/scenarios/:id`, CRUD                                  | `scenariosApiMockInterceptor` |
-| `useCoursesApiMock: true`   | `/api/courses/search`, `/api/courses/:id`, CRUD                                      | `coursesApiMockInterceptor`   |
+| Флаг                          | Что мокает                                                           | Интерсептор                           |
+| ----------------------------- | -------------------------------------------------------------------- | ------------------------------------- |
+| `useCardsApiMock`             | `/cards/search`, `/cards/:id`, `/cards/batch`, `/cards/difficulties` | `cardsApiMockInterceptor`             |
+| `useScenariosApiMock`         | `/scenarios/search`, `/scenarios/:id`, CRUD                          | `scenariosApiMockInterceptor`         |
+| `useCoursesApiMock`           | `/courses/search`, `/courses/:id`, CRUD                              | `coursesApiMockInterceptor`           |
+| `useProgramsApiMock`          | `/programs/**`                                                       | `programsApiMockInterceptor`          |
+| `useLessonsApiMock`           | `/lessons/**`                                                        | `lessonsApiMockInterceptor`           |
+| `useScormMock`                | SCORM-экспорт                                                        | `scormExportMockInterceptor`          |
+| `useLanguagePairsApiMock`     | `/language-pairs/**`                                                 | `language-pairs-api.mock.interceptor` |
+| `useAuthApiMock`              | `/auth/**`                                                           | auth mock interceptor                 |
+| `useReferenceSettingsApiMock` | справочники и настройки                                              | `reference-settings.mock.interceptor` |
 
-Все три интерсептора подключаются через `provideApiHttp()` в `app/app/app.config.ts` и перехватывают только запросы к `environment.apiUrl` (`/api`). Запросы к `environment.fixturesUrl` (`/data`) идут напрямую через `HttpClient`.
+Все интерсепторы подключаются через `provideApiHttp()` в `app/app/app.config.ts` и перехватывают только запросы к `environment.apiUrl` (`/api`). Запросы к статическим ассетам (`/data`, `/assets`) идут напрямую через `HttpClient`.
 
 ### Справочники: backend vs mock
 
@@ -46,39 +61,31 @@ export const environment: Environment = {
 
 ```
 public/data/
-├── content-manifest.json          ← индекс всех fixture-файлов
-├── cards/
-│   ├── demo-cards.json
-│   ├── radicals-course-cards.json
-│   ├── perl-interview-cards.json
-│   └── perl-db-cards.json
-├── scenarios/
-│   ├── demo-scenarios.json
-│   ├── radicals-scenarios.json
-│   ├── perl-interview-scenarios.json
-│   └── perl-db-scenarios.json
-├── courses/
-│   ├── demo-courses.json
-│   ├── radicals-214-course.json
-│   ├── perl-interview-course.json
-│   └── perl-db-course.json
-└── export/                        ← PDF-файлы (генерируются скриптом)
+├── content-manifest.json          ← version + courseFiles[]
+├── export/                        ← CourseBundle v4 для системных курсов
+│   ├── course-cpp-complete.linguacode-course.json
+│   ├── course-demo-card-kinds.linguacode-course.json
+│   ├── course-ru-perl-interview.linguacode-course.json
+│   ├── course-zh-a1.linguacode-course.json
+│   ├── course-zh-conversation.linguacode-course.json
+│   └── course-zh-radicals-214.linguacode-course.json
+└── import/                        ← данные для скриптов импорта (не читаются приложением)
 ```
 
 ### content-manifest.json
 
 ```json
 {
-  "version": 1,
-  "cardFiles": ["/cards/demo-cards.json", "/cards/perl-interview-cards.json"],
-  "scenarioFiles": ["/scenarios/demo-scenarios.json", "/scenarios/perl-interview-scenarios.json"],
-  "courseFiles": ["/courses/demo-courses.json", "/courses/perl-interview-course.json"]
+  "version": 40,
+  "courseFiles": ["/export/course-cpp-complete.linguacode-course.json"]
 }
 ```
 
-Манифест — единственный источник правды о том, какие fixture-файлы нужно загрузить при старте.
+Манифест — единственный источник правды о том, какие CourseBundle-файлы загрузить при старте. Отдельных `cardFiles` / `scenarioFiles` больше нет: карточки, сценарии, уроки и программы вложены в CourseBundle v4.
 
-### Формат fixture-файлов
+### Формат fixture-файлов (legacy)
+
+> Разделы ниже описывают старые fixture-форматы `cards/*.json`, `scenarios/*.json`, `courses/*.json`. Текущий `ContentSeedRepository` их не читает; актуальный контракт — [COURSE-BUNDLE-V4.md](../FORMATS/COURSE-BUNDLE-V4.md).
 
 **cards/\*.json** — массив карточек:
 
@@ -331,7 +338,7 @@ inject(ScenariosMockHandler).resetCache();
 inject(CoursesMockHandler).resetCache();
 
 // Сброс кеша seed-данных
-import { resetContentSeedCache } from 'app/entities/content-seed/content-seed.cache';
+import { resetContentSeedCache } from 'entities/content-seed/content-seed.cache';
 resetContentSeedCache();
 ```
 
@@ -339,65 +346,61 @@ resetContentSeedCache();
 
 ### В браузере
 
-1. Очистить localStorage: `localStorage.removeItem('lingua-code.user-content.v1')`
-2. Перезагрузить страницу — seed загрузится из файлов заново.
+1. Очистить overlay: `localStorage.removeItem('lingua-code.user-content.v1')`.
+2. Удалить снапшот seed: DevTools → Application → IndexedDB → база `lingua-code` → store `content-seed` (или удалить базу целиком).
+3. Увеличить `version` в `public/data/content-manifest.json`, если изменились CourseBundle-файлы.
+4. Перезагрузить страницу — seed загрузится из файлов заново.
 
 ## Добавление новых данных
 
-### Шаг 1: Добавить fixture-файл
+### Шаг 1: Экспортировать CourseBundle v4
 
-Создайте файл в соответствующей поддиректории `public/data/`:
+Экспортируйте курс из GUI (Проводник контента → «Экспорт») или скриптом `npm run export:course-bundle`. Положите файл в `public/data/export/`:
 
 ```
-public/data/cards/my-cards.json
-public/data/scenarios/my-scenarios.json
-public/data/courses/my-courses.json
+public/data/export/my-course.linguacode-course.json
 ```
 
 ### Шаг 2: Обновить content-manifest.json
 
 ```json
 {
-  "cardFiles": [
-    "/cards/my-cards.json"
-    // ... остальные
-  ],
-  "scenarioFiles": [
-    "/scenarios/my-scenarios.json"
-    // ... остальные
-  ],
+  "version": 41,
   "courseFiles": [
-    "/courses/my-courses.json"
+    "/export/my-course.linguacode-course.json"
     // ... остальные
   ]
 }
 ```
 
+Обязательно увеличьте `version` — иначе приложение продолжит использовать старый снапшот IndexedDB.
+
 ### Шаг 3: Перезагрузить приложение
 
-При следующей загрузке `ContentSeedRepository` автоматически загрузит новые файлы.
+При следующей загрузке `ContentSeedRepository` автоматически загрузит новые CourseBundle-файлы.
 
 ## Production vs Development
 
-| Окружение                                    | useCardsApiMock | useScenariosApiMock | useCoursesApiMock |
-| -------------------------------------------- | --------------- | ------------------- | ----------------- |
-| **Development** (`environment.ts`)           | `true`          | `true`              | `true`            |
-| **Production** (`environment.production.ts`) | `false`         | `true`              | `true`            |
+| Окружение                                    | Все `use*ApiMock`                                   |
+| -------------------------------------------- | --------------------------------------------------- |
+| **Development** (`environment.ts`)           | `false` (включаются вручную для offline-разработки) |
+| **Production** (`environment.production.ts`) | `false`                                             |
 
-В production моки сценариев и курсов остаются включёнными (данные хранятся в localStorage и не требуют бэкенда), а моки карточек отключены — они загружаются с сервера.
+В production mock-интерсепторы выключены — данные приходят с реального API; системный контент загружается из `public/data/export/` через `ContentSeedRepository`.
 
 ## Архитектурные компоненты
 
-| Компонент                      | Расположение                                         | Роль                                |
-| ------------------------------ | ---------------------------------------------------- | ----------------------------------- |
-| `ContentSeedRepository`        | `entities/content-seed/content-seed.repository.ts`   | Загрузка fixture-файлов из `/data/` |
-| `content-seed.cache.ts`        | `entities/content-seed/content-seed.cache.ts`        | Глобальный кеш seed-данных          |
-| `CardsCatalogMockHandler`      | `entities/card/api/mock-catalog.mock.handler.ts`     | Обработка запросов карточек         |
-| `CARD_DIFFICULTY_MOCK_OPTIONS` | `entities/card/api/mock/card-difficulty.mock.ts`     | Mock-справочник уровней сложности   |
-| `ScenariosCatalogMockHandler`  | `entities/scenario/api/mock-catalog.mock.handler.ts` | Обработка запросов сценариев        |
-| `CoursesCatalogMockHandler`    | `entities/course/api/mock-catalog.mock.handler.ts`   | Обработка запросов курсов           |
-| `cardsApiMockInterceptor`      | `entities/card/api/mock-api.mock.interceptor.ts`     | HTTP-интерсептор карточек           |
-| `scenariosApiMockInterceptor`  | `entities/scenario/api/mock-api.mock.interceptor.ts` | HTTP-интерсептор сценариев          |
-| `coursesApiMockInterceptor`    | `entities/course/api/mock-api.mock.interceptor.ts`   | HTTP-интерсептор курсов             |
-| `user-content-overlay.*`       | `entities/user/overlay/user-content-overlay.*`       | Слияние seed + overlay              |
-| `provide-api.http.ts`          | `app/api/provide-api.http.ts`                        | Регистрация интерсепторов           |
+| Компонент                      | Расположение                                                   | Роль                              |
+| ------------------------------ | -------------------------------------------------------------- | --------------------------------- |
+| `ContentSeedRepository`        | `entities/content-seed/content-seed.repository.ts`             | Загрузка CourseBundle из `/data/` |
+| `content-seed.cache.ts`        | `entities/content-seed/content-seed.cache.ts`                  | Глобальный кеш seed-данных        |
+| `content-seed.idb.ts`          | `entities/content-seed/content-seed.idb.ts`                    | Снапшот seed в IndexedDB          |
+| `CardsCatalogMockHandler`      | `entities/card/api/mock/cards-catalog.mock.handler.ts`         | Обработка запросов карточек       |
+| `CARD_DIFFICULTY_MOCK_OPTIONS` | `entities/card/api/mock/card-difficulty.mock.ts`               | Mock-справочник уровней сложности |
+| `ScenariosCatalogMockHandler`  | `entities/scenario/api/mock/scenarios-catalog.mock.handler.ts` | Обработка запросов сценариев      |
+| `CoursesCatalogMockHandler`    | `entities/course/api/mock-catalog.mock.handler.ts`             | Обработка запросов курсов         |
+| `cardsApiMockInterceptor`      | `entities/card/api/mock-api.mock.interceptor.ts`               | HTTP-интерсептор карточек         |
+| `scenariosApiMockInterceptor`  | `entities/scenario/api/mock-api.mock.interceptor.ts`           | HTTP-интерсептор сценариев        |
+| `coursesApiMockInterceptor`    | `entities/course/api/mock-api.mock.interceptor.ts`             | HTTP-интерсептор курсов           |
+| `user-content-overlay.*`       | `entities/user/overlay/user-content-overlay.*`                 | Слияние seed + overlay            |
+| `provide-api.http.ts`          | `app/api/provide-api.http.ts`                                  | Регистрация интерсепторов         |
