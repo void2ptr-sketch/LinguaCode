@@ -1,0 +1,192 @@
+{
+  "formatVersion": 4,
+  "exportedAt": "2026-11-21T00:00:00.000Z",
+  "sourceAuthor": { "login": "fixture-user" },
+  "scope": {
+    "kind": "course",
+    "ref": "c0",
+    "title": "Fixture v4 Course",
+    "path": [{ "kind": "course", "ref": "c0", "title": "Fixture v4 Course" }],
+    "ancestors": []
+  },
+  "root": { "kind": "course", "ref": "c0", "title": "Fixture v4 Course" },
+  "course": {
+    "ref": "c0",
+    "slug": "fixture-v4-course",
+    "title": "Fixture v4 Course",
+    "description": "ID-less CourseBundle v4 fixture.",
+    "languagePair": { "known": "ru", "learning": "perl" },
+    "published": true,
+    "order": 0,
+    "programs": [
+      {
+        "ref": "p0",
+        "naturalKey": "basics",
+        "title": "Basics",
+        "description": "Basics program.",
+        "published": true,
+        "prerequisiteRefs": [],
+        "lessons": [
+          {
+            "ref": "p0/l0",
+            "naturalKey": "contexts",
+            "title": "Contexts",
+            "description": "Contexts lesson.",
+            "published": true,
+            "prerequisiteRefs": [],
+            "scenarios": [
+              {
+                "ref": "p0/l0/s0",
+                "naturalKey": "scalar-context",
+                "title": "Scalar context",
+                "description": "Scalar context scenario.",
+                "published": true,
+                "cardSource": { "mode": "fixed" },
+                "cards": [
+                  {
+                    "ref": "p0/l0/s0/c0",
+                    "slug": "scalar-definition",
+                    "kind": "select",
+                    "title": "Scalar context (1/2)",
+                    "appearance": { "theme": "azure-blue", "fontSize": "md" },
+                    "meta": {
+                      "knownLanguage": "ru",
+                      "learningLanguage": "perl",
+                      "difficulty": "beginner",
+                      "tags": ["basics"],
+                      "pinyin": null,
+                      "tones": null
+                    },
+                    "direction": "known-to-learning",
+                    "promptKnown": "What is scalar context?",
+                    "optionsLearning": ["One value", "A list"],
+                    "correctIndex": 0
+                  },
+                  {
+                    "ref": "p0/l0/s0/c1",
+                    "slug": "scalar-list",
+                    "kind": "flip",
+                    "title": "Scalar context (2/2)",
+                    "appearance": { "theme": "azure-blue", "fontSize": "md" },
+                    "meta": {
+                      "knownLanguage": "ru",
+                      "learningLanguage": "perl",
+                      "difficulty": "beginner",
+                      "tags": ["basics"],
+                      "pinyin": null,
+                      "tones": null
+                    },
+                    "front": "Scalar context",
+                    "back": "Expects a single value"
+                  }
+                ]
+              },
+              {
+                "ref": "p0/l0/s1",
+                "naturalKey": "dynamic-selection",
+                "title": "Dynamic selection",
+                "description": "Criteria scenario.",
+                "published": true,
+                "cardSource": {
+                  "mode": "criteria",
+                  "criteria": { "kinds": ["select"], "tags": ["basics"] },
+                  "limit": 10,
+                  "sort": "updatedAt",
+                  "resolvable": false
+                },
+                "cards": []
+              }
+            ]
+          },
+          {
+            "ref": "p0/l1",
+            "naturalKey": "strict",
+            "title": "Strict",
+            "description": "Strict lesson.",
+            "published": true,
+            "prerequisiteRefs": ["p0/l0"],
+            "scenarios": [
+              {
+                "ref": "p0/l1/s0",
+                "naturalKey": "strict-snapshot",
+                "title": "Strict snapshot",
+                "description": "Snapshot scenario.",
+                "published": true,
+                "cardSource": {
+                  "mode": "snapshot",
+                  "frozenAt": "2026-11-21T00:00:00.000Z",
+                  "criteria": { "kinds": ["select"] },
+                  "limit": 5
+                },
+                "cards": [
+                  {
+                    "ref": "p0/l1/s0/c0",
+                    "slug": "strict-card",
+                    "kind": "select",
+                    "title": "Strict card",
+                    "appearance": { "theme": "azure-blue", "fontSize": "md" },
+                    "meta": {
+                      "knownLanguage": "ru",
+                      "learningLanguage": "perl",
+                      "pinyin": null,
+                      "tones": null
+                    },
+                    "promptKnown": "Why use strict?",
+                    "optionsLearning": ["Safety", "Speed"],
+                    "correctIndex": 0
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ref": "p1",
+        "naturalKey": "advanced",
+        "title": "Advanced",
+        "description": "Advanced program.",
+        "published": true,
+        "prerequisiteRefs": ["p0"],
+        "lessons": [
+          {
+            "ref": "p1/l0",
+            "naturalKey": "advanced-lesson",
+            "title": "Advanced lesson",
+            "description": "Advanced lesson.",
+            "published": true,
+            "scenarios": [
+              {
+                "ref": "p1/l0/s0",
+                "naturalKey": "advanced-scenario",
+                "title": "Advanced scenario",
+                "description": "Advanced scenario.",
+                "published": true,
+                "cardSource": { "mode": "fixed" },
+                "cards": [
+                  {
+                    "ref": "p1/l0/s0/c0",
+                    "slug": "advanced-card",
+                    "kind": "select",
+                    "title": "Advanced card",
+                    "appearance": { "theme": "azure-blue", "fontSize": "md" },
+                    "meta": {
+                      "knownLanguage": "ru",
+                      "learningLanguage": "perl",
+                      "pinyin": null,
+                      "tones": null
+                    },
+                    "promptKnown": "Advanced question",
+                    "optionsLearning": ["A", "B"],
+                    "correctIndex": 0
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "stats": { "programs": 2, "lessons": 3, "scenarios": 4, "cards": 4 }
+}

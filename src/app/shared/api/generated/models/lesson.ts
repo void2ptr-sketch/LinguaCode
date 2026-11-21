@@ -24,4 +24,6 @@ export interface Lesson {
   requiredTier?: LessonRequiredTier;
   createdAt?: string;
   updatedAt?: string;
+  authoringIdea?: string;
+  ideaUpdatedAt?: string;
 }

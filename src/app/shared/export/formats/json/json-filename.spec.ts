@@ -49,6 +49,16 @@ describe('getScopedJsonFileName', () => {
     expect(name).toBe('card-export-20261120.json');
   });
 
+  it('поддерживает v4 scope с ref вместо id', () => {
+    const name = getScopedJsonFileName(
+      { kind: 'program', ref: 'p0', title: 'Program' },
+      { ref: 'p0', title: 'Program' },
+      DATE,
+    );
+
+    expect(name).toBe('program-program-20261120.json');
+  });
+
   it('форматирует дату как YYYYMMDD в UTC', () => {
     const name = getScopedJsonFileName(
       { kind: 'program', id: 'program-1', title: 'Program' },
@@ -68,9 +78,11 @@ describe('slugifyFileName', () => {
   });
 });
 
-describe('getExportFileName (v1/v2)', () => {
+describe('getExportFileName (v1/v2/v3/v4)', () => {
   it('сохраняет прежнее поведение', () => {
     expect(getExportFileName('v1', 'export')).toMatch(/^export-v1-\d{8}\.json$/);
     expect(getExportFileName('v2', 'export')).toMatch(/^export-\d{8}\.json$/);
+    expect(getExportFileName('v3', 'export')).toMatch(/^export-\d{8}\.json$/);
+    expect(getExportFileName('v4', 'export')).toMatch(/^export-\d{8}\.json$/);
   });
 });

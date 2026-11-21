@@ -4447,7 +4447,9 @@
           "published": { "type": "boolean" },
           "requiredTier": { "type": "string", "enum": ["FREE", "STARTER", "GROWTH", "PREMIUM"] },
           "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "LessonAvailability": {
@@ -4474,7 +4476,8 @@
           "lessonOrder": { "type": "integer", "format": "int32", "minimum": 1 },
           "prerequisiteLessonIds": { "type": "string" },
           "published": { "type": "boolean" },
-          "requiredTier": { "type": "string", "enum": ["FREE", "STARTER", "GROWTH", "PREMIUM"] }
+          "requiredTier": { "type": "string", "enum": ["FREE", "STARTER", "GROWTH", "PREMIUM"] },
+          "authoringIdea": { "type": "string", "description": "Идея автора (опционально)" }
         },
         "required": ["lessonOrder", "programId", "requiredTier", "title"]
       },
@@ -4490,7 +4493,9 @@
           "prerequisiteLessonIds": { "type": "string" },
           "scenarioIds": { "type": "array", "items": { "type": "integer", "format": "int64" } },
           "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "LessonJourney": {
@@ -4549,7 +4554,13 @@
           "lessonOrder": { "type": "integer", "format": "int32" },
           "prerequisiteLessonIds": { "type": "string" },
           "published": { "type": "boolean" },
-          "requiredTier": { "type": "string", "enum": ["FREE", "STARTER", "GROWTH", "PREMIUM"] }
+          "requiredTier": { "type": "string", "enum": ["FREE", "STARTER", "GROWTH", "PREMIUM"] },
+          "authoringIdea": { "type": "string", "description": "Идея автора (опционально)" },
+          "ideaUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Дата обновления идеи (опционально)"
+          }
         }
       },
       "Scenario": {
@@ -4580,7 +4591,9 @@
             "type": "array",
             "description": "Числовые ID карточек, восстановленные из cardSource.cardIds в порядке следования",
             "items": { "type": "integer", "format": "int64" }
-          }
+          },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "ScenarioBatchRetrieveRequest": {
@@ -4635,7 +4648,8 @@
             "type": "integer",
             "format": "int32",
             "description": "Порядок в уроке (по умолчанию 0)"
-          }
+          },
+          "authoringIdea": { "type": "string", "description": "Идея автора (опционально)" }
         },
         "required": ["requiredTier", "title"]
       },
@@ -4651,7 +4665,9 @@
           "languagePairId": { "type": "integer", "format": "int64" },
           "authorId": { "type": "integer", "format": "int64" },
           "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "ScenarioList": {
@@ -4687,7 +4703,13 @@
           "languagePairId": { "type": "integer", "format": "int64" },
           "published": { "type": "boolean" },
           "requiredTier": { "type": "string", "enum": ["FREE", "STARTER", "GROWTH", "PREMIUM"] },
-          "order": { "type": "integer", "format": "int32", "description": "Порядок в уроке" }
+          "order": { "type": "integer", "format": "int32", "description": "Порядок в уроке" },
+          "authoringIdea": { "type": "string", "description": "Идея автора (опционально)" },
+          "ideaUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Дата обновления идеи (опционально)"
+          }
         },
         "required": ["requiredTier"]
       },
@@ -4732,7 +4754,9 @@
           "order": { "type": "integer", "format": "int32" },
           "published": { "type": "boolean" },
           "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "CardBatchRetrieveRequest": {
@@ -4797,7 +4821,8 @@
           "scenarioId": { "type": "integer", "format": "int64" },
           "order": { "type": "integer", "format": "int32" },
           "published": { "type": "boolean" },
-          "slug": { "type": "string", "maxLength": 255, "minLength": 0 }
+          "slug": { "type": "string", "maxLength": 255, "minLength": 0 },
+          "authoringIdea": { "type": "string", "description": "Идея автора (опционально)" }
         },
         "required": ["kind", "title"]
       },
@@ -4836,7 +4861,9 @@
           "lessonId": { "type": "integer", "format": "int64" },
           "scenarioId": { "type": "integer", "format": "int64" },
           "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "CardFacets": {
@@ -4924,7 +4951,13 @@
           "scenarioId": { "type": "integer", "format": "int64" },
           "order": { "type": "integer", "format": "int32" },
           "published": { "type": "boolean" },
-          "slug": { "type": "string", "maxLength": 255, "minLength": 0 }
+          "slug": { "type": "string", "maxLength": 255, "minLength": 0 },
+          "authoringIdea": { "type": "string", "description": "Идея автора (опционально)" },
+          "ideaUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Дата обновления идеи (опционально)"
+          }
         }
       },
       "LearningCardAccuracy": {

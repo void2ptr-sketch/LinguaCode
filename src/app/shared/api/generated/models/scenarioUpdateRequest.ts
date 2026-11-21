@@ -26,4 +26,8 @@ export interface ScenarioUpdateRequest {
   requiredTier: ScenarioUpdateRequestRequiredTier;
   /** Порядок в уроке */
   order?: number;
+  /** Идея автора (опционально) */
+  authoringIdea?: string;
+  /** Дата обновления идеи (опционально) */
+  ideaUpdatedAt?: string;
 }

@@ -443,7 +443,7 @@ describe('ExportService — ancestors, options, metadata', () => {
     expect(card.meta).toEqual({ pinyin: null, tones: null });
   });
 
-  it('exportEntityJson: нормализует строковую версию и по умолчанию v3', async () => {
+  it('exportEntityJson: нормализует строковую версию и по умолчанию v4', async () => {
     const { service } = makeService({});
     const exportSpy = vi.spyOn(service, 'export').mockResolvedValue({
       format: 'json',
@@ -453,7 +453,7 @@ describe('ExportService — ancestors, options, metadata', () => {
 
     await service.exportEntityJson('course', 'course-1');
     expect(exportSpy).toHaveBeenLastCalledWith('course', 'course-1', 'json', {
-      bundleVersion: 'v3',
+      bundleVersion: 'v4',
     });
 
     await service.exportEntityJson('lesson', 'lesson-1', 'v2');
@@ -466,11 +466,25 @@ describe('ExportService — ancestors, options, metadata', () => {
     expect(exportSpy).toHaveBeenLastCalledWith('lesson', 'lesson-1', 'json', {
       scope,
       sourceAuthorId: 'u1',
+      bundleVersion: 'v4',
+    });
+  });
+
+  it('exportEntityJson: явный v3 сохраняется (обратная совместимость)', async () => {
+    const { service } = makeService({});
+    const exportSpy = vi.spyOn(service, 'export').mockResolvedValue({
+      format: 'json',
+      blob: new Blob(),
+      fileName: 'x.json',
+    });
+
+    await service.exportEntityJson('course', 'course-1', 'v3');
+    expect(exportSpy).toHaveBeenLastCalledWith('course', 'course-1', 'json', {
       bundleVersion: 'v3',
     });
   });
 
-  it('exportCourseJson: по умолчанию v3, явная версия сохраняется', async () => {
+  it('exportCourseJson: по умолчанию v4, явная версия сохраняется', async () => {
     const { service } = makeService({});
     const exportSpy = vi.spyOn(service, 'export').mockResolvedValue({
       format: 'json',
@@ -480,12 +494,17 @@ describe('ExportService — ancestors, options, metadata', () => {
 
     await service.exportCourseJson('course-1');
     expect(exportSpy).toHaveBeenLastCalledWith('course', 'course-1', 'json', {
-      bundleVersion: 'v3',
+      bundleVersion: 'v4',
     });
 
     await service.exportCourseJson('course-1', 'v1');
     expect(exportSpy).toHaveBeenLastCalledWith('course', 'course-1', 'json', {
       bundleVersion: 'v1',
+    });
+
+    await service.exportCourseJson('course-1', 'v3');
+    expect(exportSpy).toHaveBeenLastCalledWith('course', 'course-1', 'json', {
+      bundleVersion: 'v3',
     });
   });
 });

@@ -18,4 +18,6 @@ export interface LessonExport {
   scenarioIds?: number[];
   createdAt?: string;
   updatedAt?: string;
+  authoringIdea?: string;
+  ideaUpdatedAt?: string;
 }

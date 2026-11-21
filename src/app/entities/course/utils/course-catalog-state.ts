@@ -10,6 +10,8 @@ import type {
   CoursesSeedFixture,
   ExportCourseBundle,
 } from '../../content-seed/content-seed.types';
+import type { CourseBundleV4 } from './course-bundle.types';
+import { importCourseBundleV4 } from './course-bundle-v4-import';
 
 /**
  * Resolved course catalog containing the normalised list of courses, programs, and lessons.
@@ -446,12 +448,23 @@ export type ExportCourseResult = {
 export function isExportFormat(catalog: unknown): boolean {
   if (!catalog || typeof catalog !== 'object') return false;
   const obj = catalog as Record<string, unknown>;
-  return (
-    obj['formatVersion'] === 2 &&
-    obj['course'] != null &&
-    typeof obj['course'] === 'object' &&
-    Array.isArray(obj['programs'])
-  );
+
+  if (obj['formatVersion'] === 2) {
+    return (
+      obj['course'] != null && typeof obj['course'] === 'object' && Array.isArray(obj['programs'])
+    );
+  }
+
+  if (obj['formatVersion'] === 4) {
+    const course = obj['course'];
+    return (
+      course != null &&
+      typeof course === 'object' &&
+      Array.isArray((course as Record<string, unknown>)['programs'])
+    );
+  }
+
+  return false;
 }
 
 /**
@@ -465,7 +478,23 @@ export function isExportFormat(catalog: unknown): boolean {
  * @param bundle - The export course bundle to normalise.
  * @returns An object containing the normalised catalog and extracted cards.
  */
-export function normalizeExportCourseCatalog(bundle: ExportCourseBundle): ExportCourseResult {
+export function normalizeExportCourseCatalog(
+  bundle: ExportCourseBundle | CourseBundleV4,
+): ExportCourseResult {
+  // v4 — ID-less дерево; разворачиваем с генерацией локальных ID.
+  if (bundle.formatVersion === 4) {
+    const imported = importCourseBundleV4(bundle);
+    return {
+      catalog: {
+        courses: imported.courses,
+        programs: imported.programs,
+        lessons: imported.lessons,
+      },
+      cards: imported.cards,
+      scenarios: imported.scenarios,
+    };
+  }
+
   const courses: Course[] = [];
   const programs: Program[] = [];
   const lessons: Lesson[] = [];

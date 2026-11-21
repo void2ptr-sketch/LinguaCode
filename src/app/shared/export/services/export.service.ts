@@ -172,11 +172,11 @@ export class ExportService {
    * Экспортирует курс в JSON (CourseBundle).
    *
    * @param courseId — ID курса.
-   * @param version — версия CourseBundle (по умолчанию v3).
+   * @param version — версия CourseBundle (по умолчанию v4 — ID-less).
    */
   async exportCourseJson(
     courseId: string,
-    version: ExportBundleVersion = 'v3',
+    version: ExportBundleVersion = 'v4',
   ): Promise<ExportResult> {
     return this.export('course', courseId, 'json', { bundleVersion: version });
   }
@@ -186,8 +186,9 @@ export class ExportService {
    *
    * @remarks
    * Строковый третий аргумент нормализуется в `{ bundleVersion }`.
-   * По умолчанию используется node-scoped v3; `scope` и `sourceAuthorId`
-   * пробрасываются в pipeline.
+   * По умолчанию используется node-scoped v4 (ID-less); `scope` и
+   * `sourceAuthorId` пробрасываются в pipeline. Явный `v1`/`v2`/`v3`
+   * по-прежнему поддерживается для обратной совместимости.
    *
    * @param entityKind — kind сущности.
    * @param entityId — ID сущности.
@@ -201,7 +202,7 @@ export class ExportService {
     const resolvedOptions: ExportOptions =
       typeof options === 'string' ? { bundleVersion: options } : { ...options };
     if (!resolvedOptions.bundleVersion) {
-      resolvedOptions.bundleVersion = 'v3';
+      resolvedOptions.bundleVersion = 'v4';
     }
     return this.export(entityKind, entityId, 'json', resolvedOptions);
   }

@@ -74,10 +74,10 @@ export async function runExportPipeline(
   const extracted = entityAdapter.collectDependencyClosure(entityId, allEntities);
   context.entities = extracted;
 
-  // 3. ANCESTORS: только для node-scoped JSON v3. PDF и v1/v2 не читают
+  // 3. ANCESTORS: для node-scoped JSON v3 и v4. PDF и v1/v2 не читают
   //    `context.ancestors`, поэтому их поведение не меняется.
-  const bundleVersion = options.bundleVersion ?? 'v3';
-  if (format === 'json' && bundleVersion === 'v3') {
+  const bundleVersion = options.bundleVersion ?? 'v4';
+  if (format === 'json' && (bundleVersion === 'v3' || bundleVersion === 'v4')) {
     context.ancestors = collectAncestorEntities(entityKind, entityId, allEntities, context.scope);
   }
 

@@ -12,6 +12,21 @@
 
 ---
 
+## CourseBundle v4 (ID-less)
+
+Актуальный формат JSON-экспорта/импорта — **CourseBundle v4**. Полный контракт — [`COURSE-BUNDLE-V4.md`](../FORMATS/COURSE-BUNDLE-V4.md).
+
+- `formatVersion: 4`; ID базы отсутствуют: нет `id`, `courseId`/`programId`/`lessonId`/`scenarioId`, `*Ids`, `cardIds`, `languagePairId`, `authorId`.
+- Иерархия — вложенность `course.programs[].lessons[].scenarios[].cards[]`; порядок — позиция в массиве (`order` информационный).
+- `ref` — файловая ссылка (`p0`, `p0/l2`, `p0/l2/s1`, `p0/l2/s1/c0`), используется в `prerequisiteRefs`.
+- `cardSource` `fixed`/`snapshot` не содержит списка карточек (он выводится из `cards[]`); `criteria` — дескриптор с `resolvable: false`.
+- `languagePair` — `{ known, learning }`; автор — `sourceAuthor.login`.
+- Node-scoped экспорт: `scope`/`root` через `ref`, внешние связи — `externalReferences` (`{ kind, slug?, title, relation, fromRef }`).
+
+> Разделы 1–6 ниже описывают **legacy** seed-форматы `public/data/**` (CourseBundle v1/v2) и остаются валидными для существующего контента. CourseBundle v3 — legacy node-scoped с ID; новые экспорты создаются в v4.
+
+---
+
 ## 1. Как данные загружаются
 
 1. [`ContentSeedRepository`](../../src/app/entities/content-seed/content-seed.repository.ts:78) при первом запуске читает манифест [`public/data/content-manifest.json`](../../public/data/content-manifest.json):
@@ -491,7 +506,9 @@ Course (courses/*.json)
 
 ---
 
-## 5. Устаревшие форматы и нормализация карточек
+## 5. Устаревшие форматы и нормализация карточек (legacy)
+
+> CourseBundle v1/v2/v3 считаются legacy: они читаются парсером и импортом, но JSON-экспорт по умолчанию — v4 (см. [CourseBundle v4](#coursebundle-v4-id-less)).
 
 Карточки загружаются через [`normalizeLegacyCards`](../../src/app/entities/card/mapping/card-legacy.mapper.ts:184): неизвестные/устаревшие поля приводятся к современному виду.
 

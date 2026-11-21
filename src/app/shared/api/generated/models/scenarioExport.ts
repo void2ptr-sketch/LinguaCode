@@ -18,4 +18,6 @@ export interface ScenarioExport {
   authorId?: number;
   createdAt?: string;
   updatedAt?: string;
+  authoringIdea?: string;
+  ideaUpdatedAt?: string;
 }

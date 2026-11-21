@@ -46,7 +46,7 @@ export type ExportScope = {
 };
 
 /** Версия CourseBundle для JSON-экспорта. */
-export type ExportBundleVersion = 'v1' | 'v2' | 'v3';
+export type ExportBundleVersion = 'v1' | 'v2' | 'v3' | 'v4';
 
 /** Опции экспорта. */
 export type ExportOptions = {

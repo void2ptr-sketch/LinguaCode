@@ -16,4 +16,8 @@ export interface LessonUpdateRequest {
   prerequisiteLessonIds?: string;
   published?: boolean;
   requiredTier?: LessonUpdateRequestRequiredTier;
+  /** Идея автора (опционально) */
+  authoringIdea?: string;
+  /** Дата обновления идеи (опционально) */
+  ideaUpdatedAt?: string;
 }

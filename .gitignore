@@ -5,6 +5,7 @@
 /tmp
 /out-tsc
 /bazel-out
+tmp/
 
 # Node
 /node_modules
@@ -51,6 +52,7 @@ plans/
 docs-etalon/
 .codeassistantmodes
 .codeassistant/
+__pycache__/
 
 # gigs
 .gigacode/
@@ -62,3 +64,6 @@ docs-etalon/
 .continue/mcpServers/
 .continue/prompts/
 .continue/config.json
+
+# Test artifacts
+.test-tmp/

@@ -17,6 +17,7 @@ import type {
   CoursesNestedFixture,
   ExportCourseBundle,
 } from '../../content-seed/content-seed.types';
+import type { CourseBundleV4 } from './course-bundle.types';
 
 function makeCourse(overrides?: Partial<Course>): Course {
   return {
@@ -732,6 +733,19 @@ describe('course-catalog-state', () => {
       const noCourse = { formatVersion: 2, programs: [] };
       expect(isExportFormat(noCourse as unknown as Partial<Course[]>)).toBe(false);
     });
+
+    it('should return true for ID-less v4 export format', () => {
+      const v4Bundle = {
+        formatVersion: 4,
+        course: { ref: 'c0', programs: [] },
+      };
+      expect(isExportFormat(v4Bundle as unknown as Partial<Course[]>)).toBe(true);
+    });
+
+    it('should return false for v4 without nested course.programs', () => {
+      const v4Bundle = { formatVersion: 4, course: { ref: 'c0' } };
+      expect(isExportFormat(v4Bundle as unknown as Partial<Course[]>)).toBe(false);
+    });
   });
 
   describe('normalizeExportCourseCatalog', () => {
@@ -811,6 +825,87 @@ describe('course-catalog-state', () => {
         ...overrides,
       };
     }
+
+    it('should normalise an ID-less v4 bundle and wire parent IDs', () => {
+      const v4Bundle = {
+        formatVersion: 4,
+        exportedAt: '2026-01-01T00:00:00.000Z',
+        sourceAuthor: { login: 'user-123' },
+        scope: {
+          kind: 'course',
+          ref: 'c0',
+          title: 'V4 Course',
+          path: [{ kind: 'course', ref: 'c0', title: 'V4 Course' }],
+          ancestors: [],
+        },
+        root: { kind: 'course', ref: 'c0', title: 'V4 Course' },
+        course: {
+          ref: 'c0',
+          title: 'V4 Course',
+          description: '',
+          languagePair: { known: 'ru', learning: 'en' },
+          published: true,
+          programs: [
+            {
+              ref: 'p0',
+              title: 'Program',
+              description: '',
+              lessons: [
+                {
+                  ref: 'p0/l0',
+                  title: 'Lesson',
+                  description: '',
+                  scenarios: [
+                    {
+                      ref: 'p0/l0/s0',
+                      title: 'Scenario',
+                      description: '',
+                      published: true,
+                      cardSource: { mode: 'fixed' },
+                      cards: [
+                        {
+                          ref: 'p0/l0/s0/c0',
+                          kind: 'select',
+                          title: 'Card',
+                          appearance: { theme: 'azure-blue', fontSize: 'md' },
+                          meta: { pinyin: null, tones: null },
+                          promptKnown: 'Hello',
+                          optionsLearning: ['Привет'],
+                          correctIndex: 0,
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      } as unknown as CourseBundleV4;
+
+      const result = normalizeExportCourseCatalog(v4Bundle);
+
+      expect(result.catalog.courses).toHaveLength(1);
+      expect(result.catalog.programs).toHaveLength(1);
+      expect(result.catalog.lessons).toHaveLength(1);
+      expect(result.scenarios).toHaveLength(1);
+      expect(result.cards).toHaveLength(1);
+
+      const course = result.catalog.courses[0];
+      const program = result.catalog.programs[0];
+      const lesson = result.catalog.lessons[0];
+      const scenario = result.scenarios[0];
+      const card = result.cards[0];
+
+      expect(course.programIds).toEqual([program.id]);
+      expect(program.lessonIds).toEqual([lesson.id]);
+      expect(lesson.scenarioIds).toEqual([scenario.id]);
+      expect(scenario.cardSource).toEqual({ mode: 'fixed', cardIds: [card.id] });
+      expect(card.scenarioId).toBe(scenario.id);
+      expect(card.lessonId).toBe(lesson.id);
+      expect(card.programId).toBe(program.id);
+      expect(card.courseId).toBe(course.id);
+    });
 
     it('should return a catalog with one course, one program, one lesson', () => {
       const fixture = makeExportFixture();

@@ -7,13 +7,30 @@ export {
   resolveScenarioDifficulty,
   scenarioCardIds,
 } from './course-practice.utils';
-export { collectCourseBundle, validateCourseBundle } from './course-bundle.utils';
+export {
+  collectCourseBundle,
+  validateCourseBundle,
+  validateCourseBundleV4,
+} from './course-bundle.utils';
+export { importCourseBundleV4 } from './course-bundle-v4-import';
 export type {
+  CourseBundleV4ImportOptions,
+  CourseBundleV4ImportResult,
+} from './course-bundle-v4-import';
+export type {
+  CardNodeV4,
   CourseBundle,
   CourseBundleValidation,
   CourseBundleError,
   CourseBundleV1,
+  CourseBundleV4,
   CourseBundleTyped,
+  CourseNodeV4,
+  ExternalReferenceV4,
+  LessonNodeV4,
+  ProgramNodeV4,
+  ScenarioCardSourceV4,
+  ScenarioNodeV4,
   ProgramBundle,
   LessonBundle,
   ScenarioBundle,

@@ -119,7 +119,7 @@ describe('ExportService — course-root JSON v3 с числовыми backend ID
   it('course id = 4 (number), node id = "4" (string) — экспорт не падает', async () => {
     const { service, coursesApi } = makeService(makeNumericBundle(4));
 
-    const result = await service.exportEntityJson('course', '4', { scope });
+    const result = await service.exportEntityJson('course', '4', { scope, bundleVersion: 'v3' });
     const bundle = await readBundle(result.blob);
 
     expect(coursesApi['getBundle']).toHaveBeenCalledWith('4');
@@ -141,7 +141,7 @@ describe('ExportService — course-root JSON v3 с числовыми backend ID
   it('course id = "4" (string), node id = "4" (string) — экспорт не падает', async () => {
     const { service } = makeService(makeNumericBundle('4'));
 
-    const result = await service.exportEntityJson('course', '4', { scope });
+    const result = await service.exportEntityJson('course', '4', { scope, bundleVersion: 'v3' });
     const bundle = await readBundle(result.blob);
 
     expect(bundle.root).toMatchObject({ kind: 'course', id: '4', courseId: '4' });
@@ -152,7 +152,10 @@ describe('ExportService — course-root JSON v3 с числовыми backend ID
   it('course id = 4 (number), node id = 4 (number) — экспорт не падает', async () => {
     const { service, coursesApi } = makeService(makeNumericBundle(4));
 
-    const result = await service.exportEntityJson('course', 4 as unknown as string, { scope });
+    const result = await service.exportEntityJson('course', 4 as unknown as string, {
+      scope,
+      bundleVersion: 'v3',
+    });
     const bundle = await readBundle(result.blob);
 
     expect(coursesApi['getBundle']).toHaveBeenCalledWith(4);

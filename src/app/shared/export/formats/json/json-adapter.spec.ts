@@ -39,7 +39,7 @@ function makeContext(overrides: Partial<ExportContext> = {}): ExportContext {
 }
 
 describe('JsonFormatAdapter', () => {
-  it('по умолчанию выбирает v3 и использует context.ancestors', () => {
+  it('по умолчанию выбирает v4 и строит ID-less дерево', () => {
     const context = makeContext({
       entityKind: 'program',
       entityId: 'program-1',
@@ -67,6 +67,49 @@ describe('JsonFormatAdapter', () => {
     });
 
     JsonFormatAdapter.enrich(context, {});
+    const enriched = context.enriched as JsonEnrichedContext;
+    const bundle = enriched.bundle as unknown as {
+      formatVersion: number;
+      root: { kind: string; ref: string };
+      scope: { path: { ref: string }[] };
+      course: { programs: { ref: string }[] };
+    };
+
+    expect(enriched.version).toBe('v4');
+    expect(bundle.formatVersion).toBe(4);
+    expect(bundle.root).toEqual({ kind: 'program', ref: 'p0', title: 'Программа' });
+    expect(bundle.scope.path.map((entry) => entry.ref)).toEqual(['c0', 'p0']);
+    expect(bundle.course.programs.map((item) => item.ref)).toEqual(['p0']);
+  });
+
+  it('явно выбирает v3 и использует context.ancestors', () => {
+    const context = makeContext({
+      entityKind: 'program',
+      entityId: 'program-1',
+      scope: { kind: 'program', id: 'program-1', title: 'Программа' },
+      ancestors: {
+        course: entity('course-1', 'course', {
+          id: 'course-1',
+          title: 'Курс',
+          programIds: ['program-1'],
+        }),
+      },
+      entities: {
+        cards: [],
+        scenarios: [],
+        lessons: [],
+        programs: [
+          entity('program-1', 'program', {
+            id: 'program-1',
+            title: 'Программа',
+            lessonIds: [],
+          }),
+        ],
+        courses: [],
+      },
+    });
+
+    JsonFormatAdapter.enrich(context, { bundleVersion: 'v3' });
     const enriched = context.enriched as JsonEnrichedContext;
     const bundle = enriched.bundle as unknown as CourseBundleV3;
 
@@ -128,9 +171,36 @@ describe('JsonFormatAdapter', () => {
       },
     });
 
-    JsonFormatAdapter.enrich(context, {});
+    JsonFormatAdapter.enrich(context, { bundleVersion: 'v3' });
     const result = JsonFormatAdapter.serialize(context);
 
     expect(result.fileName).toMatch(/^program-program-slug-\d{8}\.json$/);
+  });
+
+  it('сериализует v4 с node-scoped именем файла', () => {
+    const context = makeContext({
+      entityKind: 'course',
+      entityId: 'course-1',
+      scope: { kind: 'course', id: 'course-1', title: 'Course' },
+      entities: {
+        cards: [],
+        scenarios: [],
+        lessons: [],
+        programs: [],
+        courses: [
+          entity('course-1', 'course', {
+            id: 'course-1',
+            title: 'Course',
+            slug: 'course-zh-a1',
+            programIds: [],
+          }),
+        ],
+      },
+    });
+
+    JsonFormatAdapter.enrich(context, { bundleVersion: 'v4' });
+    const result = JsonFormatAdapter.serialize(context);
+
+    expect(result.fileName).toMatch(/^course-course-zh-a1-\d{8}\.json$/);
   });
 });

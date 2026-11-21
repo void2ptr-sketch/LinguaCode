@@ -22,4 +22,6 @@ export interface LessonCreateRequest {
   prerequisiteLessonIds?: string;
   published?: boolean;
   requiredTier: LessonCreateRequestRequiredTier;
+  /** Идея автора (опционально) */
+  authoringIdea?: string;
 }

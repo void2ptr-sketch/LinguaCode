@@ -17,7 +17,7 @@
 | [DOMAIN.md](./PRODUCT/DOMAIN.md)                | Доменная модель: сущности, типы, иерархия контента      |
 | [LANGUAGE-PAIR.md](./FEATURES/LANGUAGE-PAIR.md) | Пара языков known → learning, G7–G8, Learning Home      |
 | [COURSE-CPP.md](./DATA/COURSE-CPP.md)           | Курс C++ Complete Course: структура, сценарии, карточки |
-| [FILE-FORMATS.md](./DATA/FILE-FORMATS.md)       | Форматы seed-файлов: courses, scenarios, cards          |
+| [FILE-FORMATS.md](./DATA/FILE-FORMATS.md)       | Форматы seed-файлов и CourseBundle v4 (ID-less)         |
 
 ## Техническая документация
 
@@ -34,7 +34,7 @@
 | [ARCHITECTURE.scenario-builder.md](./ARCHITECTURE/ARCHITECTURE.scenario-builder.md)   | Сценарии: диалог и store в Проводнике контента                                     |
 | [ARCHITECTURE.course.md](./ARCHITECTURE/ARCHITECTURE.course.md)                       | Программы и каталог                                                                |
 | [ARCHITECTURE.program.md](./ARCHITECTURE/ARCHITECTURE.program.md)                     | Учебные треки (`Program`)                                                          |
-| [ARCHITECTURE.export.md](./ARCHITECTURE/ARCHITECTURE.export.md)                       | Подсистема экспорта/импорта                                                        |
+| [ARCHITECTURE.export.md](./ARCHITECTURE/ARCHITECTURE.export.md)                       | Подсистема экспорта/импорта: pipeline, CourseBundle v1–v4, node-scoped экспорт     |
 | [ARCHITECTURE.journey.md](./ARCHITECTURE/ARCHITECTURE.journey.md)                     | Путь обучения (`journey map`)                                                      |
 | [ARCHITECTURE.learning-results.md](./ARCHITECTURE/ARCHITECTURE.learning-results.md)   | Прогресс и `LearningResult`                                                        |
 | [ARCHITECTURE.user.md](./ARCHITECTURE/ARCHITECTURE.user.md)                           | Профиль пользователя и настройки                                                   |
@@ -53,8 +53,9 @@
 | [JOURNEY.md](./FEATURES/JOURNEY.md)                                                   | Карта обучения `/journey`: интерактивная карта контента, аналитика                 |
 | [LESSON-BUILDER.md](./FEATURES/LESSON-BUILDER.md)                                     | Конструктор уроков: dialog CRUD для уроков внутри программ                         |
 | [PROGRAM-BUILDER.md](./FEATURES/PROGRAM-BUILDER.md)                                   | Конструктор программ: dialog CRUD для треков внутри курсов                         |
-| [EXPORT-IMPORT.md](./FEATURES/EXPORT-IMPORT.md)                                       | GUI: экспорт, импорт, экспорт-закладки, preview + confirm                          |
+| [EXPORT-IMPORT.md](./FEATURES/EXPORT-IMPORT.md)                                       | GUI: экспорт, импорт, экспорт-закладки, preview + confirm; JSON v4 по умолчанию    |
 | [PDF-FORMAT.md](./FORMATS/PDF-FORMAT.md)                                              | PDF-экспорт курса: структура, оглавление, якоря, закладки, ограничения jsPDF       |
+| [COURSE-BUNDLE-V4.md](./FORMATS/COURSE-BUNDLE-V4.md)                                  | Полный контракт CourseBundle v4 (ID-less): типы, `ref`, импорт, валидация          |
 
 ## Паттерны и архитектура
 

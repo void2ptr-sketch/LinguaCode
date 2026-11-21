@@ -16,7 +16,9 @@ import type {
   CourseBundle,
   CourseBundleTyped,
   CourseBundleV1,
+  CourseBundleV4,
 } from '../../../../entities/course/utils/course-bundle.types';
+import { importCourseBundleV4 } from '../../../../entities/course/utils/course-bundle-v4-import';
 
 /** Flat entity maps extracted from a CourseBundle. */
 export type ExtractedEntities = {
@@ -36,6 +38,11 @@ function isV2(bundle: CourseBundleTyped): bundle is CourseBundle {
 /** Type guard: v1 bundle (formatVersion === 1). */
 function isV1(bundle: CourseBundleTyped): bundle is CourseBundleV1 {
   return bundle.formatVersion === 1;
+}
+
+/** Type guard: v4 bundle (formatVersion === 4). */
+function isV4(bundle: CourseBundleTyped): bundle is CourseBundleV4 {
+  return bundle.formatVersion === 4;
 }
 
 // ──────────────────────────────────────────────
@@ -77,6 +84,61 @@ function extractFromV2(bundle: CourseBundle): ExtractedEntities {
   }
 
   return { courses, programs, lessons, scenarios, cards, cardIndexMeta };
+}
+
+// ──────────────────────────────────────────────
+// v4 — ID-less вложенное дерево
+// ──────────────────────────────────────────────
+
+/**
+ * Извлекает сущности из CourseBundle v4.
+ *
+ * @remarks
+ * Разворачивает дерево в плоские мапы и генерирует локальные ID
+ * (`crypto.randomUUID()`), потому что в файле ID нет.
+ *
+ * @param bundle — CourseBundle v4.
+ * @returns ExtractedEntities с маппингами по локальным ID.
+ */
+function extractFromV4(bundle: CourseBundleV4): ExtractedEntities {
+  const result = importCourseBundleV4(bundle);
+
+  const courses: Record<string, Course> = {};
+  for (const course of result.courses) {
+    courses[course.id] = course;
+  }
+
+  const programs: Record<string, Omit<Program, 'courseId'>> = {};
+  for (const program of result.programs) {
+    programs[program.id] = program;
+  }
+
+  const lessons: Record<string, Omit<Lesson, 'programId' | 'courseId'>> = {};
+  for (const lesson of result.lessons) {
+    lessons[lesson.id] = lesson;
+  }
+
+  const scenarios: Record<string, Omit<Scenario, 'lessonId' | 'courseId' | 'programId'>> = {};
+  for (const scenario of result.scenarios) {
+    scenarios[scenario.id] = scenario;
+  }
+
+  const cards: Record<
+    string,
+    Omit<Card, 'courseId' | 'lessonId' | 'scenarioId' | 'programId'>
+  > = {};
+  for (const card of result.cards) {
+    cards[card.id] = card;
+  }
+
+  return {
+    courses,
+    programs,
+    lessons,
+    scenarios,
+    cards,
+    cardIndexMeta: result.cardIndexMeta,
+  };
 }
 
 // ──────────────────────────────────────────────
@@ -132,6 +194,10 @@ function extractFromV1(bundle: CourseBundleV1): ExtractedEntities {
  * @returns Map сущностей по ID, или `null` если формат неизвестен.
  */
 export function extractEntitiesFromBundle(bundle: CourseBundleTyped): ExtractedEntities | null {
+  if (isV4(bundle)) {
+    return extractFromV4(bundle);
+  }
+
   if (isV2(bundle)) {
     return extractFromV2(bundle);
   }
@@ -152,8 +218,12 @@ export function extractEntitiesFromBundle(bundle: CourseBundleTyped): ExtractedE
 export function parseCourseBundle(json: string): CourseBundleTyped | null {
   try {
     const parsed = JSON.parse(json) as CourseBundleTyped;
-    // Проверяем что есть formatVersion
+    // Проверяем, что формат известен (v1/v2/v3/v4).
     if (!('formatVersion' in parsed)) {
+      return null;
+    }
+    const version = (parsed as { formatVersion?: unknown }).formatVersion;
+    if (version !== 1 && version !== 2 && version !== 3 && version !== 4) {
       return null;
     }
     return parsed;

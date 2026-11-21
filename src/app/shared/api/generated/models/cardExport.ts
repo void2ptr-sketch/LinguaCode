@@ -23,4 +23,6 @@ export interface CardExport {
   scenarioId?: number;
   createdAt?: string;
   updatedAt?: string;
+  authoringIdea?: string;
+  ideaUpdatedAt?: string;
 }

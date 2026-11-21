@@ -29,7 +29,7 @@ export type ImportConfirmResult = {
 /** Action types for the export dialog. */
 export type ExportAction =
   | { type: 'pdf'; withHints: boolean }
-  | { type: 'json'; version: 'v1' | 'v2' }
+  | { type: 'json'; version: 'v1' | 'v2' | 'v3' | 'v4' }
   | { type: 'scorm' }
   | { type: 'import' };
 

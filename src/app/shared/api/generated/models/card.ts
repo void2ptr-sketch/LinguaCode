@@ -30,4 +30,6 @@ export interface Card {
   published?: boolean;
   createdAt?: string;
   updatedAt?: string;
+  authoringIdea?: string;
+  ideaUpdatedAt?: string;
 }

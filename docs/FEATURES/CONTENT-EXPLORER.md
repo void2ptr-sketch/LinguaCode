@@ -3,7 +3,7 @@
 > **Статус:** готово. Единая страница управления контентом (`/tools/content`), объединяющая всю иерархию `Course → Program → Lesson → Scenario → Card`.
 > **Миграция:** заменил standalone-страницы `course-builder`, `scenario-builder`, `program-builder` — маршруты редиректят на `/tools/content`.
 
-Связанные документы: [INDEX.md](../INDEX.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [ARCHITECTURE.content-explorer.md](../ARCHITECTURE/ARCHITECTURE.content-explorer.md) · [TASKS.md](../TASKS.md).
+Связанные документы: [INDEX.md](../INDEX.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [ARCHITECTURE.content-explorer.md](../ARCHITECTURE/ARCHITECTURE.content-explorer.md) · [TASKS.md](../../TASKS.md).
 
 ## Контекст
 
@@ -282,19 +282,19 @@ await courseSearchService.update(courseNodeId, payload);
 
 **ExportImportPanel** — универсальная панель в detail-панели для всех типов узлов (`mode="inline"`, отдельный экземпляр на kind). Каждая панель рендерит `file_download` для JSON, PDF-кнопки и импорт.
 
-| Экспорт               | Метод                                                                               | Результат                   |
-| --------------------- | ----------------------------------------------------------------------------------- | --------------------------- |
-| PDF без подсказок     | `exportService.export(kind, id, 'pdf', { includeHints: false, scope })`             | Скачивание PDF              |
-| PDF с подсказками     | `exportService.export(kind, id, 'pdf', { includeHints: true, scope })`              | Скачивание PDF              |
-| JSON v3 (node-scoped) | `exportService.exportEntityJson(kind, id, { scope })`                               | `<kind>-<slug>-<date>.json` |
-| SCORM/xAPI            | Snackbar «в разработке»                                                             | —                           |
-| Импорт JSON           | `importService.preview()` → `importDialog.open()` → `importService.confirmImport()` | Загрузка в overlay (v1/v2)  |
+| Экспорт               | Метод                                                                               | Результат                     |
+| --------------------- | ----------------------------------------------------------------------------------- | ----------------------------- |
+| PDF без подсказок     | `exportService.export(kind, id, 'pdf', { includeHints: false, scope })`             | Скачивание PDF                |
+| PDF с подсказками     | `exportService.export(kind, id, 'pdf', { includeHints: true, scope })`              | Скачивание PDF                |
+| JSON v4 (node-scoped) | `exportService.exportEntityJson(kind, id, { scope })` — v4 по умолчанию             | `<kind>-<slug>-<date>.json`   |
+| SCORM/xAPI            | Snackbar «в разработке»                                                             | —                             |
+| Импорт JSON           | `importService.preview()` → `importDialog.open()` → `importService.confirmImport()` | Загрузка в overlay (v4/v1–v3) |
 
 **Область PDF-экспорта (`ExportScope`):** страница строит `scope` из выбранного узла и `store.pathOf(node)` и передаёт его в `export()`. PDF содержит узел и его потомков: `course` → всё дерево курса; `program` → программа + уроки + сценарии + карточки; `lesson` → урок + сценарии + карточки; `scenario` → сценарий + карточки; `card` → одна карточка.
 
-**Область JSON v3 (`ExportScope` + предки):** тот же `scope` передаётся в `exportEntityJson()`. JSON v3 дополнительно встраивает полную цепочку предков и явные `scope`/`root`, поэтому файл самодостаточен и пригоден как будущий seed/import:
+**Область JSON v4 (`ExportScope` + предки):** тот же `scope` передаётся в `exportEntityJson()`. JSON v4 дополнительно встраивает полную цепочку предков и явные `scope`/`root` без ID, поэтому файл самодостаточен и пригоден как seed/import:
 
-| Корень     | Что попадает в JSON v3                                                            |
+| Корень     | Что попадает в JSON v4                                                            |
 | ---------- | --------------------------------------------------------------------------------- |
 | `course`   | всё дерево курса; `scope.ancestors = []`                                          |
 | `program`  | course-предок + программа + её уроки, сценарии и карточки                         |
@@ -304,7 +304,7 @@ await courseSearchService.update(courseNodeId, payload);
 
 Обработчик `onExportImportAction()` оборачивает JSON-ветку в `try/catch`: при `ExportAncestorMissingError` или сетевой ошибке `ExportService.error()` содержит сообщение, а сервис показывает toast.
 
-Поддерживаемые `entityKind`: `course`, `program`, `lesson`, `scenario`, `card`. Контракт `ExportScope` и полный JSON v3-контракт — в [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md#node-scoped-json-export-content-explorer), формат PDF — в [PDF-FORMAT.md](../FORMATS/PDF-FORMAT.md).
+Поддерживаемые `entityKind`: `course`, `program`, `lesson`, `scenario`, `card`. Контракт `ExportScope` и node-scoped JSON v4 — в [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md#coursebundle-v4-id-less) и [COURSE-BUNDLE-V4.md](../FORMATS/COURSE-BUNDLE-V4.md), формат PDF — в [PDF-FORMAT.md](../FORMATS/PDF-FORMAT.md).
 
 ### Каталог сценариев
 

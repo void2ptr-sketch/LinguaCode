@@ -1,10 +1,12 @@
 # EXPORT-IMPORT.md — GUI: экспорт, импорт, экспорт-закладки
 
-> **Статус:** готово (Этап 6–8) · **Связанные документы:** [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md) · [TASKS.md#экспортимпорт](../../TASKS.md#экспортимпорт)
+> **Статус:** готово (Этап 6–8) · **Связанные документы:** [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md) · [COURSE-BUNDLE-V4.md](../FORMATS/COURSE-BUNDLE-V4.md) · [TASKS.md#экспортимпорт](../../TASKS.md#экспортимпорт)
 
 ## Обзор
 
 Подсистема экспорта/импорта предоставляет единый интерфейс для всех сущностей LinguaCode (Card, Scenario, Lesson, Program, Course) в форматах PDF и JSON (CourseBundle).
+
+**JSON-экспорт по умолчанию — CourseBundle v4 (ID-less).** Формат не содержит ID базы: иерархия выражается вложенностью, порядок — позицией в массиве, связи — file-local `ref`. v1/v2/v3 остаются читаемыми (legacy). Полный контракт — [`COURSE-BUNDLE-V4.md`](../FORMATS/COURSE-BUNDLE-V4.md).
 
 ## ExportImportPanel — универсальная панель экспорта/импорта
 
@@ -83,17 +85,19 @@
 
 **Поддержка всех entity kinds:**
 
-| Entity kind | PDF | JSON v3 | Импорт (v3) |
-| ----------- | --- | ------- | ----------- |
-| `course`    | ✅  | ✅      | ⏳ future   |
-| `program`   | ✅  | ✅      | ⏳ future   |
-| `lesson`    | ✅  | ✅      | ⏳ future   |
-| `scenario`  | ✅  | ✅      | ⏳ future   |
-| `card`      | ✅  | ✅      | ⏳ future   |
+| Entity kind | PDF | JSON v4 | Импорт (v4, in-app) |
+| ----------- | --- | ------- | ------------------- |
+| `course`    | ✅  | ✅      | ✅                  |
+| `program`   | ✅  | ✅      | ✅                  |
+| `lesson`    | ✅  | ✅      | ✅                  |
+| `scenario`  | ✅  | ✅      | ✅                  |
+| `card`      | ✅  | ✅      | ✅                  |
 
-**Область экспорта (`ExportScope`):** страница строит `scope` из выбранного узла и `store.pathOf(node)` и передаёт его и в PDF, и в JSON v3. Содержимое ограничено узлом, его потомками и цепочкой предков:
+> Импорт в БД для v4 выполняют скрипты [`json-to-sql.mjs`](../../scripts/import/json-to-sql.mjs:189) и [`generate-import-sql.py`](../../scripts/import/generate-import-sql.py:184); см. [Импорт CourseBundle](#импорт-coursebundle).
 
-| Корень     | PDF (узел + потомки)                                               | JSON v3 (узел + потомки + предки)                           |
+**Область экспорта (`ExportScope`):** страница строит `scope` из выбранного узла и `store.pathOf(node)` и передаёт его и в PDF, и в JSON v4. Содержимое ограничено узлом, его потомками и цепочкой предков:
+
+| Корень     | PDF (узел + потомки)                                               | JSON v4 (узел + потомки + предки)                           |
 | ---------- | ------------------------------------------------------------------ | ----------------------------------------------------------- |
 | `course`   | всё дерево курса (Course → Programs → Lessons → Scenarios → Cards) | всё дерево курса; `scope.ancestors = []`                    |
 | `program`  | программа + её уроки, сценарии и карточки                          | course-предок + программа + её поддерево                    |
@@ -101,7 +105,7 @@
 | `scenario` | сценарий + его карточки                                            | course + program + lesson-предки + сценарий + его карточки  |
 | `card`     | ровно одна карточка                                                | course + program + lesson + scenario-предки + одна карточка |
 
-JSON v3 всегда содержит полный `course`-контекст (root или предок) и явные `scope`/`root`; это позволяет будущему импорту воссоздать БД. Для `card`-корня под `criteria`-сценарием карточка попадает в `detachedCards[]` и не меняет `cardSource`. Контракт `ExportScope` и полный JSON v3-контракт описаны в [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md#node-scoped-json-export-content-explorer).
+JSON v4 всегда содержит полный `course`-контекст (root или предок) и явные `scope`/`root` без ID. Для `card`-корня под `criteria`-сценарием карточка попадает в `detachedCards[]`, `root.detached = true`, а `scenario.cardSource` остаётся `criteria`. Контракт `ExportScope` и node-scoped v4 описаны в [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md#coursebundle-v4-id-less) и [COURSE-BUNDLE-V4.md § 3.6](../FORMATS/COURSE-BUNDLE-V4.md#36-node-scoped-экспорт).
 
 **Обработчик в `ContentExplorerPageComponent`:**
 
@@ -151,7 +155,7 @@ protected async onExportImportAction(event: ExportImportRequestedEvent): Promise
 ```typescript
 export type ExportAction =
   | { type: 'pdf'; withHints: boolean }
-  | { type: 'json'; version: 'v1' | 'v2' }
+  | { type: 'json'; version: 'v1' | 'v2' | 'v3' | 'v4' }
   | { type: 'scorm' }
   | { type: 'import' };
 
@@ -178,7 +182,7 @@ async onExportRequested(): Promise<void> {
     exportActions: [
       { type: 'pdf', withHints: false },
       { type: 'pdf', withHints: true },
-      { type: 'json', version: 'v2' },
+      { type: 'json', version: 'v4' },
       { type: 'scorm' },
     ],
     importActions: true,
@@ -196,13 +200,14 @@ async onExportRequested(): Promise<void> {
 
 **Файл:** `widgets/export-ui/import-dialog/import-dialog.component.ts`
 
-Диалог импорта JSON (CourseBundle):
+Диалог импорта JSON (CourseBundle v1–v4):
 
 1. Пользователь выбирает файл
-2. Парсинг и валидация bundle
-3. Preview: количество курсов, программ, уроков, сценариев, карточек
-4. Проверка конфликтов с существующим overlay
-5. Подтверждение → импорт в overlay
+2. Парсинг: [`parseCourseBundleFile`](../../src/app/shared/export/formats/json/json-serializers.ts:162) различает `formatVersion` 1–4
+3. Для v4 — валидация [`validateCourseBundleV4`](../../src/app/entities/course/utils/course-bundle.utils.ts:366): запрет ID-полей, `ref`, `criteria`, `snapshot`
+4. Preview: количество курсов, программ, уроков, сценариев, карточек
+5. Проверка конфликтов с существующим overlay
+6. Подтверждение → импорт в overlay (`ref → localId`, локальные ID генерируются)
 
 ### ImportPreview
 
@@ -248,87 +253,159 @@ export type ImportConflict = {
 >
 > Подробное описание формата — [PDF-FORMAT.md](../FORMATS/PDF-FORMAT.md): двухпроходная вёрстка оглавления, модель якорей, геометрия кликабельных областей, закладки и ограничения jsPDF. Контракт `ExportScope` — в [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md#exportservice).
 
-### JSON (CourseBundle v3 — node-scoped)
+### JSON (CourseBundle v4 — ID-less, node-scoped)
 
-- **Версии:** v1 (legacy), v2 (legacy, поддерживается импортом/seed), v3 (текущая для кнопок Content Explorer).
+- **Версии:** **v4 — текущая и по умолчанию** для JSON-экспорта; v1/v2/v3 — legacy, остаются читаемыми парсером и импортом.
+- **Точка входа:** [`ExportService.exportEntityJson`](../../src/app/shared/export/services/export.service.ts:197) (по умолчанию `bundleVersion: 'v4'`); course-export — [`ExportService.exportCourseJson`](../../src/app/shared/export/services/export.service.ts:177).
 - **Что экспортируется:** выбранный узел + все потомки + полная цепочка предков до `course` включительно; соседние поддеревья не попадают.
-- **Структура v3:**
+- **Структура v4:** вложенное дерево без ID базы.
 
 ```json
 {
-  "formatVersion": 3,
-  "exportedAt": "2026-11-20T12:00:00.000Z",
-  "sourceAuthorId": "user-123",
+  "formatVersion": 4,
+  "exportedAt": "2026-11-21T00:00:00.000Z",
+  "sourceAuthor": { "login": "user-123" },
   "scope": {
     "kind": "lesson",
-    "id": "lesson-1",
+    "ref": "p0/l0",
     "title": "Урок 1",
     "path": [
-      { "kind": "course", "id": "course-1", "title": "Курс" },
-      { "kind": "program", "id": "program-1", "title": "Программа" },
-      { "kind": "lesson", "id": "lesson-1", "title": "Урок 1" }
+      { "kind": "course", "ref": "c0", "title": "Курс" },
+      { "kind": "program", "ref": "p0", "title": "Программа" },
+      { "kind": "lesson", "ref": "p0/l0", "title": "Урок 1" }
     ],
     "ancestors": [
-      { "kind": "course", "id": "course-1", "title": "Курс" },
-      { "kind": "program", "id": "program-1", "title": "Программа" }
+      { "kind": "course", "ref": "c0", "title": "Курс" },
+      { "kind": "program", "ref": "p0", "title": "Программа" }
     ]
   },
-  "root": {
-    "kind": "lesson",
-    "id": "lesson-1",
-    "title": "Урок 1",
-    "courseId": "course-1",
-    "programId": "program-1",
-    "lessonId": "lesson-1"
-  },
-  "course": { "id": "course-1", "programIds": ["program-1"], "...": "..." },
-  "programs": [
-    {
-      "program": { "id": "program-1", "lessonIds": ["lesson-1"], "...": "..." },
-      "order": 0,
-      "sourceOrder": 0,
-      "lessons": [
-        {
-          "lesson": { "id": "lesson-1", "scenarioIds": ["scenario-1"], "...": "..." },
-          "order": 0,
-          "sourceOrder": 0,
-          "scenarios": [
-            {
-              "scenario": {
-                "id": "scenario-1",
-                "cardSource": { "mode": "fixed", "cardIds": ["card-1"] },
-                "...": "..."
-              },
-              "order": 0,
-              "sourceOrder": 0,
-              "cards": [
-                {
-                  "card": { "id": "card-1", "...": "..." },
-                  "order": 0,
-                  "sourceOrder": 0,
-                  "meta": { "pinyin": null, "tones": null }
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-  ],
-  "cardIndexMeta": {
-    "card-1": { "pinyin": null, "tones": null }
+  "root": { "kind": "lesson", "ref": "p0/l0", "title": "Урок 1" },
+  "course": {
+    "ref": "c0",
+    "slug": "course-ru-perl-interview",
+    "title": "Курс",
+    "description": "...",
+    "languagePair": { "known": "ru", "learning": "perl" },
+    "published": true,
+    "programs": [
+      {
+        "ref": "p0",
+        "title": "Программа",
+        "description": "...",
+        "prerequisiteRefs": [],
+        "lessons": [
+          {
+            "ref": "p0/l0",
+            "title": "Урок 1",
+            "description": "...",
+            "prerequisiteRefs": [],
+            "scenarios": [
+              {
+                "ref": "p0/l0/s0",
+                "title": "Сценарий",
+                "description": "...",
+                "published": true,
+                "cardSource": { "mode": "fixed" },
+                "cards": [
+                  {
+                    "ref": "p0/l0/s0/c0",
+                    "slug": "scalar-context-definition",
+                    "kind": "select",
+                    "title": "Карточка",
+                    "appearance": { "theme": "azure-blue", "fontSize": "md" },
+                    "meta": { "pinyin": null, "tones": null },
+                    "promptKnown": "...",
+                    "optionsLearning": ["..."],
+                    "correctIndex": 0
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
   },
   "externalReferences": [],
   "stats": { "programs": 1, "lessons": 1, "scenarios": 1, "cards": 1 }
 }
 ```
 
-- **ID-массивы авторитетны:** `course.programIds`, `program.lessonIds`, `lesson.scenarioIds`, `scenario.cardSource.cardIds`; nesting — денормализованное представление того же набора. Трансформер пересобирает ID-массивы и не теряет загруженные сущности.
-- **Предки:** полные сущности с отфильтрованными дочерними ID-массивами и `prerequisite*` (внешние ID → `externalReferences`).
-- **`criteria`/`snapshot`:** `criteria` экспортирует определение без статических карточек; `snapshot` — `cardIds` + `criteria` + `frozenAt`; `fixed` — `cardIds`.
-- **Метаданные:** `cards[].meta` — канонический источник; `pinyin`/`tones` всегда присутствуют (`null` при отсутствии); верхнеуровневый `cardIndexMeta` — производная проекция.
-- **Имя файла:** `<kind>-<slug|id>-<YYYYMMDD>.json`, например `lesson-lesson-zh-greetings-20261120.json`.
-- **Импорт:** v3 пока не реализован; будущий парсер переиспользует обход v2 + `detachedCards` + `cardIndexMeta`. v1/v2 остаются валидными.
+#### Отличия v4 от v2/v3
+
+| Аспект                | v2/v3                                                                                                  | v4                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| ID базы               | `id`, `courseId`/`programId`/`lessonId`/`scenarioId`, `*Ids`, `languagePairId`, `authorId`             | **Отсутствуют полностью**; валидатор отклоняет ключи `^id$\|Id$` (`V4_ID_FIELD`) |
+| Иерархия              | обёртки `{ program, order, lessons }`, `{ lesson, ... }`, `{ scenario, ... }`, `{ card, order, meta }` | прямая вложенность `course.programs[].lessons[].scenarios[].cards[]`             |
+| Порядок               | `order` / `sourceOrder`                                                                                | позиция в массиве; `order` — только информационный                               |
+| Связи                 | ID-массивы и `prerequisite*Ids`                                                                        | file-local `ref` и `prerequisiteRefs`                                            |
+| Карточки              | `cardSource.cardIds` дублирует `cards[]`                                                               | источник истины — вложенный `cards[]`; `cardIds`/`cardRefs` запрещены            |
+| Автор / языковая пара | `sourceAuthorId`, `languagePairId`                                                                     | `sourceAuthor.login`, `languagePair { known, learning }`                         |
+| Метаданные            | `cards[].meta` + `cardIndexMeta`                                                                       | только `card.meta`                                                               |
+| Node-scoped           | `scope.id`, `root.id`, `root.*Id`                                                                      | `scope.ref`, `root.ref`, `externalReferences[].fromRef`                          |
+
+**`ref`** — файловая ссылка, а не ID базы: `p0`, `p0/l2`, `p0/l2/s1`, `p0/l2/s1/c0` (detached-карточки — `.../d0`). Вычисляется из позиции, если не задан явно; уникален в пределах файла; используется в `prerequisiteRefs`. Перестановка элементов меняет `ref`, поэтому сравнивать экспорты нужно по `slug`/`naturalKey`.
+
+**`cardSource` в v4:**
+
+| Режим      | Что в файле                                                                           | Откуда список карточек                       |
+| ---------- | ------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `fixed`    | `{ "mode": "fixed" }`                                                                 | вложенный `scenario.cards[]`                 |
+| `snapshot` | `{ "mode": "snapshot", "frozenAt", "criteria?", "limit?" }`                           | вложенный `scenario.cards[]`                 |
+| `criteria` | `{ "mode": "criteria", "criteria", "limit?", "sort?", "seed?", "resolvable": false }` | `cards: []`; результат зависит от целевой БД |
+
+`criteria` санитизирован: `courseId`/`programId`/`lessonId`/`scenarioId`/`languagePairId`/`scope`/`page` удаляются; `resolvable: true` запрещён (`V4_INVALID_CRITERIA`).
+
+**Node-scoped `scope`/`root`:** присутствуют всегда. `scope.path` — `course → ... → root` из `{ kind, ref, title }`; `scope.ancestors` — `path` без последнего элемента; `root` — `{ kind, ref, title, detached? }`. Внешние связи выносятся в `externalReferences` как `{ kind, slug?, title, relation, fromRef }` (без ID).
+
+**Имя файла:** `<kind>-<slug|ref>-<YYYYMMDD>.json`, например `lesson-lesson-zh-greetings-20261120.json`.
+
+#### Legacy: v1/v2/v3
+
+- **v3** — node-scoped, но с ID базы и авторитетными ID-массивами (`programIds`/`lessonIds`/`scenarioIds`/`cardIds`), `cardIndexMeta`, `root.*Id`. Читается парсером и импортом; для новых файлов не используется.
+- **v2** — вложенные обёртки без `scope`/`root`; поддерживается импортом/seed и чтением.
+- **v1** — плоские массивы; только чтение.
+
+Полный маппинг v2/v3 → v4 — в [`COURSE-BUNDLE-V4.md § 4`](../FORMATS/COURSE-BUNDLE-V4.md#4-маппинг-v2v3--v4).
+
+### Импорт CourseBundle
+
+#### In-app (v4 → overlay/store)
+
+1. [`parseCourseBundleFile`](../../src/app/shared/export/formats/json/json-serializers.ts:162) → [`parseCourseBundleRaw`](../../src/app/shared/export/formats/json/json-serializers.ts:120) различает `formatVersion` 1–4.
+2. [`validateCourseBundleV4`](../../src/app/entities/course/utils/course-bundle.utils.ts:366) проверяет ID-less контракт.
+3. [`ImportService.preview`](../../src/app/shared/export/services/import.service.ts:59) считает сущности по дереву.
+4. [`importCourseBundleV4`](../../src/app/entities/course/utils/course-bundle-v4-import.ts:69) разворачивает дерево в плоские сущности: два прохода, карта `ref → localId`, локальные ID генерируются (`crypto.randomUUID()`), `ref` в `id` не попадает.
+5. [`normalizeExportCourseCatalog`](../../src/app/entities/course/utils/course-catalog-state.ts:483) и `CourseBuilderStore.importCourseBundle` загружают результат в overlay.
+
+#### Импорт в БД (SQL-скрипты)
+
+| Скрипт                                                                          | Вход                         | Поведение                                                                                                                                         |
+| ------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`json-to-sql.mjs`](../../scripts/import/json-to-sql.mjs:189)                   | v4 / nested seed / flat seed | [`flattenV4Bundle`](../../scripts/import/json-to-sql.mjs:189), seed-ID = `<slug>-<ref>`; ID из файла не используются                              |
+| [`generate-import-sql.py`](../../scripts/import/generate-import-sql.py:184)     | v4 / nested seed / flat seed | [`flatten_v4_bundle`](../../scripts/import/generate-import-sql.py:184), тот же детерминированный seed-ID                                          |
+| [`import-course-bundle.mjs`](../../scripts/import/import-course-bundle.mjs:319) | v4 / v2                      | [`validateV4Bundle`](../../scripts/import/import-course-bundle.mjs:319) + [`normalizeForSeed`](../../scripts/import/import-course-bundle.mjs:606) |
+
+Импорт в БД по контракту v4 идёт **двумя проходами** в одной транзакции: parent-first `INSERT ... RETURNING id`, карта `ref → dbId`, затем второй проход для prerequisites; ID генерирует БД. Текущие SQL-скрипты разворачивают v4 в seed и используют детерминированные seed-ID (`<slug>-<ref>`), а ID из файла не применяют. Команды и ограничения — в [`scripts/import/README.md`](../../scripts/import/README.md).
+
+### Миграция и обратная совместимость
+
+- v4 — формат по умолчанию для JSON-экспорта; v1/v2/v3 не ломаются и продолжают парситься/импортироваться.
+- Существующие файлы `export/*.linguacode-course.json` и `public/data/**` не требуют немедленной миграции.
+- Маппинг v2/v3 → v4 описан в [`COURSE-BUNDLE-V4.md § 4`](../FORMATS/COURSE-BUNDLE-V4.md#4-маппинг-v2v3--v4); `source/target` в legacy-парах читается как `known/learning`.
+- При экспорте в v4 ID из доменных моделей не попадают в файл; при импорте ID создаются заново (overlay или БД).
+
+### Ограничения v4
+
+| Ограничение                   | Детали                                                                                                                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `criteria` не материализуется | `resolvable: false`; импорт восстанавливает определение, но не гарантирует тот же набор карточек                                                                                                  |
+| Общие карточки                | Текущая схема 1:N (`card.scenarioId`); карточка дублируется в каждом сценарии, где используется. Many-to-many — кандидат на v5                                                                    |
+| `naturalKey`                  | Колонки/индексы `natural_key` в БД не добавлены; идемпотентный `ON CONFLICT` пока недоступен                                                                                                      |
+| `load-seed-to-db.mjs`         | Не расширен под nested v4 seed; поддерживаемые пути — [`json-to-sql.mjs`](../../scripts/import/json-to-sql.mjs:189) и [`generate-import-sql.py`](../../scripts/import/generate-import-sql.py:184) |
+| Ассеты                        | Бинарные файлы (аудио, изображения, `public/assets/hanzi/*.json`) не встраиваются — только URL                                                                                                    |
+
+Полный контракт, коды ошибок (`V4_ID_FIELD`, `V4_DANGLING_REF`, `V4_DUPLICATE_REF`, `V4_INVALID_CRITERIA`, `V4_INVALID_SNAPSHOT`, `V4_SCOPE_MISMATCH`) и примеры — в [`COURSE-BUNDLE-V4.md`](../FORMATS/COURSE-BUNDLE-V4.md).
 
 ## SCORM
 
@@ -397,17 +474,17 @@ async onImportRequested(file: File): Promise<void> {
 
 **ExportImportPanel** — универсальная панель в detail-панели для всех типов узлов (`mode="inline"`, отдельный экземпляр на kind). Рендерится в `ExplorerDetailComponent`; обработчик — `ContentExplorerPageComponent.onExportImportAction()`.
 
-| Экспорт               | Метод                                                                               | Результат                   |
-| --------------------- | ----------------------------------------------------------------------------------- | --------------------------- |
-| PDF без подсказок     | `exportService.export(kind, id, 'pdf', { includeHints: false, scope })`             | Скачивание PDF              |
-| PDF с подсказками     | `exportService.export(kind, id, 'pdf', { includeHints: true, scope })`              | Скачивание PDF              |
-| JSON v3 (node-scoped) | `exportService.exportEntityJson(kind, id, { scope })`                               | `<kind>-<slug>-<date>.json` |
-| SCORM/xAPI            | Snackbar «в разработке»                                                             | —                           |
-| Импорт JSON           | `importService.preview()` → `importDialog.open()` → `importService.confirmImport()` | Загрузка в overlay (v1/v2)  |
+| Экспорт               | Метод                                                                               | Результат                     |
+| --------------------- | ----------------------------------------------------------------------------------- | ----------------------------- |
+| PDF без подсказок     | `exportService.export(kind, id, 'pdf', { includeHints: false, scope })`             | Скачивание PDF                |
+| PDF с подсказками     | `exportService.export(kind, id, 'pdf', { includeHints: true, scope })`              | Скачивание PDF                |
+| JSON v4 (node-scoped) | `exportService.exportEntityJson(kind, id, { scope })` — v4 по умолчанию             | `<kind>-<slug>-<date>.json`   |
+| SCORM/xAPI            | Snackbar «в разработке»                                                             | —                             |
+| Импорт JSON           | `importService.preview()` → `importDialog.open()` → `importService.confirmImport()` | Загрузка в overlay (v4/v1–v3) |
 
-**Область JSON v3:** страница строит `scope` из выбранного узла и `store.pathOf(node)` и передаёт его в `exportEntityJson()`. Файл содержит узел, всех потомков и полную цепочку предков:
+**Область JSON v4:** страница строит `scope` из выбранного узла и `store.pathOf(node)` и передаёт его в `exportEntityJson()`. Файл содержит узел, всех потомков и полную цепочку предков:
 
-| Корень     | Что попадает в JSON v3                                                            |
+| Корень     | Что попадает в JSON v4                                                            |
 | ---------- | --------------------------------------------------------------------------------- |
 | `course`   | всё дерево курса; `scope.ancestors = []`                                          |
 | `program`  | course-предок + программа + её уроки, сценарии и карточки                         |
@@ -466,4 +543,4 @@ protected async onExportImportAction(event: ExportImportRequestedEvent): Promise
 />
 ```
 
-Аналогичные панели рендерятся для `course`, `program`, `lesson` и `card`. Полный контракт JSON v3 — в [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md#node-scoped-json-export-content-explorer).
+Аналогичные панели рендерятся для `course`, `program`, `lesson` и `card`. Полный контракт node-scoped JSON v4 — в [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md#coursebundle-v4-id-less) и [COURSE-BUNDLE-V4.md](../FORMATS/COURSE-BUNDLE-V4.md).

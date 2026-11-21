@@ -1,8 +1,16 @@
-import type { Card } from '../../card/model';
-import type { Course, Lesson } from '../model';
-import type { Program } from '../../program/model';
-import type { Scenario } from '../../scenario/model';
-import type { CardIndexMetaOverride } from '../../card/model';
+import type {
+  Card,
+  CardAppearance,
+  CardDifficulty,
+  CardIndexMetaOverride,
+  CardKind,
+  CardPaymentTier,
+  ContentLanguage,
+} from '../../card/model';
+import type { Course, CourseAuthoring, CoursePracticeSettings, Lesson } from '../model';
+import type { Program, ProgramRequiredTier } from '../../program/model';
+import type { Scenario, ScenarioCardSort } from '../../scenario/model';
+import type { ToneMark } from '../../phonetic/model/phonetic-content.types';
 
 // ──────────────────────────────────────────────
 // CourseBundle v2 — вложенная древовидная структура
@@ -297,10 +305,247 @@ export type CourseBundleV3 = {
   stats: CourseBundleStats;
 };
 
+// ──────────────────────────────────────────────
+// CourseBundle v4 — ID-less (вложенное дерево)
+// ──────────────────────────────────────────────
+
 /**
- * Объединённый тип CourseBundle — поддерживает v1, v2 и v3.
+ * Алиас для существующего v2-типа.
+ *
+ * @remarks
+ * Переименование `CourseBundle` → `CourseBundleV2` — отдельная задача.
  */
-export type CourseBundleTyped = CourseBundleV1 | CourseBundle | CourseBundleV3;
+export type CourseBundleV2 = CourseBundle;
+
+/** Автор экспорта: логин, а не DB ID. */
+export type SourceAuthorV4 = {
+  /** Opaque login: `sourceAuthorId` из localStorage либо `course.authorId`. */
+  login: string;
+};
+
+/** Языковая пара кодами ContentLanguage. */
+export type LanguagePairV4 = {
+  known: ContentLanguage;
+  learning: ContentLanguage;
+};
+
+/** Метаданные карточки без ID-полей. */
+export type CardIndexMetaV4 = {
+  knownLanguage?: ContentLanguage;
+  learningLanguage?: ContentLanguage;
+  difficulty?: CardDifficulty;
+  tags?: readonly string[];
+  published?: boolean;
+  requiredTier?: CardPaymentTier;
+  /** ISO 8601; информационное. */
+  updatedAt?: string;
+  /** Для zh обязателен ключ; значение может быть `null`. */
+  pinyin?: string | null;
+  /** Для zh обязателен ключ; значение может быть `null`. */
+  tones?: readonly ToneMark[] | null;
+};
+
+/** Санитизированный дескриптор критериев: без структурных ID-фильтров. */
+export type CardCriteriaV4 = {
+  query?: string;
+  knownLanguage?: ContentLanguage;
+  learningLanguage?: ContentLanguage;
+  difficulty?: CardDifficulty;
+  kinds?: readonly CardKind[];
+  tags?: readonly string[];
+  published?: boolean;
+};
+
+/** Источник карточек: список выводится из вложенного `cards[]`. */
+export type ScenarioCardSourceV4 =
+  | { mode: 'fixed' }
+  | {
+      mode: 'snapshot';
+      /** Момент заморозки; обязателен для snapshot. */
+      frozenAt: string;
+      /** Провенанс: по каким критериям был собран snapshot. */
+      criteria?: CardCriteriaV4;
+      limit?: number;
+    }
+  | {
+      mode: 'criteria';
+      criteria: CardCriteriaV4;
+      limit?: number;
+      sort?: ScenarioCardSort;
+      seed?: string;
+      /** В v4 всегда `false`: результат зависит от состояния целевой БД. */
+      resolvable: false;
+    };
+
+/** Карточка в ID-less дереве v4. */
+export type CardNodeV4 = {
+  /** Явный file-local ref; если нет — вычисляется из пути. */
+  ref?: string;
+  /** Natural key для идемпотентного импорта. */
+  slug?: string;
+  /** Альтернатива slug для сущностей без slug в доменной модели. */
+  naturalKey?: string;
+  kind: CardKind;
+  title: string;
+  appearance: CardAppearance;
+  /** Канонический источник каталоговых метаданных (card.meta + wrapper meta). */
+  meta?: CardIndexMetaV4;
+  requiredTier?: CardPaymentTier;
+  published?: boolean;
+  difficulty?: CardDifficulty;
+  tags?: readonly string[];
+  createdAt?: string;
+  updatedAt?: string;
+  /** Информационный; импорт использует позицию в `cards[]`. */
+  order?: number;
+  /** Заглушка внешней карточки (политика `placeholder`). */
+  placeholder?: true;
+  /** Kind-specific поля карточки: promptKnown, optionsLearning, correctIndex и т.п. */
+  [kindField: string]: unknown;
+};
+
+/** Сценарий в ID-less дереве v4. */
+export type ScenarioNodeV4 = {
+  ref?: string;
+  naturalKey?: string;
+  title: string;
+  description: string;
+  published: boolean;
+  requiredTier?: ProgramRequiredTier;
+  cardSource: ScenarioCardSourceV4;
+  updatedAt?: string;
+  order?: number;
+  cards: CardNodeV4[];
+};
+
+/** Урок в ID-less дереве v4. */
+export type LessonNodeV4 = {
+  ref?: string;
+  naturalKey?: string;
+  title: string;
+  description: string;
+  published?: boolean;
+  requiredTier?: ProgramRequiredTier;
+  /** Ссылки на уроки-пререквизиты внутри файла. */
+  prerequisiteRefs?: string[];
+  updatedAt?: string;
+  order?: number;
+  /** Заглушка внешнего урока (политика `placeholder`). */
+  placeholder?: true;
+  scenarios: ScenarioNodeV4[];
+};
+
+/** Программа в ID-less дереве v4. */
+export type ProgramNodeV4 = {
+  ref?: string;
+  naturalKey?: string;
+  title: string;
+  description: string;
+  published?: boolean;
+  requiredTier?: ProgramRequiredTier;
+  /** Ссылки на программы-пререквизиты внутри файла. */
+  prerequisiteRefs?: string[];
+  authoringIdea?: string;
+  ideaUpdatedAt?: string;
+  updatedAt?: string;
+  order?: number;
+  /** Заглушка внешней программы (политика `placeholder`). */
+  placeholder?: true;
+  lessons: LessonNodeV4[];
+};
+
+/** Курс в ID-less дереве v4. */
+export type CourseNodeV4 = {
+  ref?: string;
+  slug?: string;
+  naturalKey?: string;
+  title: string;
+  description: string;
+  languagePair: LanguagePairV4;
+  published: boolean;
+  /** Позиция курса в корневом каталоге; информационная. */
+  order?: number;
+  updatedAt?: string;
+  authoring?: CourseAuthoring;
+  practiceSettings?: CoursePracticeSettings;
+  programs: ProgramNodeV4[];
+};
+
+/** Один узел в цепочке `course → ... → root` (v4). */
+export type CourseBundleScopePathEntryV4 = {
+  kind: CourseBundleEntityKind;
+  ref: string;
+  title: string;
+};
+
+/** Область экспорта v4: выбранный узел, путь до него и предки. */
+export type CourseBundleScopeV4 = {
+  kind: CourseBundleEntityKind;
+  ref: string;
+  title: string;
+  /** course → ... → root (включительно). */
+  path: CourseBundleScopePathEntryV4[];
+  /** course → ... → parent (без root). */
+  ancestors: CourseBundleScopePathEntryV4[];
+  /** Только для card-root. */
+  cardAttachment?: 'cardSource' | 'detached';
+};
+
+/** Координаты выбранного узла v4. */
+export type CourseBundleRootV4 = {
+  kind: CourseBundleEntityKind;
+  ref: string;
+  title: string;
+  /** true, если card-root экспортирован отдельно от criteria-сценария. */
+  detached?: boolean;
+};
+
+/** Связь с сущностью вне файла (без ID). */
+export type ExternalReferenceV4 = {
+  kind: 'program' | 'lesson' | 'card';
+  /** Natural key внешней сущности, если известен. */
+  slug?: string;
+  /** Человекочитаемое название для диагностики и placeholder. */
+  title: string;
+  relation: 'prerequisiteProgram' | 'prerequisiteLesson' | 'cardUsedByScenario';
+  /** ref сущности из файла, которая ссылается на внешнюю. */
+  fromRef: string;
+};
+
+/** Количество включённых в v4-пакет сущностей. */
+export type CourseBundleStatsV4 = {
+  programs: number;
+  lessons: number;
+  scenarios: number;
+  /** Вложенные карточки, включая `detachedCards[]`. */
+  cards: number;
+};
+
+/**
+ * CourseBundle v4 (ID-less).
+ *
+ * @remarks
+ * В файле нет ID базы. Иерархия выражена вложенностью
+ * `course.programs[].lessons[].scenarios[].cards[]`, связи — file-local `ref`.
+ */
+export type CourseBundleV4 = {
+  formatVersion: 4;
+  exportedAt: string;
+  sourceAuthor?: SourceAuthorV4;
+  scope: CourseBundleScopeV4;
+  root: CourseBundleRootV4;
+  course: CourseNodeV4;
+  /** Связи за пределы файла; пустой массив опускается. */
+  externalReferences?: ExternalReferenceV4[];
+  /** Только для card-root под criteria-сценарием. */
+  detachedCards?: CardNodeV4[];
+  stats?: CourseBundleStatsV4;
+};
+
+/**
+ * Объединённый тип CourseBundle — поддерживает v1, v2, v3 и v4.
+ */
+export type CourseBundleTyped = CourseBundleV1 | CourseBundle | CourseBundleV3 | CourseBundleV4;
 
 // ──────────────────────────────────────────────
 // Валидация и ошибки

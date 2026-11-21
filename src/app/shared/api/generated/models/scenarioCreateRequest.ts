@@ -24,4 +24,6 @@ export interface ScenarioCreateRequest {
   requiredTier: ScenarioCreateRequestRequiredTier;
   /** Порядок в уроке (по умолчанию 0) */
   order?: number;
+  /** Идея автора (опционально) */
+  authoringIdea?: string;
 }

@@ -11,6 +11,7 @@ import type {
   CourseBundleTyped,
   CourseBundleV1,
   CourseBundleV3,
+  CourseBundleV4,
 } from '../../../../entities/course/utils/course-bundle.types';
 
 /** Опции сериализации JSON. */
@@ -27,7 +28,7 @@ export type JsonSerializationOptions = {
  * @returns Blob с JSON данными.
  */
 export function serializeCourseBundle(
-  bundle: CourseBundle | CourseBundleV1 | CourseBundleV3,
+  bundle: CourseBundle | CourseBundleV1 | CourseBundleV3 | CourseBundleV4,
   options: JsonSerializationOptions = {},
 ): Blob {
   const { indentation = 2 } = options;
@@ -42,7 +43,10 @@ export function serializeCourseBundle(
  * @param baseName — базовое имя файла (по умолчанию 'export').
  * @returns Имя файла для скачивания.
  */
-export function getExportFileName(version: 'v1' | 'v2' = 'v2', baseName = 'export'): string {
+export function getExportFileName(
+  version: 'v1' | 'v2' | 'v3' | 'v4' = 'v2',
+  baseName = 'export',
+): string {
   const timestamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   const versionSuffix = version === 'v1' ? '-v1' : '';
   return `${baseName}${versionSuffix}-${timestamp}.json`;
@@ -72,8 +76,10 @@ export function slugifyFileName(value: string): string {
 export type ScopedFileNameScope = {
   /** Kind корневого узла. */
   kind: string;
-  /** ID корневого узла. */
-  id: string;
+  /** ID корневого узла (v1/v2/v3). */
+  id?: string;
+  /** File-local ref корневого узла (v4). */
+  ref?: string;
   /** Отображаемое название корневого узла. */
   title: string;
 };
@@ -98,7 +104,7 @@ export function getScopedJsonFileName(
   const candidates = [
     slugifyFileName(String(rootEntity?.['slug'] ?? '')),
     slugifyFileName(String(scope.title ?? rootEntity?.['title'] ?? '')),
-    slugifyFileName(String(rootEntity?.['id'] ?? scope.id ?? '')),
+    slugifyFileName(String(rootEntity?.['id'] ?? scope.id ?? scope.ref ?? '')),
   ];
   const slug = candidates.find((candidate) => candidate.length > 0) ?? 'export';
   const timestamp = date.toISOString().slice(0, 10).replace(/-/g, '');
@@ -127,6 +133,10 @@ export function parseCourseBundleRaw(raw: unknown): CourseBundleTyped | null {
   }
 
   const formatVersion = (bundle as Record<string, unknown>)['formatVersion'] as number | undefined;
+
+  if (formatVersion === 4) {
+    return bundle as unknown as CourseBundleV4;
+  }
 
   if (formatVersion === 3) {
     return bundle as unknown as CourseBundleV3;

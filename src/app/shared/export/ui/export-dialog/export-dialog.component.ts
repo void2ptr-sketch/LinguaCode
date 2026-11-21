@@ -37,7 +37,7 @@ export class ExportDialogComponent {
       case 'pdf':
         return action.withHints ? 'PDF с ответами' : 'PDF без подсказок';
       case 'json':
-        return action.version === 'v2' ? 'JSON (CourseBundle v2)' : 'JSON (CourseBundle v1)';
+        return `JSON (CourseBundle ${action.version})`;
       case 'scorm':
         return 'SCORM / xAPI';
       case 'import':

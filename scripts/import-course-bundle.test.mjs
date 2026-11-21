@@ -6,8 +6,10 @@
  */
 
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -341,6 +343,184 @@ function testFileRoundtrip() {
   rmSync(tmpDir, { recursive: true });
 }
 
+// ─── Test: v4 import (CLI, deterministic seed IDs) ───────────────────────────
+
+const scriptDir = dirname(fileURLToPath(import.meta.url));
+const importScript = join(scriptDir, 'import', 'import-course-bundle.mjs');
+const v4Fixture = join(scriptDir, 'fixtures', 'course-v4.fixture.json');
+
+/** Запускает CLI импорта с изолированной data-директорией. */
+function runImportCli(bundlePath, slug, dataDir, replace = false) {
+  const args = [importScript, '--bundle', bundlePath, '--slug', slug];
+  if (replace) args.push('--replace');
+  try {
+    const stdout = execFileSync('node', args, {
+      encoding: 'utf8',
+      env: { ...process.env, LINGUACODE_DATA_DIR: dataDir },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    return { code: 0, stdout, stderr: '' };
+  } catch (err) {
+    return {
+      code: err.status ?? 1,
+      stdout: err.stdout ?? '',
+      stderr: err.stderr ?? '',
+    };
+  }
+}
+
+/** Рекурсивно ищет ID-подобные ключи. */
+function hasIdField(value) {
+  if (Array.isArray(value)) return value.some((item) => hasIdField(item));
+  if (value && typeof value === 'object') {
+    return Object.entries(value).some(
+      ([key, child]) => /^id$|Id$/.test(key) || hasIdField(child),
+    );
+  }
+  return false;
+}
+
+/** Удаляет волатильные timestamp-ы для сравнения идемпотентности. */
+function stripVolatile(value) {
+  if (Array.isArray(value)) return value.map((item) => stripVolatile(item));
+  if (value && typeof value === 'object') {
+    const result = {};
+    for (const [key, child] of Object.entries(value)) {
+      if (key === 'updatedAt' || key === 'createdAt' || key === 'exportedAt') continue;
+      result[key] = stripVolatile(child);
+    }
+    return result;
+  }
+  return value;
+}
+
+function testV4Import() {
+  console.log('\n# v4 import (deterministic seed IDs)');
+
+  const tmpDir = mkdtempSync(join(tmpdir(), 'course-bundle-v4-'));
+  const fixtureData = JSON.parse(readFileSync(v4Fixture, 'utf8'));
+
+  assert(!hasIdField(fixtureData), 'v4 fixture не содержит ID-полей');
+
+  const first = runImportCli(v4Fixture, 'fixture-v4', tmpDir);
+  assertEqual(first.code, 0, 'v4 fixture импортируется');
+
+  const seedPath = join(tmpDir, 'courses', 'fixture-v4.json');
+  const seed = JSON.parse(readFileSync(seedPath, 'utf8'));
+
+  assertEqual(seed.id, 'fixture-v4-course', 'course id из slug');
+  assertEqual(seed.programs.length, 2, '2 программы');
+  assertEqual(seed.programs[0].id, 'fixture-v4-course-p0', 'program id: <slug>-p0');
+  assertEqual(seed.programs[0].lessons[0].id, 'fixture-v4-course-p0-l0', 'lesson id: <slug>-p0-l0');
+  assertEqual(
+    seed.programs[0].lessons[0].scenarios[0].id,
+    'fixture-v4-course-p0-l0-s0',
+    'scenario id: <slug>-p0-l0-s0',
+  );
+  assertEqual(
+    seed.programs[0].lessons[0].scenarios[0].cards[0].id,
+    'fixture-v4-course-p0-l0-s0-c0',
+    'card id: <slug>-p0-l0-s0-c0',
+  );
+  assertDeepEqual(seed.programs[0].lessonIds, [
+    'fixture-v4-course-p0-l0',
+    'fixture-v4-course-p0-l1',
+  ], 'program.lessonIds восстановлены');
+  assertDeepEqual(
+    seed.programs[0].lessons[0].scenarioIds,
+    ['fixture-v4-course-p0-l0-s0', 'fixture-v4-course-p0-l0-s1'],
+    'lesson.scenarioIds восстановлены',
+  );
+
+  const fixed = seed.programs[0].lessons[0].scenarios[0];
+  assertDeepEqual(
+    fixed.cardSource,
+    {
+      mode: 'fixed',
+      cardIds: ['fixture-v4-course-p0-l0-s0-c0', 'fixture-v4-course-p0-l0-s0-c1'],
+    },
+    'fixed cardSource восстановлен из cards[]',
+  );
+
+  const criteria = seed.programs[0].lessons[0].scenarios[1];
+  assertEqual(criteria.cardSource.mode, 'criteria', 'criteria mode сохранён');
+  assertEqual(criteria.cardSource.criteria.courseId, 'fixture-v4-course', 'criteria.courseId восстановлен');
+  assertEqual(criteria.cardSource.criteria.scenarioId, criteria.id, 'criteria.scenarioId восстановлен');
+  assertDeepEqual(criteria.cards, [], 'criteria-сценарий без карточек');
+
+  const snapshot = seed.programs[0].lessons[1].scenarios[0];
+  assertEqual(snapshot.cardSource.mode, 'snapshot', 'snapshot mode сохранён');
+  assertDeepEqual(
+    snapshot.cardSource.cardIds,
+    ['fixture-v4-course-p0-l1-s0-c0'],
+    'snapshot cardIds из вложенных карточек',
+  );
+  assertEqual(
+    snapshot.cardSource.frozenAt,
+    '2026-11-21T00:00:00.000Z',
+    'snapshot.frozenAt сохранён',
+  );
+
+  assertDeepEqual(
+    seed.programs[0].lessons[1].prerequisiteLessonIds,
+    ['fixture-v4-course-p0-l0'],
+    'lesson prerequisiteRefs → prerequisiteLessonIds',
+  );
+  assertDeepEqual(
+    seed.programs[1].prerequisiteProgramIds,
+    ['fixture-v4-course-p0'],
+    'program prerequisiteRefs → prerequisiteProgramIds',
+  );
+
+  // Повторный импорт без --replace отклоняется коллизией.
+  const second = runImportCli(v4Fixture, 'fixture-v4', tmpDir);
+  assert(second.code !== 0, 'повторный импорт без --replace отклоняется');
+  assert(second.stderr.includes('уже существует'), 'сообщение о коллизии');
+
+  // С --replace seed-ID не меняются (идемпотентность).
+  const third = runImportCli(v4Fixture, 'fixture-v4', tmpDir, true);
+  assertEqual(third.code, 0, 'повторный импорт с --replace проходит');
+  const seedAgain = JSON.parse(readFileSync(seedPath, 'utf8'));
+  assertDeepEqual(
+    stripVolatile(seedAgain),
+    stripVolatile(seed),
+    'повторный импорт даёт те же seed-ID и связи',
+  );
+
+  // Негативные кейсы v4.
+  const writeBundle = (name, payload) => {
+    const path = join(tmpDir, name);
+    writeFileSync(path, JSON.stringify(payload));
+    return path;
+  };
+
+  const withId = JSON.parse(JSON.stringify(fixtureData));
+  withId.course.id = 'legacy-id';
+  const idResult = runImportCli(writeBundle('invalid-id.json', withId), 'invalid-id', tmpDir);
+  assert(idResult.code !== 0, 'ID-поле отклоняется');
+  assert(idResult.stderr.includes('V4_ID_FIELD'), 'ошибка V4_ID_FIELD');
+
+  const dangling = JSON.parse(JSON.stringify(fixtureData));
+  dangling.course.programs[0].lessons[1].prerequisiteRefs = ['p0/l99'];
+  const danglingResult = runImportCli(writeBundle('dangling.json', dangling), 'dangling', tmpDir);
+  assert(danglingResult.code !== 0, 'dangling prerequisiteRefs отклоняется');
+  assert(danglingResult.stderr.includes('V4_DANGLING_REF'), 'ошибка V4_DANGLING_REF');
+
+  const criteriaTrue = JSON.parse(JSON.stringify(fixtureData));
+  criteriaTrue.course.programs[0].lessons[0].scenarios[1].cardSource.resolvable = true;
+  const criteriaResult = runImportCli(writeBundle('criteria.json', criteriaTrue), 'criteria', tmpDir);
+  assert(criteriaResult.code !== 0, 'criteria.resolvable !== false отклоняется');
+  assert(criteriaResult.stderr.includes('V4_INVALID_CRITERIA'), 'ошибка V4_INVALID_CRITERIA');
+
+  const badSnapshot = JSON.parse(JSON.stringify(fixtureData));
+  delete badSnapshot.course.programs[0].lessons[1].scenarios[0].cardSource.frozenAt;
+  const snapshotResult = runImportCli(writeBundle('snapshot.json', badSnapshot), 'snapshot', tmpDir);
+  assert(snapshotResult.code !== 0, 'snapshot без frozenAt отклоняется');
+  assert(snapshotResult.stderr.includes('V4_INVALID_SNAPSHOT'), 'ошибка V4_INVALID_SNAPSHOT');
+
+  rmSync(tmpDir, { recursive: true, force: true });
+}
+
 // ─── Main ────────────────────────────────────────────────────────────────────
 
 console.log('=== import-course-bundle tests ===');
@@ -350,6 +530,7 @@ testCheckCollisions();
 testNormalizeForSeed();
 testManifestMerge();
 testFileRoundtrip();
+testV4Import();
 
 console.log(`\n=== Results: ${passed} passed, ${failed} failed ===`);
 

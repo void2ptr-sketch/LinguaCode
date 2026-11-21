@@ -5,6 +5,7 @@
  * Объединяет все экспорты JSON-формата в один модуль.
  */
 
+export * from './coursebundle-v4';
 export * from './coursebundle-v3';
 export * from './coursebundle-v2';
 export * from './coursebundle-v1';

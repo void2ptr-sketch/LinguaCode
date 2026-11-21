@@ -108,6 +108,17 @@ async function readBundle(blob: Blob): Promise<CourseBundleV3> {
   return JSON.parse(await blob.text()) as CourseBundleV3;
 }
 
+/** Рекурсивно ищет ключи, матчащие `^id$|Id$` (контракт v4 их запрещает). */
+function hasIdField(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some((item) => hasIdField(item));
+  if (value && typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>).some(
+      ([key, child]) => /^id$|Id$/.test(key) || hasIdField(child),
+    );
+  }
+  return false;
+}
+
 /** Минимальная карточка для v3 (kind в lowercase → frontend Card). */
 function makeCard(id: string, scenarioId?: string, order = 0): JsonRecord {
   return {
@@ -192,7 +203,7 @@ describe('ExportService — course bundle reconciliation', () => {
     });
 
     const bundle = await readBundle(
-      (await service.exportEntityJson('course', 'course-1', { scope })).blob,
+      (await service.exportEntityJson('course', 'course-1', { scope, bundleVersion: 'v3' })).blob,
     );
 
     expect(bundle.programs[0].lessons[0].lesson.scenarioIds).toEqual(['scenario-1']);
@@ -213,7 +224,7 @@ describe('ExportService — course bundle reconciliation', () => {
     });
 
     const bundle = await readBundle(
-      (await service.exportEntityJson('course', 'course-1', { scope })).blob,
+      (await service.exportEntityJson('course', 'course-1', { scope, bundleVersion: 'v3' })).blob,
     );
 
     expect(scenariosApi['getByLessonId']).toHaveBeenCalledWith('lesson-1');
@@ -237,7 +248,7 @@ describe('ExportService — course bundle reconciliation', () => {
     });
 
     const bundle = await readBundle(
-      (await service.exportEntityJson('course', 'course-1', { scope })).blob,
+      (await service.exportEntityJson('course', 'course-1', { scope, bundleVersion: 'v3' })).blob,
     );
 
     expect(scenariosApi['getByLessonId']).toHaveBeenCalledWith('lesson-1');
@@ -267,7 +278,7 @@ describe('ExportService — course bundle reconciliation', () => {
     });
 
     const bundle = await readBundle(
-      (await service.exportEntityJson('course', 'course-1', { scope })).blob,
+      (await service.exportEntityJson('course', 'course-1', { scope, bundleVersion: 'v3' })).blob,
     );
 
     const scenarioBundle = bundle.programs[0].lessons[0].scenarios[0];
@@ -297,7 +308,7 @@ describe('ExportService — course bundle reconciliation', () => {
     });
 
     const bundle = await readBundle(
-      (await service.exportEntityJson('course', 'course-1', { scope })).blob,
+      (await service.exportEntityJson('course', 'course-1', { scope, bundleVersion: 'v3' })).blob,
     );
 
     const scenarioBundle = bundle.programs[0].lessons[0].scenarios[0];
@@ -332,7 +343,7 @@ describe('ExportService — course bundle reconciliation', () => {
     });
 
     const bundle = await readBundle(
-      (await service.exportEntityJson('course', 'course-1', { scope })).blob,
+      (await service.exportEntityJson('course', 'course-1', { scope, bundleVersion: 'v3' })).blob,
     );
 
     const scenarioBundle = bundle.programs[0].lessons[0].scenarios[0];
@@ -363,7 +374,7 @@ describe('ExportService — course bundle reconciliation', () => {
     });
 
     const bundle = await readBundle(
-      (await service.exportEntityJson('course', 'course-1', { scope })).blob,
+      (await service.exportEntityJson('course', 'course-1', { scope, bundleVersion: 'v3' })).blob,
     );
 
     expect(bundle.programs[0].lessons[0].lesson.scenarioIds).toEqual([
@@ -403,7 +414,7 @@ describe('ExportService — course bundle reconciliation', () => {
     });
 
     const bundle = await readBundle(
-      (await service.exportEntityJson('course', 'course-1', { scope })).blob,
+      (await service.exportEntityJson('course', 'course-1', { scope, bundleVersion: 'v3' })).blob,
     );
 
     const scenarioBundle = bundle.programs[0].lessons[0].scenarios[0];
@@ -445,7 +456,12 @@ describe('ExportService — course bundle reconciliation', () => {
     });
 
     const bundle = await readBundle(
-      (await service.exportEntityJson('course', '4', { scope: { ...scope, id: '4' } })).blob,
+      (
+        await service.exportEntityJson('course', '4', {
+          scope: { ...scope, id: '4' },
+          bundleVersion: 'v3',
+        })
+      ).blob,
     );
 
     expect(bundle.course.id).toBe('4');
@@ -454,5 +470,46 @@ describe('ExportService — course bundle reconciliation', () => {
     expect(bundle.programs[0].lessons[0].scenarios[0].scenario.id).toBe('7');
     expect(bundle.programs[0].lessons[0].scenarios[0].cards[0].card.id).toBe('8');
     expect(bundle.stats).toEqual({ programs: 1, lessons: 1, scenarios: 1, cards: 1 });
+  });
+
+  it('по умолчанию экспортирует v4: formatVersion 4 и нет ID-полей', async () => {
+    const { service } = makeService({
+      bundle: makeBundle({
+        lessons: [
+          {
+            id: 'lesson-1',
+            programId: 'program-1',
+            title: 'Урок',
+            scenarioIds: ['scenario-1'],
+            prerequisiteLessonIds: [],
+            order: 0,
+          },
+        ],
+        scenarios: [makeScenario('scenario-1', { mode: 'fixed', cardIds: ['card-1'] }, 'lesson-1')],
+        cards: [makeCard('card-1', 'scenario-1', 0)],
+      }),
+    });
+
+    const v4 = JSON.parse(
+      await (await service.exportEntityJson('course', 'course-1', { scope })).blob.text(),
+    ) as Record<string, unknown>;
+
+    expect(v4['formatVersion']).toBe(4);
+    expect(v4['root']).toMatchObject({ kind: 'course', ref: 'c0' });
+    expect(v4['stats']).toEqual({ programs: 1, lessons: 1, scenarios: 1, cards: 1 });
+
+    const course = v4['course'] as Record<string, unknown>;
+    const program = (course['programs'] as Record<string, unknown>[])[0];
+    const lesson = (program['lessons'] as Record<string, unknown>[])[0];
+    const scenario = (lesson['scenarios'] as Record<string, unknown>[])[0];
+    const card = (scenario['cards'] as Record<string, unknown>[])[0];
+
+    expect(course['ref']).toBe('c0');
+    expect(program['ref']).toBe('p0');
+    expect(lesson['ref']).toBe('p0/l0');
+    expect(scenario['ref']).toBe('p0/l0/s0');
+    expect(card['ref']).toBe('p0/l0/s0/c0');
+    expect(scenario['cardSource']).toEqual({ mode: 'fixed' });
+    expect(hasIdField(v4)).toBe(false);
   });
 });

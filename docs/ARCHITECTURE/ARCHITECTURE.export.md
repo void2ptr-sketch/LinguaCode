@@ -1,6 +1,6 @@
 # ARCHITECTURE.export.md — Подсистема экспорта/импорта LinguaCode
 
-> **Статус:** готово (Этап 1–7) · **Связанные документы:** [EXPORT-IMPORT.md](../FEATURES/EXPORT-IMPORT.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [TASKS.md#экспортимпорт](../../TASKS.md#экспортимпорт)
+> **Статус:** готово (Этап 1–7) · **Связанные документы:** [EXPORT-IMPORT.md](../FEATURES/EXPORT-IMPORT.md) · [COURSE-BUNDLE-V4.md](../FORMATS/COURSE-BUNDLE-V4.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [TASKS.md#экспортимпорт](../../TASKS.md#экспортимпорт)
 
 ## Обзор
 
@@ -40,10 +40,12 @@ src/app/shared/export/
 │   │   ├── pdf-registration.ts    # registerPdfFormat(), initPdfFormat()
 │   │   └── index.ts
 │   ├── json/
+│   │   ├── coursebundle-v4.ts     # Transformer normalized → CourseBundle v4 (ID-less, default)
+│   │   ├── coursebundle-v3.ts     # Transformer normalized → CourseBundle v3 (legacy node-scoped)
 │   │   ├── coursebundle-v2.ts     # Transformer normalized → CourseBundle v2
 │   │   ├── coursebundle-v1.ts     # Transformer normalized → CourseBundle v1
-│   │   ├── json-serializers.ts    # JSON.stringify + Blob
-│   │   ├── json-parsers.ts        # Парсеры: parseCourseBundle, parseScormExport
+│   │   ├── json-serializers.ts    # JSON.stringify + Blob, parseCourseBundleRaw
+│   │   ├── json-parsers.ts        # Парсеры: extractEntitiesFromBundle, parseScormExport
 │   │   ├── json-adapter.ts        # JsonFormatAdapter
 │   │   └── index.ts
 │   └── index.ts
@@ -104,11 +106,13 @@ src/app/shared/export/
 
 | Файл                  | Назначение                                                                       |
 | --------------------- | -------------------------------------------------------------------------------- |
-| `coursebundle-v2.ts`  | `transformToV2()`: normalized → CourseBundle v2                                  |
-| `coursebundle-v1.ts`  | `transformToV1()`: normalized → CourseBundle v1                                  |
-| `json-serializers.ts` | `JSON.stringify` + Blob download                                                 |
-| `json-parsers.ts`     | `parseCourseBundle()`, `parseScormExport()` — парсеры для импорта                |
-| `json-adapter.ts`     | `JsonFormatAdapter` с методами `enrich(context, options)` и `serialize(context)` |
+| `coursebundle-v4.ts`  | `transformToV4()`: normalized → CourseBundle v4 (ID-less; **по умолчанию**)      |
+| `coursebundle-v3.ts`  | `transformToV3()`: normalized → CourseBundle v3 (legacy, node-scoped)            |
+| `coursebundle-v2.ts`  | `transformToV2()`: normalized → CourseBundle v2 (legacy)                         |
+| `coursebundle-v1.ts`  | `transformToV1()`: normalized → CourseBundle v1 (legacy)                         |
+| `json-serializers.ts` | `JSON.stringify` + Blob download; `parseCourseBundleRaw`/`parseCourseBundleFile` |
+| `json-parsers.ts`     | `extractEntitiesFromBundle()` (v1–v4), `parseScormExport()`                      |
+| `json-adapter.ts`     | `JsonFormatAdapter`: выбор версии, `enrich()`/`serialize()`                      |
 
 **FSD-зависимости:** `formats/` импортирует `CourseBundle` типы из `entities/course/utils/` — это mapping-слой, допустимый в FSD. eslint и audit-fsd имеют исключения для `shared/export/formats/`.
 
@@ -125,10 +129,16 @@ export class ExportService {
 
   async export(entityKind, entityId, format, options: ExportOptions): Promise<ExportResult>;
   async exportCoursePdf(courseId, withHints): Promise<ExportResult>;
-  async exportCourseJson(courseId, version): Promise<ExportResult>;
-  async exportEntityJson(entityKind, entityId, version): Promise<ExportResult>;
+  async exportCourseJson(courseId, version: ExportBundleVersion = 'v4'): Promise<ExportResult>;
+  async exportEntityJson(
+    entityKind,
+    entityId,
+    options: ExportOptions | ExportBundleVersion = {},
+  ): Promise<ExportResult>;
 }
 ```
+
+`ExportBundleVersion = 'v1' | 'v2' | 'v3' | 'v4'`. Если версия не задана, `ExportService` и [`JsonFormatAdapter`](../../src/app/shared/export/formats/json/json-adapter.ts:66) подставляют `'v4'`; явные `v1`/`v2`/`v3` сохраняются для обратной совместимости.
 
 **Контракт области экспорта (`ExportScope`):**
 
@@ -152,7 +162,8 @@ export type ExportScope = {
 Если `scope` не задан, `ExportService.export()` выводит минимальную корневую область из загруженных сущностей (обратная совместимость); названия предков при этом отдельно не запрашиваются.
 
 - **PDF** использует `scope` для заголовка, оглавления и имени файла.
-- **JSON v3** использует `scope`, `context.ancestors` и `context.entityKind` для построения node-scoped пакета (см. [Node-scoped JSON export](#node-scoped-json-export-content-explorer)).
+- **JSON v4** использует `scope`, `context.ancestors` и `context.entityKind` для построения node-scoped ID-less пакета (см. [CourseBundle v4](#coursebundle-v4-id-less)).
+- **JSON v3** — legacy node-scoped с ID (см. [Node-scoped JSON export (legacy v3)](#node-scoped-json-export-legacy-v3)).
 - **JSON v1/v2** сохраняют прежнее поведение и `scope` не читают.
 
 **Сбор поддерева по kind (`fetchAllEntities`):**
@@ -230,13 +241,13 @@ export class ImportService {
 3. ENRICH: FormatAdapter.enrich(context, format)
    → format-specific enrichment; context.scope и context.ancestors доступны адаптеру
    → PDF: documentTitle/root scope, buildPdfTocSections() (root-agnostic)
-   → JSON: CourseBundle v1/v2/v3 transformer (v3 — node-scoped)
+   → JSON: CourseBundle v1–v4 transformer (v4 — ID-less node-scoped, default)
 
 4. SERIALIZE: FormatAdapter.serialize(context, format)
    → Blob / ZIP / JSON string
 ```
 
-`scope` создаётся в `ExportService` и проходит через весь пайплайн: `runExportPipeline()` кладёт его в `ExportContext`, а `PdfFormatAdapter.enrich()`/`serialize()` используют для заголовка документа, оглавления и имени файла. Для JSON v3 `runExportPipeline()` дополнительно заполняет `ExportContext.ancestors` из `allEntities`, чтобы `JsonFormatAdapter` мог встроить полную цепочку предков, не расширяя `ExtractedEntities` (PDF-поведение не меняется).
+`scope` создаётся в `ExportService` и проходит через весь пайплайн: `runExportPipeline()` кладёт его в `ExportContext`, а `PdfFormatAdapter.enrich()`/`serialize()` используют для заголовка документа, оглавления и имени файла. Для JSON v3/v4 [`runExportPipeline`](../../src/app/shared/export/core/export-pipeline.ts:79) дополнительно заполняет `ExportContext.ancestors` из `allEntities`, чтобы `JsonFormatAdapter` мог встроить полную цепочку предков, не расширяя `ExtractedEntities` (PDF-поведение не меняется).
 
 ## Зависимости между сущностями
 
@@ -250,9 +261,11 @@ Course
 
 Каждый уровень подтягивает все дочерние сущности через `collectDependencyClosure`.
 
-`ExportService.fetchAllEntities()` собирает поддерево от выбранного корня: `course` — через `getBundle`, `program`/`lesson`/`scenario`/`card` — через точечные API-запросы с merge сценариев (`getByLessonId` + `getByIdBatch`) и загрузкой карточек `fixed`/`snapshot`. Для не-course корней дополнительно загружается цепочка предков (см. [Node-scoped JSON export](#node-scoped-json-export-content-explorer)); предки попадают в `allEntities`, но entity-адаптеры не включают их в `ExtractedEntities` — они доступны только через `ExportContext.ancestors`.
+`ExportService.fetchAllEntities()` собирает поддерево от выбранного корня: `course` — через `getBundle`, `program`/`lesson`/`scenario`/`card` — через точечные API-запросы с merge сценариев (`getByLessonId` + `getByIdBatch`) и загрузкой карточек `fixed`/`snapshot`. Для не-course корней дополнительно загружается цепочка предков (см. [CourseBundle v4](#coursebundle-v4-id-less) и [legacy v3](#node-scoped-json-export-legacy-v3)); предки попадают в `allEntities`, но entity-адаптеры не включают их в `ExtractedEntities` — они доступны только через `ExportContext.ancestors`.
 
-## Node-scoped JSON export (Content Explorer)
+## Node-scoped JSON export (legacy v3)
+
+> **Статус:** legacy. v3 остаётся читаемым и импортируемым, но JSON-экспорт по умолчанию — v4. Актуальный контракт — [CourseBundle v4](#coursebundle-v4-id-less) и [`COURSE-BUNDLE-V4.md`](../FORMATS/COURSE-BUNDLE-V4.md).
 
 ### Goals
 
@@ -422,21 +435,21 @@ export type CourseBundleV3 = {
 - `slug` = первое непустое из: `rootEntity.slug` (санитизированный), ASCII-slug из `root.title` (lowercase, `[a-z0-9-]`, максимум 48 символов), санитизированный `root.id`.
 - Если всё пусто — `export`.
 - Примеры: `course-course-zh-a1-20261120.json`, `program-course-zh-a1-program-20261120.json`, `lesson-lesson-zh-greetings-20261120.json`.
-- `getExportFileName()` продолжает работать для v1/v2; для v3 используется `getScopedJsonFileName(scope, rootEntity, date)`.
+- `getExportFileName()` продолжает работать для v1/v2; для v3/v4 используется [`getScopedJsonFileName`](../../src/app/shared/export/formats/json/json-serializers.ts:99).
 
 ### Scope propagation
 
 Точные изменения:
 
-- `ExportOptions.bundleVersion?: 'v1' | 'v2' | 'v3'`.
+- `ExportOptions.bundleVersion?: ExportBundleVersion` (`'v1' | 'v2' | 'v3' | 'v4'`).
 - `ExportContext.ancestors: ExportAncestors` — `{ course?, program?, lesson?, scenario? }` из `NormalizedEntity`.
-- `ExportService.exportEntityJson(entityKind, entityId, options?: ExportOptions | 'v1' | 'v2' | 'v3')`: строковый третий аргумент нормализуется в `{ bundleVersion }`; по умолчанию `v3`; `scope` и `sourceAuthorId` пробрасываются.
-- `ExportService.exportCourseJson(courseId, version: 'v1' | 'v2' | 'v3' = 'v3')`.
+- `ExportService.exportEntityJson(entityKind, entityId, options?: ExportOptions | ExportBundleVersion)`: строковый третий аргумент нормализуется в `{ bundleVersion }`; по умолчанию `v4`; `scope` и `sourceAuthorId` пробрасываются.
+- `ExportService.exportCourseJson(courseId, version: ExportBundleVersion = 'v4')`.
 - `ExportService.fetchAllEntities()` для не-course корней загружает предков (см. таблицу ниже) и кладёт их в тот же `allEntities`; entity-адаптеры фильтруют потомков по `_id` и **не** добавляют предков в `ExtractedEntities`.
 - `runExportPipeline()` заполняет `context.ancestors` из `allEntities` + `scope` + полей root-сущности перед `formatAdapter.enrich()`.
-- `JsonFormatAdapter.enrich(context, options)` читает `context.scope`, `context.entityKind`, `context.entityId`, `context.ancestors` и выбирает v1/v2/v3.
-- `transformToV3(entities, ancestors, scope, entityKind, entityId, options): CourseBundleV3`.
-- `getExportFileName()` остаётся для v1/v2; `getScopedJsonFileName()` — для v3.
+- `JsonFormatAdapter.enrich(context, options)` читает `context.scope`, `context.entityKind`, `context.entityId`, `context.ancestors` и выбирает v1/v2/v3/v4.
+- `transformToV4(entities, ancestors, scope, entityKind, entityId, options): CourseBundleV4`; `transformToV3(...)` сохранён для legacy.
+- `getExportFileName()` остаётся для v1/v2; `getScopedJsonFileName()` — для v3/v4.
 - `EntityAdapter.collectDependencyClosure(id, allEntities)` во всех пяти адаптерах обязан учитывать `id` (root-фильтрация), чтобы движок был корректен даже при полном каталоге в `allEntities`.
 
 Ancestor loading:
@@ -461,13 +474,108 @@ Fallback: сначала поля сущности, затем `scope.ancestors`
 6. **Scope consistency**: `scope.kind/id` = `root.kind/id`; `scope.path` заканчивается root; `scope.ancestors` = `path` без последнего элемента.
 7. **No unrelated entities**: только root + потомки + цепочка предков; соседние поддеревья отсутствуют.
 
-### Migration note (import/seed, не реализуется в этой задаче)
+### Migration note (v3 → v4)
 
-- `json-parsers.ts`: добавить `isV3()`, `extractFromV3()`; переиспользовать обход `extractFromV2()`, затем смёржить `detachedCards` и верхнеуровневый `cardIndexMeta`; `parseCourseBundle()` принимает `formatVersion` 1, 2, 3.
-- `course-catalog-state.ts`: `isExportFormat()` принимает 2 или 3; `normalizeExportCourseCatalog()` обрабатывает v3 (тот же обход; `detachedCards` создаются со `scenarioId` из `root`; `sourceOrder` используется для порядка; `scope.kind !== 'course'` может помечать частичный импорт).
-- `public/data/export/*.json`: перегенерировать как v3 с явными ID-массивами, `scope`, `root`, `cardIndexMeta`. До этого v2-файлы остаются валидными.
-- `CourseBuilderStore.exportCourseBundle()` и legacy `collectCourseBundle()` следует вывести из эксплуатации в пользу `ExportService.exportEntityJson('course', id, { bundleVersion: 'v3' })`; до этого оба пути дают эквивалентные данные.
-- `lesson-builder-dialog` начинает работать без изменений: `exportEntityJson('lesson', id)` теперь по умолчанию v3 и сам загружает предков.
+- `json-parsers.ts`: [`extractEntitiesFromBundle`](../../src/app/shared/export/formats/json/json-parsers.ts:196) поддерживает v1–v4; v3-обход (`extractFromV3`) сохранён для чтения legacy.
+- `course-catalog-state.ts`: [`isExportFormat`](../../src/app/entities/course/utils/course-catalog-state.ts:448) принимает `formatVersion` 2 и 4; [`normalizeExportCourseCatalog`](../../src/app/entities/course/utils/course-catalog-state.ts:483) для v4 делегирует в [`importCourseBundleV4`](../../src/app/entities/course/utils/course-bundle-v4-import.ts:69).
+- `public/data/export/*.json`: v2/v3-файлы остаются валидными; новые экспорты — v4.
+- `ExportService.exportEntityJson('course', id)` по умолчанию отдаёт v4; для legacy можно явно передать `{ bundleVersion: 'v3' }`.
+
+## CourseBundle v4 (ID-less)
+
+> **Полный контракт:** [`COURSE-BUNDLE-V4.md`](../FORMATS/COURSE-BUNDLE-V4.md) — типы, инварианты, примеры, маппинг v2/v3 → v4, план импорта. Ниже — только привязка к архитектуре и коду.
+
+### Типы
+
+Все типы живут в [`course-bundle.types.ts`](../../src/app/entities/course/utils/course-bundle.types.ts:359):
+
+| Тип                    | Назначение                                                                                                       | Ссылка                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `CourseBundleV4`       | Корневой пакет: `formatVersion: 4`, `scope`, `root`, `course`, `externalReferences?`, `detachedCards?`, `stats?` | [`CourseBundleV4`](../../src/app/entities/course/utils/course-bundle.types.ts:531)       |
+| `ProgramNodeV4`        | Программа: `ref?`, `naturalKey?`, `prerequisiteRefs?`, `lessons[]`                                               | [`ProgramNodeV4`](../../src/app/entities/course/utils/course-bundle.types.ts:439)        |
+| `LessonNodeV4`         | Урок: `ref?`, `prerequisiteRefs?`, `scenarios[]`                                                                 | [`LessonNodeV4`](../../src/app/entities/course/utils/course-bundle.types.ts:422)         |
+| `ScenarioNodeV4`       | Сценарий: `cardSource`, `cards[]`                                                                                | [`ScenarioNodeV4`](../../src/app/entities/course/utils/course-bundle.types.ts:408)       |
+| `CardNodeV4`           | Карточка: `ref?`, `slug?`, `kind`, `meta?`, kind-specific поля                                                   | [`CardNodeV4`](../../src/app/entities/course/utils/course-bundle.types.ts:381)           |
+| `ScenarioCardSourceV4` | `fixed` / `snapshot` / `criteria` (`resolvable: false`)                                                          | [`ScenarioCardSourceV4`](../../src/app/entities/course/utils/course-bundle.types.ts:360) |
+| `CourseBundleScopeV4`  | `kind`, `ref`, `title`, `path[]`, `ancestors[]`, `cardAttachment?`                                               | [`CourseBundleScopeV4`](../../src/app/entities/course/utils/course-bundle.types.ts:482)  |
+| `CourseBundleRootV4`   | `kind`, `ref`, `title`, `detached?`                                                                              | [`CourseBundleRootV4`](../../src/app/entities/course/utils/course-bundle.types.ts:495)   |
+
+`CourseBundleTyped = CourseBundleV1 | CourseBundle | CourseBundleV3 | CourseBundleV4` ([`CourseBundleTyped`](../../src/app/entities/course/utils/course-bundle.types.ts:548)).
+
+### Pipeline
+
+```
+ExportService.exportEntityJson(kind, id, options?)     // default bundleVersion = 'v4'
+  → runExportPipeline(...)                              // ancestors для v3/v4
+  → JsonFormatAdapter.enrich(context, options)          // version ?? 'v4'
+  → transformToV4(entities, ancestors, scope, kind, id)
+  → JsonFormatAdapter.serialize(context)
+```
+
+| Шаг                         | Файл                                                                                      |
+| --------------------------- | ----------------------------------------------------------------------------------------- |
+| Публичный API, default `v4` | [`export.service.ts:197`](../../src/app/shared/export/services/export.service.ts:197)     |
+| Сбор предков для v3/v4      | [`export-pipeline.ts:79`](../../src/app/shared/export/core/export-pipeline.ts:79)         |
+| Выбор ветки `v4`            | [`json-adapter.ts:66`](../../src/app/shared/export/formats/json/json-adapter.ts:66)       |
+| Трансформер                 | [`coursebundle-v4.ts:70`](../../src/app/shared/export/formats/json/coursebundle-v4.ts:70) |
+| Сериализация/имя файла      | [`json-serializers.ts`](../../src/app/shared/export/formats/json/json-serializers.ts:99)  |
+
+`transformToV4` строит вложенное дерево и **не эмитит** ключей, матчащих `^id$|Id$`; `ref` вычисляется из позиции (`p0`, `p0/l2`, `p0/l2/s1`, `p0/l2/s1/c0`), `prerequisiteRefs` резолвятся в файле, `cardSource` не содержит `cardIds`.
+
+### Node-scoped v4 и `externalReferences`
+
+- `scope.path` — `course → ... → root` из `{ kind, ref, title }`; `scope.ancestors` — `path.slice(0, -1)`.
+- `root` — `{ kind, ref, title, detached? }`; `scope.kind/ref` совпадают с `root`.
+- Узлы-предки усечены до одного ребёнка на каждом уровне; их `ref` отражают позицию в **усечённом** файле.
+- Всё, что за пределами поддерева, выносится в `externalReferences`: `{ kind, slug?, title, relation, fromRef }` — без ID.
+- card-root под `criteria`-сценарием: `cards: []`, карточка в `detachedCards[]`, `root.detached = true`, `scope.cardAttachment = 'detached'`; `scenario.cardSource` остаётся `criteria`.
+- Политики внешних ссылок: `skip` (по умолчанию), `fail`, `placeholder` (узел `placeholder: true`).
+
+### Парсинг и in-app импорт
+
+| Шаг                                   | Код                                                                                                                                                                                     |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Разбор `formatVersion` 1–4            | [`parseCourseBundleRaw`](../../src/app/shared/export/formats/json/json-serializers.ts:120), [`parseCourseBundleFile`](../../src/app/shared/export/formats/json/json-serializers.ts:162) |
+| Извлечение плоских сущностей          | [`extractEntitiesFromBundle`](../../src/app/shared/export/formats/json/json-parsers.ts:196) → `extractFromV4`                                                                           |
+| Валидация ID-less контракта           | [`validateCourseBundleV4`](../../src/app/entities/course/utils/course-bundle.utils.ts:366)                                                                                              |
+| Preview                               | [`ImportService.preview`](../../src/app/shared/export/services/import.service.ts:59)                                                                                                    |
+| Разворачивание v4 → доменные сущности | [`importCourseBundleV4`](../../src/app/entities/course/utils/course-bundle-v4-import.ts:69)                                                                                             |
+| Нормализация каталога/overlay         | [`normalizeExportCourseCatalog`](../../src/app/entities/course/utils/course-catalog-state.ts:483)                                                                                       |
+
+In-app импорт повторяет двухпроходную схему: проход 1 — parent-first создание `Course`/`Program`/`Lesson`/`Scenario`/`Card` и карта `ref → localId`; проход 2 — восстановление `programIds`/`lessonIds`/`scenarioIds`, `cardSource` и `prerequisite*Ids`. Локальные ID генерируются (`crypto.randomUUID()`), `ref` в `id` не записывается.
+
+### Валидация
+
+[`validateCourseBundleV4`](../../src/app/entities/course/utils/course-bundle.utils.ts:366) вызывается до импорта (и в `ImportService.preview`, и в скриптах). Основные коды:
+
+| Код                   | Условие                                                                                             |
+| --------------------- | --------------------------------------------------------------------------------------------------- |
+| `V4_ID_FIELD`         | Ключ матчит `^id$\|Id$` на любой глубине                                                            |
+| `V4_DANGLING_REF`     | `prerequisiteRefs[]` не резолвится и нет `externalReferences`                                       |
+| `V4_DUPLICATE_REF`    | Два узла с одинаковым `ref`                                                                         |
+| `V4_INVALID_CRITERIA` | `criteria.resolvable !== false`                                                                     |
+| `V4_INVALID_SNAPSHOT` | `snapshot` без `frozenAt`                                                                           |
+| `V4_SCOPE_MISMATCH`   | `scope.kind/ref !== root.kind/ref`, `path` не заканчивается root, `ancestors !== path.slice(0, -1)` |
+
+Дополнительно: `V4_INVALID_REF`, `V4_UNSUPPORTED_VERSION`, `V4_META_REQUIRED`, `V4_ORDER_IGNORED` (warning), `V4_STATS_MISMATCH` (warning).
+
+### Импорт в БД
+
+| Скрипт                                                                          | Функция                                               |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| [`import-course-bundle.mjs`](../../scripts/import/import-course-bundle.mjs:319) | `validateV4Bundle` + `normalizeForSeed` (seed-файлы)  |
+| [`json-to-sql.mjs`](../../scripts/import/json-to-sql.mjs:189)                   | `flattenV4Bundle`: seed-ID = `<slug>-<ref>`           |
+| [`generate-import-sql.py`](../../scripts/import/generate-import-sql.py:184)     | `flatten_v4_bundle`: тот же детерминированный seed-ID |
+
+ID из файла не используются. Целевой алгоритм импорта в БД — parent-first `INSERT ... RETURNING id`, карта `ref → dbId`, затем второй проход для prerequisites; ID генерирует БД. Текущие SQL-скрипты разворачивают v4 в seed и применяют детерминированные seed-ID (`<slug>-<ref>`), не используя ID из файла.
+
+### Тесты
+
+| Тест                                                                                          | Покрытие                                                             |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [`coursebundle-v4.spec.ts`](../../src/app/shared/export/formats/json/coursebundle-v4.spec.ts) | Вложенность без обёрток, `ref`, отсутствие ID-полей, `detachedCards` |
+| [`course-v4.fixture.json`](../../scripts/fixtures/course-v4.fixture.json)                     | Эталонная v4-фикстура                                                |
+| [`import-course-bundle.test.mjs`](../../scripts/import-course-bundle.test.mjs)                | Seed-нормализация v4, детерминированные ID                           |
 
 ## Отношение к старому коду
 
@@ -501,8 +609,9 @@ Fallback: сначала поля сущности, затем `scope.ancestors`
 | `card-renderers.spec.ts`               | 9 render functions                                                     |
 | `coursebundle-v2.spec.ts`              | Normalized → CourseBundle v2                                           |
 | `coursebundle-v3.spec.ts`              | v3 per root kind, ancestor embedding, ID filtering, order, no-dangling |
+| `coursebundle-v4.spec.ts`              | v4: вложенность, `ref`, отсутствие ID-полей, `detachedCards`           |
 | `coursebundle-v1.spec.ts`              | Normalized → CourseBundle v1                                           |
-| `json-adapter.scope.spec.ts`           | `context.scope`/`context.ancestors` propagation, v1/v2/v3 selection    |
+| `json-adapter.scope.spec.ts`           | `context.scope`/`context.ancestors` propagation, v1/v2/v3/v4 selection |
 | `json-filename.spec.ts`                | Node-specific file name, slug fallback, date suffix                    |
 | `export.service.ancestors.spec.ts`     | Ancestor loading per kind, missing ancestor error, scope forwarding    |
 | `export-dialog.component.spec.ts`      | Parameterized dialog                                                   |

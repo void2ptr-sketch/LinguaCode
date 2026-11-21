@@ -15,6 +15,7 @@
 
 import { Injectable, inject, signal } from '@angular/core';
 
+import { validateCourseBundle } from '../../../entities/course/utils/course-bundle.utils';
 import { extractEntitiesFromBundle } from '../formats/json/json-parsers';
 import { parseCourseBundleFile } from '../formats/json/json-serializers';
 import type {
@@ -67,6 +68,17 @@ export class ImportService {
         this.error.set(message);
         this.errorToast.show(null, message);
         return null;
+      }
+
+      // 1a. v4 валидируем по ID-less контракту до извлечения сущностей.
+      if (bundle.formatVersion === 4) {
+        const validation = validateCourseBundle(bundle);
+        if (!validation.valid) {
+          const message = `Пакет v4 не прошёл валидацию:\n${validation.errors.join('\n')}`;
+          this.error.set(message);
+          this.errorToast.show(null, message);
+          return null;
+        }
       }
 
       // 2. Извлекаем сущности
