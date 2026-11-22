@@ -437,24 +437,84 @@ describe('CoursesApiService', () => {
   });
 
   describe('getBundle', () => {
-    it('should retrieve a course export bundle', async () => {
-      const mockBundle = {
-        course: mockCourseWithPrograms,
-        programs: [],
-        lessons: [],
-        scenarios: [],
-        cards: [],
-        xapiStatements: [],
-      };
+    /** Сырой DTO курса в бандле (схема `Course` из OpenAPI). */
+    const bundleCourseDto = {
+      id: 42,
+      title: 'Язык C++',
+      courseDescription: 'Описание курса',
+      authorId: 7,
+      languagePairId: 1,
+      published: true,
+      practiceSettings: '{"mode":"open"}',
+      authoringStatus: 'draft',
+      authoringIdea: 'Идея курса',
+    };
 
+    it('нормализует курсы бандла из DTO в доменную форму', async () => {
       const promise = service.getBundle('course-1');
 
       const req = httpMock.expectOne(buildApiUrl('/courses/course-1/bundle'));
       expect(req.request.method).toBe('GET');
-      req.flush({ data: mockBundle });
+      req.flush({
+        data: {
+          courses: [bundleCourseDto],
+          programs: [],
+          lessons: [],
+          scenarios: [],
+          cards: [],
+          warnings: [{ code: 'COURSE_LANGUAGE_PAIR_MISSING', courseId: 42 }],
+        },
+      });
 
       const result = await promise;
-      expect(result).toEqual(mockBundle);
+      const course = result.courses[0]!;
+
+      expect(course.description).toBe('Описание курса');
+      expect(course.authorId).toBe('7');
+      expect(course.practiceSettings).toEqual({ mode: 'open' });
+      expect(course.authoring).toMatchObject({ idea: 'Идея курса', status: 'draft' });
+      // Пара резолвится из `languagePairId` через `/language-pairs`.
+      expect(course.languagePair).toEqual({ known: 'ru', learning: 'en' });
+      // Предупреждения бэкенда не теряются.
+      expect(result.warnings).toEqual([{ code: 'COURSE_LANGUAGE_PAIR_MISSING', courseId: 42 }]);
+    });
+
+    it('уважает languagePair, пришедший из бандла', async () => {
+      const promise = service.getBundle('course-cpp');
+
+      httpMock.expectOne(buildApiUrl('/courses/course-cpp/bundle')).flush({
+        data: {
+          courses: [
+            {
+              ...bundleCourseDto,
+              languagePairId: 7,
+              languagePair: { known: 'ru', learning: 'cpp' },
+            },
+          ],
+        },
+      });
+
+      const result = await promise;
+      expect(result.courses[0]!.languagePair).toEqual({ known: 'ru', learning: 'cpp' });
+    });
+
+    it('не подставляет ru/en при частичной или отсутствующей паре', async () => {
+      const promise = service.getBundle('course-no-pair');
+
+      httpMock.expectOne(buildApiUrl('/courses/course-no-pair/bundle')).flush({
+        data: {
+          courses: [
+            {
+              ...bundleCourseDto,
+              languagePairId: undefined,
+              languagePair: { known: 'ru' },
+            },
+          ],
+        },
+      });
+
+      const result = await promise;
+      expect(result.courses[0]!.languagePair).toBeUndefined();
     });
   });
 

@@ -411,7 +411,7 @@ export function transformToV4(
     ref: courseRef,
     title: asString(courseData['title']) ?? rootTitle,
     description: asString(courseData['description']) ?? '',
-    languagePair: normalizeLanguagePair(courseData['languagePair']),
+    languagePair: requireCourseLanguagePair(courseData['languagePair']),
     published: asBoolean(courseData['published']) ?? false,
     programs,
   };
@@ -779,11 +779,28 @@ function normalizeCardMeta(data: EntityData): CardIndexMetaV4 {
   return meta as CardIndexMetaV4;
 }
 
-/** Нормализует языковую пару к `{ known, learning }` (legacy source/target). */
-function normalizeLanguagePair(value: unknown): LanguagePairV4 {
+/**
+ * Извлекает языковую пару курса для v4 (legacy `source`/`target` поддержаны).
+ *
+ * @remarks
+ * В отличие от нормализации карточек, здесь **нельзя** подставлять дефолт
+ * `ru/en`: пара курса — обязательное поле v4-контракта, а молчаливая
+ * подстановка портит экспорт (C++/Perl/zh превращались в `ru→en`).
+ *
+ * @throws Если пара не задана, неполная или `known === learning`.
+ */
+function requireCourseLanguagePair(value: unknown): LanguagePairV4 {
   const source = value && typeof value === 'object' ? (value as EntityData) : {};
-  const known = asString(source['known']) ?? asString(source['source']) ?? 'ru';
-  const learning = asString(source['learning']) ?? asString(source['target']) ?? 'en';
+  const known = asString(source['known']) ?? asString(source['source']);
+  const learning = asString(source['learning']) ?? asString(source['target']);
+
+  if (!known || !learning || known === learning) {
+    throw new Error(
+      'Не удалось определить языковую пару курса: course.languagePair должен содержать known и learning. ' +
+        'Проверьте languagePairId курса.',
+    );
+  }
+
   return {
     known: known as ContentLanguage,
     learning: learning as ContentLanguage,

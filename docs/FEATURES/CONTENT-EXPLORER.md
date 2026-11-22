@@ -51,6 +51,8 @@ ContentExplorerPageComponent
 | `availablePairKeys` | `computed<Set<string>>`    | Уникальные пары из загруженных курсов |
 | `visibleRoots`      | `computed<ExplorerNode[]>` | Корни после применения фильтров       |
 
+> **Источник пары для фильтра.** `ExplorerNode.data` у курса — это `CourseIndexEntry`, где нет `languagePair`, зато есть `knownLanguage`/`learningLanguage`. Хелпер `coursePairKey()` читает обе формы, иначе `availablePairKeys` всегда пуст и фильтр не показывается (`showLanguageFilter` требует > 2 пар). Курсы без пары фильтр не скрывает.
+
 **Методы:**
 
 - `setFilter(query: string)` — обновление поискового запроса
@@ -340,6 +342,8 @@ await courseSearchService.update(courseNodeId, payload);
 | `card`     | course + program + lesson + scenario-предки + одна карточка (или `detachedCards`) |
 
 Обработчик `onExportImportAction()` оборачивает JSON-ветку в `try/catch`: при `ExportAncestorMissingError` или сетевой ошибке `ExportService.error()` содержит сообщение, а сервис показывает toast.
+
+**Языковая пара в JSON v4.** `CoursesApiService.getBundle()` нормализует курсы бандла (`courseDescription → description`, `practiceSettings`, `authoring`, `languagePair`), поэтому course-root экспорт сохраняет реальную пару (`ru→cpp`, `ru→perl`, `ru→zh`), а не дефолт `ru/en`. Если пара не задана, `transformToV4` прерывает экспорт с ошибкой; предупреждения бэкенда (`COURSE_LANGUAGE_PAIR_MISSING`) приходят в `bundle.warnings`. Детали — в [LANGUAGE-PAIR.md](LANGUAGE-PAIR.md#языковая-пара-в-экспорте-курса-coursebundle-v4).
 
 Поддерживаемые `entityKind`: `course`, `program`, `lesson`, `scenario`, `card`. Контракт `ExportScope` и node-scoped JSON v4 — в [ARCHITECTURE.export.md](../ARCHITECTURE/ARCHITECTURE.export.md#coursebundle-v4-id-less) и [COURSE-BUNDLE-V4.md](../FORMATS/COURSE-BUNDLE-V4.md), формат PDF — в [PDF-FORMAT.md](../FORMATS/PDF-FORMAT.md).
 

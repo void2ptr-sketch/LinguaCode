@@ -82,13 +82,11 @@ export class ExplorerTreeComponent {
 
   /** Unique language pairs present in the loaded roots. */
   protected readonly availablePairKeys = computed(() => {
-    const roots = this.store.roots();
     const keys = new Set<string>();
-    for (const root of roots) {
-      const pair = (root.data as { languagePair?: { known: string; learning: string } })
-        ?.languagePair;
-      if (pair) {
-        keys.add(`${pair.known}→${pair.learning}`);
+    for (const root of this.store.roots()) {
+      const key = coursePairKey(root);
+      if (key) {
+        keys.add(key);
       }
     }
     return keys;
@@ -122,13 +120,9 @@ export class ExplorerTreeComponent {
       return roots;
     }
     return roots.filter((node) => {
-      const pair = (node.data as { languagePair?: { known: string; learning: string } })
-        ?.languagePair;
-      if (!pair) {
-        return true;
-      }
-      const key = `${pair.known}→${pair.learning}`;
-      return selected.has(key);
+      const key = coursePairKey(node);
+      // Курсы без пары не скрываем: их нельзя отнести ни к одной паре.
+      return !key || selected.has(key);
     });
   });
 
@@ -160,4 +154,39 @@ export class ExplorerTreeComponent {
   protected isPairSelected(key: string): boolean {
     return this.selectedPairKeys().has(key);
   }
+}
+
+/**
+ * Ключ языковой пары курса-корня в формате `known→learning`.
+ *
+ * @remarks
+ * `ExplorerNode.data` для курса — это `CourseIndexEntry`: поля
+ * `languagePair` там нет, зато есть `knownLanguage`/`learningLanguage`.
+ * Поддерживаем обе формы, чтобы фильтр пар в дереве работал.
+ *
+ * @param node — узел дерева (достаточно поля `data`).
+ * @returns Ключ пары или `null`, если пара не определена.
+ */
+function coursePairKey(node: { data?: unknown }): string | null {
+  const data = node.data as
+    | {
+        languagePair?: { known?: string; learning?: string };
+        knownLanguage?: string;
+        learningLanguage?: string;
+      }
+    | null
+    | undefined;
+
+  if (!data) {
+    return null;
+  }
+
+  const known = data.languagePair?.known ?? data.knownLanguage;
+  const learning = data.languagePair?.learning ?? data.learningLanguage;
+
+  if (!known || !learning) {
+    return null;
+  }
+
+  return `${known}→${learning}`;
 }

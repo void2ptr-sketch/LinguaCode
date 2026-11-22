@@ -1,6 +1,6 @@
 {
   "formatVersion": 4,
-  "exportedAt": "2026-11-22T05:32:08.255Z",
+  "exportedAt": "2026-11-22T07:08:21.479Z",
   "scope": {
     "kind": "course",
     "ref": "c0",
@@ -22,10 +22,10 @@
   "course": {
     "ref": "c0",
     "title": "Язык Perl",
-    "description": "",
+    "description": "Подготовка к техническому собеседованию по Perl: программа сгенерирована из «Идеи программы».",
     "languagePair": {
       "known": "ru",
-      "learning": "en"
+      "learning": "perl"
     },
     "published": true,
     "programs": [
@@ -212,6 +212,74 @@
                 },
                 "cards": [
                   {
+                    "kind": "select",
+                    "title": "Чем отличаются sigils `$`, `@`, `%`? (1/2)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [
+                      "beginner",
+                      "basics",
+                      "sigils"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Какие sigils соответствуют скаляру, массиву и хешу?",
+                    "optionsLearning": [
+                      "$ — скаляр, @ — массив, % — хеш",
+                      "$ — массив, @ — хеш, % — скаляр",
+                      "@ — скаляр, $ — массив",
+                      "% — массив, @ — хеш, $ — скаляр"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l0/s1/c0",
+                    "slug": "card-perl-s01-q03-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Чем отличаются sigils `$`, `@`, `%`? (2/2)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [
+                      "beginner",
+                      "basics",
+                      "sigils"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Что хранит переменная `@names`?",
+                    "optionsLearning": [
+                      "Список скаляров (массив)",
+                      "Один строковый скаляр",
+                      "Пары ключ-значение",
+                      "Ссылку только на хеш"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l0/s1/c1",
+                    "slug": "card-perl-s01-q03-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
                     "kind": "code-select",
                     "title": "Код: Чем отличаются sigils `$`, `@`, `%`?",
                     "requiredTier": "FREE",
@@ -253,76 +321,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l0/s1/c0",
-                    "slug": "card-perl-s01-q03-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Чем отличаются sigils `$`, `@`, `%`? (1/2)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "beginner",
-                    "tags": [
-                      "beginner",
-                      "basics",
-                      "sigils"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Какие sigils соответствуют скаляру, массиву и хешу?",
-                    "optionsLearning": [
-                      "$ — скаляр, @ — массив, % — хеш",
-                      "$ — массив, @ — хеш, % — скаляр",
-                      "@ — скаляр, $ — массив",
-                      "% — массив, @ — хеш, $ — скаляр"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l0/s1/c1",
-                    "slug": "card-perl-s01-q03-c1",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Чем отличаются sigils `$`, `@`, `%`? (2/2)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "beginner",
-                    "tags": [
-                      "beginner",
-                      "basics",
-                      "sigils"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Что хранит переменная `@names`?",
-                    "optionsLearning": [
-                      "Список скаляров (массив)",
-                      "Один строковый скаляр",
-                      "Пары ключ-значение",
-                      "Ссылку только на хеш"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l0/s1/c2",
-                    "slug": "card-perl-s01-q03-c2",
+                    "slug": "card-perl-s01-q03-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -504,6 +504,74 @@
                 },
                 "cards": [
                   {
+                    "kind": "select",
+                    "title": "Что такое scalar context и list context? (1/2)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [
+                      "beginner",
+                      "basics",
+                      "scalar-context"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Что такое scalar context и list context?",
+                    "optionsLearning": [
+                      "Контекст определяет, сколько значений ожидает оператор: одно или список",
+                      "Это два разных типа переменных в Perl",
+                      "Scalar context всегда означает число, list — строку",
+                      "Контекст задаётся только директивой use strict"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l0/s3/c0",
+                    "slug": "card-perl-s01-q01-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Что такое scalar context и list context? (2/2)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [
+                      "beginner",
+                      "basics",
+                      "scalar-context"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "В каком выражении массив `@items` используется в list context?",
+                    "optionsLearning": [
+                      "my @copy = @items;",
+                      "my $count = @items;",
+                      "my $last = $#items;",
+                      "print scalar @items;"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l0/s3/c1",
+                    "slug": "card-perl-s01-q01-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
                     "kind": "code-select",
                     "title": "Код: Что такое scalar context и list context?",
                     "requiredTier": "FREE",
@@ -545,76 +613,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l0/s3/c0",
-                    "slug": "card-perl-s01-q01-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Что такое scalar context и list context? (1/2)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "beginner",
-                    "tags": [
-                      "beginner",
-                      "basics",
-                      "scalar-context"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Что такое scalar context и list context?",
-                    "optionsLearning": [
-                      "Контекст определяет, сколько значений ожидает оператор: одно или список",
-                      "Это два разных типа переменных в Perl",
-                      "Scalar context всегда означает число, list — строку",
-                      "Контекст задаётся только директивой use strict"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l0/s3/c1",
-                    "slug": "card-perl-s01-q01-c1",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Что такое scalar context и list context? (2/2)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "beginner",
-                    "tags": [
-                      "beginner",
-                      "basics",
-                      "scalar-context"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "В каком выражении массив `@items` используется в list context?",
-                    "optionsLearning": [
-                      "my @copy = @items;",
-                      "my $count = @items;",
-                      "my $last = $#items;",
-                      "print scalar @items;"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l0/s3/c2",
-                    "slug": "card-perl-s01-q01-c2",
+                    "slug": "card-perl-s01-q01-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -641,6 +641,108 @@
                   "mode": "fixed"
                 },
                 "cards": [
+                  {
+                    "kind": "select",
+                    "title": "Зачем подключать `use strict`? (3/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [
+                      "beginner",
+                      "modern-perl",
+                      "use-strict"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Что произойдёт с `use strict` при опечатке `$nam` вместо `$name`?",
+                    "optionsLearning": [
+                      "Compile/runtime error о глобальной/не объявленной переменной",
+                      "Perl создаст новую глобальную молча",
+                      "Автоисправление имени",
+                      "Только warning, выполнение продолжится всегда"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l1/s0/c0",
+                    "slug": "card-perl-s02-q01-c3",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Зачем подключать `use strict`? (1/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [
+                      "beginner",
+                      "modern-perl",
+                      "use-strict"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Зачем подключать `use strict`?",
+                    "optionsLearning": [
+                      "Ловить опечатки в именах и небезопасные глобальные переменные",
+                      "Ускорить интерпретатор Perl",
+                      "Включить только OO-синтаксис",
+                      "Отключить все предупреждения"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l1/s0/c1",
+                    "slug": "card-perl-s02-q01-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Зачем подключать `use strict`? (2/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [
+                      "beginner",
+                      "modern-perl",
+                      "use-strict"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Какая директива `use strict` включает проверку объявления переменных?",
+                    "optionsLearning": [
+                      "vars",
+                      "subs",
+                      "refs",
+                      "warnings"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l1/s0/c2",
+                    "slug": "card-perl-s02-q01-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
                   {
                     "kind": "code-select",
                     "title": "Код: Зачем подключать `use strict`?",
@@ -683,110 +785,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l1/s0/c0",
-                    "slug": "card-perl-s02-q01-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Зачем подключать `use strict`? (3/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "beginner",
-                    "tags": [
-                      "beginner",
-                      "modern-perl",
-                      "use-strict"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Что произойдёт с `use strict` при опечатке `$nam` вместо `$name`?",
-                    "optionsLearning": [
-                      "Compile/runtime error о глобальной/не объявленной переменной",
-                      "Perl создаст новую глобальную молча",
-                      "Автоисправление имени",
-                      "Только warning, выполнение продолжится всегда"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l1/s0/c1",
-                    "slug": "card-perl-s02-q01-c3",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Зачем подключать `use strict`? (1/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "beginner",
-                    "tags": [
-                      "beginner",
-                      "modern-perl",
-                      "use-strict"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Зачем подключать `use strict`?",
-                    "optionsLearning": [
-                      "Ловить опечатки в именах и небезопасные глобальные переменные",
-                      "Ускорить интерпретатор Perl",
-                      "Включить только OO-синтаксис",
-                      "Отключить все предупреждения"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l1/s0/c2",
-                    "slug": "card-perl-s02-q01-c1",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Зачем подключать `use strict`? (2/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "beginner",
-                    "tags": [
-                      "beginner",
-                      "modern-perl",
-                      "use-strict"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Какая директива `use strict` включает проверку объявления переменных?",
-                    "optionsLearning": [
-                      "vars",
-                      "subs",
-                      "refs",
-                      "warnings"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l1/s0/c3",
-                    "slug": "card-perl-s02-q01-c2",
+                    "slug": "card-perl-s02-q01-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -934,6 +934,108 @@
                 },
                 "cards": [
                   {
+                    "kind": "select",
+                    "title": "Разница между `my`, `our` и глобальными переменными? (1/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [
+                      "beginner",
+                      "basics",
+                      "my-our"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как объявить лексическую переменную `$count` в блоке?",
+                    "optionsLearning": [
+                      "my $count",
+                      "our $count",
+                      "$count",
+                      "local $count"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l1/s2/c0",
+                    "slug": "card-perl-s02-q03-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Разница между `my`, `our` и глобальными переменными? (2/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [
+                      "beginner",
+                      "basics",
+                      "my-our"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Чем `our $VERSION` отличается от `my $version`?",
+                    "optionsLearning": [
+                      "`our` создаёт алиас к пакетной переменной, `my` — лексическую",
+                      "`our` видна только в sub, `my` — глобальна",
+                      "Разницы нет",
+                      "`our` работает только в BEGIN"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l1/s2/c1",
+                    "slug": "card-perl-s02-q03-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Разница между `my`, `our` и глобальными переменными? (3/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [
+                      "beginner",
+                      "basics",
+                      "my-our"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Где видна `my $x`, объявленная внутри `{ ... }` блока?",
+                    "optionsLearning": [
+                      "Только внутри этого блока",
+                      "Во всём файле",
+                      "Во всех подпрограммах пакета",
+                      "Только в main::"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l1/s2/c2",
+                    "slug": "card-perl-s02-q03-c3",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
                     "kind": "code-select",
                     "title": "Код: Разница между `my`, `our` и глобальными переменными?",
                     "requiredTier": "FREE",
@@ -975,110 +1077,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l1/s2/c0",
-                    "slug": "card-perl-s02-q03-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Разница между `my`, `our` и глобальными переменными? (1/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "beginner",
-                    "tags": [
-                      "beginner",
-                      "basics",
-                      "my-our"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как объявить лексическую переменную `$count` в блоке?",
-                    "optionsLearning": [
-                      "my $count",
-                      "our $count",
-                      "$count",
-                      "local $count"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l1/s2/c1",
-                    "slug": "card-perl-s02-q03-c1",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Разница между `my`, `our` и глобальными переменными? (2/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "beginner",
-                    "tags": [
-                      "beginner",
-                      "basics",
-                      "my-our"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Чем `our $VERSION` отличается от `my $version`?",
-                    "optionsLearning": [
-                      "`our` создаёт алиас к пакетной переменной, `my` — лексическую",
-                      "`our` видна только в sub, `my` — глобальна",
-                      "Разницы нет",
-                      "`our` работает только в BEGIN"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l1/s2/c2",
-                    "slug": "card-perl-s02-q03-c2",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Разница между `my`, `our` и глобальными переменными? (3/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "beginner",
-                    "tags": [
-                      "beginner",
-                      "basics",
-                      "my-our"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Где видна `my $x`, объявленная внутри `{ ... }` блока?",
-                    "optionsLearning": [
-                      "Только внутри этого блока",
-                      "Во всём файле",
-                      "Во всех подпрограммах пакета",
-                      "Только в main::"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l1/s2/c3",
-                    "slug": "card-perl-s02-q03-c3",
+                    "slug": "card-perl-s02-q03-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -1235,6 +1235,74 @@
                 },
                 "cards": [
                   {
+                    "kind": "select",
+                    "title": "Как работают захваты `$1`, `$2` в regex? (2/2)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "intermediate",
+                    "tags": [
+                      "intermediate",
+                      "basics",
+                      "regex-captures"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "После `\"abc\" =~ /(b)(c)/` чему равен `$2`?",
+                    "optionsLearning": [
+                      "c",
+                      "b",
+                      "bc",
+                      "undef"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l2/s0/c0",
+                    "slug": "card-perl-s03-q01-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Как работают захваты `$1`, `$2` в regex? (1/2)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "intermediate",
+                    "tags": [
+                      "intermediate",
+                      "basics",
+                      "regex-captures"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как работают захваты `$1`, `$2` в regex?",
+                    "optionsLearning": [
+                      "Содержат подстроки, совпавшие с 1-й и 2-й скобочной группой",
+                      "Номера строк в файле",
+                      "Индексы символов в `@_`",
+                      "Глобальные переменные только для split"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l2/s0/c1",
+                    "slug": "card-perl-s03-q01-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
                     "kind": "code-select",
                     "title": "Код: Как работают захваты `$1`, `$2` в regex?",
                     "requiredTier": "FREE",
@@ -1276,76 +1344,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l2/s0/c0",
-                    "slug": "card-perl-s03-q01-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как работают захваты `$1`, `$2` в regex? (2/2)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "intermediate",
-                    "tags": [
-                      "intermediate",
-                      "basics",
-                      "regex-captures"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "После `\"abc\" =~ /(b)(c)/` чему равен `$2`?",
-                    "optionsLearning": [
-                      "c",
-                      "b",
-                      "bc",
-                      "undef"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l2/s0/c1",
-                    "slug": "card-perl-s03-q01-c2",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как работают захваты `$1`, `$2` в regex? (1/2)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "intermediate",
-                    "tags": [
-                      "intermediate",
-                      "basics",
-                      "regex-captures"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как работают захваты `$1`, `$2` в regex?",
-                    "optionsLearning": [
-                      "Содержат подстроки, совпавшие с 1-й и 2-й скобочной группой",
-                      "Номера строк в файле",
-                      "Индексы символов в `@_`",
-                      "Глобальные переменные только для split"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l2/s0/c2",
-                    "slug": "card-perl-s03-q01-c1",
+                    "slug": "card-perl-s03-q01-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -1527,6 +1527,74 @@
                 },
                 "cards": [
                   {
+                    "kind": "select",
+                    "title": "Разница между `=~` и `!~`? (1/2)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "intermediate",
+                    "tags": [
+                      "intermediate",
+                      "basics",
+                      "match-operators"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как записать, что строка `$s` НЕ совпадает с `/pat/`?",
+                    "optionsLearning": [
+                      "$s !~ /pat/",
+                      "$s =~ /pat/",
+                      "$s != /pat/",
+                      "!$s =~ /pat/"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l2/s2/c0",
+                    "slug": "card-perl-s03-q03-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Разница между `=~` и `!~`? (2/2)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "intermediate",
+                    "tags": [
+                      "intermediate",
+                      "basics",
+                      "match-operators"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Чем `=~` отличается от `!~`?",
+                    "optionsLearning": [
+                      "`=~` — успешное совпадение, `!~` — отсутствие совпадения",
+                      "`=~` только для хешей",
+                      "`!~` только в list context",
+                      "Это синонимы в Perl 5.38"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l2/s2/c1",
+                    "slug": "card-perl-s03-q03-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
                     "kind": "code-select",
                     "title": "Код: Разница между `=~` и `!~`?",
                     "requiredTier": "FREE",
@@ -1568,76 +1636,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l2/s2/c0",
-                    "slug": "card-perl-s03-q03-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Разница между `=~` и `!~`? (1/2)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "intermediate",
-                    "tags": [
-                      "intermediate",
-                      "basics",
-                      "match-operators"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как записать, что строка `$s` НЕ совпадает с `/pat/`?",
-                    "optionsLearning": [
-                      "$s !~ /pat/",
-                      "$s =~ /pat/",
-                      "$s != /pat/",
-                      "!$s =~ /pat/"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l2/s2/c1",
-                    "slug": "card-perl-s03-q03-c1",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Разница между `=~` и `!~`? (2/2)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "intermediate",
-                    "tags": [
-                      "intermediate",
-                      "basics",
-                      "match-operators"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Чем `=~` отличается от `!~`?",
-                    "optionsLearning": [
-                      "`=~` — успешное совпадение, `!~` — отсутствие совпадения",
-                      "`=~` только для хешей",
-                      "`!~` только в list context",
-                      "Это синонимы в Perl 5.38"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l2/s2/c2",
-                    "slug": "card-perl-s03-q03-c2",
+                    "slug": "card-perl-s03-q03-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -1655,6 +1655,108 @@
                   "mode": "fixed"
                 },
                 "cards": [
+                  {
+                    "kind": "select",
+                    "title": "Зачем использовать `qr//`? (1/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "intermediate",
+                    "tags": [
+                      "intermediate",
+                      "basics",
+                      "qr-compile"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Зачем использовать `qr//`?",
+                    "optionsLearning": [
+                      "Скомпилировать regex один раз и переиспользовать",
+                      "Сделать regex case-sensitive",
+                      "Запретить backtracking",
+                      "Конвертировать regex в JSON"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l2/s3/c0",
+                    "slug": "card-perl-s03-q04-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Зачем использовать `qr//`? (2/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "intermediate",
+                    "tags": [
+                      "intermediate",
+                      "basics",
+                      "qr-compile"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как сохранить скомпилированный паттерн цифр в `$re`?",
+                    "optionsLearning": [
+                      "my $re = qr/\\d+/;",
+                      "my $re = \"/\\\\d+/\";",
+                      "my $re = regex(\\d+);",
+                      "my $re = m/\\d+/ once;"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l2/s3/c1",
+                    "slug": "card-perl-s03-q04-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Зачем использовать `qr//`? (3/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "intermediate",
+                    "tags": [
+                      "intermediate",
+                      "basics",
+                      "qr-compile"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Что вернёт `ref(qr/\\d+/)`?",
+                    "optionsLearning": [
+                      "Regexp",
+                      "REGEXP",
+                      "SCALAR",
+                      "CODE"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l2/s3/c2",
+                    "slug": "card-perl-s03-q04-c3",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
                   {
                     "kind": "code-select",
                     "title": "Код: Зачем использовать `qr//`?",
@@ -1697,110 +1799,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l2/s3/c0",
-                    "slug": "card-perl-s03-q04-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Зачем использовать `qr//`? (1/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "intermediate",
-                    "tags": [
-                      "intermediate",
-                      "basics",
-                      "qr-compile"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Зачем использовать `qr//`?",
-                    "optionsLearning": [
-                      "Скомпилировать regex один раз и переиспользовать",
-                      "Сделать regex case-sensitive",
-                      "Запретить backtracking",
-                      "Конвертировать regex в JSON"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l2/s3/c1",
-                    "slug": "card-perl-s03-q04-c1",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Зачем использовать `qr//`? (2/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "intermediate",
-                    "tags": [
-                      "intermediate",
-                      "basics",
-                      "qr-compile"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как сохранить скомпилированный паттерн цифр в `$re`?",
-                    "optionsLearning": [
-                      "my $re = qr/\\d+/;",
-                      "my $re = \"/\\\\d+/\";",
-                      "my $re = regex(\\d+);",
-                      "my $re = m/\\d+/ once;"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l2/s3/c2",
-                    "slug": "card-perl-s03-q04-c2",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Зачем использовать `qr//`? (3/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "intermediate",
-                    "tags": [
-                      "intermediate",
-                      "basics",
-                      "qr-compile"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Что вернёт `ref(qr/\\d+/)`?",
-                    "optionsLearning": [
-                      "Regexp",
-                      "REGEXP",
-                      "SCALAR",
-                      "CODE"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l2/s3/c3",
-                    "slug": "card-perl-s03-q04-c3",
+                    "slug": "card-perl-s03-q04-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -2120,6 +2120,108 @@
                 },
                 "cards": [
                   {
+                    "kind": "select",
+                    "title": "Что делает оператор `<=>` (spaceship)? (3/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "intermediate",
+                    "tags": [
+                      "intermediate",
+                      "practice",
+                      "spaceship"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Для чего используют `<=>` в `sort`?",
+                    "optionsLearning": [
+                      "Задать трёхстороннее сравнение элементов",
+                      "Сортировать только числа в строковом виде",
+                      "Сравнивать ссылки на хеши по умолчанию",
+                      "Включить stable sort в Perl"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l3/s2/c0",
+                    "slug": "card-perl-s04-q03-c3",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Что делает оператор `<=>` (spaceship)? (1/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "intermediate",
+                    "tags": [
+                      "intermediate",
+                      "practice",
+                      "spaceship"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как называется оператор `<=>`?",
+                    "optionsLearning": [
+                      "spaceship",
+                      "rocket",
+                      "cmp-only",
+                      "compare"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l3/s2/c1",
+                    "slug": "card-perl-s04-q03-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Что делает оператор `<=>` (spaceship)? (2/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "intermediate",
+                    "tags": [
+                      "intermediate",
+                      "practice",
+                      "spaceship"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Чему равно `\"a\" <=> \"b\"`?",
+                    "optionsLearning": [
+                      "-1",
+                      "0",
+                      "1",
+                      "undef"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l3/s2/c2",
+                    "slug": "card-perl-s04-q03-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
                     "kind": "code-select",
                     "title": "Код: Что делает оператор `<=>` (spaceship)?",
                     "requiredTier": "FREE",
@@ -2161,110 +2263,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l3/s2/c0",
-                    "slug": "card-perl-s04-q03-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Что делает оператор `<=>` (spaceship)? (3/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "intermediate",
-                    "tags": [
-                      "intermediate",
-                      "practice",
-                      "spaceship"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Для чего используют `<=>` в `sort`?",
-                    "optionsLearning": [
-                      "Задать трёхстороннее сравнение элементов",
-                      "Сортировать только числа в строковом виде",
-                      "Сравнивать ссылки на хеши по умолчанию",
-                      "Включить stable sort в Perl"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l3/s2/c1",
-                    "slug": "card-perl-s04-q03-c3",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Что делает оператор `<=>` (spaceship)? (1/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "intermediate",
-                    "tags": [
-                      "intermediate",
-                      "practice",
-                      "spaceship"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как называется оператор `<=>`?",
-                    "optionsLearning": [
-                      "spaceship",
-                      "rocket",
-                      "cmp-only",
-                      "compare"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l3/s2/c2",
-                    "slug": "card-perl-s04-q03-c1",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Что делает оператор `<=>` (spaceship)? (2/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "intermediate",
-                    "tags": [
-                      "intermediate",
-                      "practice",
-                      "spaceship"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Чему равно `\"a\" <=> \"b\"`?",
-                    "optionsLearning": [
-                      "-1",
-                      "0",
-                      "1",
-                      "undef"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l3/s2/c3",
-                    "slug": "card-perl-s04-q03-c2",
+                    "slug": "card-perl-s04-q03-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -2282,6 +2282,40 @@
                   "mode": "fixed"
                 },
                 "cards": [
+                  {
+                    "kind": "select",
+                    "title": "Разница между `sort` и `sort { ... }`? (1/2)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "intermediate",
+                    "tags": [
+                      "intermediate",
+                      "practice",
+                      "sort"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Разница между `sort @arr` и `sort { $a <=> $b } @arr`?",
+                    "optionsLearning": [
+                      "Первый — строковая сортировка, второй — числовая через spaceship",
+                      "Нет разницы для чисел",
+                      "Блоковая форма запрещена в strict",
+                      "Первый сортирует по длине строки"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l3/s3/c0",
+                    "slug": "card-perl-s04-q04-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
                   {
                     "kind": "code-select",
                     "title": "Код: Разница между `sort` и `sort { ... }`?",
@@ -2324,42 +2358,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l3/s3/c0",
-                    "slug": "card-perl-s04-q04-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Разница между `sort` и `sort { ... }`? (1/2)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "intermediate",
-                    "tags": [
-                      "intermediate",
-                      "practice",
-                      "sort"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Разница между `sort @arr` и `sort { $a <=> $b } @arr`?",
-                    "optionsLearning": [
-                      "Первый — строковая сортировка, второй — числовая через spaceship",
-                      "Нет разницы для чисел",
-                      "Блоковая форма запрещена в strict",
-                      "Первый сортирует по длине строки"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l3/s3/c1",
-                    "slug": "card-perl-s04-q04-c1",
+                    "slug": "card-perl-s04-q04-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -2781,6 +2781,40 @@
                     }
                   },
                   {
+                    "kind": "select",
+                    "title": "Базовый синтаксис bless для ООП в Perl? (3/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "oop",
+                      "bless-oop"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как вызвать метод `save` у объекта `$obj` класса `My::Class`?",
+                    "optionsLearning": [
+                      "$obj->save",
+                      "My::Class->save($obj)",
+                      "save($obj)",
+                      "$obj.save"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l4/s2/c2",
+                    "slug": "card-perl-s05-q02-c3",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
                     "kind": "code-select",
                     "title": "Код: Базовый синтаксис bless для ООП в Perl?",
                     "requiredTier": "FREE",
@@ -2822,42 +2856,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l4/s2/c2",
-                    "slug": "card-perl-s05-q02-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Базовый синтаксис bless для ООП в Perl? (3/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "oop",
-                      "bless-oop"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как вызвать метод `save` у объекта `$obj` класса `My::Class`?",
-                    "optionsLearning": [
-                      "$obj->save",
-                      "My::Class->save($obj)",
-                      "save($obj)",
-                      "$obj.save"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l4/s2/c3",
-                    "slug": "card-perl-s05-q02-c3",
+                    "slug": "card-perl-s05-q02-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -2875,6 +2875,74 @@
                   "mode": "fixed"
                 },
                 "cards": [
+                  {
+                    "kind": "select",
+                    "title": "Как безопасно открыть файл и обработать ошибки? (1/2)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "file-io"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как безопасно открыть файл и обработать ошибки?",
+                    "optionsLearning": [
+                      "open my $fh, \"<\", $path or die \"open $path: $!\";",
+                      "open FH, $path; ignore errors",
+                      "sysopen без проверки $!",
+                      "eval { open } всегда молча"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l4/s3/c0",
+                    "slug": "card-perl-s05-q03-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Как безопасно открыть файл и обработать ошибки? (2/2)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "file-io"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Какой шаблон безопасного `open` с обработкой ошибки через `$!`?",
+                    "optionsLearning": [
+                      "open my $fh, \"<\", $path or die \"open $path: $!\";",
+                      "open FH, $path or warn;",
+                      "open my $fh, $path;",
+                      "open($path) || print $!;"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l4/s3/c1",
+                    "slug": "card-perl-s05-q03-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
                   {
                     "kind": "code-select",
                     "title": "Код: Как безопасно открыть файл и обработать ошибки?",
@@ -2917,76 +2985,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l4/s3/c0",
-                    "slug": "card-perl-s05-q03-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как безопасно открыть файл и обработать ошибки? (1/2)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "file-io"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как безопасно открыть файл и обработать ошибки?",
-                    "optionsLearning": [
-                      "open my $fh, \"<\", $path or die \"open $path: $!\";",
-                      "open FH, $path; ignore errors",
-                      "sysopen без проверки $!",
-                      "eval { open } всегда молча"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l4/s3/c1",
-                    "slug": "card-perl-s05-q03-c1",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как безопасно открыть файл и обработать ошибки? (2/2)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "file-io"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Какой шаблон безопасного `open` с обработкой ошибки через `$!`?",
-                    "optionsLearning": [
-                      "open my $fh, \"<\", $path or die \"open $path: $!\";",
-                      "open FH, $path or warn;",
-                      "open my $fh, $path;",
-                      "open($path) || print $!;"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l4/s3/c2",
-                    "slug": "card-perl-s05-q03-c2",
+                    "slug": "card-perl-s05-q03-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -3013,6 +3013,108 @@
                   "mode": "fixed"
                 },
                 "cards": [
+                  {
+                    "kind": "select",
+                    "title": "Что такое DBI и DBD в Perl? (1/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "dbi-dbd"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Что такое DBI и DBD в Perl?",
+                    "optionsLearning": [
+                      "DBI — общий интерфейс к БД, DBD — драйвер конкретной СУБД",
+                      "DBI — драйвер Oracle, DBD — драйвер MySQL",
+                      "DBI и DBD — синонимы для SQL-запросов",
+                      "DBD подключает strict, DBI — warnings"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l5/s0/c0",
+                    "slug": "card-perl-s06-q01-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Что такое DBI и DBD в Perl? (2/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "dbi-dbd"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как подключиться к MySQL через DBI?",
+                    "optionsLearning": [
+                      "use DBI; my $dbh = DBI->connect(\"dbi:mysql:dbname=test\", $user, $pass);",
+                      "use DBD::mysql; connect mysql://user@localhost/test;",
+                      "require SQL; SQL->connect(\"mysql\", $user, $pass);",
+                      "use DBI; DBI->open(\"mysql:test\");"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l5/s0/c1",
+                    "slug": "card-perl-s06-q01-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Что такое DBI и DBD в Perl? (3/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "dbi-dbd"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Какой модуль нужен помимо DBI для работы с PostgreSQL?",
+                    "optionsLearning": [
+                      "DBD::Pg (драйвер)",
+                      "DBI::Pg",
+                      "Pg::Strict",
+                      "use postgres;"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l5/s0/c2",
+                    "slug": "card-perl-s06-q01-c3",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
                   {
                     "kind": "code-select",
                     "title": "Код: Что такое DBI и DBD в Perl?",
@@ -3055,110 +3157,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l5/s0/c0",
-                    "slug": "card-perl-s06-q01-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Что такое DBI и DBD в Perl? (1/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "dbi-dbd"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Что такое DBI и DBD в Perl?",
-                    "optionsLearning": [
-                      "DBI — общий интерфейс к БД, DBD — драйвер конкретной СУБД",
-                      "DBI — драйвер Oracle, DBD — драйвер MySQL",
-                      "DBI и DBD — синонимы для SQL-запросов",
-                      "DBD подключает strict, DBI — warnings"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l5/s0/c1",
-                    "slug": "card-perl-s06-q01-c1",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Что такое DBI и DBD в Perl? (2/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "dbi-dbd"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как подключиться к MySQL через DBI?",
-                    "optionsLearning": [
-                      "use DBI; my $dbh = DBI->connect(\"dbi:mysql:dbname=test\", $user, $pass);",
-                      "use DBD::mysql; connect mysql://user@localhost/test;",
-                      "require SQL; SQL->connect(\"mysql\", $user, $pass);",
-                      "use DBI; DBI->open(\"mysql:test\");"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l5/s0/c2",
-                    "slug": "card-perl-s06-q01-c2",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Что такое DBI и DBD в Perl? (3/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "dbi-dbd"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Какой модуль нужен помимо DBI для работы с PostgreSQL?",
-                    "optionsLearning": [
-                      "DBD::Pg (драйвер)",
-                      "DBI::Pg",
-                      "Pg::Strict",
-                      "use postgres;"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l5/s0/c3",
-                    "slug": "card-perl-s06-q01-c3",
+                    "slug": "card-perl-s06-q01-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -3306,6 +3306,108 @@
                 },
                 "cards": [
                   {
+                    "kind": "select",
+                    "title": "Чем `$sth->execute` отличается от `$dbh->do`? (1/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "dbi-prepare-execute"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Когда предпочтительнее `$dbh->do`?",
+                    "optionsLearning": [
+                      "Для простого DDL/DML без возврата строк (CREATE, UPDATE без fetch)",
+                      "Когда нужно fetchall_arrayref",
+                      "Только для SELECT с большим результатом",
+                      "Вместо prepare всегда"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l5/s2/c0",
+                    "slug": "card-perl-s06-q03-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Чем `$sth->execute` отличается от `$dbh->do`? (2/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "dbi-prepare-execute"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Что возвращает `$sth->fetchrow_array`?",
+                    "optionsLearning": [
+                      "Список значений следующей строки или undef в конце",
+                      "Весь result set как hashref",
+                      "Количество затронутых строк",
+                      "Только первый столбец как скаляр всегда"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l5/s2/c1",
+                    "slug": "card-perl-s06-q03-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Чем `$sth->execute` отличается от `$dbh->do`? (3/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "dbi-prepare-execute"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Зачем вызывать `$sth->finish`?",
+                    "optionsLearning": [
+                      "Освободить ресурсы statement handle до disconnect",
+                      "Зафиксировать транзакцию",
+                      "Повторно выполнить тот же SELECT",
+                      "Включить AutoCommit"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l5/s2/c2",
+                    "slug": "card-perl-s06-q03-c3",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
                     "kind": "code-select",
                     "title": "Код: Чем `$sth->execute` отличается от `$dbh->do`?",
                     "requiredTier": "FREE",
@@ -3347,110 +3449,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l5/s2/c0",
-                    "slug": "card-perl-s06-q03-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Чем `$sth->execute` отличается от `$dbh->do`? (1/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "dbi-prepare-execute"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Когда предпочтительнее `$dbh->do`?",
-                    "optionsLearning": [
-                      "Для простого DDL/DML без возврата строк (CREATE, UPDATE без fetch)",
-                      "Когда нужно fetchall_arrayref",
-                      "Только для SELECT с большим результатом",
-                      "Вместо prepare всегда"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l5/s2/c1",
-                    "slug": "card-perl-s06-q03-c1",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Чем `$sth->execute` отличается от `$dbh->do`? (2/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "dbi-prepare-execute"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Что возвращает `$sth->fetchrow_array`?",
-                    "optionsLearning": [
-                      "Список значений следующей строки или undef в конце",
-                      "Весь result set как hashref",
-                      "Количество затронутых строк",
-                      "Только первый столбец как скаляр всегда"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l5/s2/c2",
-                    "slug": "card-perl-s06-q03-c2",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Чем `$sth->execute` отличается от `$dbh->do`? (3/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "dbi-prepare-execute"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Зачем вызывать `$sth->finish`?",
-                    "optionsLearning": [
-                      "Освободить ресурсы statement handle до disconnect",
-                      "Зафиксировать транзакцию",
-                      "Повторно выполнить тот же SELECT",
-                      "Включить AutoCommit"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l5/s2/c3",
-                    "slug": "card-perl-s06-q03-c3",
+                    "slug": "card-perl-s06-q03-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -3598,6 +3598,108 @@
                 },
                 "cards": [
                   {
+                    "kind": "select",
+                    "title": "Как обрабатывают ошибки DBI (`RaiseError`, `PrintError`)? (2/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "dbi-errors"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как проверить ошибку после `execute` без RaiseError?",
+                    "optionsLearning": [
+                      "$sth->errstr или $DBI::errstr",
+                      "eval { strict }",
+                      "$! как для файлов",
+                      "warnings->warn"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l5/s4/c0",
+                    "slug": "card-perl-s06-q05-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Как обрабатывают ошибки DBI (`RaiseError`, `PrintError`)? (1/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "dbi-errors"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Что делает `{ RaiseError => 1 }` при connect DBI?",
+                    "optionsLearning": [
+                      "Выбрасывает исключение (die) при ошибке DBI",
+                      "Печатает warning и продолжает",
+                      "Игнорирует все ошибки",
+                      "Логирует в syslog только"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l5/s4/c1",
+                    "slug": "card-perl-s06-q05-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Как обрабатывают ошибки DBI (`RaiseError`, `PrintError`)? (3/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "dbi-errors"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Чем `PrintError => 1` отличается от `RaiseError => 1`?",
+                    "optionsLearning": [
+                      "PrintError пишет в STDERR, RaiseError прерывает через die",
+                      "PrintError только для MySQL",
+                      "RaiseError отключает strict",
+                      "Разницы нет"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l5/s4/c2",
+                    "slug": "card-perl-s06-q05-c3",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
                     "kind": "code-select",
                     "title": "Код: Как обрабатывают ошибки DBI (`RaiseError`, `PrintError`)?",
                     "requiredTier": "FREE",
@@ -3639,110 +3741,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l5/s4/c0",
-                    "slug": "card-perl-s06-q05-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как обрабатывают ошибки DBI (`RaiseError`, `PrintError`)? (2/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "dbi-errors"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как проверить ошибку после `execute` без RaiseError?",
-                    "optionsLearning": [
-                      "$sth->errstr или $DBI::errstr",
-                      "eval { strict }",
-                      "$! как для файлов",
-                      "warnings->warn"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l5/s4/c1",
-                    "slug": "card-perl-s06-q05-c2",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как обрабатывают ошибки DBI (`RaiseError`, `PrintError`)? (1/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "dbi-errors"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Что делает `{ RaiseError => 1 }` при connect DBI?",
-                    "optionsLearning": [
-                      "Выбрасывает исключение (die) при ошибке DBI",
-                      "Печатает warning и продолжает",
-                      "Игнорирует все ошибки",
-                      "Логирует в syslog только"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l5/s4/c2",
-                    "slug": "card-perl-s06-q05-c1",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как обрабатывают ошибки DBI (`RaiseError`, `PrintError`)? (3/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "dbi-errors"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Чем `PrintError => 1` отличается от `RaiseError => 1`?",
-                    "optionsLearning": [
-                      "PrintError пишет в STDERR, RaiseError прерывает через die",
-                      "PrintError только для MySQL",
-                      "RaiseError отключает strict",
-                      "Разницы нет"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l5/s4/c3",
-                    "slug": "card-perl-s06-q05-c3",
+                    "slug": "card-perl-s06-q05-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -3769,6 +3769,74 @@
                   "mode": "fixed"
                 },
                 "cards": [
+                  {
+                    "kind": "select",
+                    "title": "Для чего использовался модуль CGI в Perl? (2/2)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "architecture-legacy",
+                      "cgi-module"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как создать объект CGI?",
+                    "optionsLearning": [
+                      "my $q = CGI->new;",
+                      "use CGI; CGI->start;",
+                      "CGI::create();",
+                      "new CGI::Request from apache;"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l6/s0/c0",
+                    "slug": "card-perl-s07-q01-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Для чего использовался модуль CGI в Perl? (1/2)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "architecture-legacy",
+                      "cgi-module"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Для чего использовался модуль CGI в Perl?",
+                    "optionsLearning": [
+                      "Парсинг HTTP-запроса и формирование HTTP-ответа в web CGI-скриптах",
+                      "Компиляция Perl в bytecode",
+                      "Только отправка email",
+                      "Замена DBI"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l6/s0/c1",
+                    "slug": "card-perl-s07-q01-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
                   {
                     "kind": "code-select",
                     "title": "Код: Для чего использовался модуль CGI в Perl?",
@@ -3811,76 +3879,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l6/s0/c0",
-                    "slug": "card-perl-s07-q01-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Для чего использовался модуль CGI в Perl? (2/2)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "architecture-legacy",
-                      "cgi-module"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как создать объект CGI?",
-                    "optionsLearning": [
-                      "my $q = CGI->new;",
-                      "use CGI; CGI->start;",
-                      "CGI::create();",
-                      "new CGI::Request from apache;"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l6/s0/c1",
-                    "slug": "card-perl-s07-q01-c2",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Для чего использовался модуль CGI в Perl? (1/2)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "architecture-legacy",
-                      "cgi-module"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Для чего использовался модуль CGI в Perl?",
-                    "optionsLearning": [
-                      "Парсинг HTTP-запроса и формирование HTTP-ответа в web CGI-скриптах",
-                      "Компиляция Perl в bytecode",
-                      "Только отправка email",
-                      "Замена DBI"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l6/s0/c2",
-                    "slug": "card-perl-s07-q01-c1",
+                    "slug": "card-perl-s07-q01-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -3898,6 +3898,108 @@
                   "mode": "fixed"
                 },
                 "cards": [
+                  {
+                    "kind": "select",
+                    "title": "Как получить параметры GET/POST через CGI? (1/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "architecture-legacy",
+                      "cgi-params"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как получить параметр `name` из формы через CGI?",
+                    "optionsLearning": [
+                      "my $q = CGI->new; my $name = $q->param(\"name\");",
+                      "my $name = $ENV{POST name};",
+                      "getparam(name);",
+                      "$CGI::PARAM{name}"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l6/s1/c0",
+                    "slug": "card-perl-s07-q02-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Как получить параметры GET/POST через CGI? (3/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "architecture-legacy",
+                      "cgi-params"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Где CGI берёт параметры для GET-запроса?",
+                    "optionsLearning": [
+                      "Из query string (QUERY_STRING)",
+                      "Только из POST body",
+                      "Из @ARGV",
+                      "Из cookies только"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l6/s1/c1",
+                    "slug": "card-perl-s07-q02-c3",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Как получить параметры GET/POST через CGI? (2/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "architecture-legacy",
+                      "cgi-params"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как получить все значения multi-select `tags`?",
+                    "optionsLearning": [
+                      "my @tags = $q->param(\"tags\");",
+                      "my $tags = $q->param(\"tags\"); # всегда scalar",
+                      "$q->params(\"tags\");",
+                      "CGI::all(\"tags\");"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l6/s1/c2",
+                    "slug": "card-perl-s07-q02-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
                   {
                     "kind": "code-select",
                     "title": "Код: Как получить параметры GET/POST через CGI?",
@@ -3940,110 +4042,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l6/s1/c0",
-                    "slug": "card-perl-s07-q02-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как получить параметры GET/POST через CGI? (1/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "architecture-legacy",
-                      "cgi-params"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как получить параметр `name` из формы через CGI?",
-                    "optionsLearning": [
-                      "my $q = CGI->new; my $name = $q->param(\"name\");",
-                      "my $name = $ENV{POST name};",
-                      "getparam(name);",
-                      "$CGI::PARAM{name}"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l6/s1/c1",
-                    "slug": "card-perl-s07-q02-c1",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как получить параметры GET/POST через CGI? (3/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "architecture-legacy",
-                      "cgi-params"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Где CGI берёт параметры для GET-запроса?",
-                    "optionsLearning": [
-                      "Из query string (QUERY_STRING)",
-                      "Только из POST body",
-                      "Из @ARGV",
-                      "Из cookies только"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l6/s1/c2",
-                    "slug": "card-perl-s07-q02-c3",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как получить параметры GET/POST через CGI? (2/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "architecture-legacy",
-                      "cgi-params"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как получить все значения multi-select `tags`?",
-                    "optionsLearning": [
-                      "my @tags = $q->param(\"tags\");",
-                      "my $tags = $q->param(\"tags\"); # всегда scalar",
-                      "$q->params(\"tags\");",
-                      "CGI::all(\"tags\");"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l6/s1/c3",
-                    "slug": "card-perl-s07-q02-c2",
+                    "slug": "card-perl-s07-q02-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -4191,6 +4191,108 @@
                 },
                 "cards": [
                   {
+                    "kind": "select",
+                    "title": "Как отправить заголовок Content-Type перед телом ответа? (1/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "architecture-legacy",
+                      "cgi-headers"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как отправить JSON через CGI?",
+                    "optionsLearning": [
+                      "print $q->header(\"application/json\"); print encode_json($data);",
+                      "print encode_json($data); print $q->header;",
+                      "header JSON автоматически",
+                      "say JSON $data;"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l6/s3/c0",
+                    "slug": "card-perl-s07-q04-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Как отправить заголовок Content-Type перед телом ответа? (2/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "architecture-legacy",
+                      "cgi-headers"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Что делает `$q->header()` без аргументов?",
+                    "optionsLearning": [
+                      "Отправляет `Content-Type: text/html` по умолчанию (и статус 200)",
+                      "Не отправляет никаких заголовков",
+                      "Отправляет только Location",
+                      "Завершает процесс без вывода"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l6/s3/c1",
+                    "slug": "card-perl-s07-q04-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Как отправить заголовок Content-Type перед телом ответа? (3/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "architecture-legacy",
+                      "cgi-headers"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как сделать redirect через CGI?",
+                    "optionsLearning": [
+                      "print $q->redirect(\"/login\");",
+                      "print \"Location: /login\"; без header",
+                      "CGI->redirect(\"/login\"); # без print",
+                      "exit redirect \"/login\";"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l6/s3/c2",
+                    "slug": "card-perl-s07-q04-c3",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
                     "kind": "code-select",
                     "title": "Код: Как отправить заголовок Content-Type перед телом ответа?",
                     "requiredTier": "FREE",
@@ -4232,110 +4334,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l6/s3/c0",
-                    "slug": "card-perl-s07-q04-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как отправить заголовок Content-Type перед телом ответа? (1/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "architecture-legacy",
-                      "cgi-headers"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как отправить JSON через CGI?",
-                    "optionsLearning": [
-                      "print $q->header(\"application/json\"); print encode_json($data);",
-                      "print encode_json($data); print $q->header;",
-                      "header JSON автоматически",
-                      "say JSON $data;"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l6/s3/c1",
-                    "slug": "card-perl-s07-q04-c1",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как отправить заголовок Content-Type перед телом ответа? (2/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "architecture-legacy",
-                      "cgi-headers"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Что делает `$q->header()` без аргументов?",
-                    "optionsLearning": [
-                      "Отправляет `Content-Type: text/html` по умолчанию (и статус 200)",
-                      "Не отправляет никаких заголовков",
-                      "Отправляет только Location",
-                      "Завершает процесс без вывода"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l6/s3/c2",
-                    "slug": "card-perl-s07-q04-c2",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как отправить заголовок Content-Type перед телом ответа? (3/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "architecture-legacy",
-                      "cgi-headers"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как сделать redirect через CGI?",
-                    "optionsLearning": [
-                      "print $q->redirect(\"/login\");",
-                      "print \"Location: /login\"; без header",
-                      "CGI->redirect(\"/login\"); # без print",
-                      "exit redirect \"/login\";"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l6/s3/c3",
-                    "slug": "card-perl-s07-q04-c3",
+                    "slug": "card-perl-s07-q04-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -4492,6 +4492,111 @@
                 },
                 "cards": [
                   {
+                    "kind": "select",
+                    "title": "Какой DSN используют для подключения к Oracle через DBI? (2/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "oracle-dsn",
+                      "oracle"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Какой CPAN-модуль нужен помимо DBI для Oracle?",
+                    "optionsLearning": [
+                      "DBD::Oracle",
+                      "DBI::Oracle",
+                      "Oracle::Strict",
+                      "use oracle;"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l7/s0/c0",
+                    "slug": "card-perl-s08-q01-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Какой DSN используют для подключения к Oracle через DBI? (1/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "oracle-dsn",
+                      "oracle"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Какой DSN используют для подключения к Oracle через DBI?",
+                    "optionsLearning": [
+                      "dbi:Oracle:host=dbhost;sid=ORCL (или service_name=...)",
+                      "oracle://user:pass@dbhost/ORCL",
+                      "dbi:mysql:oracle:ORCL",
+                      "DBD::Oracle->connect(\"ORCL\")"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l7/s0/c1",
+                    "slug": "card-perl-s08-q01-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Какой DSN используют для подключения к Oracle через DBI? (3/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "oracle-dsn",
+                      "oracle"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как подключиться с RaiseError через DBD::Oracle?",
+                    "optionsLearning": [
+                      "DBI->connect($dsn, $user, $pass, { RaiseError => 1 })",
+                      "Oracle->connect($dsn) or die;",
+                      "DBD::Oracle->open($dsn);",
+                      "connect oracle $user $pass;"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l7/s0/c2",
+                    "slug": "card-perl-s08-q01-c3",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
                     "kind": "code-select",
                     "title": "Код: Какой DSN используют для подключения к Oracle через DBI?",
                     "requiredTier": "FREE",
@@ -4534,113 +4639,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l7/s0/c0",
-                    "slug": "card-perl-s08-q01-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Какой DSN используют для подключения к Oracle через DBI? (2/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "oracle-dsn",
-                      "oracle"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Какой CPAN-модуль нужен помимо DBI для Oracle?",
-                    "optionsLearning": [
-                      "DBD::Oracle",
-                      "DBI::Oracle",
-                      "Oracle::Strict",
-                      "use oracle;"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l7/s0/c1",
-                    "slug": "card-perl-s08-q01-c2",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Какой DSN используют для подключения к Oracle через DBI? (1/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "oracle-dsn",
-                      "oracle"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Какой DSN используют для подключения к Oracle через DBI?",
-                    "optionsLearning": [
-                      "dbi:Oracle:host=dbhost;sid=ORCL (или service_name=...)",
-                      "oracle://user:pass@dbhost/ORCL",
-                      "dbi:mysql:oracle:ORCL",
-                      "DBD::Oracle->connect(\"ORCL\")"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l7/s0/c2",
-                    "slug": "card-perl-s08-q01-c1",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Какой DSN используют для подключения к Oracle через DBI? (3/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "oracle-dsn",
-                      "oracle"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как подключиться с RaiseError через DBD::Oracle?",
-                    "optionsLearning": [
-                      "DBI->connect($dsn, $user, $pass, { RaiseError => 1 })",
-                      "Oracle->connect($dsn) or die;",
-                      "DBD::Oracle->open($dsn);",
-                      "connect oracle $user $pass;"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l7/s0/c3",
-                    "slug": "card-perl-s08-q01-c3",
+                    "slug": "card-perl-s08-q01-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -4958,6 +4958,76 @@
                 },
                 "cards": [
                   {
+                    "kind": "select",
+                    "title": "Как вызвать хранимую процедуру PL/SQL через DBI? (1/2)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "oracle-plsql",
+                      "oracle"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как вызвать анонимный PL/SQL блок через DBI?",
+                    "optionsLearning": [
+                      "$dbh->do(\"BEGIN ... END;\") или prepare/execute с BEGIN...END",
+                      "use plsql; plsql->run(...);",
+                      "Только через SQL*Plus из Perl",
+                      "PL/SQL нельзя вызывать из DBI"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l7/s3/c0",
+                    "slug": "card-perl-s08-q04-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Как вызвать хранимую процедуру PL/SQL через DBI? (2/2)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "oracle-plsql",
+                      "oracle"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как вызвать хранимую процедуру с OUT-параметром?",
+                    "optionsLearning": [
+                      "prepare CALL с bind_param_inout для OUT/IN OUT",
+                      "execute без bind — OUT вернётся автоматически",
+                      "Только DBMS_OUTPUT.PUT_LINE",
+                      "Процедуры Oracle — только через JDBC"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l7/s3/c1",
+                    "slug": "card-perl-s08-q04-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
                     "kind": "code-select",
                     "title": "Код: Как вызвать хранимую процедуру PL/SQL через DBI?",
                     "requiredTier": "FREE",
@@ -5000,78 +5070,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l7/s3/c0",
-                    "slug": "card-perl-s08-q04-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как вызвать хранимую процедуру PL/SQL через DBI? (1/2)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "oracle-plsql",
-                      "oracle"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как вызвать анонимный PL/SQL блок через DBI?",
-                    "optionsLearning": [
-                      "$dbh->do(\"BEGIN ... END;\") или prepare/execute с BEGIN...END",
-                      "use plsql; plsql->run(...);",
-                      "Только через SQL*Plus из Perl",
-                      "PL/SQL нельзя вызывать из DBI"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l7/s3/c1",
-                    "slug": "card-perl-s08-q04-c1",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как вызвать хранимую процедуру PL/SQL через DBI? (2/2)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "oracle-plsql",
-                      "oracle"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как вызвать хранимую процедуру с OUT-параметром?",
-                    "optionsLearning": [
-                      "prepare CALL с bind_param_inout для OUT/IN OUT",
-                      "execute без bind — OUT вернётся автоматически",
-                      "Только DBMS_OUTPUT.PUT_LINE",
-                      "Процедуры Oracle — только через JDBC"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l7/s3/c2",
-                    "slug": "card-perl-s08-q04-c2",
+                    "slug": "card-perl-s08-q04-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -5089,6 +5089,111 @@
                   "mode": "fixed"
                 },
                 "cards": [
+                  {
+                    "kind": "select",
+                    "title": "Как читать CLOB/BLOB через DBD::Oracle? (1/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "oracle-lob",
+                      "oracle"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как читать большой CLOB через DBD::Oracle?",
+                    "optionsLearning": [
+                      "Увеличить $dbh->{LongReadLen} и fetch; при необходимости LongTruncOk",
+                      "CLOB нельзя читать через DBI",
+                      "Только lob_read() без fetch",
+                      "AutoCommit должен быть 0"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l7/s4/c0",
+                    "slug": "card-perl-s08-q05-c1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Как читать CLOB/BLOB через DBD::Oracle? (2/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "oracle-lob",
+                      "oracle"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Что делает `$dbh->{LongReadLen} = 1_000_000`?",
+                    "optionsLearning": [
+                      "Задаёт макс. байт для чтения LONG/CLOB/BLOB за один fetch",
+                      "Ограничивает число строк в SELECT",
+                      "Включает BLOB streaming автоматически",
+                      "Устанавливает timeout соединения"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l7/s4/c1",
+                    "slug": "card-perl-s08-q05-c2",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
+                  {
+                    "kind": "select",
+                    "title": "Как читать CLOB/BLOB через DBD::Oracle? (3/3)",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "advanced",
+                    "tags": [
+                      "advanced",
+                      "practice",
+                      "oracle-lob",
+                      "oracle"
+                    ],
+                    "createdAt": "2026-11-11T13:00:01.749727Z",
+                    "updatedAt": "2026-11-11T13:00:01.749727Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как прочитать BLOB в Perl через DBI?",
+                    "optionsLearning": [
+                      "SELECT blob_col ... fetch; данные в scalar ref; LongReadLen для размера",
+                      "BLOB только через utl_file",
+                      "binmode на $dbh обязателен",
+                      "BLOB автоматически base64 в DBI"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l7/s4/c2",
+                    "slug": "card-perl-s08-q05-c3",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  },
                   {
                     "kind": "code-select",
                     "title": "Код: Как читать CLOB/BLOB через DBD::Oracle?",
@@ -5132,113 +5237,8 @@
                       }
                     ],
                     "correctIndex": 0,
-                    "ref": "p0/l7/s4/c0",
-                    "slug": "card-perl-s08-q05-code",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как читать CLOB/BLOB через DBD::Oracle? (1/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "oracle-lob",
-                      "oracle"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как читать большой CLOB через DBD::Oracle?",
-                    "optionsLearning": [
-                      "Увеличить $dbh->{LongReadLen} и fetch; при необходимости LongTruncOk",
-                      "CLOB нельзя читать через DBI",
-                      "Только lob_read() без fetch",
-                      "AutoCommit должен быть 0"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l7/s4/c1",
-                    "slug": "card-perl-s08-q05-c1",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как читать CLOB/BLOB через DBD::Oracle? (2/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "oracle-lob",
-                      "oracle"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Что делает `$dbh->{LongReadLen} = 1_000_000`?",
-                    "optionsLearning": [
-                      "Задаёт макс. байт для чтения LONG/CLOB/BLOB за один fetch",
-                      "Ограничивает число строк в SELECT",
-                      "Включает BLOB streaming автоматически",
-                      "Устанавливает timeout соединения"
-                    ],
-                    "correctIndex": 0,
-                    "ref": "p0/l7/s4/c2",
-                    "slug": "card-perl-s08-q05-c2",
-                    "meta": {
-                      "pinyin": null,
-                      "tones": null
-                    }
-                  },
-                  {
-                    "kind": "select",
-                    "title": "Как читать CLOB/BLOB через DBD::Oracle? (3/3)",
-                    "requiredTier": "FREE",
-                    "appearance": {
-                      "theme": "default",
-                      "fontSize": "md"
-                    },
-                    "difficulty": "advanced",
-                    "tags": [
-                      "advanced",
-                      "practice",
-                      "oracle-lob",
-                      "oracle"
-                    ],
-                    "createdAt": "2026-11-11T13:00:01.749727Z",
-                    "updatedAt": "2026-11-11T13:00:01.749727Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "direction": "known-to-learning",
-                    "promptKnown": "Как прочитать BLOB в Perl через DBI?",
-                    "optionsLearning": [
-                      "SELECT blob_col ... fetch; данные в scalar ref; LongReadLen для размера",
-                      "BLOB только через utl_file",
-                      "binmode на $dbh обязателен",
-                      "BLOB автоматически base64 в DBI"
-                    ],
-                    "correctIndex": 0,
                     "ref": "p0/l7/s4/c3",
-                    "slug": "card-perl-s08-q05-c3",
+                    "slug": "card-perl-s08-q05-code",
                     "meta": {
                       "pinyin": null,
                       "tones": null
@@ -5258,7 +5258,13 @@
       }
     ],
     "slug": "course-ru-perl-interview",
-    "updatedAt": "2026-11-19T09:56:37.557402Z"
+    "updatedAt": "2026-11-19T09:56:37.557402Z",
+    "practiceSettings": {
+      "mode": "guided",
+      "allowDifficultyFilter": false,
+      "requireLessonForScenarios": true,
+      "enforceLessonPrerequisites": true
+    }
   },
   "stats": {
     "programs": 1,

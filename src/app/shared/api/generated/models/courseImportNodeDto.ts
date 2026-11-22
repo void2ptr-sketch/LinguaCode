@@ -4,6 +4,7 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { LanguagePairRef } from './languagePairRef';
 
 /**
  * Course node from a bundle v4
@@ -23,4 +24,6 @@ export interface CourseImportNodeDto {
   updatedAt?: string;
   languagePairId?: number;
   description?: string;
+  /** Resolved language pair codes (known → learning); optional */
+  languagePair?: LanguagePairRef;
 }

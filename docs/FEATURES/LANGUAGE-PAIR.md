@@ -280,6 +280,17 @@ applyLanguagePair(activePair.known, activePair.learning);
 
 Курс **не заменяет** `LanguagePair`: одна пара может иметь несколько курсов; без выбора курса обучение идёт напрямую по сценариям (как до G11).
 
+### Языковая пара в экспорте курса (CourseBundle v4)
+
+`course.languagePair { known, learning }` в v4 — обязательное поле, дефолта нет:
+
+- источник — `GET /courses/{id}/bundle` → `courses[].languagePair` (бэкенд разрешает `language_pair_id` через `language_pairs`);
+- если бэкенд вернул только `languagePairId`, [`CoursesApiService.getBundle()`](../../src/app/entities/course/api/courses-api.service.ts:510) резолвит пару через `LanguagePairsApiService`; приоритет — значение из бандла;
+- частичная пара (`known` без `learning` или наоборот) считается отсутствующей, а не дополняется `ru/en`;
+- при отсутствии/неполной паре [`transformToV4`](../../src/app/shared/export/formats/json/coursebundle-v4.ts:410) прерывает экспорт с ошибкой, а валидатор v4 возвращает `V4_LANGUAGE_PAIR_REQUIRED` / `V4_LANGUAGE_PAIR_INVALID`;
+- при импорте пара восстанавливается из `course.languagePair`, а в `ContentImportRequest` передаются и `languagePairId`, и `languagePair` (коды) — бэкенд может сверить их и вернуть `LANGUAGE_PAIR_MISMATCH`;
+- предупреждение бэкенда `COURSE_LANGUAGE_PAIR_MISSING` пробрасывается в `CourseExportBundle.warnings` и показывается в UI экспорта.
+
 ## Обучение (G1)
 
 На `/cards/select` отображается текущая пара из профиля; toggle direction в сессии; рендер карточек по `CardDirection` — G5.

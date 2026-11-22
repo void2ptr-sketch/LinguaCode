@@ -6,6 +6,7 @@
  */
 import type { CardExport } from './cardExport';
 import type { Course } from './course';
+import type { CourseExportWarning } from './courseExportWarning';
 import type { LessonExport } from './lessonExport';
 import type { ProgramExport } from './programExport';
 import type { ScenarioExport } from './scenarioExport';
@@ -19,4 +20,5 @@ export interface CourseExportResponse {
   lessons?: LessonExport[];
   scenarios?: ScenarioExport[];
   cards?: CardExport[];
+  warnings?: CourseExportWarning[];
 }

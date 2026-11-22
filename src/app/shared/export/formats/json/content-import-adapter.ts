@@ -391,6 +391,11 @@ function mapCourse(course: CourseNodeV4, languagePairId?: number): CourseImportN
     published: course.published,
     updatedAt: course.updatedAt,
     languagePairId,
+    // Коды пары передаём рядом с ID: бэкенд может сверить их с
+    // `languagePairId` и вернуть `LANGUAGE_PAIR_MISMATCH` при расхождении.
+    languagePair: course.languagePair
+      ? { known: course.languagePair.known, learning: course.languagePair.learning }
+      : undefined,
     description: course.description,
   };
 }

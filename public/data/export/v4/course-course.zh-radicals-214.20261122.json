@@ -1,6 +1,6 @@
 {
   "formatVersion": 4,
-  "exportedAt": "2026-11-22T05:31:50.598Z",
+  "exportedAt": "2026-11-22T07:13:43.083Z",
   "scope": {
     "kind": "course",
     "ref": "c0",
@@ -22,10 +22,10 @@
   "course": {
     "ref": "c0",
     "title": "Китайский язык",
-    "description": "",
+    "description": "Полный курс по 214 классическим ключам (康熙部首): 21 сценарий по 10 карточек (последний — 14), 3 урока по 7 сценариев, прописывание формы и порядка черт каждого радикала.",
     "languagePair": {
       "known": "ru",
-      "learning": "en"
+      "learning": "zh"
     },
     "published": true,
     "programs": [
@@ -8203,7 +8203,13 @@
       }
     ],
     "slug": "course-zh-radicals-214",
-    "updatedAt": "2026-11-19T10:34:45.687754Z"
+    "updatedAt": "2026-11-19T10:34:45.687754Z",
+    "practiceSettings": {
+      "mode": "guided",
+      "allowDifficultyFilter": false,
+      "requireLessonForScenarios": true,
+      "enforceLessonPrerequisites": true
+    }
   },
   "stats": {
     "programs": 3,

@@ -5,6 +5,7 @@
  * OpenAPI spec version: v0
  */
 import type { CourseRequiredTier } from './courseRequiredTier';
+import type { LanguagePairRef } from './languagePairRef';
 
 /**
  * Educational course entity
@@ -15,6 +16,8 @@ export interface Course {
   courseDescription?: string;
   authorId?: number;
   languagePairId?: number;
+  /** Resolved language pair codes (known → learning); null when the course has no pair */
+  languagePair?: LanguagePairRef;
   published?: boolean;
   requiredTier?: CourseRequiredTier;
   /** Настройки практики (JSONB) */

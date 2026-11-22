@@ -212,6 +212,68 @@ describe('transformToV4 — course root', () => {
     expect(bundle.stats).toEqual({ programs: 2, lessons: 2, scenarios: 1, cards: 1 });
   });
 
+  it('пишет реальную языковую пару курса без дефолтов', () => {
+    const pairs = [
+      { known: 'ru', learning: 'cpp' },
+      { known: 'ru', learning: 'perl' },
+      { known: 'ru', learning: 'zh' },
+    ];
+
+    for (const pair of pairs) {
+      const courseWithPair = entity('course-1', 'course', {
+        ...course.data,
+        languagePair: pair,
+      });
+
+      const bundle = transformToV4(
+        makeEntities({ courses: [courseWithPair] }),
+        {},
+        undefined,
+        'course',
+        'course-1',
+      );
+
+      expect(bundle.course.languagePair).toEqual(pair);
+    }
+  });
+
+  it('падает с понятной ошибкой, если пара курса не задана', () => {
+    const courseWithoutPair = entity('course-1', 'course', {
+      id: 'course-1',
+      title: 'Курс',
+      description: '',
+      programIds: [],
+      published: true,
+    });
+
+    expect(() =>
+      transformToV4(
+        makeEntities({ courses: [courseWithoutPair] }),
+        {},
+        undefined,
+        'course',
+        'course-1',
+      ),
+    ).toThrow(/языковую пару курса/);
+  });
+
+  it('падает, если пара курса частичная или языки совпадают', () => {
+    const partial = entity('course-1', 'course', {
+      ...course.data,
+      languagePair: { known: 'ru' },
+    });
+    const same = entity('course-1', 'course', {
+      ...course.data,
+      languagePair: { known: 'ru', learning: 'ru' },
+    });
+
+    for (const invalid of [partial, same]) {
+      expect(() =>
+        transformToV4(makeEntities({ courses: [invalid] }), {}, undefined, 'course', 'course-1'),
+      ).toThrow(/языковую пару курса/);
+    }
+  });
+
   it('не содержит ни одного ID-подобного ключа', () => {
     const bundle = transformToV4(fullEntities(), {}, undefined, 'course', 'course-1');
     expect(collectIdKeys(bundle)).toEqual([]);
@@ -366,6 +428,24 @@ describe('validateCourseBundleV4', () => {
     const result = validateCourseBundleV4(validBundle());
     expect(result.errors).toEqual([]);
     expect(result.valid).toBe(true);
+  });
+
+  it('отклоняет пакет без языковой пары курса', () => {
+    const bundle = validBundle() as unknown as { course: Record<string, unknown> };
+    delete bundle.course['languagePair'];
+
+    const result = validateCourseBundleV4(bundle as unknown as CourseBundleV4);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((error) => error.startsWith('V4_LANGUAGE_PAIR_REQUIRED'))).toBe(true);
+  });
+
+  it('отклоняет пару с совпадающими языками', () => {
+    const bundle = validBundle();
+    bundle.course.languagePair = { known: 'ru', learning: 'ru' };
+
+    const result = validateCourseBundleV4(bundle);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((error) => error.startsWith('V4_LANGUAGE_PAIR_INVALID'))).toBe(true);
   });
 
   it('отклоняет ID-поля на любой глубине', () => {

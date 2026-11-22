@@ -21,6 +21,7 @@ export interface CardExport {
   programId?: number;
   lessonId?: number;
   scenarioId?: number;
+  languagePairId?: number;
   createdAt?: string;
   updatedAt?: string;
   authoringIdea?: string;

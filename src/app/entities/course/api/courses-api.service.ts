@@ -14,6 +14,7 @@ import { buildCourseSearchParams } from './mock/courses-api.params.utils';
 import type {
   CourseCatalogPort,
   CourseExportBundle,
+  CourseExportCourse,
   CourseWritePayload,
 } from '../repository/course-catalog.port';
 import { AuthStore } from '../../auth/services/auth.store';
@@ -499,17 +500,83 @@ export class CoursesApiService implements CourseCatalogPort {
   /**
    * Retrieves a self-contained export bundle for a course.
    *
+   * @remarks
+   * Backend отдаёт курсы в DTO-форме (`courseDescription`, `practiceSettings`
+   * строкой, плоские `authoring*`, `languagePairId` без кодов). Здесь они
+   * приводятся к доменной форме так же, как в `getById`, иначе course-root
+   * экспорт в v4 теряет `description`/`practiceSettings`/`authoring`, а
+   * `languagePair` подменяется дефолтом `ru/en`.
+   *
    * @param courseId - The course ID.
-   * @returns The export bundle with flat arrays: courses, programs, lessons, scenarios, cards, cardIndexMeta.
+   * @returns The export bundle with flat arrays: courses, programs, lessons, scenarios, cards, cardIndexMeta, warnings.
    *
    * @example
    * ```ts
    * const bundle = await coursesApi.getBundle('course-123');
    * ```
    */
-  getBundle(courseId: string): Promise<CourseExportBundle> {
-    return firstValueFrom(
+  async getBundle(courseId: string): Promise<CourseExportBundle> {
+    const data = await firstValueFrom(
       this.http.get<ApiResponse<CourseExportBundle>>(buildApiUrl(`/courses/${courseId}/bundle`)),
     ).then((response) => response.data);
+
+    const courses = await Promise.all(
+      (data.courses ?? []).map((course) =>
+        this.normalizeBundleCourse(course as unknown as Record<string, unknown>),
+      ),
+    );
+
+    return { ...data, courses };
+  }
+
+  /**
+   * Нормализует курс бандла: DTO → доменная форма без дефолтов.
+   *
+   * @param course — сырой курс из `GET /courses/{id}/bundle`.
+   * @returns Курс с восстановленными полями и парой (если она задана).
+   */
+  private async normalizeBundleCourse(
+    course: Record<string, unknown>,
+  ): Promise<CourseExportCourse> {
+    // `normalizeCourseData` мутирует объект — копируем, чтобы не портить
+    // ответ бандла, который может переиспользоваться вызывающим кодом.
+    const normalized = await this.normalizeCourseData({ ...course });
+    const languagePair = this.readLanguagePair(normalized);
+
+    if (languagePair) {
+      normalized['languagePair'] = languagePair;
+    } else {
+      // Частичную пару не дополняем `ru/en`: экспорт должен упасть с
+      // понятной ошибкой, а не записать неверные данные.
+      delete normalized['languagePair'];
+    }
+
+    return normalized as unknown as CourseExportCourse;
+  }
+
+  /**
+   * Читает языковую пару из нормализованного курса без подстановки дефолтов.
+   *
+   * @param data — нормализованный курс.
+   * @returns Пара, если заданы оба кода и они различаются; иначе `undefined`.
+   */
+  private readLanguagePair(data: Record<string, unknown>): LanguagePair | undefined {
+    const raw = data['languagePair'];
+    if (!raw || typeof raw !== 'object') {
+      return undefined;
+    }
+
+    const pair = raw as { known?: unknown; learning?: unknown };
+    const known = typeof pair.known === 'string' ? pair.known.trim() : '';
+    const learning = typeof pair.learning === 'string' ? pair.learning.trim() : '';
+
+    if (!known || !learning || known === learning) {
+      return undefined;
+    }
+
+    return {
+      known: known as ContentLanguage,
+      learning: learning as ContentLanguage,
+    };
   }
 }

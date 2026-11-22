@@ -85,6 +85,7 @@
 9. **Внешние справочники — кодами.** `languagePair: { known, learning }` (`ContentLanguage`), `sourceAuthor: { login }`. Числовых FK нет.
 10. **`scope`/`root` присутствуют всегда.** Для course-root это `{ kind: 'course', ref: 'c0', ... }`, `ancestors: []`. Единая форма упрощает парсер.
 11. **`updatedAt`/`createdAt` — информационные.** Импорт по умолчанию ставит `NOW()`; `preserveTimestamps: true` — только для round-trip тестов.
+12. **Пара курса обязательна и без дефолта.** `course.languagePair` берётся из `GET /courses/{id}/bundle` → `courses[].languagePair` (бэкенд разрешает `language_pair_id` через `language_pairs`). Если пара не задана, неполная или `known === learning`, экспорт завершается ошибкой (`V4_LANGUAGE_PAIR_REQUIRED` / `V4_LANGUAGE_PAIR_INVALID`), подстановка `ru/en` запрещена. Предупреждение бэкенда `COURSE_LANGUAGE_PAIR_MISSING` доходит до UI.
 
 ### 3.2 TypeScript-типы
 

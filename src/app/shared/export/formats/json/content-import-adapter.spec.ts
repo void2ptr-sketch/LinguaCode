@@ -115,6 +115,8 @@ describe('buildContentImportRequest', () => {
     });
     expect(result.request.courses).toHaveLength(1);
     expect(result.request.courses?.[0].languagePairId).toBe(7);
+    // Коды пары передаются рядом с ID: бэкенд сверяет их и сообщает о расхождении.
+    expect(result.request.courses?.[0].languagePair).toEqual({ known: 'ru', learning: 'en' });
     expect(result.request.programs?.[0].parentKey).toBe(COURSE_REF);
     expect(result.request.lessons?.[0].parentKey).toBe(PROGRAM_REF);
     expect(result.request.scenarios?.[0].parentKey).toBe(LESSON_REF);

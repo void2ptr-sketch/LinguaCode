@@ -4555,6 +4555,22 @@
           }
         }
       },
+      "LanguagePairRef": {
+        "type": "object",
+        "description": "Resolved language pair codes (known → learning)",
+        "properties": {
+          "known": {
+            "type": "string",
+            "description": "Code of the known language",
+            "example": "ru"
+          },
+          "learning": {
+            "type": "string",
+            "description": "Code of the learning language",
+            "example": "cpp"
+          }
+        }
+      },
       "LanguagePairResponse": {
         "type": "object",
         "description": "Single resource API response wrapper",
@@ -4608,6 +4624,10 @@
           "courseDescription": { "type": "string" },
           "authorId": { "type": "integer", "format": "int64" },
           "languagePairId": { "type": "integer", "format": "int64" },
+          "languagePair": {
+            "$ref": "#/components/schemas/LanguagePairRef",
+            "description": "Resolved language pair codes (known → learning); null when the course has no pair"
+          },
           "published": { "type": "boolean" },
           "requiredTier": { "type": "string", "enum": ["FREE", "STARTER", "GROWTH", "PREMIUM"] },
           "practiceSettings": { "type": "string", "description": "Настройки практики (JSONB)" },
@@ -4718,7 +4738,23 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/ScenarioExport" }
           },
-          "cards": { "type": "array", "items": { "$ref": "#/components/schemas/CardExport" } }
+          "cards": { "type": "array", "items": { "$ref": "#/components/schemas/CardExport" } },
+          "warnings": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CourseExportWarning" }
+          }
+        }
+      },
+      "CourseExportWarning": {
+        "type": "object",
+        "description": "Non-fatal warning of a course export bundle",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Machine-readable warning code",
+            "example": "COURSE_LANGUAGE_PAIR_MISSING"
+          },
+          "courseId": { "type": "integer", "format": "int64", "description": "Affected course ID" }
         }
       },
       "CourseImportNodeDto": {
@@ -4738,7 +4774,11 @@
           "createdAt": { "type": "string" },
           "updatedAt": { "type": "string" },
           "languagePairId": { "type": "integer", "format": "int64" },
-          "description": { "type": "string" }
+          "description": { "type": "string" },
+          "languagePair": {
+            "$ref": "#/components/schemas/LanguagePairRef",
+            "description": "Resolved language pair codes (known → learning); optional"
+          }
         }
       },
       "CourseJourney": {
@@ -5152,6 +5192,7 @@
           "slug": { "type": "string" },
           "description": { "type": "string" },
           "programId": { "type": "integer", "format": "int64" },
+          "languagePairId": { "type": "integer", "format": "int64" },
           "order": { "type": "integer", "format": "int32" },
           "prerequisiteLessonIds": { "type": "string" },
           "scenarioIds": { "type": "array", "items": { "type": "integer", "format": "int64" } },
@@ -5601,6 +5642,7 @@
           "programId": { "type": "integer", "format": "int64" },
           "lessonId": { "type": "integer", "format": "int64" },
           "scenarioId": { "type": "integer", "format": "int64" },
+          "languagePairId": { "type": "integer", "format": "int64" },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" },
           "authoringIdea": { "type": "string" },

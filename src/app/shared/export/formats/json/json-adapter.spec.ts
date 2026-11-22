@@ -48,6 +48,7 @@ describe('JsonFormatAdapter', () => {
         course: entity('course-1', 'course', {
           id: 'course-1',
           title: 'Курс',
+          languagePair: { known: 'ru', learning: 'en' },
           programIds: ['program-1'],
         }),
       },
@@ -192,6 +193,7 @@ describe('JsonFormatAdapter', () => {
             id: 'course-1',
             title: 'Course',
             slug: 'course-zh-a1',
+            languagePair: { known: 'ru', learning: 'zh' },
             programIds: [],
           }),
         ],

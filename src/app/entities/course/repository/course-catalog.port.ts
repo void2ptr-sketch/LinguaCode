@@ -2,12 +2,40 @@ import type { LanguagePair } from '../../language-pair/model/language-pair.types
 import type { Card, CardIndexMetaOverride } from '../../card/model';
 import type { Scenario } from '../../scenario/model';
 import type {
+  Course,
   CourseIndexEntry,
   CoursePracticeSettings,
   CourseSearchCriteria,
   CourseSearchPage,
   CourseWithPrograms,
 } from '../model';
+
+/**
+ * Курс в экспортном бандле.
+ *
+ * @remarks
+ * Доменная форма `Course`, но языковая пара опциональна: бэкенд отдаёт
+ * `languagePair: null`/без поля, если у курса не задан `language_pair_id`.
+ * Такой курс нельзя молча приводить к `ru/en` — экспорт обязан упасть с
+ * понятной ошибкой (см. `transformToV4`).
+ */
+export type CourseExportCourse = Omit<Course, 'languagePair'> & {
+  /** Пара курса; `undefined`/`null`, если в БД не задана. */
+  languagePair?: LanguagePair | null;
+};
+
+/**
+ * Нефатальное предупреждение бандла экспорта (`CourseExportWarning` из OpenAPI).
+ *
+ * @remarks
+ * Пример: `COURSE_LANGUAGE_PAIR_MISSING` — у курса не заполнена языковая пара.
+ */
+export type CourseExportWarning = {
+  /** Машиночитаемый код предупреждения. */
+  code?: string;
+  /** ID курса, к которому относится предупреждение. */
+  courseId?: number;
+};
 
 /**
  * Self-contained export payload for a course (flat v2 format).
@@ -19,7 +47,7 @@ import type {
  */
 export type CourseExportBundle = {
   /** Resolved courses (seed + overlay). */
-  courses: readonly import('../model').Course[];
+  courses: readonly CourseExportCourse[];
   /** Resolved programs (seed + overlay). */
   programs: readonly import('../../program/model').Program[];
   /** Resolved lessons (seed + overlay). */
@@ -30,6 +58,8 @@ export type CourseExportBundle = {
   cards: readonly Card[];
   /** Card index metadata from the user-content overlay (optional — may be empty on backend). */
   cardIndexMeta?: Record<string, CardIndexMetaOverride>;
+  /** Нефатальные предупреждения бэкенда (например, `COURSE_LANGUAGE_PAIR_MISSING`). */
+  warnings?: readonly CourseExportWarning[];
 };
 
 /**

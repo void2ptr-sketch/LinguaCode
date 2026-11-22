@@ -153,7 +153,14 @@ function makeScenario(
 /** Базовый bundle: course → program → lesson. */
 function makeBundle(overrides: JsonRecord = {}): JsonRecord {
   return {
-    courses: [{ id: 'course-1', title: 'Курс', programIds: ['program-1'] }],
+    courses: [
+      {
+        id: 'course-1',
+        title: 'Курс',
+        languagePair: { known: 'ru', learning: 'en' },
+        programIds: ['program-1'],
+      },
+    ],
     programs: [
       {
         id: 'program-1',

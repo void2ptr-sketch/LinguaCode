@@ -272,6 +272,50 @@ describe('ExplorerTreeComponent (DOM rendering)', () => {
     }
   });
 
+  it('показывает фильтр языковых пар при 3+ парах и фильтрует корни', async () => {
+    const search = TestBed.inject(CourseSearchService);
+    vi.mocked(search.search).mockResolvedValue({
+      items: [
+        courseEntry,
+        {
+          ...courseEntry,
+          id: 'course-2',
+          title: 'Китайский A1',
+          languagePairSummary: 'ru→zh',
+          learningLanguage: 'zh',
+        },
+        {
+          ...courseEntry,
+          id: 'course-3',
+          title: 'Perl для собеседований',
+          languagePairSummary: 'ru→perl',
+          learningLanguage: 'perl',
+        },
+      ],
+      totalItems: 3,
+    } as never);
+
+    const store = TestBed.inject(ContentExplorerStore);
+    const treeFixture = TestBed.createComponent(ExplorerTreeComponent);
+    const el = treeFixture.nativeElement as HTMLElement;
+
+    await store.loadRoots();
+    treeFixture.detectChanges();
+
+    // `CourseIndexEntry` не содержит `languagePair` — ключ строится из
+    // `knownLanguage`/`learningLanguage`, иначе фильтр никогда не показывался.
+    expect(el.querySelector('.explorer-tree__language-filter')).not.toBeNull();
+
+    (treeFixture.componentInstance as unknown as { togglePair(key: string): void }).togglePair(
+      'ru→zh',
+    );
+    treeFixture.detectChanges();
+
+    expect(el.textContent).toContain('Китайский A1');
+    expect(el.textContent).not.toContain('Английский A1');
+    expect(el.textContent).not.toContain('Perl для собеседований');
+  });
+
   it('selecting a node does not recurse infinitely', async () => {
     const store = TestBed.inject(ContentExplorerStore);
     const treeFixture = TestBed.createComponent(ExplorerTreeComponent);

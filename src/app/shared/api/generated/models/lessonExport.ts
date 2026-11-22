@@ -14,6 +14,7 @@ export interface LessonExport {
   slug?: string;
   description?: string;
   programId?: number;
+  languagePairId?: number;
   order?: number;
   prerequisiteLessonIds?: string;
   scenarioIds?: number[];

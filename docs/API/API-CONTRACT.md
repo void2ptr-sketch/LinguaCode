@@ -340,6 +340,19 @@ type LanguagePairDto = {
 
 > **`languagePairId`** — опционально. Numeric ID из `language_pairs.id`. Фронтенд передаёт `languagePairId` и (для обратной совместимости) `languagePair` (code pair). Бэкенд предпочитает `languagePairId`.
 
+### Экспортный бандл курса (`GET /courses/:id/bundle`)
+
+Ответ — `CourseExportResponse`: `courses[]`, `programs[]`, `lessons[]`, `scenarios[]`, `cards[]` и `warnings[]`.
+
+| Поле                       | Тип                             | Описание                                                                           |
+| -------------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
+| `courses[].languagePairId` | `number \| null`                | Numeric FK; сохраняется для обратной совместимости                                 |
+| `courses[].languagePair`   | `{ known?, learning? } \| null` | Коды языков, разрешённые из `language_pairs`; `null`/нет поля, если пара не задана |
+| `warnings[].code`          | `string`                        | Машиночитаемый код, например `COURSE_LANGUAGE_PAIR_MISSING`                        |
+| `warnings[].courseId`      | `number`                        | ID курса, к которому относится предупреждение                                      |
+
+> **`languagePair` в бандле — источник истины для v4-экспорта.** Фронтенд не подставляет дефолт `ru/en`: `CoursesApiService.getBundle()` нормализует курсы (пара из бандла → резолв по `languagePairId` через `/language-pairs` → отсутствие), а `transformToV4` при отсутствии/неполной паре прерывает экспорт с ошибкой. `warnings` пробрасываются в `CourseExportBundle` и показываются в UI экспорта.
+
 ### Настройки практики (`practiceSettings`)
 
 ```typescript

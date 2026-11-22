@@ -1,6 +1,6 @@
 {
   "formatVersion": 4,
-  "exportedAt": "2026-11-22T05:31:56.832Z",
+  "exportedAt": "2026-11-22T07:13:39.180Z",
   "scope": {
     "kind": "course",
     "ref": "c0",
@@ -22,7 +22,7 @@
   "course": {
     "ref": "c0",
     "title": "Демострационные курсы",
-    "description": "",
+    "description": "Демо-программа ru→en: обзор всех v_lp_id3 типов карточек, по сценарию на каждый тип.",
     "languagePair": {
       "known": "ru",
       "learning": "en"
@@ -615,7 +615,13 @@
       }
     ],
     "slug": "course-demo-card-kinds",
-    "updatedAt": "2026-11-19T10:42:49.311161Z"
+    "updatedAt": "2026-11-19T10:42:49.311161Z",
+    "practiceSettings": {
+      "mode": "guided",
+      "allowDifficultyFilter": false,
+      "requireLessonForScenarios": true,
+      "enforceLessonPrerequisites": true
+    }
   },
   "stats": {
     "programs": 1,

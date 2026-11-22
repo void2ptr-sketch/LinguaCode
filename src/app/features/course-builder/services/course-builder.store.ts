@@ -448,7 +448,9 @@ export class CourseBuilderStore {
       );
 
       if (!result) {
-        this.exportError.set('Не удалось собрать пакет: курс не найден');
+        this.exportError.set(
+          'Не удалось собрать пакет: курс не найден или у курса не задана языковая пара',
+        );
         return null;
       }
 

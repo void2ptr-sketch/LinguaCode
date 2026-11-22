@@ -37,7 +37,9 @@ import type {
  */
 export function collectCourseBundle(
   courseId: string,
-  courses: readonly import('../model').Course[],
+  // Курсы из бандла могут не иметь пары (`CourseExportCourse`) — для v2-сборки
+  // она не используется, а `Course` сюда по-прежнему подходит.
+  courses: readonly import('../repository/course-catalog.port').CourseExportCourse[],
   programs: readonly import('../../program/model').Program[],
   lessons: readonly import('../model').Lesson[],
   scenarios: readonly Scenario[],
@@ -50,6 +52,16 @@ export function collectCourseBundle(
   const course = courses.find((c) => c.id === courseId);
   if (!course) {
     errors.push(`Курс ${courseId} не найден в каталоге`);
+    return null;
+  }
+
+  // 1a. Пара курса обязательна: v2-пакет не должен молча получить `ru/en`.
+  const languagePair = course.languagePair;
+  if (!languagePair) {
+    errors.push(
+      `Курс «${course.title}» (${courseId}) не имеет языковой пары. ` +
+        'Задайте пару курса перед экспортом.',
+    );
     return null;
   }
 
@@ -288,6 +300,7 @@ export function collectCourseBundle(
       sourceAuthorId: course.authorId,
       course: {
         ...course,
+        languagePair,
         // Гарантируем presence обязательных полей v2
         authorId: course.authorId ?? course.authorId,
         slug: course.slug,
@@ -431,6 +444,18 @@ export function validateCourseBundleV4(bundle: CourseBundleV4): CourseBundleVali
   };
 
   const courseRef = registerRef(bundle.course.ref, 'c0', 'course');
+
+  // 2a. Языковая пара курса обязательна: дефолт `ru/en` в v4 запрещён.
+  const coursePair = bundle.course.languagePair;
+  const known = typeof coursePair?.known === 'string' ? coursePair.known.trim() : '';
+  const learning = typeof coursePair?.learning === 'string' ? coursePair.learning.trim() : '';
+  if (!known || !learning) {
+    errors.push(v4Error('V4_LANGUAGE_PAIR_REQUIRED', 'course.languagePair'));
+  } else if (known === learning) {
+    errors.push(
+      v4Error('V4_LANGUAGE_PAIR_INVALID', 'course.languagePair', 'known и learning совпадают'),
+    );
+  }
 
   bundle.course.programs.forEach((program, programIndex) => {
     const programRef = registerRef(
