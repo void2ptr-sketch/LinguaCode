@@ -38,6 +38,22 @@ const extractProgramId = (url: string): string | null => {
 };
 
 /**
+ * Extracts the program ID from a "programs/:programId/move" URL.
+ *
+ * @param url - The request URL.
+ * @returns The program ID, or `null` if the URL does not target a program move.
+ */
+const extractProgramMoveId = (url: string): string | null => {
+  const prefix = `${buildApiUrl('/programs/')}`;
+  if (!url.includes(prefix)) {
+    return null;
+  }
+
+  const rest = url.slice(url.indexOf(prefix) + prefix.length).split(/[?#]/)[0];
+  return /^([^/]+)\/move$/.exec(rest)?.[1] ?? null;
+};
+
+/**
  * Extracts the course ID from a "programs/by-course/:courseId" URL.
  *
  * @param url - The request URL.
@@ -57,7 +73,7 @@ const extractCourseIdFromByCourse = (url: string): string | null => {
  *
  * @remarks
  * Handles GET (search, getById, getByCourse), POST (create), PUT (update),
- * and DELETE requests for the programs endpoint. Delegates to
+ * PATCH (move) and DELETE requests for the programs endpoint. Delegates to
  * `ProgramsCatalogMockHandler` for data operations.
  *
  * @param req - The outgoing HTTP request.
@@ -82,6 +98,16 @@ export const programsApiMockInterceptor: HttpInterceptorFn = (req, next) => {
   const courseId = extractCourseIdFromByCourse(req.url);
   if (req.method === 'GET' && courseId) {
     return defer(() => handler.getByCourse(courseId)).pipe(
+      map((data) => new HttpResponse({ status: 200, body: { data } })),
+    );
+  }
+
+  const moveProgramId = extractProgramMoveId(req.url);
+  if (req.method === 'PATCH' && moveProgramId) {
+    const raw = req.body as { courseId?: number | string };
+    const targetCourseId = String(raw.courseId ?? '');
+
+    return defer(() => handler.moveProgram(moveProgramId, targetCourseId)).pipe(
       map((data) => new HttpResponse({ status: 200, body: { data } })),
     );
   }

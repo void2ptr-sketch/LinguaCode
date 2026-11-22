@@ -445,9 +445,7 @@ function normalizeToneMarks(raw: unknown): ToneMark[] {
     return [];
   }
 
-  const tones = raw
-    .map(normalizeToneMark)
-    .filter((tone): tone is ToneMark => tone !== null);
+  const tones = raw.map(normalizeToneMark).filter((tone): tone is ToneMark => tone !== null);
 
   return [...new Set(tones)];
 }

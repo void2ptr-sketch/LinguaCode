@@ -29,7 +29,9 @@ import type {
   ProgramResponse,
   ProgramCreateRequest,
   ProgramUpdateRequest,
+  ProgramMoveRequest,
   ProgramWithLessonsList,
+  ProgramWithLessonsResponse,
   LessonList,
 } from '../../../shared/api/generated/models';
 
@@ -288,6 +290,40 @@ export class ProgramsApiService implements ProgramCatalogPort {
     ).then((response) => {
       const raw = response.data as Record<string, unknown>;
       return mapProgram(raw);
+    });
+  }
+
+  /**
+   * Moves a program to another course.
+   *
+   * @remarks
+   * Mirrors `PATCH /programs/{programId}/move`. The backend preserves the
+   * program ID, lessons, scenarios, cards and learning results, derives
+   * `languagePairId` from the target course, and rejects moves between
+   * different language pairs with `409 Conflict`.
+   *
+   * @param programId - The program ID.
+   * @param courseId - The target course ID.
+   * @returns The moved program with lessons resolved.
+   */
+  moveProgram(programId: string, courseId: string): Promise<ProgramWithLessons> {
+    const body: ProgramMoveRequest = {
+      // Backend expects a numeric course ID (BIGINT); slug IDs pass through
+      // unchanged for the mock backend (mirrors `create()`).
+      courseId: toNumericId(courseId) as number,
+    };
+    return firstValueFrom(
+      this.http
+        .patch<ProgramWithLessonsResponse>(buildApiUrl(`/programs/${programId}/move`), body)
+        .pipe(
+          catchError((error: HttpErrorResponse) => {
+            this.logger.error('ProgramsApiService.moveProgram', error);
+            return throwError(() => error);
+          }),
+        ),
+    ).then((response) => {
+      const raw = response.data as Record<string, unknown>;
+      return mapProgramWithLessons(raw);
     });
   }
 

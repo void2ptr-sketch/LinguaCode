@@ -230,21 +230,23 @@ type LanguagePairDto = {
 | GET    | `/programs/by-course/:courseId` | Программы курса                        |
 | POST   | `/programs`                     | Создание программы (201)               |
 | PUT    | `/programs/:id`                 | Обновление программы (403 на чужой)    |
+| PATCH  | `/programs/:programId/move`     | Перенос программы в другой курс        |
 | DELETE | `/programs/:id`                 | Удаление программы                     |
 
 Пейлоад записи: `ProgramWritePayload` (`courseId`, `title`, `description`, `lessonIds`, `order`, `requiredTier`, `languagePairId?`, `published?`).
+Пейлоад переноса: `ProgramMoveRequest` (`courseId`). Бэкенд сохраняет ID программы, уроки, сценарии, карточки и результаты обучения, а `languagePairId` выводит из целевого курса. Перенос в курс другой языковой пары возвращает `409 Conflict`.
 
 ### Поля `ProgramWritePayload`
 
-| Поле                 | Create   | Update   | Описание                                  |
-| -------------------- | -------- | -------- | ----------------------------------------- |
-| `title`              | required | optional | Название (1–200 символов)                 |
-| `programDescription` | optional | optional | Описание для каталога (из `description`)  |
-| `courseId`           | required | —        | ID родительского курса (BIGINT)           |
-| `requiredTier`       | required | required | `FREE` / `STARTER` / `GROWTH` / `PREMIUM` |
-| `order`              | optional | optional | Порядок в курсе (по умолчанию 0)          |
-| `languagePairId`     | optional | optional | Пара языков (извлекается из курса)        |
-| `published`          | —        | optional | Опубликовать (только update)              |
+| Поле                 | Create   | Update   | Описание                                                                                       |
+| -------------------- | -------- | -------- | ---------------------------------------------------------------------------------------------- |
+| `title`              | required | optional | Название (1–200 символов)                                                                      |
+| `programDescription` | optional | optional | Описание для каталога (из `description`)                                                       |
+| `courseId`           | required | —        | ID родительского курса (BIGINT); для смены курса используйте `PATCH /programs/:programId/move` |
+| `requiredTier`       | required | required | `FREE` / `STARTER` / `GROWTH` / `PREMIUM`                                                      |
+| `order`              | optional | optional | Порядок в курсе (по умолчанию 0)                                                               |
+| `languagePairId`     | optional | optional | Пара языков (извлекается из курса)                                                             |
+| `published`          | —        | optional | Опубликовать (только update)                                                                   |
 
 > **`requiredTier`** — обязательное поле. Без него бэкенд возвращает 400 Bad Request.
 > **`languagePairId`** — опционально. Фронтенд извлекает из `Course` при создании.

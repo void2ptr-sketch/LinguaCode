@@ -5,7 +5,10 @@ import { ProgramsCatalogMockHandler } from './programs-catalog.mock.handler';
 import { ContentSeedRepository } from '../../../content-seed/content-seed.repository';
 import type { ProgramSearchCriteria } from '../../model';
 import type { ProgramWritePayload } from '../../repository/program-catalog.port';
-import { seedTestContentCache } from '../../../content-seed/content-seed.test-utils';
+import {
+  getTestDefaultCourseCatalog,
+  seedTestContentCache,
+} from '../../../content-seed/content-seed.test-utils';
 
 describe('ProgramsCatalogMockHandler', () => {
   let handler: ProgramsCatalogMockHandler;
@@ -235,6 +238,102 @@ describe('ProgramsCatalogMockHandler', () => {
       requiredTier: 'FREE',
     };
     await expect(handler.update('non-existent-program-id-12345', payload)).rejects.toThrow();
+  });
+
+  // ── move ──
+
+  it('should move a program to another course and persist it', async () => {
+    const catalog = getTestDefaultCourseCatalog();
+    const sourceCourse = catalog.courses.find((course) => course.id === 'course-zh-radicals-214');
+    const targetCourse = catalog.courses.find(
+      (course) =>
+        course.id !== sourceCourse?.id &&
+        course.languagePair.known === sourceCourse?.languagePair.known &&
+        course.languagePair.learning === sourceCourse?.languagePair.learning,
+    );
+    if (!sourceCourse || !targetCourse) {
+      return;
+    }
+
+    const created = await handler.create({
+      title: 'Movable Program',
+      description: '',
+      courseId: sourceCourse.id,
+      lessonIds: [],
+      order: 999,
+      requiredTier: 'FREE',
+    });
+
+    const moved = await handler.moveProgram(created.id, targetCourse.id);
+
+    expect(moved.courseId).toBe(targetCourse.id);
+    expect(moved.languagePairId).toBe(targetCourse.languagePairId ?? created.languagePairId);
+
+    // Reload from the overlay to prove the placement survived persistence.
+    handler.resetCache();
+    const reloaded = await handler.getById(created.id);
+    expect(reloaded.courseId).toBe(targetCourse.id);
+  });
+
+  it('should reject moving a program to a course of another language pair', async () => {
+    const catalog = getTestDefaultCourseCatalog();
+    const sourceCourse = catalog.courses.find((course) => course.id === 'course-zh-radicals-214');
+    const targetCourse = catalog.courses.find(
+      (course) =>
+        course.id !== sourceCourse?.id &&
+        (course.languagePair.known !== sourceCourse?.languagePair.known ||
+          course.languagePair.learning !== sourceCourse?.languagePair.learning),
+    );
+    if (!sourceCourse || !targetCourse) {
+      return;
+    }
+
+    const created = await handler.create({
+      title: 'Cross Pair Program',
+      description: '',
+      courseId: sourceCourse.id,
+      lessonIds: [],
+      order: 999,
+      requiredTier: 'FREE',
+    });
+
+    await expect(handler.moveProgram(created.id, targetCourse.id)).rejects.toThrow();
+  });
+
+  it('should throw 404 when moving a program to a missing course', async () => {
+    const created = await handler.create({
+      title: 'Missing Target Program',
+      description: '',
+      courseId: 'course-zh-radicals-214',
+      lessonIds: [],
+      order: 999,
+      requiredTier: 'FREE',
+    });
+
+    await expect(handler.moveProgram(created.id, 'non-existent-course-id-12345')).rejects.toThrow();
+  });
+
+  it('should preserve courseId and lessonIds on an update without placement fields', async () => {
+    const created = await handler.create({
+      title: 'Preserve Program',
+      description: '',
+      courseId: 'course-zh-radicals-214',
+      lessonIds: ['lesson-1'],
+      order: 999,
+      requiredTier: 'FREE',
+    });
+
+    const updated = await handler.update(created.id, {
+      title: 'Updated Preserve Program',
+      description: '',
+      courseId: '',
+      lessonIds: [],
+      order: 5,
+      requiredTier: 'FREE',
+    });
+
+    expect(updated.courseId).toBe('course-zh-radicals-214');
+    expect(updated.lessonIds).toEqual(['lesson-1']);
   });
 
   // ── delete ──

@@ -250,6 +250,14 @@ Page-компонент — orchestrator: открывает диалоги би
 поиск перед перемещением сбрасывается (`clearSearch()`), иначе дерево рендерится
 из поискового overlay.
 
+Перенос программы между курсами выполняется через
+`PATCH /programs/{programId}/move` (`ProgramMoveRequest { courseId }`).
+Бэкенд сохраняет ID программы, уроки, сценарии, карточки и результаты
+обучения, а `languagePairId` выводит из целевого курса. Перенос в курс другой
+языковой пары возвращает `409 Conflict`. Контракт описан в
+[API-CONTRACT.md](../API/API-CONTRACT.md) и
+[BACKEND-TICKETS.program-move.md](../API/BACKEND-TICKETS.program-move.md).
+
 Перенос урока между треками выполняется через
 `PATCH /lessons/{lessonId}/move` (`LessonMoveRequest { programId }`).
 Бэкенд сохраняет ID урока, сценарии и пререквизиты, а `courseId` /

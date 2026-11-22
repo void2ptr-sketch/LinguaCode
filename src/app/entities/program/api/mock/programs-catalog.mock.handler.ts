@@ -169,13 +169,16 @@ export class ProgramsCatalogMockHandler {
     const existing = programs[idx];
     const updated: Program = {
       ...existing,
-      courseId: payload.courseId,
+      // The regular update payload does not carry placement: preserve the
+      // current course/language pair unless they are explicitly provided.
+      courseId: payload.courseId || existing.courseId,
       title: payload.title,
       description: payload.description,
-      lessonIds: payload.lessonIds,
+      // Lesson composition is managed elsewhere; an omitted list must not wipe it.
+      lessonIds: payload.lessonIds.length > 0 ? payload.lessonIds : existing.lessonIds,
       order: payload.order,
       requiredTier: payload.requiredTier,
-      languagePairId: payload.languagePairId,
+      languagePairId: payload.languagePairId ?? existing.languagePairId,
       published: payload.published,
       updatedAt: new Date().toISOString(),
       authoringIdea: payload.authoringIdea,
@@ -186,6 +189,80 @@ export class ProgramsCatalogMockHandler {
     this.persist();
 
     return updated;
+  }
+
+  /**
+   * Moves a program to another course.
+   *
+   * @remarks
+   * Mirrors `PATCH /programs/{programId}/move`: the program ID, lessons,
+   * scenarios, cards and learning results are preserved; the language pair is
+   * derived from the target course. Moving to a course of another language
+   * pair is rejected with `409 Conflict`.
+   *
+   * @param programId - The program ID.
+   * @param courseId - The target course ID.
+   * @returns The moved program with lessons resolved.
+   * @throws `HttpErrorResponse` with status 404 if the program or course is
+   *   missing, or 409 if the target course belongs to another language pair.
+   */
+  async moveProgram(programId: string, courseId: string): Promise<ProgramWithLessons> {
+    await this.ensureData();
+
+    const programs = this.catalog!.programs ?? [];
+    const idx = programs.findIndex((p) => p.id === programId);
+    if (idx === -1) {
+      throw notFound(`Программа '${programId}' не найдена`);
+    }
+
+    const targetCourse = this.catalog!.courses.find((course) => course.id === courseId);
+    if (!targetCourse) {
+      throw notFound(`Курс '${courseId}' не найден`);
+    }
+
+    const existing = programs[idx];
+    const targetLanguagePairId = targetCourse.languagePairId ?? existing.languagePairId;
+    const sourceCourse = this.catalog!.courses.find((course) => course.id === existing.courseId);
+    const pairMismatchById =
+      existing.languagePairId !== undefined &&
+      targetLanguagePairId !== undefined &&
+      existing.languagePairId !== targetLanguagePairId;
+    // Seeded fixtures may not carry numeric `languagePairId`; fall back to the
+    // language-pair codes so the mock still mirrors the backend 409 rule.
+    const pairMismatchByCodes =
+      (existing.languagePairId === undefined || targetCourse.languagePairId === undefined) &&
+      sourceCourse?.languagePair !== undefined &&
+      (sourceCourse.languagePair.known !== targetCourse.languagePair.known ||
+        sourceCourse.languagePair.learning !== targetCourse.languagePair.learning);
+
+    if (pairMismatchById || pairMismatchByCodes) {
+      throw conflict('Нельзя перенести программу в курс другой языковой пары');
+    }
+
+    const updated: Program = {
+      ...existing,
+      courseId,
+      languagePairId: targetLanguagePairId,
+      updatedAt: new Date().toISOString(),
+    };
+    programs[idx] = updated;
+
+    this.catalog!.lessons = (this.catalog!.lessons ?? []).map((lesson) =>
+      lesson.programId === programId
+        ? {
+            ...lesson,
+            courseId,
+            ...(targetLanguagePairId !== undefined ? { languagePairId: targetLanguagePairId } : {}),
+          }
+        : lesson,
+    );
+
+    this.persist();
+
+    const lessons = this.catalog!.lessons.filter((lesson) => lesson.programId === programId).sort(
+      (left, right) => left.order - right.order,
+    );
+    return { ...updated, lessons };
   }
 
   /**
@@ -226,4 +303,8 @@ export class ProgramsCatalogMockHandler {
 
 function notFound(message: string): HttpErrorResponse {
   return new HttpErrorResponse({ status: 404, statusText: 'Not Found', error: { message } });
+}
+
+function conflict(message: string): HttpErrorResponse {
+  return new HttpErrorResponse({ status: 409, statusText: 'Conflict', error: { message } });
 }

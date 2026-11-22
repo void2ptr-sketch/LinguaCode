@@ -26,9 +26,11 @@ import type {
   LessonList,
   ProgramCreateRequest,
   ProgramList,
+  ProgramMoveRequest,
   ProgramResponse,
   ProgramUpdateRequest,
   ProgramWithLessonsList,
+  ProgramWithLessonsResponse,
   ProgramsListParams,
   ProgramsSearchParams
 } from './models';
@@ -413,6 +415,47 @@ export class ProgramsService {
     );
   }
 /**
+ * Moves an existing program to another course within the same language pair. The program ID, lessons, scenarios, cards and learning results are preserved. Moving content between different language pairs is rejected with 409 Conflict.
+ * @summary Move program to another course
+ */
+ programsMove<TData = ProgramWithLessonsResponse>(programId: number,
+    programMoveRequest: ProgramMoveRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ programsMove<TData = ProgramWithLessonsResponse>(programId: number,
+    programMoveRequest: ProgramMoveRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ programsMove<TData = ProgramWithLessonsResponse>(programId: number,
+    programMoveRequest: ProgramMoveRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  programsMove<TData = ProgramWithLessonsResponse>(
+    programId: number,
+    programMoveRequest: ProgramMoveRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.patch<TData>(
+      `/api/v1/programs/${programId}/move`,
+      programMoveRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.patch<TData>(
+      `/api/v1/programs/${programId}/move`,
+      programMoveRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.patch<TData>(
+      `/api/v1/programs/${programId}/move`,
+      programMoveRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
  * Returns all lessons for a program, ordered by order field, with scenario IDs
  * @summary Get lessons by program
  */
@@ -591,6 +634,7 @@ export type ProgramsUpdateClientResult = NonNullable<ProgramResponse>
 export type ProgramsDeleteClientResult = NonNullable<void>
 export type ProgramsListClientResult = NonNullable<ProgramList>
 export type ProgramsCreateClientResult = NonNullable<ProgramResponse>
+export type ProgramsMoveClientResult = NonNullable<ProgramWithLessonsResponse>
 export type ProgramsGetLessonsClientResult = NonNullable<LessonList>
 export type ProgramsSearchClientResult = NonNullable<ProgramList>
 export type ProgramsGetBySlugClientResult = NonNullable<ProgramResponse>

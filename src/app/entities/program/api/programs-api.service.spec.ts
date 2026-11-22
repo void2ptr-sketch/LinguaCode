@@ -353,6 +353,46 @@ describe('ProgramsApiService', () => {
     expect(result.ideaUpdatedAt).toBe('2026-02-01T12:00:00.000Z');
   });
 
+  // ── move ──
+
+  it('should move a program to another course', async () => {
+    const promise = service.moveProgram('5', '10');
+
+    const req = httpMock.expectOne(matchUrl(buildApiUrl('/programs/5/move')));
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ courseId: 10 });
+    req.flush({
+      data: {
+        id: 5,
+        title: 'Moved',
+        courseId: 10,
+        languagePairId: 1,
+        lessonIds: [1],
+        order: 2,
+        updatedAt: '',
+        lessons: [],
+      },
+    });
+
+    const result = await promise;
+    expect(result.courseId).toBe('10');
+    expect(result.languagePairId).toBe(1);
+    expect(result.lessons).toEqual([]);
+  });
+
+  it('should pass slug course IDs through in move request', async () => {
+    const promise = service.moveProgram('5', 'course-zh');
+
+    const req = httpMock.expectOne(matchUrl(buildApiUrl('/programs/5/move')));
+    expect(req.request.body).toEqual({ courseId: 'course-zh' });
+    req.flush({
+      data: { id: 5, courseId: 'course-zh', lessonIds: [], order: 0, updatedAt: '' },
+    });
+
+    const result = await promise;
+    expect(result.courseId).toBe('course-zh');
+  });
+
   // ── delete ──
 
   it('should delete a program', async () => {

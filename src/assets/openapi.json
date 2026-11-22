@@ -2027,6 +2027,78 @@
         }
       }
     },
+    "/api/v1/programs/{programId}/move": {
+      "patch": {
+        "tags": ["Programs"],
+        "summary": "Move program to another course",
+        "description": "Moves an existing program to another course within the same language pair. The program ID, lessons, scenarios, cards and learning results are preserved. Moving content between different language pairs is rejected with 409 Conflict.",
+        "operationId": "programs.move",
+        "parameters": [
+          {
+            "name": "programId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ProgramMoveRequest" } }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Program moved",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProgramWithLessonsResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request body",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProgramWithLessonsResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProgramWithLessonsResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to the program or the target course",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProgramWithLessonsResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Program or target course not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProgramWithLessonsResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "Target course belongs to a different language pair",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProgramWithLessonsResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lessons/{lessonId}/move": {
       "patch": {
         "tags": ["Lessons"],
@@ -4894,6 +4966,14 @@
           "total": { "type": "integer", "format": "int64", "description": "Total item count" }
         }
       },
+      "ProgramMoveRequest": {
+        "type": "object",
+        "description": "Move program to another course request",
+        "properties": {
+          "courseId": { "type": "integer", "format": "int64", "description": "ID целевого курса" }
+        },
+        "required": ["courseId"]
+      },
       "ProgramNestedDto": {
         "type": "object",
         "description": "Nested program for course update",
@@ -4982,6 +5062,16 @@
             "items": { "$ref": "#/components/schemas/ProgramWithLessons" }
           },
           "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "ProgramWithLessonsResponse": {
+        "type": "object",
+        "description": "Single resource API response wrapper",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ProgramWithLessons",
+            "description": "Response data"
+          }
         }
       },
       "Lesson": {

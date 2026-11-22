@@ -150,6 +150,15 @@ classDiagram
   указывает на другой урок — устаревший `lesson.scenarioIds` не возвращает
   перемещённый сценарий в старую ветку.
 
+Перенос программы между курсами выполняется через
+`PATCH /programs/{programId}/move` с `ProgramMoveRequest { courseId }`.
+`ProgramBuilderStore.updateProgram()` вызывает move до обычного update, чтобы
+`languagePairId` в payload уже соответствовал целевому курсу. Бэкенд сохраняет
+ID программы, уроки, сценарии и карточки, а перенос в курс другой языковой
+пары отклоняет с `409 Conflict`. Контракт описан в
+[API-CONTRACT.md](../API/API-CONTRACT.md) и
+[BACKEND-TICKETS.program-move.md](../API/BACKEND-TICKETS.program-move.md).
+
 Перенос урока между треками выполняется через
 `PATCH /lessons/{lessonId}/move` с `LessonMoveRequest { programId }`.
 `LessonBuilderStore.updateLesson()` вызывает move до обычного update, чтобы

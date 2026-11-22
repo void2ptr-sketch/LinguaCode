@@ -3,7 +3,7 @@
 cd $(git rev-parse --show-toplevel)
 
 #npm run test:coverage
-ng test --coverage --coverage-reporters=text
+ng test --coverage --coverage-reporters=text | less -R 2>&1
 
 
 
