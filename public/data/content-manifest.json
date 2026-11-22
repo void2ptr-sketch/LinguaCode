@@ -1,11 +1,9 @@
 {
-  "version": 40,
+  "version": 44,
   "courseFiles": [
-    "/export/course-cpp-complete.linguacode-course.json",
-    "/export/course-demo-card-kinds.linguacode-course.json",
-    "/export/course-ru-perl-interview.linguacode-course.json",
-    "/export/course-zh-a1.linguacode-course.json",
-    "/export/course-zh-conversation.linguacode-course.json",
-    "/export/course-zh-radicals-214.linguacode-course.json"
+    "/export/course-course.cpp-complete.json",
+    "/export/course-course.demo-card-kinds.json",
+    "/export/course-course.ru-perl-interview.json",
+    "/export/course-course.zh-radicals-214.json"
   ]
 }

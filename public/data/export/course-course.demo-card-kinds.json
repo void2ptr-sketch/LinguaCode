@@ -1,15 +1,15 @@
 {
   "formatVersion": 4,
-  "exportedAt": "2026-11-22T07:13:39.180Z",
+  "exportedAt": "2026-11-22T09:15:41.546Z",
   "scope": {
     "kind": "course",
     "ref": "c0",
-    "title": "Демострационные курсы",
+    "title": "Демонстрационные курсы",
     "path": [
       {
         "kind": "course",
         "ref": "c0",
-        "title": "Демострационные курсы"
+        "title": "Демонстрационные курсы"
       }
     ],
     "ancestors": []
@@ -17,12 +17,12 @@
   "root": {
     "kind": "course",
     "ref": "c0",
-    "title": "Демострационные курсы"
+    "title": "Демонстрационные курсы"
   },
   "course": {
     "ref": "c0",
-    "title": "Демострационные курсы",
-    "description": "Демо-программа ru→en: обзор всех v_lp_id3 типов карточек, по сценарию на каждый тип.",
+    "title": "Демонстрационные курсы",
+    "description": "Демо-программа ru→en: обзор всех 13 типов карточек, по сценарию на каждый тип.",
     "languagePair": {
       "known": "ru",
       "learning": "en"
@@ -51,17 +51,10 @@
                   {
                     "kind": "select",
                     "title": "Приветствие",
-                    "requiredTier": "FREE",
                     "appearance": {
-                      "theme": "default",
+                      "theme": "azure-blue",
                       "fontSize": "md"
                     },
-                    "difficulty": "beginner",
-                    "tags": [],
-                    "createdAt": "2026-11-12T22:12:32.669669Z",
-                    "updatedAt": "2026-11-12T22:12:32.669669Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
                     "direction": "known-to-learning",
                     "promptKnown": "Как сказать «Привет» по-английски?",
                     "optionsLearning": [
@@ -70,16 +63,24 @@
                       "Thanks",
                       "Please"
                     ],
+                    "optionsKnown": [
+                      "Привет",
+                      "Пока",
+                      "Спасибо",
+                      "Пожалуйста"
+                    ],
                     "correctIndex": 0,
                     "ref": "p0/l0/s0/c0",
                     "slug": "select-1",
                     "meta": {
+                      "difficulty": "beginner",
+                      "tags": [],
                       "pinyin": null,
                       "tones": null
                     }
                   }
                 ],
-                "updatedAt": "2026-11-12T22:12:32.669669Z"
+                "updatedAt": "2026-11-18T05:23:22.640Z"
               },
               {
                 "ref": "p0/l0/s1",
@@ -93,46 +94,41 @@
                   {
                     "kind": "code-select",
                     "title": "C++: const reference",
-                    "requiredTier": "FREE",
                     "appearance": {
-                      "theme": "default",
+                      "theme": "azure-blue",
                       "fontSize": "md"
                     },
-                    "difficulty": "beginner",
-                    "tags": [],
-                    "createdAt": "2026-11-12T22:12:32.669669Z",
-                    "updatedAt": "2026-11-12T22:12:32.669669Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
-                    "caption": "Как объявить константную ссылку на int?",
-                    "prompt": {
-                      "code": "int value = 42;\n// допишите объявление ref",
-                      "language": "cpp"
-                    },
+                    "correctIndex": 0,
                     "options": [
                       {
-                        "code": "const int& ref = value;",
-                        "language": "cpp"
+                        "language": "cpp",
+                        "code": "const int& ref = value;"
                       },
                       {
-                        "code": "int& const ref = value;",
-                        "language": "cpp"
+                        "language": "cpp",
+                        "code": "int& const ref = value;"
                       },
                       {
-                        "code": "const int* ref = value;",
-                        "language": "cpp"
+                        "language": "cpp",
+                        "code": "const int* ref = value;"
                       }
                     ],
-                    "correctIndex": 0,
+                    "caption": "Как объявить константную ссылку на int?",
+                    "prompt": {
+                      "language": "cpp",
+                      "code": "int value = 42;\n// допишите объявление ref"
+                    },
                     "ref": "p0/l0/s1/c0",
                     "slug": "code-select-cpp-1",
                     "meta": {
+                      "difficulty": "beginner",
+                      "tags": [],
                       "pinyin": null,
                       "tones": null
                     }
                   }
                 ],
-                "updatedAt": "2026-11-12T22:12:32.669669Z"
+                "updatedAt": "2026-11-18T05:23:22.640Z"
               },
               {
                 "ref": "p0/l0/s2",
@@ -146,17 +142,10 @@
                   {
                     "kind": "memory",
                     "title": "Пары слов",
-                    "requiredTier": "FREE",
                     "appearance": {
-                      "theme": "default",
+                      "theme": "azure-blue",
                       "fontSize": "md"
                     },
-                    "difficulty": "beginner",
-                    "tags": [],
-                    "createdAt": "2026-11-12T22:12:32.669669Z",
-                    "updatedAt": "2026-11-12T22:12:32.669669Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
                     "promptKnown": "Найдите пары перевода",
                     "pairs": [
                       {
@@ -171,12 +160,14 @@
                     "ref": "p0/l0/s2/c0",
                     "slug": "memory-1",
                     "meta": {
+                      "difficulty": "beginner",
+                      "tags": [],
                       "pinyin": null,
                       "tones": null
                     }
                   }
                 ],
-                "updatedAt": "2026-11-12T22:12:32.669669Z"
+                "updatedAt": "2026-11-18T05:23:22.640Z"
               },
               {
                 "ref": "p0/l0/s3",
@@ -190,35 +181,36 @@
                   {
                     "kind": "symbol",
                     "title": "Символы",
-                    "requiredTier": "FREE",
                     "appearance": {
-                      "theme": "default",
+                      "theme": "azure-blue",
                       "fontSize": "md"
                     },
-                    "difficulty": "beginner",
-                    "tags": [],
-                    "createdAt": "2026-11-12T22:12:32.669669Z",
-                    "updatedAt": "2026-11-12T22:12:32.669669Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
                     "direction": "known-to-learning",
                     "promptKnown": "Выберите символ приветствия",
+                    "optionsKnown": [
+                      "Приветствие",
+                      "Ночь",
+                      "Огонь",
+                      "Снег"
+                    ],
+                    "correctIndex": 0,
                     "symbols": [
                       "👋",
                       "🌙",
                       "🔥",
                       "❄️"
                     ],
-                    "correctIndex": 0,
                     "ref": "p0/l0/s3/c0",
                     "slug": "symbol-1",
                     "meta": {
+                      "difficulty": "beginner",
+                      "tags": [],
                       "pinyin": null,
                       "tones": null
                     }
                   }
                 ],
-                "updatedAt": "2026-11-12T22:12:32.669669Z"
+                "updatedAt": "2026-11-18T05:23:22.640Z"
               },
               {
                 "ref": "p0/l0/s4",
@@ -232,20 +224,12 @@
                   {
                     "kind": "sound",
                     "title": "Звук",
-                    "requiredTier": "FREE",
                     "appearance": {
-                      "theme": "default",
+                      "theme": "azure-blue",
                       "fontSize": "md"
                     },
-                    "difficulty": "beginner",
-                    "tags": [],
-                    "createdAt": "2026-11-12T22:12:32.669669Z",
-                    "updatedAt": "2026-11-12T22:12:32.669669Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
                     "direction": "known-to-learning",
                     "promptKnown": "Как переводится услышанное слово?",
-                    "audioLabelLearning": "Hello",
                     "optionsKnown": [
                       "Привет",
                       "Пока",
@@ -253,19 +237,22 @@
                       "Пожалуйста"
                     ],
                     "correctIndex": 0,
+                    "audioLabelLearning": "Hello",
                     "ref": "p0/l0/s4/c0",
                     "slug": "sound-1",
                     "meta": {
+                      "difficulty": "beginner",
+                      "tags": [],
                       "pinyin": null,
                       "tones": null
                     }
                   }
                 ],
-                "updatedAt": "2026-11-12T22:12:32.669669Z"
+                "updatedAt": "2026-11-18T05:23:22.640Z"
               }
             ],
             "prerequisiteRefs": [],
-            "updatedAt": "2026-11-12T22:12:32.669669Z"
+            "updatedAt": "2026-11-18T05:23:22.640Z"
           },
           {
             "ref": "p0/l1",
@@ -284,17 +271,10 @@
                   {
                     "kind": "timed",
                     "title": "На время",
-                    "requiredTier": "FREE",
                     "appearance": {
-                      "theme": "default",
+                      "theme": "azure-blue",
                       "fontSize": "md"
                     },
-                    "difficulty": "beginner",
-                    "tags": [],
-                    "createdAt": "2026-11-12T22:12:32.669669Z",
-                    "updatedAt": "2026-11-12T22:12:32.669669Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
                     "direction": "known-to-learning",
                     "promptKnown": "Быстрый перевод: Thanks",
                     "optionsLearning": [
@@ -302,17 +282,24 @@
                       "Привет",
                       "До свидания"
                     ],
+                    "optionsKnown": [
+                      "Thanks",
+                      "Hello",
+                      "Goodbye"
+                    ],
                     "correctIndex": 0,
                     "timeLimitSec": 30,
                     "ref": "p0/l1/s0/c0",
                     "slug": "timed-1",
                     "meta": {
+                      "difficulty": "beginner",
+                      "tags": [],
                       "pinyin": null,
                       "tones": null
                     }
                   }
                 ],
-                "updatedAt": "2026-11-12T22:12:32.669669Z"
+                "updatedAt": "2026-11-18T05:23:22.640Z"
               },
               {
                 "ref": "p0/l1/s1",
@@ -326,32 +313,31 @@
                   {
                     "kind": "keyboard",
                     "title": "Ввод с клавиатуры",
-                    "requiredTier": "FREE",
                     "appearance": {
-                      "theme": "default",
+                      "theme": "azure-blue",
                       "fontSize": "md"
                     },
-                    "difficulty": "beginner",
-                    "tags": [],
-                    "createdAt": "2026-11-12T22:12:32.669669Z",
-                    "updatedAt": "2026-11-12T22:12:32.669669Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
                     "direction": "known-to-learning",
                     "promptKnown": "Введите перевод слова «Hello»",
                     "acceptedAnswersKnown": [
                       "Привет",
                       "привет"
                     ],
+                    "acceptedAnswersLearning": [
+                      "Hello",
+                      "hello"
+                    ],
                     "ref": "p0/l1/s1/c0",
                     "slug": "keyboard-1",
                     "meta": {
+                      "difficulty": "beginner",
+                      "tags": [],
                       "pinyin": null,
                       "tones": null
                     }
                   }
                 ],
-                "updatedAt": "2026-11-12T22:12:32.669669Z"
+                "updatedAt": "2026-11-18T05:23:22.640Z"
               },
               {
                 "ref": "p0/l1/s2",
@@ -365,29 +351,24 @@
                   {
                     "kind": "draw",
                     "title": "Рисование",
-                    "requiredTier": "FREE",
                     "appearance": {
-                      "theme": "default",
+                      "theme": "azure-blue",
                       "fontSize": "md"
                     },
-                    "difficulty": "beginner",
-                    "tags": [],
-                    "createdAt": "2026-11-12T22:12:32.669669Z",
-                    "updatedAt": "2026-11-12T22:12:32.669669Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
                     "promptKnown": "Нарисуйте символ, связанный со словом Hello",
                     "referenceHintKnown": "Приветствие",
                     "practiceMode": "freehand",
                     "ref": "p0/l1/s2/c0",
                     "slug": "draw-1",
                     "meta": {
+                      "difficulty": "beginner",
+                      "tags": [],
                       "pinyin": null,
                       "tones": null
                     }
                   }
                 ],
-                "updatedAt": "2026-11-12T22:12:32.669669Z"
+                "updatedAt": "2026-11-18T05:23:22.640Z"
               },
               {
                 "ref": "p0/l1/s3",
@@ -401,19 +382,13 @@
                   {
                     "kind": "tone",
                     "title": "Тон: 妈",
-                    "requiredTier": "FREE",
                     "appearance": {
-                      "theme": "default",
+                      "theme": "azure-blue",
                       "fontSize": "md"
                     },
-                    "difficulty": "beginner",
-                    "tags": [],
-                    "createdAt": "2026-11-12T22:12:32.669669Z",
-                    "updatedAt": "2026-11-12T22:12:32.669669Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
                     "direction": "known-to-learning",
                     "promptKnown": "Какой тон у иероглифа «妈»?",
+                    "correctIndex": 0,
                     "syllableBase": "ma",
                     "toneOptions": [
                       1,
@@ -421,16 +396,17 @@
                       3,
                       4
                     ],
-                    "correctIndex": 0,
                     "ref": "p0/l1/s3/c0",
                     "slug": "tone-ma-1",
                     "meta": {
-                      "pinyin": null,
+                      "difficulty": "beginner",
+                      "tags": [],
+                      "pinyin": "mā",
                       "tones": null
                     }
                   }
                 ],
-                "updatedAt": "2026-11-12T22:12:32.669669Z"
+                "updatedAt": "2026-11-18T05:23:22.640Z"
               },
               {
                 "ref": "p0/l1/s4",
@@ -444,37 +420,36 @@
                   {
                     "kind": "reading",
                     "title": "Полифония: 行",
-                    "requiredTier": "FREE",
                     "appearance": {
-                      "theme": "default",
+                      "theme": "azure-blue",
                       "fontSize": "md"
                     },
-                    "difficulty": "beginner",
-                    "tags": [],
-                    "createdAt": "2026-11-12T22:12:32.669669Z",
-                    "updatedAt": "2026-11-12T22:12:32.669669Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
                     "direction": "known-to-learning",
                     "promptKnown": "Как читается «银行»? (иероглиф «行» здесь читается не как xíng)",
                     "optionsLearning": [
                       "银行",
                       "yínxíng"
                     ],
+                    "optionsKnown": [
+                      "инь хан — банк",
+                      "неверное чтение «行» как xíng"
+                    ],
                     "correctIndex": 0,
                     "ref": "p0/l1/s4/c0",
                     "slug": "reading-xing-1",
                     "meta": {
-                      "pinyin": null,
+                      "difficulty": "beginner",
+                      "tags": [],
+                      "pinyin": "yínháng",
                       "tones": null
                     }
                   }
                 ],
-                "updatedAt": "2026-11-12T22:12:32.669669Z"
+                "updatedAt": "2026-11-18T05:23:22.640Z"
               }
             ],
             "prerequisiteRefs": [],
-            "updatedAt": "2026-11-12T22:12:32.669669Z"
+            "updatedAt": "2026-11-18T05:23:22.640Z"
           },
           {
             "ref": "p0/l2",
@@ -493,28 +468,23 @@
                   {
                     "kind": "flip",
                     "title": "Карточка-переворот: приветствие",
-                    "requiredTier": "FREE",
                     "appearance": {
-                      "theme": "default",
+                      "theme": "azure-blue",
                       "fontSize": "md"
                     },
-                    "difficulty": "beginner",
-                    "tags": [],
-                    "createdAt": "2026-11-12T22:12:32.669669Z",
-                    "updatedAt": "2026-11-12T22:12:32.669669Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
                     "front": "Здравствуйте!",
                     "back": "Hello!",
                     "ref": "p0/l2/s0/c0",
                     "slug": "flip-1",
                     "meta": {
+                      "difficulty": "beginner",
+                      "tags": [],
                       "pinyin": null,
                       "tones": null
                     }
                   }
                 ],
-                "updatedAt": "2026-11-12T22:12:32.669669Z"
+                "updatedAt": "2026-11-18T05:23:22.640Z"
               },
               {
                 "ref": "p0/l2/s1",
@@ -528,35 +498,30 @@
                   {
                     "kind": "cloze",
                     "title": "Пропуск: спряжение глагола",
-                    "requiredTier": "FREE",
                     "appearance": {
-                      "theme": "default",
+                      "theme": "azure-blue",
                       "fontSize": "md"
                     },
-                    "difficulty": "beginner",
-                    "tags": [],
-                    "createdAt": "2026-11-12T22:12:32.669669Z",
-                    "updatedAt": "2026-11-12T22:12:32.669669Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
                     "promptKnown": "I ___ coffee every morning.",
-                    "correctAnswer": "drink",
+                    "correctIndex": 1,
                     "options": [
                       "drinks",
                       "drink",
                       "drinking",
                       "to drink"
                     ],
-                    "correctIndex": 1,
+                    "correctAnswer": "drink",
                     "ref": "p0/l2/s1/c0",
                     "slug": "cloze-1",
                     "meta": {
+                      "difficulty": "beginner",
+                      "tags": [],
                       "pinyin": null,
                       "tones": null
                     }
                   }
                 ],
-                "updatedAt": "2026-11-12T22:12:32.669669Z"
+                "updatedAt": "2026-11-18T05:23:22.640Z"
               },
               {
                 "ref": "p0/l2/s2",
@@ -570,22 +535,15 @@
                   {
                     "kind": "code-trace",
                     "title": "C++: что выведет код?",
-                    "requiredTier": "FREE",
                     "appearance": {
-                      "theme": "default",
+                      "theme": "azure-blue",
                       "fontSize": "md"
                     },
-                    "difficulty": "intermediate",
-                    "tags": [],
-                    "createdAt": "2026-11-12T22:12:32.669669Z",
-                    "updatedAt": "2026-11-12T22:12:32.669669Z",
-                    "authoringIdea": null,
-                    "ideaUpdatedAt": null,
+                    "correctIndex": 1,
                     "caption": "std::mutex и порядок вывода",
-                    "question": "Что выведет программа?",
                     "code": {
-                      "code": "#include <atomic>\n#include <iostream>\n\nint main() {\n    int counter = 0;\n    auto inc = [&counter]() { ++counter; };\n    inc();\n    inc();\n    std::cout << counter;\n}",
-                      "language": "cpp"
+                      "language": "cpp",
+                      "code": "#include <atomic>\n#include <iostream>\n\nint main() {\n    int counter = 0;\n    auto inc = [&counter]() { ++counter; };\n    inc();\n    inc();\n    std::cout << counter;\n}"
                     },
                     "outputOptions": [
                       "1",
@@ -593,34 +551,37 @@
                       "3",
                       "0"
                     ],
-                    "correctIndex": 1,
+                    "question": "Что выведет программа?",
                     "ref": "p0/l2/s2/c0",
                     "slug": "code-trace-cpp-1",
                     "meta": {
+                      "difficulty": "intermediate",
+                      "tags": [],
                       "pinyin": null,
                       "tones": null
                     }
                   }
                 ],
-                "updatedAt": "2026-11-12T22:12:32.669669Z"
+                "updatedAt": "2026-11-18T05:23:22.640Z"
               }
             ],
             "prerequisiteRefs": [],
-            "updatedAt": "2026-11-12T22:12:32.669669Z"
+            "updatedAt": "2026-11-18T05:23:22.640Z"
           }
         ],
         "prerequisiteRefs": [],
-        "published": false,
-        "updatedAt": "2026-11-12T22:12:32.669669Z"
+        "updatedAt": "2026-11-18T05:23:22.640Z",
+        "published": true
       }
     ],
     "slug": "course-demo-card-kinds",
-    "updatedAt": "2026-11-19T10:42:49.311161Z",
-    "practiceSettings": {
-      "mode": "guided",
-      "allowDifficultyFilter": false,
-      "requireLessonForScenarios": true,
-      "enforceLessonPrerequisites": true
+    "updatedAt": "2026-10-17T12:35:00.000Z",
+    "authoring": {
+      "idea": "",
+      "status": "materialized",
+      "ideaUpdatedAt": "2026-11-18T05:23:22.640Z",
+      "materializedAt": "2026-11-18T05:23:22.640Z",
+      "lastError": null
     }
   },
   "stats": {
@@ -630,86 +591,6 @@
     "cards": 13
   },
   "sourceAuthor": {
-    "login": "2"
-  },
-  "externalReferences": [
-    {
-      "kind": "card",
-      "title": "select-1",
-      "relation": "cardUsedByScenario",
-      "fromRef": "p0/l0/s0"
-    },
-    {
-      "kind": "card",
-      "title": "code-select-cpp-1",
-      "relation": "cardUsedByScenario",
-      "fromRef": "p0/l0/s1"
-    },
-    {
-      "kind": "card",
-      "title": "memory-1",
-      "relation": "cardUsedByScenario",
-      "fromRef": "p0/l0/s2"
-    },
-    {
-      "kind": "card",
-      "title": "symbol-1",
-      "relation": "cardUsedByScenario",
-      "fromRef": "p0/l0/s3"
-    },
-    {
-      "kind": "card",
-      "title": "sound-1",
-      "relation": "cardUsedByScenario",
-      "fromRef": "p0/l0/s4"
-    },
-    {
-      "kind": "card",
-      "title": "timed-1",
-      "relation": "cardUsedByScenario",
-      "fromRef": "p0/l1/s0"
-    },
-    {
-      "kind": "card",
-      "title": "keyboard-1",
-      "relation": "cardUsedByScenario",
-      "fromRef": "p0/l1/s1"
-    },
-    {
-      "kind": "card",
-      "title": "draw-1",
-      "relation": "cardUsedByScenario",
-      "fromRef": "p0/l1/s2"
-    },
-    {
-      "kind": "card",
-      "title": "tone-ma-1",
-      "relation": "cardUsedByScenario",
-      "fromRef": "p0/l1/s3"
-    },
-    {
-      "kind": "card",
-      "title": "reading-xing-1",
-      "relation": "cardUsedByScenario",
-      "fromRef": "p0/l1/s4"
-    },
-    {
-      "kind": "card",
-      "title": "flip-1",
-      "relation": "cardUsedByScenario",
-      "fromRef": "p0/l2/s0"
-    },
-    {
-      "kind": "card",
-      "title": "cloze-1",
-      "relation": "cardUsedByScenario",
-      "fromRef": "p0/l2/s1"
-    },
-    {
-      "kind": "card",
-      "title": "code-trace-cpp-1",
-      "relation": "cardUsedByScenario",
-      "fromRef": "p0/l2/s2"
-    }
-  ]
+    "login": "system"
+  }
 }

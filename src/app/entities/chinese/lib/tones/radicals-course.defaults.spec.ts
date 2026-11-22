@@ -4,6 +4,7 @@ import {
   getTestDefaultScenarios,
   seedTestContentCache,
 } from '../../../content-seed/content-seed.test-utils';
+import { getCardSeedCache } from '../../../content-seed/content-seed.cache';
 import {
   RADICALS_COURSE_ID,
   radicalCardId,
@@ -20,43 +21,49 @@ describe('radicals-course.defaults', () => {
   it('should define 214 draw cards across scenarios', () => {
     const catalog = getTestDefaultCourseCatalog();
     const course = catalog.courses.find((item) => item.id === RADICALS_COURSE_ID);
-    const courseProgramIds = new Set((course?.programIds ?? []).map((pid) => pid));
-    const lessons = catalog.lessons.filter((lesson) => courseProgramIds.has(lesson.programId));
+    const radicalsProgram = catalog.programs.find(
+      (program) => program.courseId === RADICALS_COURSE_ID && program.title.includes('радикал'),
+    );
+    const lessons = catalog.lessons.filter((lesson) => lesson.programId === radicalsProgram?.id);
     const allScenarios = getTestDefaultScenarios();
     const scenarios = allScenarios.filter((scenario) =>
-      scenario.id.startsWith('scenario-radicals-'),
+      (radicalsProgram?.lessonIds ?? []).includes(scenario.lessonId ?? ''),
     );
 
-    expect(course?.title).toBe('214 китайских радикалов');
+    expect(course?.title).toBe('Китайский язык');
     expect(lessons).toHaveLength(3);
-    expect(scenarios.length).toBe(11);
+    expect(scenarios.length).toBe(21);
 
     const cardIds = new Set(
       scenarios.flatMap((scenario) =>
         scenario.cardSource.mode === 'fixed' ? scenario.cardSource.cardIds : [],
       ),
     );
-    // After isObsoleteRadicalsCatalogItem filtering: 11 scenarios × 10 cards = 110
-    expect(cardIds.size).toBe(110);
-    expect(cardIds.has(radicalCardId(1))).toBe(true);
-    expect(cardIds.has(radicalCardId(110))).toBe(true);
+    expect(cardIds.size).toBe(214);
+
+    const radicalCards = getCardSeedCache().filter((card) => cardIds.has(card.id));
+    expect(radicalCards).toHaveLength(214);
+    expect(radicalCards.some((card) => card.slug === radicalCardId(1))).toBe(true);
+    expect(radicalCards.some((card) => card.slug === radicalCardId(214))).toBe(true);
   });
 
-  it('should put 20 radicals per scenario except the last', () => {
+  it('should put 10 radicals per scenario except the last', () => {
+    const catalog = getTestDefaultCourseCatalog();
+    const radicalsProgram = catalog.programs.find(
+      (program) => program.courseId === RADICALS_COURSE_ID && program.title.includes('радикал'),
+    );
     const scenarios = getTestDefaultScenarios().filter((scenario) =>
-      scenario.id.startsWith('scenario-radicals-'),
+      (radicalsProgram?.lessonIds ?? []).includes(scenario.lessonId ?? ''),
     );
 
-    // After isObsoleteRadicalsCatalogItem filtering, only 11 scenarios remain (01-11)
-    // Each has 10 cards
-    expect(scenarios.length).toBe(11);
+    expect(scenarios.length).toBe(21);
 
     const getFixedCardIds = (s: Scenario | undefined) =>
       s && s.cardSource.mode === 'fixed' ? s.cardSource.cardIds : null;
 
     expect(getFixedCardIds(scenarios[0])).toHaveLength(10);
-    expect(getFixedCardIds(scenarios[9])).toHaveLength(10);
-    expect(getFixedCardIds(scenarios[10])).toHaveLength(10);
+    expect(getFixedCardIds(scenarios[19])).toHaveLength(10);
+    expect(getFixedCardIds(scenarios[20])).toHaveLength(14);
   });
 
   // ── isObsoleteRadicalsCatalogItem ────────────────────────────────────────

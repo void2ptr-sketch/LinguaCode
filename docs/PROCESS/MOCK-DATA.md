@@ -62,26 +62,56 @@ export const environment: Environment = {
 ```
 public/data/
 ├── content-manifest.json          ← version + courseFiles[]
-├── export/                        ← CourseBundle v4 для системных курсов
-│   ├── course-cpp-complete.linguacode-course.json
-│   ├── course-demo-card-kinds.linguacode-course.json
-│   ├── course-ru-perl-interview.linguacode-course.json
-│   ├── course-zh-a1.linguacode-course.json
-│   ├── course-zh-conversation.linguacode-course.json
-│   └── course-zh-radicals-214.linguacode-course.json
-└── import/                        ← данные для скриптов импорта (не читаются приложением)
+└── export/
+    └── v4/                        ← CourseBundle v4 для системных курсов
+        ├── course-course.cpp-complete.json
+        ├── course-course.demo-card-kinds.json
+        ├── course-course.ru-perl-interview.json
+        └── course-course.zh-radicals-214.json
+
+scripts/fixtures/v2/               ← legacy v2-источники (не отдаются приложению)
+├── course-cpp-complete.linguacode-course.json
+├── course-demo-card-kinds.linguacode-course.json
+├── course-ru-perl-interview.linguacode-course.json
+├── course-zh-a1.linguacode-course.json
+├── course-zh-conversation.linguacode-course.json
+└── course-zh-radicals-214.linguacode-course.json
 ```
 
 ### content-manifest.json
 
 ```json
 {
-  "version": 40,
-  "courseFiles": ["/export/course-cpp-complete.linguacode-course.json"]
+  "version": 43,
+  "courseFiles": [
+    "/export/v4/course-course.cpp-complete.json",
+    "/export/v4/course-course.demo-card-kinds.json",
+    "/export/v4/course-course.ru-perl-interview.json",
+    "/export/v4/course-course.zh-radicals-214.json"
+  ]
 }
 ```
 
 Манифест — единственный источник правды о том, какие CourseBundle-файлы загрузить при старте. Отдельных `cardFiles` / `scenarioFiles` больше нет: карточки, сценарии, уроки и программы вложены в CourseBundle v4.
+
+### Seed-пайплайн
+
+1. Legacy v2-файлы лежат в `scripts/fixtures/v2/` и **не** попадают в `public/`, поэтому service worker (`/data/**/*.json`) их не префетчит.
+2. `npm run export:content-seed` запускает [`scripts/v2-to-v4.mjs`](../../scripts/v2-to-v4.mjs:1): собирает 4 v4-файла, восстанавливает `course.authoring`, выставляет `sourceAuthor.login = "system"`, исправляет контентные несоответствия и не переносит ложные `externalReferences`.
+3. [`scripts/export-content-seed.mjs`](../../scripts/export-content-seed.mjs:1) проверяет наличие 4 файлов и увеличивает `version` в `public/data/content-manifest.json`.
+4. После пересборки карту старых ID можно обновить скриптом `node scripts/generate-legacy-seed-id-map.mjs`.
+
+### Детерминированные ID и миграция
+
+При импорте v4 seed-ID не случайны: курс получает `course.slug`, остальные узлы — `<slug>-<ref с '/' → '-'>` (та же схема, что в CLI-импорте). Фабрика — [`createDeterministicV4IdFactory`](../../src/app/entities/course/utils/course-bundle-v4-import.ts:98), она передаётся из [`normalizeExportCourseCatalog`](../../src/app/entities/course/utils/course-catalog-state.ts:484).
+
+Одноразовая миграция старых v2-ID выполняется в [`legacy-seed-id-migration.ts`](../../src/app/entities/content-seed/legacy-seed-id-migration.ts:60) после `ContentSeedRepository.preload()`:
+
+- `learning-results` — поля `cardId`, `scenarioId`, `lessonId`, `courseId`;
+- overlay — ключи и `id` сущностей, `cardIndexMeta`, `deletedSystemIds`;
+- `lingua-code.user` — `activeCourseId`, `activeProgramId`, `lastLessonId`, `lastScenarioId`.
+
+Карточки сопоставляются по `card.slug` (в v2 он совпадал с ID), остальные сущности — по [`LEGACY_SEED_ID_MAP`](../../src/app/entities/content-seed/legacy-seed-id-map.ts:10). Флаг выполнения — `lingua-code.legacy-seed-id-migration` (`v4-1`).
 
 ### Формат fixture-файлов (legacy)
 
@@ -355,19 +385,21 @@ resetContentSeedCache();
 
 ### Шаг 1: Экспортировать CourseBundle v4
 
-Экспортируйте курс из GUI (Проводник контента → «Экспорт») или скриптом `npm run export:course-bundle`. Положите файл в `public/data/export/`:
+Экспортируйте курс из GUI (Проводник контента → «Экспорт») или скриптом `npm run export:course-bundle`. Положите файл в `public/data/export/v4/`:
 
 ```
-public/data/export/my-course.linguacode-course.json
+public/data/export/v4/my-course.json
 ```
+
+Для системных курсов источником служат legacy v2-файлы в `scripts/fixtures/v2/`; после их правки пересоберите seed: `npm run export:content-seed`.
 
 ### Шаг 2: Обновить content-manifest.json
 
 ```json
 {
-  "version": 41,
+  "version": 44,
   "courseFiles": [
-    "/export/my-course.linguacode-course.json"
+    "/export/v4/my-course.json"
     // ... остальные
   ]
 }

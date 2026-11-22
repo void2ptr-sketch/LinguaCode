@@ -11,7 +11,10 @@ import { describe, expect, it } from 'vitest';
 
 import type { CourseBundleV4 } from '../../../../entities/course/utils/course-bundle.types';
 import { validateCourseBundleV4 } from '../../../../entities/course/utils/course-bundle.utils';
-import { importCourseBundleV4 } from '../../../../entities/course/utils/course-bundle-v4-import';
+import {
+  createDeterministicV4IdFactory,
+  importCourseBundleV4,
+} from '../../../../entities/course/utils/course-bundle-v4-import';
 import type {
   ExportAncestors,
   ExtractedEntities,
@@ -615,6 +618,63 @@ describe('authoring idea round-trip', () => {
     expect(imported.scenarios[0].ideaUpdatedAt).toBe(ideaUpdatedAt);
     expect(imported.cards[0].authoringIdea).toBe('# Card idea');
     expect(imported.cards[0].ideaUpdatedAt).toBe(ideaUpdatedAt);
+  });
+
+  it('exports and imports course.authoring', () => {
+    const ideaUpdatedAt = '2026-04-01T00:00:00.000Z';
+    const entities = makeEntities({
+      courses: [
+        entity('course-1', 'course', {
+          ...course.data,
+          authoring: {
+            idea: '# Course idea',
+            status: 'planned',
+            ideaUpdatedAt,
+          },
+        }),
+      ],
+      programs: [program],
+      lessons: [lesson1],
+      scenarios: [scenario1],
+      cards: [card1],
+    });
+
+    const bundle = transformToV4(entities, {}, undefined, 'course', 'course-1');
+    expect(bundle.course.authoring?.idea).toBe('# Course idea');
+
+    const imported = importCourseBundleV4(bundle);
+    expect(imported.courses[0].authoring?.idea).toBe('# Course idea');
+    expect(imported.courses[0].authoring?.ideaUpdatedAt).toBe(ideaUpdatedAt);
+  });
+});
+
+describe('deterministic v4 IDs', () => {
+  it('uses course slug as course ID and <slug>-<ref> for nested nodes', () => {
+    const bundle = transformToV4(fullEntities(), {}, undefined, 'course', 'course-1');
+    const factory = createDeterministicV4IdFactory(bundle);
+
+    expect(factory({ kind: 'course', ref: 'c0' })).toBe('course-zh-a1');
+    expect(factory({ kind: 'program', ref: 'p0' })).toBe('course-zh-a1-p0');
+    expect(factory({ kind: 'lesson', ref: 'p0/l0' })).toBe('course-zh-a1-p0-l0');
+    expect(factory({ kind: 'scenario', ref: 'p0/l0/s0' })).toBe('course-zh-a1-p0-l0-s0');
+    expect(factory({ kind: 'card', ref: 'p0/l0/s0/c0' })).toBe('course-zh-a1-p0-l0-s0-c0');
+  });
+
+  it('is stable across repeated imports', () => {
+    const bundle = transformToV4(fullEntities(), {}, undefined, 'course', 'course-1');
+    const first = importCourseBundleV4(bundle, {
+      generateId: createDeterministicV4IdFactory(bundle),
+    });
+    const second = importCourseBundleV4(bundle, {
+      generateId: createDeterministicV4IdFactory(bundle),
+    });
+
+    expect(first.courses[0]?.id).toBe('course-zh-a1');
+    expect(first.programs[0]?.id).toBe('course-zh-a1-p0');
+    expect(first.lessons[0]?.id).toBe('course-zh-a1-p0-l0');
+    expect(first.scenarios[0]?.id).toBe('course-zh-a1-p0-l0-s0');
+    expect(first.cards[0]?.id).toBe('course-zh-a1-p0-l0-s0-c0');
+    expect(first.cards.map((card) => card.id)).toEqual(second.cards.map((card) => card.id));
   });
 });
 

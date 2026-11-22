@@ -98,7 +98,7 @@ describe('CardsApiService', () => {
       const card = await service.getById('select-1');
 
       expect(card).toBeDefined();
-      expect(card.id).toBe('select-1');
+      expect(card.slug).toBe('select-1');
       expect(card.kind).toBe('select');
     });
 

@@ -52,20 +52,21 @@ describe('scenario-catalog.defaults', () => {
     const merged = mergeScenariosWithDefaults(stored);
 
     expect(merged.some((item) => item.id === 'custom-scenario')).toBe(true);
-    expect(merged.some((item) => item.id === 'scenario-zh-greetings')).toBe(true);
+    expect(merged.some((item) => item.id === 'course-zh-radicals-214-p0-l0-s0')).toBe(true);
     expect(merged.length).toBe(defaults.length + 1);
   });
 
   it('should prefer stored scenario when ids match', () => {
     const defaults = getTestDefaultScenarios();
+    const greetingsId = 'course-zh-radicals-214-p0-l0-s0';
     const stored = defaults.map((scenario) =>
-      scenario.id === 'scenario-zh-greetings'
+      scenario.id === greetingsId
         ? { ...scenario, title: 'Пользовательское приветствие' }
         : scenario,
     );
 
     const merged = mergeScenariosWithDefaults(stored);
-    expect(merged.find((item) => item.id === 'scenario-zh-greetings')?.title).toBe(
+    expect(merged.find((item) => item.id === greetingsId)?.title).toBe(
       'Пользовательское приветствие',
     );
   });

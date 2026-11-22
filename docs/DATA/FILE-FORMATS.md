@@ -2,12 +2,13 @@
 
 Документ описывает форматы JSON-файлов начальных данных в каталоге [`public/data/`](../../public/data/).
 
-**Актуальное состояние:** системный seed — это **CourseBundle v4** (ID-less) в [`public/data/export/`](../../public/data/export/), перечисленные в [`content-manifest.json`](../../public/data/content-manifest.json) (поле `courseFiles`). Отдельных каталогов `courses/`, `scenarios/`, `cards/` в текущем seed больше нет.
+**Актуальное состояние:** системный seed — это **CourseBundle v4** (ID-less) в [`public/data/export/v4/`](../../public/data/export/v4/), перечисленные в [`content-manifest.json`](../../public/data/content-manifest.json) (поле `courseFiles`). Отдельных каталогов `courses/`, `scenarios/`, `cards/` в текущем seed больше нет. Legacy v2-источники лежат в `scripts/fixtures/v2/` и не отдаются приложению.
 
-| Каталог / файл                                                                 | Содержимое                            |
-| ------------------------------------------------------------------------------ | ------------------------------------- |
-| [`public/data/content-manifest.json`](../../public/data/content-manifest.json) | Манифест: `version` + `courseFiles[]` |
-| [`public/data/export/`](../../public/data/export/)                             | CourseBundle v4 для системных курсов  |
+| Каталог / файл                                                                 | Содержимое                              |
+| ------------------------------------------------------------------------------ | --------------------------------------- |
+| [`public/data/content-manifest.json`](../../public/data/content-manifest.json) | Манифест: `version` + `courseFiles[]`   |
+| [`public/data/export/v4/`](../../public/data/export/v4/)                       | CourseBundle v4 для системных курсов    |
+| `scripts/fixtures/v2/`                                                         | Legacy v2-источники для пересборки seed |
 
 Все файлы — UTF-8, валидный JSON. Поля, помеченные «опц.», могут отсутствовать.
 
@@ -30,13 +31,17 @@
 
 ## 1. Как данные загружаются
 
-1. [`ContentSeedRepository`](../../src/app/entities/content-seed/content-seed.repository.ts:223) при первом запуске читает манифест [`public/data/content-manifest.json`](../../public/data/content-manifest.json):
+1. [`ContentSeedRepository`](../../src/app/entities/content-seed/content-seed.repository.ts:195) при первом запуске читает манифест [`public/data/content-manifest.json`](../../public/data/content-manifest.json):
+
    ```json
    {
-     "version": 40,
-     "courseFiles": ["/export/course-cpp-complete.linguacode-course.json"]
+     "version": 43,
+     "courseFiles": ["/export/v4/course-course.cpp-complete.json"]
    }
    ```
+
+   Файлы v4 пересобираются из `scripts/fixtures/v2/` скриптом `npm run export:content-seed`; ID при импорте детерминированы (`course.slug` + `<slug>-<ref>`), а старые ID мигрируются в overlay и прогрессе.
+
 2. Файлы из `courseFiles` загружаются как **CourseBundle v4**, нормализуются и кэшируются (in-memory + снапшот в IndexedDB).
 3. **Версионирование:** при любом изменении контента нужно увеличивать `version` в манифесте — иначе приложение продолжит использовать старый снапшот.
 4. Файлы, которые не перечислены в манифесте, приложением не загружаются (могут использоваться скриптами импорта).

@@ -13,7 +13,7 @@ describe('courses-storage', () => {
   it('should include ru→zh demo courses and lessons', () => {
     const zhCatalog = getTestZhCourseCatalog();
 
-    expect(zhCatalog.courses).toHaveLength(3);
+    expect(zhCatalog.courses).toHaveLength(1);
     expect(zhCatalog.lessons).toHaveLength(8);
     expect(zhCatalog.courses.every((course) => course.languagePair.learning === 'zh')).toBe(true);
   });
@@ -52,8 +52,10 @@ describe('courses-storage', () => {
     const merged = mergeCourseCatalogWithDefaults(stored);
 
     expect(merged.courses.some((course) => course.id === 'custom-course')).toBe(true);
-    expect(merged.courses.some((course) => course.id === 'course-zh-a1')).toBe(true);
-    expect(merged.lessons.some((lesson) => lesson.id === 'lesson-zh-greetings')).toBe(true);
+    expect(merged.courses.some((course) => course.id === 'course-zh-radicals-214')).toBe(true);
+    expect(merged.lessons.some((lesson) => lesson.id === 'course-zh-radicals-214-p1-l0')).toBe(
+      true,
+    );
     expect(merged.courses.length).toBe(defaults.courses.length + 1);
     expect(merged.lessons.length).toBe(defaults.lessons.length + 1);
   });

@@ -18,7 +18,10 @@ import type {
   CourseBundleV1,
   CourseBundleV4,
 } from '../../../../entities/course/utils/course-bundle.types';
-import { importCourseBundleV4 } from '../../../../entities/course/utils/course-bundle-v4-import';
+import {
+  createDeterministicV4IdFactory,
+  importCourseBundleV4,
+} from '../../../../entities/course/utils/course-bundle-v4-import';
 
 /** Flat entity maps extracted from a CourseBundle. */
 export type ExtractedEntities = {
@@ -101,7 +104,9 @@ function extractFromV2(bundle: CourseBundle): ExtractedEntities {
  * @returns ExtractedEntities с маппингами по локальным ID.
  */
 function extractFromV4(bundle: CourseBundleV4): ExtractedEntities {
-  const result = importCourseBundleV4(bundle);
+  const result = importCourseBundleV4(bundle, {
+    generateId: createDeterministicV4IdFactory(bundle),
+  });
 
   const courses: Record<string, Course> = {};
   for (const course of result.courses) {

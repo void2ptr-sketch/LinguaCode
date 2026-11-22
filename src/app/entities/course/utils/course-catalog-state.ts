@@ -11,7 +11,7 @@ import type {
   ExportCourseBundle,
 } from '../../content-seed/content-seed.types';
 import type { CourseBundleV4 } from './course-bundle.types';
-import { importCourseBundleV4 } from './course-bundle-v4-import';
+import { createDeterministicV4IdFactory, importCourseBundleV4 } from './course-bundle-v4-import';
 
 /**
  * Resolved course catalog containing the normalised list of courses, programs, and lessons.
@@ -481,9 +481,11 @@ export function isExportFormat(catalog: unknown): boolean {
 export function normalizeExportCourseCatalog(
   bundle: ExportCourseBundle | CourseBundleV4,
 ): ExportCourseResult {
-  // v4 — ID-less дерево; разворачиваем с генерацией локальных ID.
+  // v4 — ID-less дерево; разворачиваем с детерминированными локальными ID.
   if (bundle.formatVersion === 4) {
-    const imported = importCourseBundleV4(bundle);
+    const imported = importCourseBundleV4(bundle, {
+      generateId: createDeterministicV4IdFactory(bundle),
+    });
     return {
       catalog: {
         courses: imported.courses,

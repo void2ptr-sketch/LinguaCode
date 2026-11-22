@@ -38,11 +38,75 @@ export type CourseBundleV4ImportResult = {
   refToId: Map<string, string>;
 };
 
+/** Контекст генерации локального ID для узла v4. */
+export type CourseBundleV4IdContext = {
+  kind: 'course' | 'program' | 'lesson' | 'scenario' | 'card';
+  /** File-local ref узла. */
+  ref: string;
+  /** Ref родителя (для диагностики и кастомных фабрик). */
+  parentRef?: string;
+  /** Natural key узла, если задан в файле. */
+  slug?: string;
+  /** Альтернативный natural key (в т.ч. legacy ID при миграции). */
+  naturalKey?: string;
+  /** Заголовок узла. */
+  title?: string;
+};
+
+/** Фабрика локальных ID для импорта v4. */
+export type CourseBundleV4IdFactory = (context: CourseBundleV4IdContext) => string;
+
 /** Опции импорта v4. */
 export type CourseBundleV4ImportOptions = {
   /** Генератор локальных ID (по умолчанию `crypto.randomUUID()`). */
-  generateId?: () => string;
+  generateId?: CourseBundleV4IdFactory;
 };
+
+/** Приводит произвольную строку к безопасной части ID. */
+function toIdPart(value: string | undefined, fallback: string): string {
+  const normalized = String(value ?? '')
+    .trim()
+    .replace(/[^A-Za-z0-9._~-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return normalized.length > 0 ? normalized : fallback;
+}
+
+/** Короткий стабильный хэш (FNV-1a) для fallback-ключей. */
+function shortHash(value: string): string {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index++) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+/** Базовый ключ курса: `slug` → `naturalKey` → хэш `exportedAt`. */
+export function resolveCourseBundleV4Base(bundle: CourseBundleV4): string {
+  const candidate = bundle.course.slug ?? bundle.course.naturalKey;
+  return toIdPart(candidate, `bundle-${shortHash(bundle.exportedAt ?? '')}`);
+}
+
+/**
+ * Детерминированная фабрика ID, совместимая с CLI-импортом
+ * (`scripts/import/import-course-bundle.mjs`):
+ * курс = base, остальные узлы = `<base>-<ref>`.
+ *
+ * @param bundle — v4-пакет.
+ * @returns фабрика, не зависящая от `crypto.randomUUID()`.
+ */
+export function createDeterministicV4IdFactory(bundle: CourseBundleV4): CourseBundleV4IdFactory {
+  const base = resolveCourseBundleV4Base(bundle);
+  return ({ kind, ref, naturalKey }) => {
+    if (naturalKey) {
+      return toIdPart(naturalKey, base);
+    }
+    if (kind === 'course') {
+      return base;
+    }
+    return `${base}-${toIdPart(ref, 'node')}`;
+  };
+}
 
 /** Контекст вложенности, восстанавливаемый в `criteria`. */
 type ScenarioContext = {
@@ -81,7 +145,13 @@ export function importCourseBundleV4(
 
   // ── Course ───────────────────────────────────────────────────────────
   const courseRef = bundle.course.ref ?? 'c0';
-  const courseId = newId();
+  const courseId = newId({
+    kind: 'course',
+    ref: courseRef,
+    slug: bundle.course.slug,
+    naturalKey: bundle.course.naturalKey,
+    title: bundle.course.title,
+  });
   refToId.set(courseRef, courseId);
 
   const languagePair = normalizeLanguagePair(bundle.course.languagePair);
@@ -104,7 +174,13 @@ export function importCourseBundleV4(
   // ── Проход 1: parent-first ───────────────────────────────────────────
   for (const [programIndex, programNode] of bundle.course.programs.entries()) {
     const programRef = programNode.ref ?? `p${programIndex}`;
-    const programId = newId();
+    const programId = newId({
+      kind: 'program',
+      ref: programRef,
+      parentRef: courseRef,
+      naturalKey: programNode.naturalKey,
+      title: programNode.title,
+    });
     refToId.set(programRef, programId);
 
     const program: Program = {
@@ -128,7 +204,13 @@ export function importCourseBundleV4(
 
     for (const [lessonIndex, lessonNode] of programNode.lessons.entries()) {
       const lessonRef = lessonNode.ref ?? `${programRef}/l${lessonIndex}`;
-      const lessonId = newId();
+      const lessonId = newId({
+        kind: 'lesson',
+        ref: lessonRef,
+        parentRef: programRef,
+        naturalKey: lessonNode.naturalKey,
+        title: lessonNode.title,
+      });
       refToId.set(lessonRef, lessonId);
 
       const lesson: Lesson = {
@@ -154,13 +236,26 @@ export function importCourseBundleV4(
 
       for (const [scenarioIndex, scenarioNode] of lessonNode.scenarios.entries()) {
         const scenarioRef = scenarioNode.ref ?? `${lessonRef}/s${scenarioIndex}`;
-        const scenarioId = newId();
+        const scenarioId = newId({
+          kind: 'scenario',
+          ref: scenarioRef,
+          parentRef: lessonRef,
+          naturalKey: scenarioNode.naturalKey,
+          title: scenarioNode.title,
+        });
         refToId.set(scenarioRef, scenarioId);
 
         const cardIds: string[] = [];
         for (const [cardIndex, cardNode] of (scenarioNode.cards ?? []).entries()) {
           const cardRef = cardNode.ref ?? `${scenarioRef}/c${cardIndex}`;
-          const cardId = newId();
+          const cardId = newId({
+            kind: 'card',
+            ref: cardRef,
+            parentRef: scenarioRef,
+            slug: cardNode.slug,
+            naturalKey: cardNode.naturalKey,
+            title: cardNode.title,
+          });
           refToId.set(cardRef, cardId);
 
           const card = buildCard(
@@ -223,7 +318,14 @@ export function importCourseBundleV4(
     if (scenario) {
       for (const [index, cardNode] of bundle.detachedCards.entries()) {
         const cardRef = cardNode.ref ?? `${scenarioRef ?? bundle.scope.ref}/d${index}`;
-        const cardId = newId();
+        const cardId = newId({
+          kind: 'card',
+          ref: cardRef,
+          parentRef: scenarioRef ?? bundle.scope.ref,
+          slug: cardNode.slug,
+          naturalKey: cardNode.naturalKey,
+          title: cardNode.title,
+        });
         refToId.set(cardRef, cardId);
 
         const card = buildCard(

@@ -37,15 +37,15 @@ describe('CardsCatalogMockHandler', () => {
     const cards = await api.getByIds(['select-1', 'select-zh-1']);
 
     expect(cards.length).toBe(2);
-    expect(cards.map((c) => c.id)).toContain('select-1');
-    expect(cards.map((c) => c.id)).toContain('select-zh-1');
+    expect(cards.map((c) => c.slug)).toContain('select-1');
+    expect(cards.map((c) => c.slug)).toContain('select-zh-1');
   });
 
   it('returns only existing cards when some ids are missing', async () => {
     const cards = await api.getByIds(['select-1', 'non-existent-id']);
 
     expect(cards.length).toBe(1);
-    expect(cards[0].id).toBe('select-1');
+    expect(cards[0].slug).toBe('select-1');
   });
 
   it('returns empty array for all missing ids', async () => {
@@ -58,7 +58,7 @@ describe('CardsCatalogMockHandler', () => {
     const entry = await handler.getIndexEntry('select-1');
 
     expect(entry).toBeDefined();
-    expect(entry!.id).toBe('select-1');
+    expect(entry!.id).toBe('course-demo-card-kinds-p0-l0-s0-c0');
   });
 
   it('returns null for unknown card index entry', async () => {

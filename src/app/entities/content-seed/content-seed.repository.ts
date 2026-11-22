@@ -61,6 +61,7 @@ import type {
   ScenariosSeedFixture,
 } from './content-seed.types';
 import type { CourseCatalogState } from '../course/utils/course-catalog-state';
+import type { CourseBundleV4 } from '../course/utils/course-bundle.types';
 import {
   normalizeStoredCourseCatalog,
   isNestedFormat,
@@ -314,9 +315,9 @@ export class ContentSeedRepository {
     scenarios?: Scenario[];
   }> {
     return firstValueFrom(this.http.get<unknown>(buildFixtureUrl(path))).then((raw) => {
-      // Export format (v2) — check before nested format (has formatVersion + course wrapper)
+      // Export format (v2 или v4) — check before nested format.
       if (isExportFormat(raw)) {
-        const bundle = raw as ExportCourseBundle;
+        const bundle = raw as ExportCourseBundle | CourseBundleV4;
         const result = normalizeExportCourseCatalog(bundle);
         return {
           courses: result.catalog.courses,

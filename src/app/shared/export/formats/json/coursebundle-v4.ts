@@ -150,6 +150,11 @@ export function transformToV4(
 
   // ── Индексы и карты ref ──────────────────────────────────────────────
   const cardMap = buildMap(entities.cards);
+  const exportedCardSlugs = new Set(
+    [...cardMap.values()]
+      .map((card) => asString(card.data['slug']))
+      .filter((slug): slug is string => Boolean(slug)),
+  );
   const idToRef = new Map<string, string>();
   const programNodeByRawId = new Map<string, ProgramNodeV4>();
   const lessonNodeByRawId = new Map<string, LessonNodeV4>();
@@ -227,24 +232,35 @@ export function transformToV4(
       }
     } else if (!isCriteria) {
       const preferredIds = asStringArray(source['cardIds']);
-      const candidateCards = entities.cards.filter(
-        (card) =>
-          preferredIds.includes(String(card.id)) ||
+      const preferredIdSet = new Set(preferredIds);
+      const candidateCards = entities.cards.filter((card) => {
+        const slug = asString(card.data['slug']);
+        return (
+          preferredIdSet.has(String(card.id)) ||
+          (slug !== undefined && preferredIdSet.has(slug)) ||
           (card.data['scenarioId'] !== undefined &&
-            sameEntityId(card.data['scenarioId'], scenarioEntityToBuild.id)),
-      );
-      const orderedCards = orderEntitiesByIds(candidateCards, preferredIds);
+            sameEntityId(card.data['scenarioId'], scenarioEntityToBuild.id))
+        );
+      });
+      const resolvedPreferredIds = preferredIds.map((id) => {
+        const byId = entities.cards.find((card) => String(card.id) === id);
+        if (byId) return String(byId.id);
+        const bySlug = entities.cards.find((card) => asString(card.data['slug']) === id);
+        return bySlug ? String(bySlug.id) : id;
+      });
+      const orderedCards = orderEntitiesByIds(candidateCards, resolvedPreferredIds);
 
       for (const card of orderedCards) {
         cards.push(buildCardNode(card, `${ref}/c${cards.length}`));
       }
 
       // Ссылки на карточки вне поддерева фиксируются как externalReferences.
+      // `cardIds` в источнике могут быть slug'ами, поэтому проверяем оба ключа.
       for (const id of preferredIds) {
-        if (!cardMap.has(String(id))) {
+        if (!cardMap.has(id) && !exportedCardSlugs.has(id)) {
           addExternalReference({
             kind: 'card',
-            title: String(id),
+            title: id,
             relation: 'cardUsedByScenario',
             fromRef: ref,
           });

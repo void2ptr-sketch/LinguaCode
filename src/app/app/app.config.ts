@@ -18,6 +18,7 @@ import { CatalogService } from '../entities/card/api/catalog.service';
 import { AppSettingsService } from '../shared/api/app-settings.service';
 import { LanguageService } from '../entities/language-pair/lib';
 import { migrateUserContentOverlayIfNeeded } from '../entities/user/overlay/user-content-overlay.migration';
+import { migrateLegacySeedIdsIfNeeded } from '../entities/content-seed/legacy-seed-id-migration';
 import { repairUserContentOverlayIfNeeded } from '../entities/user/overlay/user-content-overlay.repair';
 import { AppErrorHandler } from './errors/app-error-handler';
 import { environment } from '../../environments/environment';
@@ -56,6 +57,7 @@ export const appConfig: ApplicationConfig = {
           // Silently ignore — content seed is best-effort, not required for app functionality
         });
       migrateUserContentOverlayIfNeeded();
+      migrateLegacySeedIdsIfNeeded();
       repairUserContentOverlayIfNeeded();
       injector.get(SyncQueueBootstrap);
 

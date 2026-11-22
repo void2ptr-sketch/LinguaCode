@@ -1227,7 +1227,7 @@ In-app импорт из Проводника контента пишет в Б�
 - **detached card-root:** `root.detached = true` → импорт пропускается (`200`, пустой результат).
 - **Ошибки backend:** `400` невалидный bundle, `403` нет `CREATE_CHILD`, `404` target не найден, `413` payload слишком большой, `422` criteria policy.
 
-Overlay-движок [`importCourseBundleV4`](../../src/app/entities/course/utils/course-bundle-v4-import.ts:65) + [`CourseBuilderStore.importCourseBundle`](../../src/app/features/course-builder/services/course-builder.store.ts:516) остаётся для конструктора курсов, mock и тестов: `ref → overlayId`, локальные ID генерируются (`crypto.randomUUID()`).
+Overlay-движок [`importCourseBundleV4`](../../src/app/entities/course/utils/course-bundle-v4-import.ts:131) + [`CourseBuilderStore.importCourseBundle`](../../src/app/features/course-builder/services/course-builder.store.ts:516) остаётся для конструктора курсов, mock и тестов: `ref → overlayId`. По умолчанию локальные ID генерируются случайно (`crypto.randomUUID()`), но для seed-контента используется детерминированная фабрика (см. 5.8).
 
 ### 5.7 Коды ошибок импорта
 
@@ -1245,6 +1245,32 @@ Overlay-движок [`importCourseBundleV4`](../../src/app/entities/course/util
 | `V4_STATS_MISMATCH`           | `stats` не совпадает с деревом (warning)             |
 
 Политика автора по умолчанию: неизвестный `sourceAuthor.login` → системный пользователь (`SYSTEM_USER_ID = 1` в [`json-to-sql.mjs`](../../scripts/import/json-to-sql.mjs:41)) + warning. `strictAuthor: true` превращает warning в ошибку.
+
+### 5.8 Seed-ID и миграция overlay/прогресса
+
+Seed-контент в `public/data/export/v4/` импортируется в приложение через [`normalizeExportCourseCatalog`](../../src/app/entities/course/utils/course-catalog-state.ts:484). Случайные ID здесь недопустимы: они ломают `getByIdOrNull`, константы вроде `PERL_INTERVIEW_COURSE_ID`, прогресс и overlay. Поэтому v4-ветка передаёт `generateId: createDeterministicV4IdFactory(bundle)`.
+
+Схема (совпадает с CLI-импортом [`import-course-bundle.mjs`](../../scripts/import/import-course-bundle.mjs:48)):
+
+| Узел              | ID                                                  |
+| ----------------- | --------------------------------------------------- |
+| `course`          | `course.slug` (fallback: `naturalKey`, затем хэш)   |
+| `program`         | `<base>-<ref>`                                      |
+| `lesson`          | `<base>-<ref>`                                      |
+| `scenario`        | `<base>-<ref>`                                      |
+| `card` / detached | `<base>-<ref>`; legacy-ID сохраняется в `card.slug` |
+
+`base = resolveCourseBundleV4Base(bundle)`, а `/` в `ref` заменяется на `-`: `p0/l2/s1` → `course-demo-card-kinds-p0-l2-s1`.
+
+При переходе со старого seed (v2) выполняется одноразовая миграция [`legacy-seed-id-migration.ts`](../../src/app/entities/content-seed/legacy-seed-id-migration.ts:60):
+
+1. `buildLegacySeedIdMap()` объединяет статическую [`LEGACY_SEED_ID_MAP`](../../src/app/entities/content-seed/legacy-seed-id-map.ts:10) (курсы/программы/уроки/сценарии) с парами `card.slug → card.id` из seed-кэша.
+2. `learning-results` — мигрируются `cardId`, `scenarioId`, `lessonId`, `courseId`.
+3. Overlay — переименовываются ключи и `id` сущностей, `cardIndexMeta`, `deletedSystemIds`.
+4. `lingua-code.user` — мигрируются `activeCourseId`, `activeProgramId`, `lastLessonId`, `lastScenarioId`.
+5. Флаг `lingua-code.legacy-seed-id-migration = v4-1` предотвращает повторный запуск.
+
+Миграция вызывается в [`app.config.ts`](../../src/app/app/app.config.ts:45) после `preload()` и консолидации legacy-ключей overlay. Карту можно перегенерировать скриптом `node scripts/generate-legacy-seed-id-map.mjs` (источники — `scripts/fixtures/v2/`, v4-файлы — `public/data/export/v4/`).
 
 ---
 

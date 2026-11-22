@@ -74,7 +74,7 @@ describe('cards API (mock interceptor)', () => {
   it('loads card by id via GET /api/cards/:id', async () => {
     const card = await api.getById('select-1');
 
-    expect(card.id).toBe('select-1');
+    expect(card.slug).toBe('select-1');
     expect(card.kind).toBe('select');
   });
 

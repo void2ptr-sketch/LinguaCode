@@ -190,6 +190,90 @@ function makeNestedFixture(overrides?: Partial<CoursesNestedFixture>): CoursesNe
   };
 }
 
+/**
+ * Минимальный CourseBundle v4: без ID, только `ref`/`naturalKey`/`slug`.
+ * Используется для проверки детерминированной генерации ID при загрузке seed.
+ */
+function makeV4Fixture(): object {
+  return {
+    formatVersion: 4,
+    exportedAt: '2026-11-22T00:00:00.000Z',
+    sourceAuthor: { login: 'system' },
+    scope: {
+      kind: 'course',
+      ref: 'c0',
+      title: 'Seed v4 Course',
+      path: [{ kind: 'course', ref: 'c0', title: 'Seed v4 Course' }],
+      ancestors: [],
+    },
+    root: { kind: 'course', ref: 'c0', title: 'Seed v4 Course' },
+    course: {
+      ref: 'c0',
+      slug: 'course-seed-v4',
+      title: 'Seed v4 Course',
+      description: 'ID-less seed bundle.',
+      languagePair: { known: 'ru', learning: 'en' },
+      published: true,
+      order: 0,
+      authoring: {
+        idea: 'Идея seed-курса',
+        status: 'materialized',
+        ideaUpdatedAt: '2026-11-22T00:00:00.000Z',
+        materializedAt: '2026-11-22T00:00:00.000Z',
+        lastError: null,
+      },
+      programs: [
+        {
+          ref: 'p0',
+          naturalKey: 'basics',
+          title: 'Basics',
+          description: 'Basics program.',
+          published: true,
+          prerequisiteRefs: [],
+          lessons: [
+            {
+              ref: 'p0/l0',
+              naturalKey: 'intro',
+              title: 'Intro',
+              description: 'Intro lesson.',
+              published: true,
+              prerequisiteRefs: [],
+              scenarios: [
+                {
+                  ref: 'p0/l0/s0',
+                  naturalKey: 'greetings',
+                  title: 'Greetings',
+                  description: 'Greetings scenario.',
+                  published: true,
+                  cardSource: { mode: 'fixed' },
+                  cards: [
+                    {
+                      ref: 'p0/l0/s0/c0',
+                      slug: 'hello',
+                      kind: 'flip',
+                      title: 'Hello',
+                      appearance: { theme: 'azure-blue', fontSize: 'md' },
+                      meta: {
+                        knownLanguage: 'ru',
+                        learningLanguage: 'en',
+                        pinyin: null,
+                        tones: null,
+                      },
+                      front: 'Hello',
+                      back: 'Привет',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    stats: { programs: 1, lessons: 1, scenarios: 1, cards: 1 },
+  };
+}
+
 describe('ContentSeedRepository', () => {
   let repository: ContentSeedRepository;
   let httpMock: HttpTestingController;
@@ -751,6 +835,38 @@ describe('ContentSeedRepository', () => {
       const cards = getCardSeedCache();
       expect(cards).toHaveLength(2);
       expect(cards.map((c) => c.id)).toEqual(['card-a1', 'card-b1']);
+    });
+
+    it('should import v4 bundle with deterministic ids and preserve authoring', async () => {
+      resetContentSeedCache();
+      createRepository();
+
+      const promise = repository.preload();
+      flushManifest(makeManifest({ version: 2, courseFiles: ['export/v4/course-seed.json'] }));
+      await flushFixture('/data/export/v4/course-seed.json', makeV4Fixture());
+      await promise;
+
+      const courses = getCourseSeedCache();
+      expect(courses.courses).toHaveLength(1);
+
+      const course = courses.courses[0]!;
+      // Курс сохраняет slug в качестве ID.
+      expect(course.id).toBe('course-seed-v4');
+      expect(course.slug).toBe('course-seed-v4');
+      // authoring не теряется при импорте v4.
+      expect(course.authoring?.idea).toBe('Идея seed-курса');
+
+      // Детерминированные ID совпадают с CLI-импортом: `<slug>-<ref>`.
+      expect(courses.programs.map((program) => program.id)).toEqual(['basics']);
+      expect(courses.lessons.map((lesson) => lesson.id)).toEqual(['intro']);
+
+      const scenarios = getScenarioSeedCache();
+      expect(scenarios.map((scenario) => scenario.id)).toEqual(['greetings']);
+
+      const cards = getCardSeedCache();
+      // Карточки получают ID по `ref`, а legacy-ID сохраняется в `slug`.
+      expect(cards.map((card) => card.id)).toEqual(['course-seed-v4-p0-l0-s0-c0']);
+      expect(cards[0]?.slug).toBe('hello');
     });
 
     it('should mix nested and legacy course fixtures', async () => {

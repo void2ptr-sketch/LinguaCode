@@ -104,7 +104,7 @@ describe('ScenariosCatalogMockHandler', () => {
       const scenario = await api.getById('scenario-zh-greetings');
 
       expect(scenario).toBeDefined();
-      expect(scenario.id).toBe('scenario-zh-greetings');
+      expect(scenario.id).toBe('course-zh-radicals-214-p0-l0-s0');
       expect(scenario.title).toBeDefined();
     });
 

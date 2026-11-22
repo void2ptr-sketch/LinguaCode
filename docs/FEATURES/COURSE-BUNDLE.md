@@ -2,8 +2,10 @@
 
 > **Актуально:** JSON-экспорт из приложения по умолчанию — **CourseBundle v4 (ID-less)**.
 > Полный контракт — [COURSE-BUNDLE-V4.md](../FORMATS/COURSE-BUNDLE-V4.md).
-> Разделы про v1/v2 ниже сохранены как legacy-справка; seed-скрипт
-> `npm run export:course-bundle` по-прежнему формирует v2.
+> Seed-контент приложения собирается в v4 скриптом `npm run export:content-seed`
+> (источники — `scripts/fixtures/v2/`, результат — `public/data/export/v4/`).
+> Разделы про v1/v2 ниже сохранены как legacy-справка; CLI-скрипт
+> `npm run export:course-bundle` по-прежнему формирует v2 для папки `export/`.
 
 ## Для автора (создателя курса)
 
@@ -79,11 +81,10 @@ npm run import:course-bundle -- --bundle ./path/to/course.linguacode-course.json
    - `authorId` → `'system'`
    - `published` → `true`
    - `updatedAt` → текущая дата
-4. Записывает файлы:
-   - `public/data/courses/{slug}-course.json`
-   - `public/data/scenarios/{slug}-scenarios.json`
-   - `public/data/{slug}-cards.json`
-5. Обновляет `public/data/content-manifest.json` (добавляет пути к новым файлам).
+4. Для v2/v4 записывает nested-файл `public/data/courses/{slug}.json`; для legacy v1 — `courses/{slug}-course.json`, `scenarios/{slug}-scenarios.json`, `{slug}-cards.json`.
+5. Обновляет `public/data/content-manifest.json` (добавляет путь к новому файлу).
+
+> Для системных курсов используйте `npm run export:content-seed`: он собирает v4 из `scripts/fixtures/v2/` в `public/data/export/v4/` и сам обновляет манифест.
 
 ### Проверка после импорта
 
@@ -99,16 +100,15 @@ npm run test:ci
 
 ### Commit checklist
 
-- [ ] `public/data/courses/{slug}-course.json`
-- [ ] `public/data/scenarios/{slug}-scenarios.json`
-- [ ] `public/data/{slug}-cards.json`
+- [ ] `public/data/courses/{slug}.json` (v2/v4) или набор legacy-файлов (v1)
 - [ ] `public/data/content-manifest.json` (изменения)
+- [ ] при изменении системного seed — `public/data/export/v4/*.json` и `version` в манифесте
 
 ## Формат CourseBundle
 
-> **Статус:** для seed-скрипта `npm run export:course-bundle` формат v2 — основной:
-> он генерирует v2. JSON-экспорт из UI по умолчанию — v4
-> (см. [COURSE-BUNDLE-V4.md](../FORMATS/COURSE-BUNDLE-V4.md)).
+> **Статус:** JSON-экспорт из UI и seed-пайплайн (`npm run export:content-seed`)
+> используют v4 (см. [COURSE-BUNDLE-V4.md](../FORMATS/COURSE-BUNDLE-V4.md)).
+> CLI-скрипт `npm run export:course-bundle` продолжает генерировать v2 для `export/`.
 > Формат v1 поддерживается только для импорта (обратная совместимость).
 
 ### Формат v2 (основной) — вложенная древовидная структура
