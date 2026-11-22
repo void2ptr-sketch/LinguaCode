@@ -27,8 +27,14 @@ export type LessonBuilderDialogData = {
  *
  * @remarks
  * `saved: true` indicates the lesson was successfully saved; `false` means
- * the user discarded changes.
+ * the user discarded changes. `courseId` / `programId` carry the placement
+ * saved on the «Размещение» tab so the Content Explorer can re-parent the
+ * lesson node once the backend supports moving lessons between programs.
  */
 export type LessonBuilderDialogResult = {
   saved: boolean;
+  /** Parent course saved with the lesson. */
+  courseId?: string;
+  /** Parent program saved with the lesson. */
+  programId?: string;
 };

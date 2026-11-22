@@ -174,13 +174,14 @@ export class ProgramBuilderDialogComponent implements OnInit {
    * Closes the dialog with `{ saved: true }` on success.
    */
   async saveProgram(): Promise<void> {
+    const draft = this.draft();
     const saved =
       this.data.mode === 'create'
-        ? await this.store.createProgram(this.draft())
-        : await this.store.updateProgram(this.data.programId ?? '', this.draft());
+        ? await this.store.createProgram(draft)
+        : await this.store.updateProgram(this.data.programId ?? '', draft);
 
     if (saved) {
-      this.dialogRef.close({ saved: true });
+      this.dialogRef.close({ saved: true, courseId: draft.courseId });
     }
   }
 

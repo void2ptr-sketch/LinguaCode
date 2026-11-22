@@ -181,18 +181,19 @@ ContentExplorerPageComponent
 
 ### Методы Store
 
-| Метод                  | Описание                                                                                   |
-| ---------------------- | ------------------------------------------------------------------------------------------ |
-| `loadRoots()`          | Загрузка курса через `CourseSearchService.search({ scope: 'all' })`                        |
-| `selectNode(node)`     | Выбор узла для detail-панели                                                               |
-| `clearSelection()`     | Сброс выделения                                                                            |
-| `toggleNode(node)`     | Раскрытие/сворачивание (lazy-loading)                                                      |
-| `loadChildren(node)`   | Загрузка детей по kind: course→programs, program→lessons, lesson→scenarios, scenario→cards |
-| `refreshNode(node)`    | Перезагрузка узла после редактирования                                                     |
-| `reveal(target)`       | Deep-link: авто-раскрытие цепочки `courseId→programId→lessonId→scenarioId→cardId`          |
-| `getByKey(key)`        | Поиск узла по уникальному ключу                                                            |
-| `pathOf(node)`         | Путь от корня до узла (breadcrumbs)                                                        |
-| `parentCourseOf(node)` | Ближайший родитель-курс                                                                    |
+| Метод                           | Описание                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------------ |
+| `loadRoots()`                   | Загрузка курса через `CourseSearchService.search({ scope: 'all' })`                        |
+| `selectNode(node)`              | Выбор узла для detail-панели                                                               |
+| `clearSelection()`              | Сброс выделения                                                                            |
+| `toggleNode(node)`              | Раскрытие/сворачивание (lazy-loading)                                                      |
+| `loadChildren(node)`            | Загрузка детей по kind: course→programs, program→lessons, lesson→scenarios, scenario→cards |
+| `refreshNode(node)`             | Перезагрузка данных узла без смены родителя                                                |
+| `relocateNode(node, placement)` | Перемещение узла в нового родителя по сохранённому `Размещению`                            |
+| `reveal(target)`                | Deep-link: авто-раскрытие цепочки `courseId→programId→lessonId→scenarioId→cardId`          |
+| `getByKey(key)`                 | Поиск узла по уникальному ключу                                                            |
+| `pathOf(node)`                  | Путь от корня до узла (breadcrumbs)                                                        |
+| `parentCourseOf(node)`          | Ближайший родитель-курс                                                                    |
 
 ### Lazy-loading детей
 
@@ -218,15 +219,43 @@ Page-компонент — orchestrator: открывает диалоги би
 | Действие          | Узел     | Сервис                                                                     | Обновление                                                         |
 | ----------------- | -------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Редактировать     | course   | `CourseBuilderDialogService.openEdit()`                                    | `store.refreshNode()`                                              |
-| Редактировать     | program  | `ProgramBuilderDialogService.openEdit()`                                   | `store.refreshNode()`                                              |
-| Редактировать     | lesson   | `LessonBuilderDialogService.openEdit()`                                    | `store.refreshNode()`                                              |
-| Редактировать     | scenario | `ScenarioBuilderDialogService.openEdit()`                                  | `store.refreshNode()`                                              |
-| Редактировать     | card     | `CardEditorDialogService.openEdit()`                                       | `refreshScenarioNode(old)` + `refreshScenarioNode(new)`            |
+| Редактировать     | program  | `ProgramBuilderDialogService.openEdit()`                                   | `store.relocateNode()` по `courseId` или `refreshNode()`           |
+| Редактировать     | lesson   | `LessonBuilderDialogService.openEdit()`                                    | `store.relocateNode()` по `programId` или `refreshNode()`          |
+| Редактировать     | scenario | `ScenarioBuilderDialogService.openEdit()`                                  | `store.relocateNode()` по `lessonId` или `refreshNode()`           |
+| Редактировать     | card     | `CardEditorDialogService.openEdit()`                                       | `store.relocateNode()` по `scenarioId` или `refreshNode()`         |
 | Создать           | program  | `ProgramBuilderDialogService.openCreate(courseId)`                         | `store.refreshNode(courseNode)`                                    |
 | Создать           | lesson   | `LessonBuilderDialogService.openCreate(programId)`                         | `store.refreshNode(programNode)`                                   |
 | Создать           | scenario | `ScenarioBuilderDialogService.openCreate()` + `bindScenarioToLesson()`     | `store.refreshNode(lessonNode)` + select                           |
 | Создать           | card     | `CardEditorDialogService.openCreate(kind, context)`                        | `refreshScenarioNode(context.scenarioId)`                          |
 | Добавить карточку | scenario | `CardEditorDialogService.openCreate(kind, context)` (kind — из меню типов) | `scenarioNode.expanded = true` + `refreshScenarioNode(scenarioId)` |
+
+### Перемещение узлов через «Размещение»
+
+После сохранения диалога страница получает из результата целевое размещение
+(`courseId` / `programId` / `lessonId` / `scenarioId`) и вызывает
+`store.relocateNode(node, placement)`. Метод:
+
+1. Определяет целевого родителя по типу узла: `program → course`,
+   `lesson → program`, `scenario → lesson`, `card → scenario`.
+2. Ищет родителя в уже загруженном дереве, при промахе лениво догружает
+   цепочку `course → program → lesson → scenario`.
+3. Удаляет узел из `children` старого родителя и добавляет в `children` нового
+   с сортировкой `compareExplorerOrder`.
+4. Обновляет снимки родителей: `lesson.scenarioIds`, `program.lessons/lessonIds`,
+   `course.programs/programIds`, `scenario.cardSource.cardIds`.
+5. Перезагружает данные узла, раскрывает целевую цепочку и выбирает узел.
+
+Если целевой родитель не найден или карточка должна попасть в `criteria`-сценарий,
+узел остаётся на старом месте, а страница показывает предупреждение. Активный
+поиск перед перемещением сбрасывается (`clearSearch()`), иначе дерево рендерится
+из поискового overlay.
+
+Перенос урока между треками выполняется через
+`PATCH /lessons/{lessonId}/move` (`LessonMoveRequest { programId }`).
+Бэкенд сохраняет ID урока, сценарии и пререквизиты, а `courseId` /
+`languagePairId` выводит из целевого трека. Контракт описан в
+[API-CONTRACT.md](../API/API-CONTRACT.md) и
+[BACKEND-TICKETS.lesson-move.md](../API/BACKEND-TICKETS.lesson-move.md).
 
 ### Карточки в сценарии
 
@@ -244,10 +273,10 @@ Page-компонент — orchestrator: открывает диалоги би
 - `CardEditorDialogService.openCreate(kind, context)` открывает диалог в режиме создания;
   `openEdit(cardId)` — в режиме редактирования. `CardKind` обязателен: селектора типа
   внутри диалога нет.
-- Результат диалога: `{ saved, cardId, scenarioId }`. После сохранения страница раскрывает
-  сценарий (`expanded = true`, иначе `refreshNode()` не перезагружает детей) и вызывает
-  `refreshScenarioNode()` для старого и нового сценария, чтобы обновить списки карточек
-  без полной перезагрузки дерева.
+- Результат диалога: `{ saved, cardId, courseId, programId, lessonId, scenarioId }`.
+  После сохранения страница вызывает `relocateNode()` и переносит карточку в новый
+  сценарий без полной перезагрузки дерева; при `criteria`-сценарии показывает
+  предупреждение, потому что явный список карточек там не поддерживается.
 - Привязка карточки к сценарию выполняется атомарными endpoint'ами
   `POST/DELETE/PATCH /scenarios/:id/cards` (см. [API-CONTRACT.md](../API/API-CONTRACT.md)).
 - Метаданные карточки (`requiredTier`, `published`, `slug`, `languagePairId`, иерархия)

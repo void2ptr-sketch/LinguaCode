@@ -123,6 +123,7 @@ function setup(overrides?: {
 
   const scenarioSearchService = {
     search: vi.fn().mockResolvedValue({ items: [], totalItems: 0 }),
+    getById: vi.fn().mockImplementation(async (id: string) => scenarioById(id) ?? scenario),
     getByIdBatch: vi
       .fn()
       .mockImplementation((ids: readonly string[]) =>
@@ -731,5 +732,165 @@ describe('ContentExplorerStore', () => {
     await store.toggleNode(scenarioNode);
 
     expect(scenarioNode.children()!.map((node) => node.id)).toEqual(['card-2', 'card-1']);
+  });
+
+  it('relocateNode() moves a scenario to another lesson and patches both snapshots', async () => {
+    const lesson1 = { ...program.lessons![0], scenarioIds: ['scenario-1'] };
+    const lesson2 = {
+      ...program.lessons![0],
+      id: 'lesson-2',
+      title: 'Второй урок',
+      order: 1,
+      scenarioIds: [],
+    };
+    const twoLessonCourse = {
+      ...course,
+      programs: [{ ...program, lessonIds: ['lesson-1', 'lesson-2'], lessons: [lesson1, lesson2] }],
+    } as CourseWithPrograms;
+    vi.mocked(TestBed.inject(CourseSearchService).getById).mockResolvedValue(twoLessonCourse);
+
+    let currentScenario: Scenario = { ...scenario, lessonId: 'lesson-1' };
+    vi.mocked(TestBed.inject(ScenarioSearchService).getById).mockImplementation(
+      async () => currentScenario,
+    );
+
+    await store.loadRoots();
+    const courseNode = store.roots()[0];
+    await store.toggleNode(courseNode);
+    const programNode = courseNode.children()![0];
+    await store.toggleNode(programNode);
+    const lesson1Node = programNode.children()![0];
+    const lesson2Node = programNode.children()![1];
+    await store.toggleNode(lesson1Node);
+    await store.toggleNode(lesson2Node);
+
+    const scenarioNode = lesson1Node.children()![0];
+    currentScenario = { ...scenario, lessonId: 'lesson-2' };
+
+    const relocated = await store.relocateNode(scenarioNode, {
+      courseId: 'course-1',
+      programId: 'program-1',
+      lessonId: 'lesson-2',
+    });
+
+    expect(relocated).toBe(scenarioNode);
+    expect(scenarioNode.parentId).toBe('lesson:lesson-2');
+    expect(lesson1Node.children()!.map((node) => node.id)).toEqual([]);
+    expect(lesson2Node.children()!.map((node) => node.id)).toEqual(['scenario-1']);
+    expect((lesson1Node.data as { scenarioIds: readonly string[] }).scenarioIds).toEqual([]);
+    expect((lesson2Node.data as { scenarioIds: readonly string[] }).scenarioIds).toEqual([
+      'scenario-1',
+    ]);
+    expect(store.selectedNode()).toBe(scenarioNode);
+  });
+
+  it('relocateNode() moves a card to another scenario and patches card sources', async () => {
+    const scenario2: Scenario = {
+      ...scenario,
+      id: 'scenario-2',
+      title: 'Второй сценарий',
+      cardSource: { mode: 'fixed', cardIds: [] },
+    };
+    store = setup({
+      scenarioById: (id) =>
+        id === 'scenario-1' ? scenario : id === 'scenario-2' ? scenario2 : undefined,
+    });
+
+    const lessonWithTwoScenarios = {
+      ...program.lessons![0],
+      scenarioIds: ['scenario-1', 'scenario-2'],
+    };
+    const twoScenarioCourse = {
+      ...course,
+      programs: [{ ...program, lessons: [lessonWithTwoScenarios] }],
+    } as CourseWithPrograms;
+    vi.mocked(TestBed.inject(CourseSearchService).getById).mockResolvedValue(twoScenarioCourse);
+
+    await store.loadRoots();
+    const courseNode = store.roots()[0];
+    await store.toggleNode(courseNode);
+    const programNode = courseNode.children()![0];
+    await store.toggleNode(programNode);
+    const lessonNode = programNode.children()![0];
+    await store.toggleNode(lessonNode);
+    const scenario1Node = lessonNode.children()![0];
+    const scenario2Node = lessonNode.children()![1];
+    await store.toggleNode(scenario1Node);
+    await store.toggleNode(scenario2Node);
+
+    const cardNode = scenario1Node.children()!.find((node) => node.id === 'card-1')!;
+    expect(cardNode).toBeDefined();
+
+    const relocated = await store.relocateNode(cardNode, {
+      courseId: 'course-1',
+      programId: 'program-1',
+      lessonId: 'lesson-1',
+      scenarioId: 'scenario-2',
+    });
+
+    const scenario1Source = (scenario1Node.data as Scenario).cardSource;
+    const scenario2Source = (scenario2Node.data as Scenario).cardSource;
+
+    expect(relocated).toBe(cardNode);
+    expect(cardNode.parentId).toBe('scenario:scenario-2');
+    expect(scenario1Source.mode !== 'criteria' && scenario1Source.cardIds.includes('card-1')).toBe(
+      false,
+    );
+    expect(scenario2Source.mode !== 'criteria' && scenario2Source.cardIds.includes('card-1')).toBe(
+      true,
+    );
+    expect(store.selectedNode()).toBe(cardNode);
+  });
+
+  it('relocateNode() moves a program to another course and patches the course snapshot', async () => {
+    const secondCourseEntry: CourseIndexEntry = {
+      ...courseEntry,
+      id: 'course-2',
+      title: 'Курс 2',
+    };
+    const secondCourse = {
+      ...courseEntry,
+      id: 'course-2',
+      title: 'Курс 2',
+      description: '',
+      languagePair: { known: 'ru', learning: 'en' },
+      programIds: [],
+      programs: [],
+    } as unknown as CourseWithPrograms;
+
+    const courseSearch = TestBed.inject(CourseSearchService);
+    vi.mocked(courseSearch.search).mockResolvedValue({
+      items: [courseEntry, secondCourseEntry],
+      totalItems: 2,
+    } as never);
+    vi.mocked(courseSearch.getById).mockImplementation(async (id: string) =>
+      id === 'course-2' ? secondCourse : course,
+    );
+
+    const programsApi = TestBed.inject(ProgramsApiService);
+    vi.mocked(programsApi.getByCourse).mockImplementation(async (courseId: string) =>
+      courseId === 'course-1' ? [program] : [],
+    );
+
+    let currentProgram = program;
+    vi.mocked(programsApi.getById).mockImplementation(async () => currentProgram);
+
+    await store.loadRoots();
+    const course1Node = store.roots().find((node) => node.id === 'course-1')!;
+    const course2Node = store.roots().find((node) => node.id === 'course-2')!;
+    await store.toggleNode(course1Node);
+    await store.toggleNode(course2Node);
+
+    const programNode = course1Node.children()![0];
+    currentProgram = { ...program, courseId: 'course-2' };
+
+    const relocated = await store.relocateNode(programNode, { courseId: 'course-2' });
+
+    expect(relocated).toBe(programNode);
+    expect(programNode.parentId).toBe('course:course-2');
+    expect(course1Node.children()!.map((node) => node.id)).toEqual([]);
+    expect(course2Node.children()!.map((node) => node.id)).toEqual(['program-1']);
+    expect((course1Node.data as CourseWithPrograms).programIds).toEqual([]);
+    expect((course2Node.data as CourseWithPrograms).programIds).toEqual(['program-1']);
   });
 });

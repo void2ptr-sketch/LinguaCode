@@ -43,10 +43,13 @@ describe('ContentExplorerPageComponent — onAddScenarioRequested (scenario bind
     selectedNode: vi.fn<() => ExplorerNode | null>(() => null),
     pathOf: vi.fn<() => readonly ExplorerNode[]>(() => []),
     refreshNode: vi.fn(async () => undefined),
+    relocateNode: vi.fn(async () => null as ExplorerNode | null),
     selectNode: vi.fn(),
     clearSelection: vi.fn(),
     loadRoots: vi.fn(async () => undefined),
     getByKey: vi.fn<() => ExplorerNode | null>(() => null),
+    searchVisibleKeys: vi.fn<() => ReadonlySet<string> | null>(() => null),
+    clearSearch: vi.fn(),
   };
 
   const mockDialog = {
@@ -329,6 +332,59 @@ describe('ContentExplorerPageComponent — onAddScenarioRequested (scenario bind
         programId: undefined,
         languagePairId: undefined,
       }),
+    );
+  });
+
+  it('relocates a scenario after edit and clears an active search', async () => {
+    const scenarioNode = new ExplorerNode({
+      kind: 'scenario',
+      id: 's1',
+      parentId: 'lesson:l2',
+      title: 'Scenario',
+    });
+    mockStore.selectedNode.mockReturnValue(scenarioNode);
+    mockStore.searchVisibleKeys.mockReturnValue(new Set(['scenario:s1']));
+    mockStore.relocateNode.mockResolvedValue(scenarioNode);
+    mockScenarioBuilderDialog.openEdit.mockResolvedValue({
+      saved: true,
+      scenarioId: 's1',
+      placement: { courseId: 'course-1', programId: 'p1', lessonId: 'l2' },
+    });
+
+    await component['onEditRequested']();
+
+    expect(mockScenarioBuilderDialog.openEdit).toHaveBeenCalledWith('s1');
+    expect(mockStore.clearSearch).toHaveBeenCalled();
+    expect(mockStore.relocateNode).toHaveBeenCalledWith(scenarioNode, {
+      courseId: 'course-1',
+      programId: 'p1',
+      lessonId: 'l2',
+    });
+    expect(mockStore.refreshNode).not.toHaveBeenCalled();
+  });
+
+  it('falls back to refreshNode when the target parent cannot be resolved', async () => {
+    const scenarioNode = new ExplorerNode({
+      kind: 'scenario',
+      id: 's1',
+      parentId: 'lesson:l2',
+      title: 'Scenario',
+    });
+    mockStore.selectedNode.mockReturnValue(scenarioNode);
+    mockStore.relocateNode.mockResolvedValue(null);
+    mockScenarioBuilderDialog.openEdit.mockResolvedValue({
+      saved: true,
+      scenarioId: 's1',
+      placement: { courseId: 'course-1', programId: 'p1', lessonId: 'missing' },
+    });
+
+    await component['onEditRequested']();
+
+    expect(mockStore.refreshNode).toHaveBeenCalledWith(scenarioNode);
+    expect(mockSnackBar.open).toHaveBeenCalledWith(
+      'Не удалось отобразить перемещённый узел в дереве',
+      'Закрыть',
+      { duration: 6000 },
     );
   });
 });

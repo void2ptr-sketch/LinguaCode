@@ -269,6 +269,20 @@ describe('LessonsApiService', () => {
     await promise;
   });
 
+  // ── move ──
+
+  it('should move a lesson to another program', async () => {
+    const promise = service.moveLesson('5', '10');
+
+    const req = httpMock.expectOne((r) => r.url === buildApiUrl('/lessons/5/move'));
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ programId: 10 });
+    req.flush({ data: makeLessonDto({ id: 5, programId: 10 }) });
+
+    const result = await promise;
+    expect(result.programId).toBe('10');
+  });
+
   // ── delete ──
 
   it('should delete a lesson by numeric id', async () => {

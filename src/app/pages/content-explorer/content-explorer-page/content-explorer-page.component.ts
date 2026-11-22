@@ -45,7 +45,10 @@ import {
   removeScenarioFromLessonPayload,
 } from '../../../entities/course/utils/course-write-payload.utils';
 import { ContentExplorerStore } from '../../../features/content-explorer/services/content-explorer.store';
-import type { ExplorerNode } from '../../../features/content-explorer/services/content-explorer.store';
+import type {
+  ExplorerNode,
+  ExplorerPlacement,
+} from '../../../features/content-explorer/services/content-explorer.store';
 import { ExplorerDetailComponent } from '../../../features/content-explorer/components/explorer-detail/explorer-detail.component';
 import { ExplorerTreeComponent } from '../../../features/content-explorer/components/explorer-tree/explorer-tree.component';
 import { CourseBuilderDialogService } from '../../../features/course-builder/components/course-builder-dialog/course-builder-dialog.service';
@@ -239,21 +242,29 @@ export class ContentExplorerPageComponent implements OnInit {
         case 'program': {
           const result = await this.programBuilderDialog.openEdit(node.id);
           if (result?.saved) {
-            await this.store.refreshNode(node);
+            await this.applyPlacementAfterSave(
+              node,
+              result.courseId ? { courseId: result.courseId } : undefined,
+            );
           }
           break;
         }
         case 'lesson': {
           const result = await this.lessonBuilderDialog.openEdit(node.id);
           if (result?.saved) {
-            await this.store.refreshNode(node);
+            await this.applyPlacementAfterSave(
+              node,
+              result.programId
+                ? { courseId: result.courseId, programId: result.programId }
+                : undefined,
+            );
           }
           break;
         }
         case 'scenario': {
           const result = await this.scenarioBuilderDialog.openEdit(node.id);
           if (result?.saved) {
-            await this.store.refreshNode(node);
+            await this.applyPlacementAfterSave(node, result.placement);
           }
           break;
         }
@@ -263,18 +274,57 @@ export class ContentExplorerPageComponent implements OnInit {
           if (!result?.saved) {
             break;
           }
+
+          if (result.scenarioId) {
+            await this.applyPlacementAfterSave(node, {
+              courseId: result.courseId,
+              programId: result.programId,
+              lessonId: result.lessonId,
+              scenarioId: result.scenarioId,
+            });
+            break;
+          }
+
           if (parentScenario && parentScenario.kind === 'scenario') {
             await this.store.refreshNode(parentScenario);
-          }
-          // The card may have been moved to another scenario.
-          if (result.scenarioId && result.scenarioId !== parentScenario?.id) {
-            await this.refreshScenarioNode(result.scenarioId);
           }
           break;
         }
       }
     } finally {
       this.acting.set(false);
+    }
+  }
+
+  /**
+   * Applies the placement saved in an authoring dialog to the explorer tree.
+   *
+   * @remarks
+   * `refreshNode()` keeps the node in its old parent, so an actual placement
+   * change must go through `relocateNode()`. When the store implementation is
+   * not available (isolated unit tests), the method falls back to a plain
+   * refresh. An active search overlay is cleared first: it renders a filtered
+   * snapshot and would otherwise hide the moved node.
+   */
+  private async applyPlacementAfterSave(
+    node: ExplorerNode,
+    placement?: ExplorerPlacement,
+  ): Promise<void> {
+    if (this.store.searchVisibleKeys?.()) {
+      this.store.clearSearch();
+    }
+
+    if (!placement || typeof this.store.relocateNode !== 'function') {
+      await this.store.refreshNode(node);
+      return;
+    }
+
+    const relocated = await this.store.relocateNode(node, placement);
+    if (!relocated) {
+      await this.store.refreshNode(node);
+      this.snackBar.open('Не удалось отобразить перемещённый узел в дереве', 'Закрыть', {
+        duration: 6000,
+      });
     }
   }
 

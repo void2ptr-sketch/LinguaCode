@@ -11,9 +11,11 @@ import {
   cardValidationErrorMessage,
   cardDraftTabIssues,
 } from './card-validation.utils';
-import type { CardKind } from '../../../../entities/card/model';
+import type { BackendCardDto, CardKind } from '../../../../entities/card/model';
+import { CardBackendAdapter } from '../../../../entities/card/model';
 import { emptyLexemeCardDraft, emptyMemoryPairDraft, emptyOptionLexemes } from '../../types';
 import { emptyLexemeDraftFields } from '../../../../entities/chinese/lib/phonetics/lexeme-draft.utils';
+import { cardToDraft } from '../draft/card-draft.utils';
 
 describe('card-validation.utils', () => {
   const appearance = { theme: 'azure-blue', fontSize: 'md' as const };
@@ -1633,6 +1635,50 @@ describe('card-validation.utils', () => {
         appearance,
       });
       expect(issues).toEqual({ content: 0, answers: 1 });
+    });
+  });
+
+  describe('backend round-trip', () => {
+    const backendDto = (
+      kind: BackendCardDto['kind'],
+      dataJson: Record<string, unknown>,
+    ): BackendCardDto =>
+      ({
+        id: 1,
+        title: 'Card',
+        kind,
+        slug: 'card',
+        authorId: 1,
+        dataJson: JSON.stringify(dataJson),
+        tags: '[]',
+        difficulty: 'BEGINNER',
+        requiredTier: 'FREE',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      }) as BackendCardDto;
+
+    it('should keep a TONE card editable after loading it from the backend', () => {
+      const card = CardBackendAdapter.toCard(
+        backendDto('TONE', {
+          promptKnown: 'Какой тон у «妈»?',
+          syllableBase: 'ma',
+          toneOptions: [1, 2, 3, 4],
+          correctIndex: 0,
+        }),
+      );
+
+      expect(normalizeCardDraft(cardToDraft(card), card.id)).not.toBeNull();
+    });
+
+    it('should keep a KEYBOARD card editable when content uses acceptedAnswersKnown', () => {
+      const card = CardBackendAdapter.toCard(
+        backendDto('KEYBOARD', {
+          promptKnown: 'Введите перевод',
+          acceptedAnswersKnown: ['Привет', 'привет'],
+        }),
+      );
+
+      expect(normalizeCardDraft(cardToDraft(card), card.id)).not.toBeNull();
     });
   });
 });

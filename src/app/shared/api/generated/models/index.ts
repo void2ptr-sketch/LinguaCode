@@ -153,6 +153,7 @@ export * from './lessonExport';
 export * from './lessonImportNodeDto';
 export * from './lessonJourney';
 export * from './lessonList';
+export * from './lessonMoveRequest';
 export * from './lessonNestedDto';
 export * from './lessonProgress';
 export * from './lessonRequiredTier';

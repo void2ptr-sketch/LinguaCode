@@ -217,19 +217,30 @@ export class ScenarioBuilderDialogComponent implements OnInit {
    * Closes the dialog with `{ saved: true, scenarioId }` on success.
    */
   async saveScenario(): Promise<void> {
-    const payload = formDraftToScenarioDraft(this.draft());
+    const draft = this.draft();
+    const payload = formDraftToScenarioDraft(draft);
+    const placement = {
+      languagePairId: draft.languagePairId,
+      courseId: draft.courseId,
+      programId: draft.programId,
+      lessonId: draft.lessonId,
+    };
 
     if (this.data.mode === 'create') {
       const scenario = await this.store.createScenario(payload);
       if (scenario) {
-        this.dialogRef.close({ saved: true, scenarioId: scenario.id });
+        this.dialogRef.close({ saved: true, scenarioId: scenario.id, placement });
       }
       return;
     }
 
     const saved = await this.store.updateScenario(this.data.scenarioId, payload);
     if (saved) {
-      this.dialogRef.close({ saved: true, scenarioId: this.data.scenarioId });
+      this.dialogRef.close({
+        saved: true,
+        scenarioId: this.data.scenarioId,
+        placement,
+      });
     }
   }
 

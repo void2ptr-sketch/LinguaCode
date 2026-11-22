@@ -49,6 +49,7 @@ classDiagram
     +toggleNode(node)
     +loadChildren(node)
     +refreshNode(node)
+    +relocateNode(node, placement)
     +reveal(target)
     +pathOf(node)
     +parentCourseOf(node)
@@ -98,11 +99,17 @@ classDiagram
    необходимо сбрасывать кэши (`CourseSearchService.getByIdCache`, индекс
    карточек), иначе порядок не обновится до F5.
 
-## Обновление дерева после CRUD (`refreshNode`)
+## Обновление дерева после CRUD
 
-`refreshNode(node)` — единственная точка синхронизации дерева после сохранения
-диалога. Чтобы новый/изменённый узел появлялся **сразу** (а не только после F5),
-метод:
+После сохранения диалога используются два метода:
+
+- `refreshNode(node)` — обновляет данные узла, не меняя его положение в дереве;
+- `relocateNode(node, placement)` — перемещает узел к новому родителю, если
+  вкладка «Размещение» изменила `courseId` / `programId` / `lessonId` /
+  `scenarioId`.
+
+`refreshNode(node)` обновляет узел in-place. Чтобы новый/изменённый узел
+появлялся **сразу** (а не только после F5), метод:
 
 1. сбрасывает `CourseSearchService.getById`-кеш — он хранит снимок всего поддерева
    (`programs → lessons → scenarioIds`) и иначе возвращает данные «до сохранения»;
@@ -115,6 +122,40 @@ classDiagram
 4. синхронизирует снимок родителя (`course.programs` / `program.lessons`) через
    `syncParentSnapshot()`, чтобы collapse/expand не «воскрешал» устаревшие данные;
 5. при раскрытом узле перезагружает детей (`loadChildren`).
+
+### Перемещение узла (`relocateNode`)
+
+`relocateNode(node, placement)` нужен потому, что `refreshNode()` не меняет
+`parentId` и не перекладывает узел между `children`. Метод:
+
+1. Определяет целевого родителя по типу узла:
+   `program → course`, `lesson → program`, `scenario → lesson`, `card → scenario`.
+2. Ищет родителя в `nodeIndex`, при промахе лениво догружает цепочку
+   `course → program → lesson → scenario` через существующие `loadChildren()`.
+3. Удаляет узел из `children` старого родителя (`detachNode`) и добавляет в
+   `children` нового (`attachNode`) с сортировкой `compareExplorerOrder`.
+4. Патчит снимки родителей:
+   - `lesson.scenarioIds` — для сценария;
+   - `program.lessons` / `program.lessonIds` — для урока;
+   - `course.programs` / `course.programIds` — для программы;
+   - `scenario.cardSource.cardIds` — для карточки в `fixed` / `snapshot`.
+5. Перезагружает данные узла, раскрывает целевую цепочку и выбирает узел.
+
+Защитные правила:
+
+- если целевой родитель не найден, узел остаётся на старом месте;
+- карточка не переносится в `criteria`-сценарий, потому что явного списка
+  карточек там нет;
+- `loadScenarioChildren()` игнорирует сценарии, у которых явный `lessonId`
+  указывает на другой урок — устаревший `lesson.scenarioIds` не возвращает
+  перемещённый сценарий в старую ветку.
+
+Перенос урока между треками выполняется через
+`PATCH /lessons/{lessonId}/move` с `LessonMoveRequest { programId }`.
+`LessonBuilderStore.updateLesson()` вызывает move до обычного update, чтобы
+`courseId` / `languagePairId` в payload уже соответствовали целевому треку.
+Контракт описан в [API-CONTRACT.md](../API/API-CONTRACT.md) и
+[BACKEND-TICKETS.lesson-move.md](../API/BACKEND-TICKETS.lesson-move.md).
 
 ## Поиск по контенту
 
@@ -174,14 +215,14 @@ Debounce — 300 мс, устаревшие ответы отбрасывают�
 | `course`   | «Редактировать в конструкторе курсов»   | `CourseBuilderDialogService.openEdit(courseId, { forceEdit: true })`                      | `refreshNode(course)`                                                   |
 | `course`   | «+ Программа»                           | `ProgramBuilderDialogService.openCreate(courseId)`                                        | `refreshNode(course)`                                                   |
 | `course`   | «Удалить» (confirm)                     | `CourseDeleteConfirmDialogComponent` + `CourseBuilderStore.deleteCourse()`                | `clearSelection()`, `loadRoots()`                                       |
-| `program`  | «Редактировать в конструкторе программ» | `ProgramBuilderDialogService.openEdit(programId)`                                         | `refreshNode(program)`                                                  |
+| `program`  | «Редактировать в конструкторе программ» | `ProgramBuilderDialogService.openEdit(programId)`                                         | `relocateNode(program, { courseId })` или `refreshNode(program)`        |
 | `program`  | «Удалить» (confirm)                     | `ProgramDeleteConfirmDialogComponent` + `programsApi.delete()`                            | `refreshNode(course)`, `clearSelection()`                               |
 | `lesson`   | «Редактировать в конструкторе курсов»   | `CourseBuilderDialogService.openEdit(parentCourseId)`                                     | `refreshNode(course)`                                                   |
 | `lesson`   | «+ Сценарий»                            | `ScenarioBuilderDialogService.openCreate`                                                 | привязка к уроку (PUT курса) + `refreshNode(lesson)`, выбор нового узла |
 | `lesson`   | «Удалить» (confirm)                     | `LessonDeleteConfirmDialogComponent` + `lessonsApi.delete()`                              | `refreshNode(program)`, `clearSelection()`                              |
-| `scenario` | «Редактировать» / «Добавить карточку»   | `ScenarioBuilderDialogService.openEdit`                                                   | `refreshNode(scenario)`                                                 |
+| `scenario` | «Редактировать» / «Добавить карточку»   | `ScenarioBuilderDialogService.openEdit`                                                   | `relocateNode(scenario, placement)` или `refreshNode(scenario)`         |
 | `scenario` | «Удалить» (только свой, confirm)        | `ScenarioDeleteConfirmDialogComponent` + `ScenarioBuilderStore.deleteScenario(id, entry)` | защитный каскад (PUT курса) + `refreshNode(lesson)`, снятие выделения   |
-| `card`     | «Редактировать карточку»                | `CardEditorDialogService.openEdit`                                                        | `refreshNode(parentScenario)`                                           |
+| `card`     | «Редактировать карточку»                | `CardEditorDialogService.openEdit`                                                        | `relocateNode(card, placement)` или `refreshNode(parentScenario)`       |
 | `card`     | «Создать карточку»                      | `CardEditorDialogService.openCreate(kind)`                                                | `refreshNode(parentScenario)`                                           |
 | `card`     | «Удалить» (confirm)                     | `CardDeleteConfirmDialogComponent` + `cardEditorStore.deleteCard()`                       | `refreshNode(parentScenario)`, `clearSelection()`                       |
 

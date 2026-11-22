@@ -58,8 +58,11 @@ export type ProgramBuilderDialogData = {
  *
  * @remarks
  * `saved: true` indicates the program was successfully saved; `false` means
- * the user discarded changes.
+ * the user discarded changes. `courseId` carries the placement saved on the
+ * «Размещение» tab so the Content Explorer can re-parent the program node.
  */
 export type ProgramBuilderDialogResult = {
   saved: boolean;
+  /** Parent course saved with the program. */
+  courseId?: string;
 };

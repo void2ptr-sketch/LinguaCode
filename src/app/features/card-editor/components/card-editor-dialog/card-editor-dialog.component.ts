@@ -389,6 +389,9 @@ export class CardEditorDialogComponent implements OnInit {
         this.dialogRef.close({
           saved: true,
           cardId: savedCard?.id,
+          courseId: savedCard?.courseId,
+          programId: savedCard?.programId,
+          lessonId: savedCard?.lessonId,
           scenarioId: savedCard?.scenarioId,
         });
       }

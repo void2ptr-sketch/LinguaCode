@@ -239,7 +239,7 @@ describe('LessonBuilderDialogComponent', () => {
       },
     );
     await component.saveLesson();
-    expect(closeSpy).toHaveBeenCalledWith({ saved: true });
+    expect(closeSpy).toHaveBeenCalledWith(expect.objectContaining({ saved: true }));
   });
 
   it('should not close dialog when create fails', async () => {
@@ -264,7 +264,7 @@ describe('LessonBuilderDialogComponent', () => {
       },
     );
     await component.saveLesson();
-    expect(closeSpy).toHaveBeenCalledWith({ saved: true });
+    expect(closeSpy).toHaveBeenCalledWith(expect.objectContaining({ saved: true }));
   });
 
   it('should not close dialog when update fails', async () => {

@@ -14,7 +14,7 @@ import type {
   DrawPracticeMode,
   DrawStrokeGuide,
 } from '../../phonetic/model/draw-practice.types';
-import type { PhoneticLexeme } from '../../phonetic/model/phonetic-content.types';
+import type { PhoneticLexeme, ToneMark } from '../../phonetic/model/phonetic-content.types';
 
 /**
  * Card difficulty levels — matches backend `CardDifficulty` enum.
@@ -172,7 +172,8 @@ export type ParsedCardContent =
       kind: 'TONE';
       promptKnown: string;
       syllableBase: string;
-      toneOptions: string[];
+      /** Canonical numeric tone marks (`1–5`), never strings. */
+      toneOptions: ToneMark[];
       correctIndex: number;
       direction?: string;
     }

@@ -2027,6 +2027,60 @@
         }
       }
     },
+    "/api/v1/lessons/{lessonId}/move": {
+      "patch": {
+        "tags": ["Lessons"],
+        "summary": "Move lesson to another program",
+        "description": "Moves an existing lesson to another program. The lesson ID, scenarios and prerequisites are preserved; course and language pair are derived from the target program.",
+        "operationId": "lessons.move",
+        "parameters": [
+          {
+            "name": "lessonId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/LessonMoveRequest" } }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Lesson moved",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LessonResponse" } }
+            }
+          },
+          "400": {
+            "description": "Invalid request body",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LessonResponse" } }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LessonResponse" } }
+            }
+          },
+          "403": {
+            "description": "No access to the lesson or the target program",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LessonResponse" } }
+            }
+          },
+          "404": {
+            "description": "Lesson or target program not found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LessonResponse" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/languages/{id}": {
       "get": {
         "tags": ["Languages"],
@@ -5057,6 +5111,14 @@
           },
           "total": { "type": "integer", "format": "int64", "description": "Total item count" }
         }
+      },
+      "LessonMoveRequest": {
+        "type": "object",
+        "description": "Move lesson to another program request",
+        "properties": {
+          "programId": { "type": "integer", "format": "int64", "description": "ID целевого трека" }
+        },
+        "required": ["programId"]
       },
       "LessonNestedDto": {
         "type": "object",

@@ -255,13 +255,18 @@ export class LessonBuilderDialogComponent implements OnInit {
    * Closes the dialog with `{ saved: true }` on success.
    */
   async saveLesson(): Promise<void> {
+    const draft = this.draft();
     const saved =
       this.data.mode === 'create'
-        ? await this.store.createLesson(this.draft())
-        : await this.store.updateLesson(this.data.lessonId ?? '', this.draft());
+        ? await this.store.createLesson(draft)
+        : await this.store.updateLesson(this.data.lessonId ?? '', draft);
 
     if (saved) {
-      this.dialogRef.close({ saved: true });
+      this.dialogRef.close({
+        saved: true,
+        courseId: draft.courseId,
+        programId: draft.programId,
+      });
     }
   }
 

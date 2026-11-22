@@ -175,6 +175,27 @@ export class LessonsApiService {
   }
 
   /**
+   * Moves a lesson to another program.
+   *
+   * @remarks
+   * Mirrors `PATCH /lessons/{lessonId}/move`. The backend preserves the lesson
+   * ID, scenarios and prerequisites, and derives `courseId` / `languagePairId`
+   * from the target program.
+   *
+   * @param lessonId - The lesson ID.
+   * @param programId - The target program ID.
+   * @returns The moved lesson entity.
+   */
+  async moveLesson(lessonId: string, programId: string): Promise<LessonEntity> {
+    const response = await firstValueFrom(
+      this.lessonsService.lessonsMove(toNumericId(lessonId) as number, {
+        programId: toNumericId(programId) as number,
+      }),
+    );
+    return mapLessonDto(response.data);
+  }
+
+  /**
    * Deletes a lesson by ID (cascades to cards and scenarios).
    *
    * @param lessonId - The lesson ID.

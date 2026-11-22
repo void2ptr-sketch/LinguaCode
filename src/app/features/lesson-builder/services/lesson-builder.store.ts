@@ -191,8 +191,10 @@ export class LessonBuilderStore {
    *
    * @remarks
    * Checks access rights (only the course author can edit). Scenario
-   * composition is managed elsewhere and is not touched here (`programId` is
-   * immutable on update per the lessons API contract).
+   * composition is managed elsewhere and is not touched here. A changed
+   * `programId` is persisted through the dedicated
+   * `PATCH /lessons/{lessonId}/move` endpoint — the regular update payload does
+   * not accept `programId`.
    *
    * @param lessonId - The lesson ID.
    * @param draft - The lesson draft.
@@ -213,7 +215,16 @@ export class LessonBuilderStore {
     this.saving.set(true);
     this.error.set(null);
 
+    const previousProgramId = this.editingLesson()?.programId;
+
     try {
+      // Move first so the update payload's `courseId` / `languagePairId`
+      // already match the target program. The move endpoint preserves the
+      // lesson ID, scenarios and prerequisites.
+      if (previousProgramId && draft.programId && draft.programId !== previousProgramId) {
+        await this.lessonsApi.moveLesson(lessonId, draft.programId);
+      }
+
       await this.lessonsApi.update(lessonId, formDraftToLessonUpdatePayload(draft));
       return true;
     } catch (error) {

@@ -20,7 +20,9 @@ import type {
   DrawPracticeMode,
   DrawStrokeGuide,
 } from '../../phonetic/model/draw-practice.types';
-import type { PhoneticLexeme } from '../../phonetic/model/phonetic-content.types';
+import type { PhoneticLexeme, ToneMark } from '../../phonetic/model/phonetic-content.types';
+import { isToneMark } from '../../chinese/lib/answers/tone-mark.utils';
+import { toneFromMarkedVowel } from '../../chinese/lib/tone-marks/vowel-tone-maps';
 import type {
   BackendCardDto,
   BackendCardKind,
@@ -194,15 +196,19 @@ function parseCardContent(dto: BackendCardDto): ParsedCardContent {
           direction: get('direction') ? String(get('direction')) : undefined,
         };
 
-      case 'KEYBOARD':
+      case 'KEYBOARD': {
+        // The API wire format uses `acceptedAnswers`, while CourseBundle/seed
+        // payloads keep the domain name `acceptedAnswersKnown`.
+        const acceptedAnswersRaw = get('acceptedAnswers') ?? get('acceptedAnswersKnown');
         return {
           kind: 'KEYBOARD',
           promptKnown: getString('promptKnown'),
-          acceptedAnswers: Array.isArray(get('acceptedAnswers'))
-            ? (get('acceptedAnswers') as string[]).map(String)
+          acceptedAnswers: Array.isArray(acceptedAnswersRaw)
+            ? (acceptedAnswersRaw as unknown[]).map(String)
             : [],
           direction: get('direction') ? String(get('direction')) : undefined,
         };
+      }
 
       case 'DRAW': {
         const practiceModes: readonly string[] = [
@@ -250,9 +256,9 @@ function parseCardContent(dto: BackendCardDto): ParsedCardContent {
           kind: 'TONE',
           promptKnown: getString('promptKnown'),
           syllableBase: getString('syllableBase'),
-          toneOptions: Array.isArray(get('toneOptions'))
-            ? (get('toneOptions') as string[]).map(String)
-            : [],
+          // Must stay numeric: `ToneMark` is `1 | 2 | 3 | 4 | 5`, and the
+          // editor validator rejects string values produced by `.map(String)`.
+          toneOptions: normalizeToneMarks(get('toneOptions')),
           correctIndex: getNumber('correctIndex'),
           direction: get('direction') ? String(get('direction')) : undefined,
         };
@@ -384,6 +390,66 @@ function mapKindToBackend(kind: Card['kind']): BackendCardKind {
     'code-trace': 'CODE_TRACE',
   };
   return map[kind] ?? 'SELECT';
+}
+
+/**
+ * Normalizes a raw tone option to a canonical `ToneMark`.
+ *
+ * @remarks
+ * The backend may store tone options as numbers (canonical), numeric strings
+ * (JSON round-trip) or legacy tone-marked syllables such as `' mā '`.
+ * Without this normalization the card editor receives strings, while
+ * `normalizeToneOptions()` only accepts the numeric `ToneMark` union — the
+ * card then fails validation on save and can never be updated.
+ *
+ * @param value - Raw value from the backend `dataJson`.
+ * @returns The numeric tone mark, or `null` when the value is not a tone.
+ */
+function normalizeToneMark(value: unknown): ToneMark | null {
+  if (typeof value === 'number') {
+    return isToneMark(value) ? value : null;
+  }
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  const numeric = Number(trimmed);
+  if (Number.isFinite(numeric) && isToneMark(numeric)) {
+    return numeric;
+  }
+
+  for (const char of trimmed) {
+    const tone = toneFromMarkedVowel(char);
+    if (tone !== null) {
+      return tone;
+    }
+  }
+
+  // An unmarked pinyin syllable denotes the neutral (fifth) tone.
+  return /^[a-zü]+$/i.test(trimmed) ? 5 : null;
+}
+
+/**
+ * Normalizes a raw `toneOptions` array into unique numeric tone marks.
+ *
+ * @param raw - Raw `toneOptions` value from the backend `dataJson`.
+ * @returns Canonical `ToneMark[]` (empty when the value is not an array).
+ */
+function normalizeToneMarks(raw: unknown): ToneMark[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+
+  const tones = raw
+    .map(normalizeToneMark)
+    .filter((tone): tone is ToneMark => tone !== null);
+
+  return [...new Set(tones)];
 }
 
 /**

@@ -263,10 +263,12 @@ type LanguagePairDto = {
 | GET    | `/lessons/by-course/:courseId`   | Уроки курса (сортировка по `order`)        |
 | POST   | `/lessons`                       | Создание урока (201)                       |
 | PUT    | `/lessons/:id`                   | Обновление урока                           |
+| PATCH  | `/lessons/:lessonId/move`        | Перенос урока в другой трек                |
 | DELETE | `/lessons/:id`                   | Удаление урока (каскад на cards/scenarios) |
 
 Пейлоад создания: `LessonCreatePayload` (`programId`, `title`, `description`, `order`, `prerequisiteLessonIds`, `languagePairId?`, `courseId?`, `authoringIdea?`).
 Пейлоад обновления: `LessonUpdatePayload` (`title`, `description`, `order`, `prerequisiteLessonIds`, `languagePairId?`, `courseId?`, `authoringIdea?`).
+Пейлоад переноса: `LessonMoveRequest` (`programId`). Бэкенд сохраняет ID урока, сценарии и пререквизиты, а `courseId` / `languagePairId` выводит из целевого трека.
 
 ### Поля `LessonCreatePayload`
 
@@ -295,7 +297,7 @@ type LanguagePairDto = {
 
 > **`prerequisiteLessonIds`** — строка (JSON), а не массив. Фронтенд сериализует/десериализует через `stringifyPrerequisiteLessonIds` / `parsePrerequisiteLessonIds`.
 > **`ideaUpdatedAt`** — серверное поле: клиент не отправляет его в payload, но читает из ответа и сохраняет при экспорте/импорте.
-> **`programId`** — immutable, не передаётся в update-пейлоаде.
+> **`programId`** — не передаётся в update-пейлоаде; для переноса используется `PATCH /lessons/:lessonId/move`.
 > **`scenarioIds`** — не передаётся в payload (управляется через scenario-builder).
 > **`languagePairId`** и **`courseId`** — наследуются из родительской программы при создании; на update — опционально, по умолчанию сохраняется текущее значение.
 

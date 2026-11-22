@@ -25,6 +25,7 @@ import type {
 import type {
   LessonCreateRequest,
   LessonList,
+  LessonMoveRequest,
   LessonResponse,
   LessonUpdateRequest
 } from './models';
@@ -230,6 +231,47 @@ export class LessonsService {
     );
   }
 /**
+ * Moves an existing lesson to another program. The lesson ID, scenarios and prerequisites are preserved; course and language pair are derived from the target program.
+ * @summary Move lesson to another program
+ */
+ lessonsMove<TData = LessonResponse>(lessonId: number,
+    lessonMoveRequest: LessonMoveRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ lessonsMove<TData = LessonResponse>(lessonId: number,
+    lessonMoveRequest: LessonMoveRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ lessonsMove<TData = LessonResponse>(lessonId: number,
+    lessonMoveRequest: LessonMoveRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  lessonsMove<TData = LessonResponse>(
+    lessonId: number,
+    lessonMoveRequest: LessonMoveRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.patch<TData>(
+      `/api/v1/lessons/${lessonId}/move`,
+      lessonMoveRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.patch<TData>(
+      `/api/v1/lessons/${lessonId}/move`,
+      lessonMoveRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.patch<TData>(
+      `/api/v1/lessons/${lessonId}/move`,
+      lessonMoveRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
  * Returns lesson details by content identifier (slug)
  * @summary Get lesson by slug
  */
@@ -337,6 +379,7 @@ export type LessonsGetByIdClientResult = NonNullable<LessonResponse>
 export type LessonsUpdateClientResult = NonNullable<LessonResponse>
 export type LessonsDeleteClientResult = NonNullable<void>
 export type LessonsCreateClientResult = NonNullable<LessonResponse>
+export type LessonsMoveClientResult = NonNullable<LessonResponse>
 export type LessonsGetBySlugClientResult = NonNullable<LessonResponse>
 export type LessonsGetByProgramClientResult = NonNullable<LessonList>
 export type LessonsGetByCourseClientResult = NonNullable<LessonList>
