@@ -12,7 +12,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { buildPdfGenerationRequest } from './pdf-adapter';
+import { buildPdfGenerationRequest, sanitizePdfFileName } from './pdf-adapter';
 
 /** Собирает минимальный набор обогащённых данных для serialize(). */
 function makeEnriched(options: Record<string, unknown>): Record<string, unknown> {
@@ -208,5 +208,126 @@ describe('buildPdfGenerationRequest', () => {
     );
 
     expect(request.fileName).toBe('Урок 1 2 Введение.pdf');
+  });
+
+  it('возвращает "export" для пустого заголовка файла', () => {
+    expect(sanitizePdfFileName('')).toBe('export');
+  });
+
+  it('возвращает "export" для строки с только недопустимыми символами', () => {
+    expect(sanitizePdfFileName('\\/:*?"<>|')).toBe('export');
+  });
+
+  it('фильтрует невалидные карточки (null)', () => {
+    const enriched = makeEnriched({});
+    const cards = enriched['cards'] as Record<string, unknown>[];
+    cards.push(null as unknown as Record<string, unknown>);
+    cards.push(undefined as unknown as Record<string, unknown>);
+    cards.push('not-an-object' as unknown as Record<string, unknown>);
+
+    const request = buildPdfGenerationRequest(enriched, { fontData: 'Zm9v' });
+    expect(request.cardEntries).toHaveLength(1);
+  });
+
+  it('фильтрует карточки без поля kind', () => {
+    const enriched = makeEnriched({});
+    const cards = enriched['cards'] as Record<string, unknown>[];
+    cards.push({ id: 'no-kind', title: 'No kind' });
+
+    const request = buildPdfGenerationRequest(enriched, { fontData: 'Zm9v' });
+    expect(request.cardEntries).toHaveLength(1);
+  });
+
+  it('извлекает вопрос из title когда promptKnown пустой', () => {
+    const enriched = makeEnriched({});
+    const cards = enriched['cards'] as Record<string, unknown>[];
+    cards[0]['promptKnown'] = '';
+
+    const request = buildPdfGenerationRequest(enriched, { fontData: 'Zm9v' });
+    expect(request.cardEntries[0].cardTitle).toBe('Вопрос');
+  });
+
+  it('использует title целиком когда нет паттерна (X/Y)', () => {
+    const enriched = makeEnriched({});
+    const cards = enriched['cards'] as Record<string, unknown>[];
+    cards[0]['promptKnown'] = '';
+    cards[0]['title'] = 'Просто вопрос без номера';
+
+    const request = buildPdfGenerationRequest(enriched, { fontData: 'Zm9v' });
+    expect(request.cardEntries[0].cardTitle).toBe('Просто вопрос без номера');
+  });
+
+  it('использует documentTitle из enriched когда он задан', () => {
+    const request = buildPdfGenerationRequest(
+      {
+        ...makeEnriched({}),
+        documentTitle: 'Явный заголовок',
+      },
+      { fontData: 'Zm9v' },
+    );
+    expect(request.documentTitle).toBe('Явный заголовок');
+  });
+
+  it('использует fallback cardId когда id пустая строка', () => {
+    const enriched = makeEnriched({});
+    const cards = enriched['cards'] as Record<string, unknown>[];
+    cards[0]['id'] = '';
+
+    const request = buildPdfGenerationRequest(enriched, { fontData: 'Zm9v' });
+    expect(request.cardEntries[0].cardId).toBe('card-0');
+  });
+
+  it('использует promptKnown когда он задан', () => {
+    const enriched = makeEnriched({});
+    const cards = enriched['cards'] as Record<string, unknown>[];
+    cards[0]['promptKnown'] = 'Мой вопрос';
+
+    const request = buildPdfGenerationRequest(enriched, { fontData: 'Zm9v' });
+    expect(request.cardEntries[0].cardTitle).toBe('Мой вопрос');
+  });
+
+  it('использует scope ancestors.lesson.title как fallback', () => {
+    const request = buildPdfGenerationRequest(
+      {
+        rootKind: 'lesson',
+        scope: {
+          kind: 'lesson',
+          id: 'lesson-1',
+          title: 'Урок из scope',
+          ancestors: { scenario: { id: 's1', title: 'Сценарий из scope' } },
+        },
+        stages: [],
+        lessons: [],
+        scenarios: [],
+        cards: [
+          {
+            id: 'card-1',
+            kind: 'flip',
+            title: 'Card',
+            promptKnown: 'Card',
+          },
+        ],
+        options: {},
+      },
+      { fontData: 'Zm9v' },
+    );
+    expect(request.cardEntries[0].lessonTitle).toBe('Урок из scope');
+    expect(request.cardEntries[0].scenarioTitle).toBe('Сценарий из scope');
+  });
+
+  it('использует root title когда нет documentTitle и scope', () => {
+    const request = buildPdfGenerationRequest(
+      {
+        rootKind: 'course',
+        root: { title: 'Root Title' },
+        stages: [],
+        lessons: [],
+        scenarios: [],
+        cards: [],
+        options: {},
+      },
+      { fontData: 'Zm9v' },
+    );
+    expect(request.documentTitle).toBe('Root Title');
   });
 });

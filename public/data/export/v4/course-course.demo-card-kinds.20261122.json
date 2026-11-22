@@ -1,0 +1,709 @@
+{
+  "formatVersion": 4,
+  "exportedAt": "2026-11-22T05:31:56.832Z",
+  "scope": {
+    "kind": "course",
+    "ref": "c0",
+    "title": "Демострационные курсы",
+    "path": [
+      {
+        "kind": "course",
+        "ref": "c0",
+        "title": "Демострационные курсы"
+      }
+    ],
+    "ancestors": []
+  },
+  "root": {
+    "kind": "course",
+    "ref": "c0",
+    "title": "Демострационные курсы"
+  },
+  "course": {
+    "ref": "c0",
+    "title": "Демострационные курсы",
+    "description": "",
+    "languagePair": {
+      "known": "ru",
+      "learning": "en"
+    },
+    "published": true,
+    "programs": [
+      {
+        "ref": "p0",
+        "title": "Все типы карточек — Демо",
+        "description": "Демо-программа ru→en: обзор всех 13 типов карточек, по сценарию на каждый тип.",
+        "lessons": [
+          {
+            "ref": "p0/l0",
+            "title": "Часть 1: выбор, код, память, символы, звук",
+            "description": "5 сценариев: select, code-select, memory, symbol, sound.",
+            "scenarios": [
+              {
+                "ref": "p0/l0/s0",
+                "title": "Выбор ответа",
+                "description": "Выбор правильного перевода из вариантов (kind: select).",
+                "published": true,
+                "cardSource": {
+                  "mode": "fixed"
+                },
+                "cards": [
+                  {
+                    "kind": "select",
+                    "title": "Приветствие",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [],
+                    "createdAt": "2026-11-12T22:12:32.669669Z",
+                    "updatedAt": "2026-11-12T22:12:32.669669Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как сказать «Привет» по-английски?",
+                    "optionsLearning": [
+                      "Hello",
+                      "Goodbye",
+                      "Thanks",
+                      "Please"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l0/s0/c0",
+                    "slug": "select-1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  }
+                ],
+                "updatedAt": "2026-11-12T22:12:32.669669Z"
+              },
+              {
+                "ref": "p0/l0/s1",
+                "title": "Код: выбор ответа",
+                "description": "Выбор корректного фрагмента кода (kind: code-select).",
+                "published": true,
+                "cardSource": {
+                  "mode": "fixed"
+                },
+                "cards": [
+                  {
+                    "kind": "code-select",
+                    "title": "C++: const reference",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [],
+                    "createdAt": "2026-11-12T22:12:32.669669Z",
+                    "updatedAt": "2026-11-12T22:12:32.669669Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "caption": "Как объявить константную ссылку на int?",
+                    "prompt": {
+                      "code": "int value = 42;\n// допишите объявление ref",
+                      "language": "cpp"
+                    },
+                    "options": [
+                      {
+                        "code": "const int& ref = value;",
+                        "language": "cpp"
+                      },
+                      {
+                        "code": "int& const ref = value;",
+                        "language": "cpp"
+                      },
+                      {
+                        "code": "const int* ref = value;",
+                        "language": "cpp"
+                      }
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l0/s1/c0",
+                    "slug": "code-select-cpp-1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  }
+                ],
+                "updatedAt": "2026-11-12T22:12:32.669669Z"
+              },
+              {
+                "ref": "p0/l0/s2",
+                "title": "Запоминание",
+                "description": "Сопоставление пар перевода (kind: memory).",
+                "published": true,
+                "cardSource": {
+                  "mode": "fixed"
+                },
+                "cards": [
+                  {
+                    "kind": "memory",
+                    "title": "Пары слов",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [],
+                    "createdAt": "2026-11-12T22:12:32.669669Z",
+                    "updatedAt": "2026-11-12T22:12:32.669669Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "promptKnown": "Найдите пары перевода",
+                    "pairs": [
+                      {
+                        "known": "Привет",
+                        "learning": "Hello"
+                      },
+                      {
+                        "known": "Пока",
+                        "learning": "Bye"
+                      }
+                    ],
+                    "ref": "p0/l0/s2/c0",
+                    "slug": "memory-1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  }
+                ],
+                "updatedAt": "2026-11-12T22:12:32.669669Z"
+              },
+              {
+                "ref": "p0/l0/s3",
+                "title": "Символы",
+                "description": "Выбор символа по значению (kind: symbol).",
+                "published": true,
+                "cardSource": {
+                  "mode": "fixed"
+                },
+                "cards": [
+                  {
+                    "kind": "symbol",
+                    "title": "Символы",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [],
+                    "createdAt": "2026-11-12T22:12:32.669669Z",
+                    "updatedAt": "2026-11-12T22:12:32.669669Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Выберите символ приветствия",
+                    "symbols": [
+                      "👋",
+                      "🌙",
+                      "🔥",
+                      "❄️"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l0/s3/c0",
+                    "slug": "symbol-1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  }
+                ],
+                "updatedAt": "2026-11-12T22:12:32.669669Z"
+              },
+              {
+                "ref": "p0/l0/s4",
+                "title": "Звук",
+                "description": "Распознавание слова на слух (kind: sound).",
+                "published": true,
+                "cardSource": {
+                  "mode": "fixed"
+                },
+                "cards": [
+                  {
+                    "kind": "sound",
+                    "title": "Звук",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [],
+                    "createdAt": "2026-11-12T22:12:32.669669Z",
+                    "updatedAt": "2026-11-12T22:12:32.669669Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как переводится услышанное слово?",
+                    "audioLabelLearning": "Hello",
+                    "optionsKnown": [
+                      "Привет",
+                      "Пока",
+                      "Спасибо",
+                      "Пожалуйста"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l0/s4/c0",
+                    "slug": "sound-1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  }
+                ],
+                "updatedAt": "2026-11-12T22:12:32.669669Z"
+              }
+            ],
+            "prerequisiteRefs": [],
+            "updatedAt": "2026-11-12T22:12:32.669669Z"
+          },
+          {
+            "ref": "p0/l1",
+            "title": "Часть 2: время, клавиатура, рисование, тон, чтение",
+            "description": "5 сценариев: timed, keyboard, draw, tone, reading.",
+            "scenarios": [
+              {
+                "ref": "p0/l1/s0",
+                "title": "На время",
+                "description": "Ответ с ограничением по времени (kind: timed).",
+                "published": true,
+                "cardSource": {
+                  "mode": "fixed"
+                },
+                "cards": [
+                  {
+                    "kind": "timed",
+                    "title": "На время",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [],
+                    "createdAt": "2026-11-12T22:12:32.669669Z",
+                    "updatedAt": "2026-11-12T22:12:32.669669Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Быстрый перевод: Thanks",
+                    "optionsLearning": [
+                      "Спасибо",
+                      "Привет",
+                      "До свидания"
+                    ],
+                    "correctIndex": 0,
+                    "timeLimitSec": 30,
+                    "ref": "p0/l1/s0/c0",
+                    "slug": "timed-1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  }
+                ],
+                "updatedAt": "2026-11-12T22:12:32.669669Z"
+              },
+              {
+                "ref": "p0/l1/s1",
+                "title": "Клавиатура",
+                "description": "Ввод ответа с клавиатуры (kind: keyboard).",
+                "published": true,
+                "cardSource": {
+                  "mode": "fixed"
+                },
+                "cards": [
+                  {
+                    "kind": "keyboard",
+                    "title": "Ввод с клавиатуры",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [],
+                    "createdAt": "2026-11-12T22:12:32.669669Z",
+                    "updatedAt": "2026-11-12T22:12:32.669669Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Введите перевод слова «Hello»",
+                    "acceptedAnswersKnown": [
+                      "Привет",
+                      "привет"
+                    ],
+                    "ref": "p0/l1/s1/c0",
+                    "slug": "keyboard-1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  }
+                ],
+                "updatedAt": "2026-11-12T22:12:32.669669Z"
+              },
+              {
+                "ref": "p0/l1/s2",
+                "title": "Рисование",
+                "description": "Рисование символа на канвасе (kind: draw).",
+                "published": true,
+                "cardSource": {
+                  "mode": "fixed"
+                },
+                "cards": [
+                  {
+                    "kind": "draw",
+                    "title": "Рисование",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [],
+                    "createdAt": "2026-11-12T22:12:32.669669Z",
+                    "updatedAt": "2026-11-12T22:12:32.669669Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "promptKnown": "Нарисуйте символ, связанный со словом Hello",
+                    "referenceHintKnown": "Приветствие",
+                    "practiceMode": "freehand",
+                    "ref": "p0/l1/s2/c0",
+                    "slug": "draw-1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  }
+                ],
+                "updatedAt": "2026-11-12T22:12:32.669669Z"
+              },
+              {
+                "ref": "p0/l1/s3",
+                "title": "Тон",
+                "description": "Определение тона слога (kind: tone, пример из китайского модуля).",
+                "published": true,
+                "cardSource": {
+                  "mode": "fixed"
+                },
+                "cards": [
+                  {
+                    "kind": "tone",
+                    "title": "Тон: 妈",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [],
+                    "createdAt": "2026-11-12T22:12:32.669669Z",
+                    "updatedAt": "2026-11-12T22:12:32.669669Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Какой тон у иероглифа «妈»?",
+                    "syllableBase": "ma",
+                    "toneOptions": [
+                      1,
+                      2,
+                      3,
+                      4
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l1/s3/c0",
+                    "slug": "tone-ma-1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  }
+                ],
+                "updatedAt": "2026-11-12T22:12:32.669669Z"
+              },
+              {
+                "ref": "p0/l1/s4",
+                "title": "Чтение (полифония)",
+                "description": "Чтение с выбором интерпретации (kind: reading, пример из китайского модуля).",
+                "published": true,
+                "cardSource": {
+                  "mode": "fixed"
+                },
+                "cards": [
+                  {
+                    "kind": "reading",
+                    "title": "Полифония: 行",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [],
+                    "createdAt": "2026-11-12T22:12:32.669669Z",
+                    "updatedAt": "2026-11-12T22:12:32.669669Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "direction": "known-to-learning",
+                    "promptKnown": "Как читается «银行»? (иероглиф «行» здесь читается не как xíng)",
+                    "optionsLearning": [
+                      "银行",
+                      "yínxíng"
+                    ],
+                    "correctIndex": 0,
+                    "ref": "p0/l1/s4/c0",
+                    "slug": "reading-xing-1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  }
+                ],
+                "updatedAt": "2026-11-12T22:12:32.669669Z"
+              }
+            ],
+            "prerequisiteRefs": [],
+            "updatedAt": "2026-11-12T22:12:32.669669Z"
+          },
+          {
+            "ref": "p0/l2",
+            "title": "Часть 3: переворот, пропуск, код-trace",
+            "description": "3 сценария: flip, cloze, code-trace.",
+            "scenarios": [
+              {
+                "ref": "p0/l2/s0",
+                "title": "Переворот",
+                "description": "Классическая карточка-переворот (kind: flip).",
+                "published": true,
+                "cardSource": {
+                  "mode": "fixed"
+                },
+                "cards": [
+                  {
+                    "kind": "flip",
+                    "title": "Карточка-переворот: приветствие",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [],
+                    "createdAt": "2026-11-12T22:12:32.669669Z",
+                    "updatedAt": "2026-11-12T22:12:32.669669Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "front": "Здравствуйте!",
+                    "back": "Hello!",
+                    "ref": "p0/l2/s0/c0",
+                    "slug": "flip-1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  }
+                ],
+                "updatedAt": "2026-11-12T22:12:32.669669Z"
+              },
+              {
+                "ref": "p0/l2/s1",
+                "title": "Пропуск в тексте",
+                "description": "Заполнение пропуска в предложении (kind: cloze).",
+                "published": true,
+                "cardSource": {
+                  "mode": "fixed"
+                },
+                "cards": [
+                  {
+                    "kind": "cloze",
+                    "title": "Пропуск: спряжение глагола",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "beginner",
+                    "tags": [],
+                    "createdAt": "2026-11-12T22:12:32.669669Z",
+                    "updatedAt": "2026-11-12T22:12:32.669669Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "promptKnown": "I ___ coffee every morning.",
+                    "correctAnswer": "drink",
+                    "options": [
+                      "drinks",
+                      "drink",
+                      "drinking",
+                      "to drink"
+                    ],
+                    "correctIndex": 1,
+                    "ref": "p0/l2/s1/c0",
+                    "slug": "cloze-1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  }
+                ],
+                "updatedAt": "2026-11-12T22:12:32.669669Z"
+              },
+              {
+                "ref": "p0/l2/s2",
+                "title": "Код: что выведет?",
+                "description": "Предсказание вывода кода (kind: code-trace).",
+                "published": true,
+                "cardSource": {
+                  "mode": "fixed"
+                },
+                "cards": [
+                  {
+                    "kind": "code-trace",
+                    "title": "C++: что выведет код?",
+                    "requiredTier": "FREE",
+                    "appearance": {
+                      "theme": "default",
+                      "fontSize": "md"
+                    },
+                    "difficulty": "intermediate",
+                    "tags": [],
+                    "createdAt": "2026-11-12T22:12:32.669669Z",
+                    "updatedAt": "2026-11-12T22:12:32.669669Z",
+                    "authoringIdea": null,
+                    "ideaUpdatedAt": null,
+                    "caption": "std::mutex и порядок вывода",
+                    "question": "Что выведет программа?",
+                    "code": {
+                      "code": "#include <atomic>\n#include <iostream>\n\nint main() {\n    int counter = 0;\n    auto inc = [&counter]() { ++counter; };\n    inc();\n    inc();\n    std::cout << counter;\n}",
+                      "language": "cpp"
+                    },
+                    "outputOptions": [
+                      "1",
+                      "2",
+                      "3",
+                      "0"
+                    ],
+                    "correctIndex": 1,
+                    "ref": "p0/l2/s2/c0",
+                    "slug": "code-trace-cpp-1",
+                    "meta": {
+                      "pinyin": null,
+                      "tones": null
+                    }
+                  }
+                ],
+                "updatedAt": "2026-11-12T22:12:32.669669Z"
+              }
+            ],
+            "prerequisiteRefs": [],
+            "updatedAt": "2026-11-12T22:12:32.669669Z"
+          }
+        ],
+        "prerequisiteRefs": [],
+        "published": false,
+        "updatedAt": "2026-11-12T22:12:32.669669Z"
+      }
+    ],
+    "slug": "course-demo-card-kinds",
+    "updatedAt": "2026-11-19T10:42:49.311161Z"
+  },
+  "stats": {
+    "programs": 1,
+    "lessons": 3,
+    "scenarios": 13,
+    "cards": 13
+  },
+  "sourceAuthor": {
+    "login": "2"
+  },
+  "externalReferences": [
+    {
+      "kind": "card",
+      "title": "select-1",
+      "relation": "cardUsedByScenario",
+      "fromRef": "p0/l0/s0"
+    },
+    {
+      "kind": "card",
+      "title": "code-select-cpp-1",
+      "relation": "cardUsedByScenario",
+      "fromRef": "p0/l0/s1"
+    },
+    {
+      "kind": "card",
+      "title": "memory-1",
+      "relation": "cardUsedByScenario",
+      "fromRef": "p0/l0/s2"
+    },
+    {
+      "kind": "card",
+      "title": "symbol-1",
+      "relation": "cardUsedByScenario",
+      "fromRef": "p0/l0/s3"
+    },
+    {
+      "kind": "card",
+      "title": "sound-1",
+      "relation": "cardUsedByScenario",
+      "fromRef": "p0/l0/s4"
+    },
+    {
+      "kind": "card",
+      "title": "timed-1",
+      "relation": "cardUsedByScenario",
+      "fromRef": "p0/l1/s0"
+    },
+    {
+      "kind": "card",
+      "title": "keyboard-1",
+      "relation": "cardUsedByScenario",
+      "fromRef": "p0/l1/s1"
+    },
+    {
+      "kind": "card",
+      "title": "draw-1",
+      "relation": "cardUsedByScenario",
+      "fromRef": "p0/l1/s2"
+    },
+    {
+      "kind": "card",
+      "title": "tone-ma-1",
+      "relation": "cardUsedByScenario",
+      "fromRef": "p0/l1/s3"
+    },
+    {
+      "kind": "card",
+      "title": "reading-xing-1",
+      "relation": "cardUsedByScenario",
+      "fromRef": "p0/l1/s4"
+    },
+    {
+      "kind": "card",
+      "title": "flip-1",
+      "relation": "cardUsedByScenario",
+      "fromRef": "p0/l2/s0"
+    },
+    {
+      "kind": "card",
+      "title": "cloze-1",
+      "relation": "cardUsedByScenario",
+      "fromRef": "p0/l2/s1"
+    },
+    {
+      "kind": "card",
+      "title": "code-trace-cpp-1",
+      "relation": "cardUsedByScenario",
+      "fromRef": "p0/l2/s2"
+    }
+  ]
+}

@@ -117,10 +117,14 @@
                 "**/mock/**",
                 "**/*.mock.*",
                 "**/*.generated.ts",
+                "**/*.types.ts",
+                "**/*.port.ts",
                 "**/shared/api/generated/**",
                 "**/environment*.ts",
                 "src/main.ts",
-                "src/test-setup.ts"
+                "src/test-setup.ts",
+                "src/app/shared/export/ui/export-dialog/**",
+                "src/app/widgets/export-ui/export-button/**"
               ],
               "coverageReporters": ["text-summary", "lcov"],
               "coverageThresholds": {

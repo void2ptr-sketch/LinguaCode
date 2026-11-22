@@ -326,7 +326,10 @@ export class ContentHierarchyService {
   }
 }
 
-function toPairOption(pair: LanguagePairDto, labels: Record<string, string>): HierarchyOption {
+export function toPairOption(
+  pair: LanguagePairDto,
+  labels: Record<string, string>,
+): HierarchyOption {
   const known = labels[pair.knownCode] ?? pair.knownCode;
   const learning = labels[pair.learningCode] ?? pair.learningCode;
   return { id: pair.id, title: `${known} → ${learning}` };
