@@ -55,19 +55,23 @@
           Загрузите ранее выгруженный JSON-пакет для импорта в локальный каталог.
         </p>
         <div class="export-import-panel__import-actions">
-          <label class="export-import-panel__import-label">
-            <input
-              type="file"
-              accept=".json,application/json"
-              class="export-import-panel__file-input"
-              (change)="onImportFile($event)"
-              hidden
-            />
-            <button mat-stroked-button type="button">
-              <mat-icon>file_upload</mat-icon>
-              <span>Импорт JSON (CourseBundle)</span>
-            </button>
-          </label>
+          <input
+            #tabImportFileInput
+            type="file"
+            accept=".json,application/json"
+            class="export-import-panel__file-input"
+            (change)="onImportFile($event)"
+            hidden
+          />
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="!canImport()"
+            (click)="tabImportFileInput.click()"
+          >
+            <mat-icon>file_upload</mat-icon>
+            <span>Импорт JSON (CourseBundle)</span>
+          </button>
         </div>
       </div>
     }

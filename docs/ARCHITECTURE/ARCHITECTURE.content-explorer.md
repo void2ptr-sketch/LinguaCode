@@ -189,6 +189,29 @@ Debounce — 300 мс, устаревшие ответы отбрасывают�
 
 Backlinks: для карточек — «Где используется» через `ScenarioSearchService.findUsingCard`.
 
+## Импорт CourseBundle из Проводника (`file_upload`)
+
+Кнопка `file_upload` в `ExportImportPanel` (inline) открывает file picker и эмитит `ExportImportRequestedEvent` с `action: 'import'`, `file`, `entityKind` и `entityId`. Страница проверяет, что узел не изменился между кликом и выбором файла, затем выполняет импорт:
+
+1. `buildImportTarget(node)` — ближайший родитель (см. таблицу).
+2. `ImportService.canImport(target)` — `CREATE_CHILD` через `GET /content/{entityType}/accessible`; для `course` не проверяется; ошибка ACL — fail-open.
+3. `ImportService.preview(file, target)` — только v4, `validateCourseBundle`, `root.kind === target.kind`, `languagePairId`, `dryRun=true`.
+4. `ImportDialogService.open()` — версия, root, режим, target, counts, warnings; detached блокирует подтверждение.
+5. `ImportService.confirmImport(preview)` — `dryRun=false`, атомарная запись на backend.
+6. `refreshAfterImport(node)`.
+
+| Узел (кнопка) | `ImportTarget`                                                | Backend target                         | Обновление после импорта                                        |
+| ------------- | ------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------- |
+| `course`      | `{ kind: 'course' }`                                          | — (новый курс)                         | `courseSearchService.clearGetByIdCache()` + `store.loadRoots()` |
+| `program`     | `{ kind: 'program', courseId }`                               | `{ type: 'COURSE', id: courseId }`     | `parent.expanded = true` + `refreshNode(course)`                |
+| `lesson`      | `{ kind: 'lesson', courseId, programId }`                     | `{ type: 'PROGRAM', id: programId }`   | `refreshNode(program)`                                          |
+| `scenario`    | `{ kind: 'scenario', courseId, programId, lessonId }`         | `{ type: 'LESSON', id: lessonId }`     | `refreshNode(lesson)`                                           |
+| `card`        | `{ kind: 'card', courseId, programId, lessonId, scenarioId }` | `{ type: 'SCENARIO', id: scenarioId }` | `refreshNode(scenario)`                                         |
+
+`CARD` не может быть target: карточка прикрепляется к родительскому сценарию. Предки из файла не импортируются — адаптер оставляет только поддерево `root`. Ошибки backend (`400/403/404/413/422`) показываются snackbar; текст — `ImportService.error()`.
+
+Права: панель для карточки рендерится только при `canEdit()`; для остальных узлов `disabled` управляется `acting()` на время импорта. Tab-режим использует скрытый `<input type="file">` + кнопку (без вложенного `<button>` в `<label>`).
+
 ## Сценарии в Проводнике (после миграции из «Конструктора сценариев»)
 
 Страница `/tools/scenario-builder` удалена; маршрут редиректит на `/tools/content` (этапы 1–7 плана миграции «crisp-tiger-plan-scenario»). Управление сценариями — дерево Проводника + «Каталог сценариев»; детали фичи — [ARCHITECTURE.scenario-builder.md](./ARCHITECTURE.scenario-builder.md).

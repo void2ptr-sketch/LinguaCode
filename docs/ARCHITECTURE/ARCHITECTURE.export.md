@@ -46,18 +46,20 @@ src/app/shared/export/
 │   │   ├── coursebundle-v1.ts     # Transformer normalized → CourseBundle v1
 │   │   ├── json-serializers.ts    # JSON.stringify + Blob, parseCourseBundleRaw
 │   │   ├── json-parsers.ts        # Парсеры: extractEntitiesFromBundle, parseScormExport
+│   │   ├── content-import-adapter.ts # v4 (nested) → flat ContentImportRequest
 │   │   ├── json-adapter.ts        # JsonFormatAdapter
 │   │   └── index.ts
 │   └── index.ts
 │
 ├── types/                         # Domain-agnostic типы
 │   ├── export.types.ts            # ExportFormat, ExportOptions, ExportScope, ExportResult, EntityKind
-│   ├── import.types.ts            # ImportResult, ImportPreview, ImportFormat, ImportConflict
+│   ├── import.types.ts            # ImportResult, ImportPreview, ImportMode, ImportTarget, ImportWarning, ImportStats
 │   └── index.ts
 │
 ├── services/                      # Angular-сервисы
 │   ├── export.service.ts          # ExportService: pipeline orchestration, download
-│   ├── import.service.ts          # ImportService: parse, preview, confirm, rollback
+│   ├── import.service.ts          # ImportService: v4 → dryRun preview → backend import
+│   ├── content-import-api.service.ts # Promise-фасад над POST /content/import
 │   └── index.ts
 │
 └── ui/                            # UI-компоненты (FSD: shared/ui)
@@ -192,19 +194,42 @@ export type ExportScope = {
 ```typescript
 @Injectable({ providedIn: 'root' })
 export class ImportService {
-  async preview(file, format): Promise<ImportPreview>;
-  async confirm(preview): Promise<boolean>;
-  async rollback(): Promise<void>;
+  readonly loading = signal(false);
+  readonly previewState = signal<ImportPreview | null>(null);
+  readonly error = signal<string | null>(null);
+
+  async preview(file: File | Blob, target?: ImportTarget | null): Promise<ImportPreview | null>;
+  async confirmImport(preview: ImportPreview): Promise<ImportResult>;
+  async canImport(target: ImportTarget | null): Promise<boolean>;
 }
 ```
 
 **Pipeline:**
 
-1. `parse(file)` — читает файл, определяет формат
-2. `validate(parsed)` — проверяет структуру по schema
-3. `normalize(parsed)` — приводит к единой форме
-4. `checkConflicts(normalized)` — ищет коллизии с существующим overlay
-5. `persist(normalized)` — записывает в overlay через `patchUserContentOverlay`
+1. `parseCourseBundleFile(file)` — только `formatVersion === 4`; legacy v1–v3 отклоняются.
+2. `validateCourseBundle(bundle)` — ID-less контракт v4.
+3. `validateTarget(bundle, target)` — `root.kind` обязан совпадать с `target.kind`; для `course` target не нужен.
+4. `resolveLanguagePairId(bundle)` — `{ known, learning }` → `languagePairsApi.listAll()` → `languagePairId`.
+5. `buildContentImportRequest(bundle, { target, dryRun, languagePairId })` — плоский `ContentImportRequest` (см. [content-import-adapter](#адаптер-v4--contentimportrequest)).
+6. `ContentImportApiService.import(request)` — `POST /api/v1/content/import`; `dryRun=true` для preview, `dryRun=false` для записи.
+7. `preview()` сохраняет `pending` (bundle + target + languagePairId + criteriaPolicy) и возвращает `ImportPreview`; `confirmImport()` проверяет, что передан тот же preview, и выполняет запись.
+
+`canImport(target)` проверяет `CREATE_CHILD` на родителе через `ContentAccessService` (`GET /content/{entityType}/accessible`). Для `course` проверка не выполняется; при ошибке ACL — fail-open (backend вернёт `403`). `rollback` удалён: импорт атомарен на backend.
+
+#### `content-import-adapter.ts` — адаптер v4 → ContentImportRequest
+
+`buildContentImportRequest(bundle, options)` — единственное место маппинга вложенного v4 в плоский контракт backend:
+
+| Шаг        | Что делает                                                                                                                                          |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Индексация | Обходит дерево, вычисляет `ref` по позиции (`p0`, `p0/l0`, `p0/l0/s0`, `p0/l0/s0/c0`, detached — `.../d0`)                                          |
+| Поддерево  | `selectSubtree()` оставляет только `root` и его потомков; предки из файла не импортируются                                                          |
+| Узлы       | `mapCourse/mapProgram/mapLesson/mapScenario/mapCard` → `key`/`parentKey`, `order` = 0-based индекс, `published`, `requiredTier`, `languagePairId`   |
+| Сценарий   | `cardSource` копируется как есть; `cardKeys` — `ref` вложенных карточек; для `criteria` карточки включаются только при `criteriaPolicy === 'fixed'` |
+| Карточка   | `dataJson` = kind-specific поля + `meta` + `authoringIdea`/`ideaUpdatedAt`; `tags` из `card.tags` или `card.meta.tags`; `scenarioKey` = родитель    |
+| Target     | `program → { type: 'COURSE', id: courseId }`, `lesson → PROGRAM`, `scenario → LESSON`, `card → SCENARIO` (`CARD` запрещён)                          |
+
+Локальные предупреждения: `EXTERNAL_REFERENCES_IGNORED`, `DETACHED_ROOT`, `CRITERIA_POLICY_APPLIED`, `LANGUAGE_PAIR_UNRESOLVED` (из сервиса).
 
 ### `entities/*/export.adapter.ts` — Entity Adapters
 
@@ -533,16 +558,18 @@ ExportService.exportEntityJson(kind, id, options?)     // default bundleVersion 
 
 ### Парсинг и in-app импорт
 
-| Шаг                                   | Код                                                                                                                                                                                     |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Разбор `formatVersion` 1–4            | [`parseCourseBundleRaw`](../../src/app/shared/export/formats/json/json-serializers.ts:120), [`parseCourseBundleFile`](../../src/app/shared/export/formats/json/json-serializers.ts:162) |
-| Извлечение плоских сущностей          | [`extractEntitiesFromBundle`](../../src/app/shared/export/formats/json/json-parsers.ts:196) → `extractFromV4`                                                                           |
-| Валидация ID-less контракта           | [`validateCourseBundleV4`](../../src/app/entities/course/utils/course-bundle.utils.ts:366)                                                                                              |
-| Preview                               | [`ImportService.preview`](../../src/app/shared/export/services/import.service.ts:59)                                                                                                    |
-| Разворачивание v4 → доменные сущности | [`importCourseBundleV4`](../../src/app/entities/course/utils/course-bundle-v4-import.ts:69)                                                                                             |
-| Нормализация каталога/overlay         | [`normalizeExportCourseCatalog`](../../src/app/entities/course/utils/course-catalog-state.ts:483)                                                                                       |
+| Шаг                          | Код                                                                                                                                                                                     |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Разбор `formatVersion` 1–4   | [`parseCourseBundleRaw`](../../src/app/shared/export/formats/json/json-serializers.ts:120), [`parseCourseBundleFile`](../../src/app/shared/export/formats/json/json-serializers.ts:162) |
+| Валидация ID-less контракта  | [`validateCourseBundle`](../../src/app/entities/course/utils/course-bundle.utils.ts:319)                                                                                                |
+| Preview (dry-run)            | [`ImportService.preview`](../../src/app/shared/export/services/import.service.ts:87)                                                                                                    |
+| Адаптер v4 → плоский request | [`buildContentImportRequest`](../../src/app/shared/export/formats/json/content-import-adapter.ts:103)                                                                                   |
+| Вызов backend                | [`ContentImportApiService.import`](../../src/app/shared/export/services/content-import-api.service.ts:26)                                                                               |
+| Запись (confirm)             | [`ImportService.confirmImport`](../../src/app/shared/export/services/import.service.ts:184)                                                                                             |
 
-In-app импорт повторяет двухпроходную схему: проход 1 — parent-first создание `Course`/`Program`/`Lesson`/`Scenario`/`Card` и карта `ref → localId`; проход 2 — восстановление `programIds`/`lessonIds`/`scenarioIds`, `cardSource` и `prerequisite*Ids`. Локальные ID генерируются (`crypto.randomUUID()`), `ref` в `id` не записывается.
+Production-импорт из Проводника не пишет в overlay: backend одной транзакцией создаёт `Course`/`Program`/`Lesson`/`Scenario`/`Card` parent-first, генерирует ID, восстанавливает `programIds`/`lessonIds`/`scenarioIds`/`cardSource` и записи `content_hierarchy`, затем возвращает `created`/`stats`/`warnings`.
+
+Overlay-путь [`importCourseBundleV4`](../../src/app/entities/course/utils/course-bundle-v4-import.ts:69) + `CourseBuilderStore.importCourseBundle` остаётся для конструктора курсов, mock и тестов: два прохода, карта `ref → localId`, локальные ID генерируются (`crypto.randomUUID()`), `ref` в `id` не записывается.
 
 ### Валидация
 
@@ -600,24 +627,25 @@ ID из файла не используются. Целевой алгорит�
 
 ## Тесты
 
-| Тест                                   | Покрытие                                                               |
-| -------------------------------------- | ---------------------------------------------------------------------- |
-| `export-pipeline.spec.ts`              | Pipeline orchestration                                                 |
-| `import-pipeline.spec.ts`              | Import orchestration                                                   |
-| `card.adapter.spec.ts`                 | CardAdapter: extract, normalize, closure, root filtering               |
-| `course.adapter.spec.ts`               | CourseAdapter: full dependency closure                                 |
-| `card-renderers.spec.ts`               | 9 render functions                                                     |
-| `coursebundle-v2.spec.ts`              | Normalized → CourseBundle v2                                           |
-| `coursebundle-v3.spec.ts`              | v3 per root kind, ancestor embedding, ID filtering, order, no-dangling |
-| `coursebundle-v4.spec.ts`              | v4: вложенность, `ref`, отсутствие ID-полей, `detachedCards`           |
-| `coursebundle-v1.spec.ts`              | Normalized → CourseBundle v1                                           |
-| `json-adapter.scope.spec.ts`           | `context.scope`/`context.ancestors` propagation, v1/v2/v3/v4 selection |
-| `json-filename.spec.ts`                | Node-specific file name, slug fallback, date suffix                    |
-| `export.service.ancestors.spec.ts`     | Ancestor loading per kind, missing ancestor error, scope forwarding    |
-| `export-dialog.component.spec.ts`      | Parameterized dialog                                                   |
-| `export.service.spec.ts`               | ExportService with mocks                                               |
-| `import.service.spec.ts`               | ImportService with mocks + conflicts                                   |
-| `content-explorer-page.export.spec.ts` | JSON button per kind triggers scoped download, error toast on failure  |
+| Тест                                   | Покрытие                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------ |
+| `export-pipeline.spec.ts`              | Pipeline orchestration                                                         |
+| `import-pipeline.spec.ts`              | Import orchestration                                                           |
+| `card.adapter.spec.ts`                 | CardAdapter: extract, normalize, closure, root filtering                       |
+| `course.adapter.spec.ts`               | CourseAdapter: full dependency closure                                         |
+| `card-renderers.spec.ts`               | 9 render functions                                                             |
+| `coursebundle-v2.spec.ts`              | Normalized → CourseBundle v2                                                   |
+| `coursebundle-v3.spec.ts`              | v3 per root kind, ancestor embedding, ID filtering, order, no-dangling         |
+| `coursebundle-v4.spec.ts`              | v4: вложенность, `ref`, отсутствие ID-полей, `detachedCards`                   |
+| `coursebundle-v1.spec.ts`              | Normalized → CourseBundle v1                                                   |
+| `json-adapter.scope.spec.ts`           | `context.scope`/`context.ancestors` propagation, v1/v2/v3/v4 selection         |
+| `json-filename.spec.ts`                | Node-specific file name, slug fallback, date suffix                            |
+| `export.service.ancestors.spec.ts`     | Ancestor loading per kind, missing ancestor error, scope forwarding            |
+| `export-dialog.component.spec.ts`      | Parameterized dialog                                                           |
+| `export.service.spec.ts`               | ExportService with mocks                                                       |
+| `content-import-adapter.spec.ts`       | v4 → flat request per root kind, `dataJson`, `criteriaPolicy`, detached, `ref` |
+| `import.service.spec.ts`               | dryRun preview, confirm, legacy rejection, target mismatch, ACL `CREATE_CHILD` |
+| `content-explorer-page.export.spec.ts` | JSON button per kind triggers scoped download, error toast on failure          |
 
 Перенесённые тесты:
 

@@ -75,12 +75,11 @@ export class ExportImportPanelComponent {
   ): Promise<void> {
     if (!this.canExport()) return;
 
-    if (action === 'scorm') {
-      this.actionRequested.emit({ action: 'scorm' });
-      return;
-    }
-
-    this.actionRequested.emit({ action });
+    this.actionRequested.emit({
+      action,
+      entityKind: this.entityKind(),
+      entityId: this.entityId(),
+    });
   }
 
   /** Handles file selection for import. */
@@ -92,7 +91,12 @@ export class ExportImportPanelComponent {
     if (!file) return;
 
     // For inline mode, emit the file directly
-    this.actionRequested.emit({ action: 'import', file });
+    this.actionRequested.emit({
+      action: 'import',
+      entityKind: this.entityKind(),
+      entityId: this.entityId(),
+      file,
+    });
 
     // Reset input for re-selection
     input.value = '';

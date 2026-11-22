@@ -105,6 +105,8 @@ describe('ExportImportPanelComponent', () => {
       buttons[0].click();
       expect(fixture.componentInstance.onAction).toHaveBeenCalledWith({
         action: 'pdf-without-hints',
+        entityKind: 'course',
+        entityId: 'test-course-1',
       });
     });
 
@@ -113,6 +115,8 @@ describe('ExportImportPanelComponent', () => {
       buttons[1].click();
       expect(fixture.componentInstance.onAction).toHaveBeenCalledWith({
         action: 'pdf-with-hints',
+        entityKind: 'course',
+        entityId: 'test-course-1',
       });
     });
 
@@ -121,6 +125,8 @@ describe('ExportImportPanelComponent', () => {
       buttons[2].click();
       expect(fixture.componentInstance.onAction).toHaveBeenCalledWith({
         action: 'json',
+        entityKind: 'course',
+        entityId: 'test-course-1',
       });
     });
 
@@ -129,6 +135,8 @@ describe('ExportImportPanelComponent', () => {
       buttons[3].click();
       expect(fixture.componentInstance.onAction).toHaveBeenCalledWith({
         action: 'scorm',
+        entityKind: 'course',
+        entityId: 'test-course-1',
       });
     });
   });

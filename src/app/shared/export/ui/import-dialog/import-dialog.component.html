@@ -1,7 +1,22 @@
-<h2 mat-dialog-title>Импорт курса</h2>
+<h2 mat-dialog-title>Импорт CourseBundle</h2>
 
 <mat-dialog-content>
   <p class="import-dialog__course-title">{{ data.courseTitle }}</p>
+
+  <div class="import-dialog__meta">
+    @if (data.version) {
+      <span>Версия: v{{ data.version }}</span>
+    }
+    @if (data.rootKind) {
+      <span>Корень: {{ data.rootKind }}</span>
+    }
+    @if (data.mode) {
+      <span>Режим: {{ data.mode }}</span>
+    }
+    @if (data.targetTitle) {
+      <span>Цель: {{ data.targetTitle }}</span>
+    }
+  </div>
 
   <div class="import-dialog__stats">
     <div class="import-dialog__stat">
@@ -29,12 +44,29 @@
     </p>
   }
 
+  @if (data.detached) {
+    <p class="import-dialog__warning">
+      <mat-icon>warning</mat-icon>
+      Карточка экспортирована отдельно от criteria-сценария. Импорт будет пропущен.
+    </p>
+  }
+
+  @if (data.warnings?.length) {
+    <ul class="import-dialog__warnings">
+      @for (warning of data.warnings; track warning) {
+        <li>{{ warning }}</li>
+      }
+    </ul>
+  }
+
   <p class="import-dialog__note">
-    Данные будут записаны в локальный каталог. Сущности с совпадающими ID будут обновлены.
+    Данные будут атомарно записаны на backend. Автор и владелец определяются по текущей сессии.
   </p>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
   <button mat-button type="button" (click)="onCancel()">Отмена</button>
-  <button mat-flat-button type="button" (click)="onConfirm()">Импортировать</button>
+  <button mat-flat-button type="button" [disabled]="data.detached" (click)="onConfirm()">
+    Импортировать
+  </button>
 </mat-dialog-actions>

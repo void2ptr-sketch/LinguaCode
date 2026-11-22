@@ -7,3 +7,4 @@
 
 export * from './export.service';
 export * from './import.service';
+export * from './content-import-api.service';

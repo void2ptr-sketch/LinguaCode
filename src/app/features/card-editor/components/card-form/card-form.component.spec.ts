@@ -556,15 +556,7 @@ describe('CardFormComponent', () => {
           .tabs()
           .filter((tab) => tab.visible)
           .map((tab) => tab.id),
-      ).toEqual([
-        'content',
-        'answers',
-        'idea',
-        'appearance',
-        'placement',
-        'publishing',
-        'export',
-      ]);
+      ).toEqual(['content', 'answers', 'idea', 'appearance', 'placement', 'publishing', 'export']);
     });
 
     it('should badge the content tab when title and prompt are missing', () => {

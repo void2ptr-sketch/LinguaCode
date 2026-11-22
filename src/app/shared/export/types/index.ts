@@ -19,4 +19,10 @@ export type {
   ImportPreview,
   ImportConflict,
   ConflictResolution,
+  ImportMode,
+  ImportTarget,
+  ImportWarning,
+  ImportStats,
+  ImportCreated,
+  ImportCreatedNode,
 } from './import.types';

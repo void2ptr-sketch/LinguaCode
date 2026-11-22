@@ -23,6 +23,7 @@ import type {
 } from 'rxjs';
 
 import type {
+  ContentImportRequest,
   ContentImportResponse
 } from './models';
 
@@ -84,15 +85,15 @@ export class ContentImportService {
  * Atomically imports a course/program/lesson/scenario/card hierarchy from a bundle v4. The author and owner are taken from the JWT. dryRun validates and plans without writing.
  * @summary Import content bundle
  */
- contentImport<TData = ContentImportResponse>(contentImportBody: string, options?: HttpClientBodyOptions): Observable<TData>;
- contentImport<TData = ContentImportResponse>(contentImportBody: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- contentImport<TData = ContentImportResponse>(contentImportBody: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+ contentImport<TData = ContentImportResponse>(contentImportRequest: ContentImportRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ contentImport<TData = ContentImportResponse>(contentImportRequest: ContentImportRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ contentImport<TData = ContentImportResponse>(contentImportRequest: ContentImportRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   contentImport<TData = ContentImportResponse>(
-    contentImportBody: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    contentImportRequest: ContentImportRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
       `/api/v1/content/import`,
-      contentImportBody,{
+      contentImportRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -102,7 +103,7 @@ export class ContentImportService {
     if (options?.observe === 'response') {
       return this.http.post<TData>(
       `/api/v1/content/import`,
-      contentImportBody,{
+      contentImportRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -111,7 +112,7 @@ export class ContentImportService {
 
     return this.http.post<TData>(
       `/api/v1/content/import`,
-      contentImportBody,{
+      contentImportRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }

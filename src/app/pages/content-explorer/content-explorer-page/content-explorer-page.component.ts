@@ -83,7 +83,7 @@ import { ExportService } from '../../../shared/export/services/export.service';
 import { ImportDialogService } from '../../../shared/export/ui/import-dialog/import-dialog.service';
 import { ImportService } from '../../../shared/export/services/import.service';
 import type { ExportImportRequestedEvent } from '../../../shared/export/ui/export-import-panel';
-import type { ExportScope } from '../../../shared/export/types';
+import type { ExportScope, ImportPreview, ImportTarget } from '../../../shared/export/types';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -982,11 +982,22 @@ export class ContentExplorerPageComponent implements OnInit {
    *
    * @remarks
    * Деlegates PDF/JSON экспорт в ExportService, импорт — через
-   * ImportService.preview → ImportDialogService.open → ImportService.confirmImport.
+   * ImportService.preview (dryRun) → ImportDialogService.open → ImportService.confirmImport.
    */
   protected async onExportImportAction(event: ExportImportRequestedEvent): Promise<void> {
     const node = this.store.selectedNode();
     if (!node || node.virtual) {
+      return;
+    }
+
+    if (
+      event.entityKind !== undefined &&
+      event.entityId !== undefined &&
+      (event.entityKind !== node.kind || event.entityId !== node.id)
+    ) {
+      this.snackBar.open('Выбранный узел изменился. Повторите действие.', 'Закрыть', {
+        duration: 5000,
+      });
       return;
     }
 
@@ -1021,7 +1032,7 @@ export class ContentExplorerPageComponent implements OnInit {
       }
       case 'import': {
         if (event.file) {
-          await this.handleImport(event.file);
+          await this.handleImport(event.file, node);
         }
         break;
       }
@@ -1073,37 +1084,187 @@ export class ContentExplorerPageComponent implements OnInit {
   }
 
   /**
-   * Выполняет импорт JSON-пакета: парсинг → превью → подтверждение → подтверждённый импорт.
+   * Выполняет импорт JSON-пакета: ACL → dryRun preview → подтверждение → backend import.
    *
    * @remarks
-   * После успешного импорта перезагружает дерево проводника.
+   * `target` — родитель выбранного узла. Для `course` target отсутствует
+   * (создаётся новый курс). Для `card` target — родительский сценарий:
+   * backend запрещает `CARD` в качестве target.
    */
-  private async handleImport(file: File): Promise<void> {
-    const preview = await this.importService.preview(file);
-    if (!preview) {
-      this.snackBar.open('Не удалось прочитать пакет', 'Закрыть', { duration: 5000 });
+  private async handleImport(file: File, node: ExplorerNode): Promise<void> {
+    const target = this.buildImportTarget(node);
+    if (!target) {
+      this.snackBar.open('Не удалось определить целевой узел для импорта', 'Закрыть', {
+        duration: 5000,
+      });
       return;
     }
 
-    // Адаптируем ImportPreview из ImportService в формат ImportDialogComponent
-    const dialogPreview = {
-      courseTitle: 'Импортированный пакет',
+    this.acting.set(true);
+    try {
+      const allowed = await this.importService.canImport(target);
+      if (!allowed) {
+        this.snackBar.open('Недостаточно прав для импорта в выбранный узел', 'Закрыть', {
+          duration: 5000,
+        });
+        return;
+      }
+
+      const preview = await this.importService.preview(file, target);
+      if (!preview) {
+        this.snackBar.open(this.importService.error() ?? 'Не удалось прочитать пакет', 'Закрыть', {
+          duration: 5000,
+        });
+        return;
+      }
+
+      const confirmed = await this.importDialog.open(this.toImportDialogPreview(preview, node));
+      if (!confirmed) {
+        return;
+      }
+
+      const result = await this.importService.confirmImport(preview);
+      this.snackBar.open(`Импорт завершён: ${result.successCount} сущностей`, 'Закрыть', {
+        duration: 5000,
+      });
+      await this.refreshAfterImport(node);
+    } catch (error) {
+      this.logger.error('ContentExplorer: import failed', error);
+      this.snackBar.open(this.importService.error() ?? 'Ошибка импорта', 'Закрыть', {
+        duration: 5000,
+      });
+    } finally {
+      this.acting.set(false);
+    }
+  }
+
+  /** Собирает target для backend: ближайший родитель выбранного узла. */
+  private buildImportTarget(node: ExplorerNode): ImportTarget | null {
+    if (node.kind === 'course') {
+      return { kind: 'course' };
+    }
+
+    const path = this.store.pathOf(node);
+    const findAncestor = (kind: ExplorerNode['kind']): ExplorerNode | null =>
+      path.find(
+        (candidate) => candidate.kind === kind && candidate.key !== node.key && !candidate.virtual,
+      ) ?? null;
+
+    const course = findAncestor('course');
+    const program = findAncestor('program');
+    const lesson = findAncestor('lesson');
+    const scenario = findAncestor('scenario');
+
+    switch (node.kind) {
+      case 'program':
+        return course ? { kind: 'program', courseId: course.id } : null;
+      case 'lesson':
+        return program ? { kind: 'lesson', courseId: course?.id, programId: program.id } : null;
+      case 'scenario':
+        return lesson
+          ? {
+              kind: 'scenario',
+              courseId: course?.id,
+              programId: program?.id,
+              lessonId: lesson.id,
+            }
+          : null;
+      case 'card':
+        return scenario
+          ? {
+              kind: 'card',
+              courseId: course?.id,
+              programId: program?.id,
+              lessonId: lesson?.id,
+              scenarioId: scenario.id,
+            }
+          : null;
+      default:
+        return null;
+    }
+  }
+
+  /** Адаптирует сервисное превью под диалог подтверждения. */
+  private toImportDialogPreview(
+    preview: ImportPreview,
+    node: ExplorerNode,
+  ): {
+    courseTitle: string;
+    programCount: number;
+    lessonCount: number;
+    scenarioCount: number;
+    cardCount: number;
+    fileSize?: number;
+    version?: number;
+    rootKind?: string;
+    rootTitle?: string;
+    targetTitle?: string;
+    mode?: string;
+    warnings?: string[];
+    detached?: boolean;
+    dryRun?: boolean;
+  } {
+    return {
+      courseTitle: preview.rootTitle ?? node.title(),
       programCount: preview.entityCounts.program,
       lessonCount: preview.entityCounts.lesson,
       scenarioCount: preview.entityCounts.scenario,
       cardCount: preview.entityCounts.card,
-      fileSize: undefined,
+      fileSize: preview.fileSize,
+      version: preview.version,
+      rootKind: preview.rootKind,
+      rootTitle: preview.rootTitle,
+      targetTitle: this.describeImportTarget(node, preview.target),
+      mode: preview.mode,
+      warnings: (preview.warnings ?? []).map((warning) => warning.message).filter(Boolean),
+      detached: preview.detached,
+      dryRun: preview.dryRun,
     };
+  }
 
-    const confirmed = await this.importDialog.open(dialogPreview);
-    if (!confirmed) {
+  /** Человекочитаемое описание целевого узла. */
+  private describeImportTarget(node: ExplorerNode, target?: ImportTarget): string | undefined {
+    if (!target || target.kind === 'course') {
+      return 'Новый курс';
+    }
+
+    const parentKind: ExplorerNode['kind'] =
+      node.kind === 'program'
+        ? 'course'
+        : node.kind === 'lesson'
+          ? 'program'
+          : node.kind === 'scenario'
+            ? 'lesson'
+            : 'scenario';
+    const parent = this.store.pathOf(node).find((candidate) => candidate.kind === parentKind);
+    return parent ? `${parentKind}: ${parent.title()}` : undefined;
+  }
+
+  /** Обновляет дерево после импорта: родитель выбранного узла или корни. */
+  private async refreshAfterImport(node: ExplorerNode): Promise<void> {
+    this.courseSearchService.clearGetByIdCache();
+
+    if (node.kind === 'course') {
+      await this.store.loadRoots();
       return;
     }
 
-    const result = await this.importService.confirmImport(preview);
-    this.snackBar.open(`Импорт завершён: ${result.successCount} сущностей`, 'Закрыть', {
-      duration: 5000,
-    });
-    await this.store.loadRoots();
+    const parentKind: ExplorerNode['kind'] =
+      node.kind === 'program'
+        ? 'course'
+        : node.kind === 'lesson'
+          ? 'program'
+          : node.kind === 'scenario'
+            ? 'lesson'
+            : 'scenario';
+    const parent = this.store.pathOf(node).find((candidate) => candidate.kind === parentKind);
+
+    if (!parent) {
+      await this.store.loadRoots();
+      return;
+    }
+
+    parent.expanded.set(true);
+    await this.store.refreshNode(parent);
   }
 }

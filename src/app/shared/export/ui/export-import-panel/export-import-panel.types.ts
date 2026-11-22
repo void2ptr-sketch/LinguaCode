@@ -30,6 +30,17 @@ export type ExportImportContext = {
 export type ExportImportRequestedEvent = {
   /** The action to perform. */
   action: ExportImportAction;
+  /**
+   * Entity kind the panel was rendered for.
+   *
+   * @remarks
+   * Optional for backward compatibility with hand-built events in tests;
+   * `ExportImportPanel` always emits it. The page validates it against the
+   * selected node when present.
+   */
+  entityKind?: ExportImportEntityKind;
+  /** Entity ID the panel was rendered for (optional, see `entityKind`). */
+  entityId?: string;
   /** The file selected for import (only for 'import' action). */
   file?: File;
 };

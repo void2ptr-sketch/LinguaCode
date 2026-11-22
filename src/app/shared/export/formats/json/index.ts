@@ -21,3 +21,8 @@ export {
 export type { JsonSerializationOptions, ScopedFileNameScope } from './json-serializers';
 export { extractEntitiesFromBundle, parseCourseBundle } from './json-parsers';
 export * from './json-adapter';
+export { DEFAULT_CRITERIA_POLICY, buildContentImportRequest } from './content-import-adapter';
+export type {
+  ContentImportAdapterOptions,
+  ContentImportBuildResult,
+} from './content-import-adapter';

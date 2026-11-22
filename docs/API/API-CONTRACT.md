@@ -448,6 +448,126 @@ type XapiStatement = {
 
 > **Важно:** mock-данные хранятся в `public/data/export/<courseId>-scorm.json`; флаг `useScormMock` в `environment` включает/отключает mock-интерсептор.
 
+## Контент: импорт и права (`/content`)
+
+Реализация: сгенерированные `ContentImportService`, `ContentAccessService`, `ContentAclService`, `ContentVisibilityService` (`src/app/shared/api/generated/`). Фасад импорта — `ContentImportApiService`; оркестрация — `ImportService` (`shared/export/services/`). Модели — `src/app/shared/api/generated/models/`.
+
+### Импорт CourseBundle v4 (`POST /content/import`)
+
+| Метод | Путь              | Описание                                | Успех                  |
+| ----- | ----------------- | --------------------------------------- | ---------------------- |
+| POST  | `/content/import` | Атомарный импорт пакета CourseBundle v4 | `201`, dry-run — `200` |
+
+Тело — **плоский** `ContentImportRequest`, а не вложенное v4-дерево. Клиент разворачивает дерево адаптером [`buildContentImportRequest`](../../src/app/shared/export/formats/json/content-import-adapter.ts:103).
+
+```typescript
+type ContentImportRequest = {
+  formatVersion: 4; // обязателен, поддерживается только 4
+  dryRun?: boolean; // true — валидация и план без записи
+  mode?: 'attach'; // единственный поддерживаемый режим
+  criteriaPolicy?: string; // политика criteria-сценариев с карточками
+  target?: ContentImportTargetDto; // обязателен для attach (кроме course)
+  root: { type: string; key?: string; detached?: boolean };
+  author?: { login?: string }; // не резолвится в пользователя
+  courses?: CourseImportNodeDto[]; // максимум один
+  programs?: ProgramImportNodeDto[];
+  lessons?: LessonImportNodeDto[];
+  scenarios?: ScenarioImportNodeDto[];
+  cards?: CardImportNodeDto[];
+  detachedCards?: JsonNode[]; // никогда не импортируются
+};
+```
+
+Узлы связаны file-local ключами `key` / `parentKey` (это `ref` v4-дерева), `order` — 0-based индекс внутри родителя. Для `program`/`lesson`/`scenario`/`card` предки из файла не импортируются: backend привязывает корень к `target`.
+
+**Target (`ContentImportTargetDto`)** — две эквивалентные формы:
+
+| Форма    | Поля                                                      |
+| -------- | --------------------------------------------------------- |
+| plan     | `{ type, id }`                                            |
+| contract | `{ kind, courseId?, programId?, lessonId?, scenarioId? }` |
+
+`type`/`kind` — `COURSE` / `PROGRAM` / `LESSON` / `SCENARIO`. **`CARD` как target запрещён**: карточка прикрепляется к родительскому сценарию (`{ type: 'SCENARIO', id: scenarioId }`).
+
+Правила target по кнопке `file_upload`:
+
+| Кнопка в Проводнике | `root.type` | `target`                               | `mode`                |
+| ------------------- | ----------- | -------------------------------------- | --------------------- |
+| Курс                | `COURSE`    | —                                      | создание нового курса |
+| Программа           | `PROGRAM`   | `{ type: 'COURSE', id: courseId }`     | `attach`              |
+| Урок                | `LESSON`    | `{ type: 'PROGRAM', id: programId }`   | `attach`              |
+| Сценарий            | `SCENARIO`  | `{ type: 'LESSON', id: lessonId }`     | `attach`              |
+| Карточка            | `CARD`      | `{ type: 'SCENARIO', id: scenarioId }` | `attach`              |
+
+**Ответ `ContentImportResponse`:**
+
+```typescript
+type ContentImportResponse = {
+  rootId?: number;
+  rootType?: string;
+  version?: number;
+  dryRun?: boolean;
+  created?: {
+    course?: CreatedNode;
+    programs?: CreatedNode[];
+    lessons?: CreatedNode[];
+    scenarios?: CreatedNode[];
+    cards?: CreatedNode[];
+  };
+  warnings?: { code?: string; path?: string; message?: string; nodeKey?: string }[];
+  stats?: {
+    courses?: number;
+    programs?: number;
+    lessons?: number;
+    scenarios?: number;
+    cards?: number;
+    totalNodes?: number;
+    detachedSkipped?: number;
+    detachedCardsSkipped?: number;
+    warningsCount?: number;
+  };
+};
+```
+
+`CreatedNode` = `{ key?, type?, id?, slug?, parentId?, order? }`.
+
+**HTTP-коды:**
+
+| Код   | Значение                                        |
+| ----- | ----------------------------------------------- |
+| `201` | Пакет импортирован                              |
+| `200` | dry-run или detached-пакет (ничего не записано) |
+| `400` | Невалидный bundle                               |
+| `401` | Требуется авторизация                           |
+| `403` | Нет `CREATE_CHILD` на родителе                  |
+| `404` | Target или пользователь не найден               |
+| `413` | Payload слишком большой                         |
+| `422` | `criteriaPolicy` отклонена backend              |
+
+**Транзакционность и иерархия.** Импорт выполняется одной транзакцией: узлы создаются parent-first, ID генерирует БД, связи `programIds`/`lessonIds`/`scenarioIds`/`cardSource` и записи `content_hierarchy` обновляет backend. Автор и владелец определяются по JWT; `author.login` сравнивается с текущим пользователем только для warning `AUTHOR_UNRESOLVED`.
+
+### Права доступа к контенту
+
+| Метод  | Путь                                                   | Описание                                                                                                   |
+| ------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| GET    | `/content/{entityType}/accessible`                     | ID сущностей, доступных с `permission` (query: `permission`, `page`, `size`) → `{ data: number[], total }` |
+| GET    | `/content/{entityType}/{entityId}/permissions`         | Список ACL → `{ data: ContentAclDto[], total }`                                                            |
+| POST   | `/content/{entityType}/{entityId}/permissions`         | Выдать право (`GrantPermissionRequest`)                                                                    |
+| DELETE | `/content/{entityType}/{entityId}/permissions/{aclId}` | Отозвать право                                                                                             |
+| PUT    | `/content/{entityType}/{entityId}/visibility`          | Сменить видимость (`UpdateVisibilityRequest`)                                                              |
+
+**Энумы:**
+
+- `entityType`: `COURSE` | `PROGRAM` | `LESSON` | `SCENARIO` | `CARD`
+- `permission`: `VIEW` | `CREATE_CHILD` | `UPDATE` | `DELETE` | `PUBLISH` | `MANAGE_ACL` | `REVIEW` | `TRANSFER_OWNER` | `MANAGE`
+- `effect`: `ALLOW` | `DENY`
+- `subjectType`: `USER` | `ROLE`
+- `visibility`: `PUBLIC` | `UNLISTED` | `PRIVATE`
+
+`GrantPermissionRequest` = `{ subjectType, subjectId, permission, effect?, inherit?, expiresAt? }`. `ContentAclDto` добавляет `id`, `entityType`, `entityId`, `grantedBy`, `createdAt`.
+
+> `ImportService.canImport(target)` использует `GET /content/{entityType}/accessible` с `permission=CREATE_CHILD` на родителе. Проверка fail-open: при ошибке ACL запрос всё равно отправляется, финальное решение — `403` от backend. Для создания курса ACL-проверка не выполняется.
+
 ## Пользователь (`/users`)
 
 Реализация: `UserApiService` · порт `UserPort` · mock `userApiMockInterceptor`.

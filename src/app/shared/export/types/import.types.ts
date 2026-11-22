@@ -10,6 +10,74 @@ import type { ExportEntityKind } from './export.types';
 /** Формат импорта. */
 export type ImportFormat = 'json';
 
+/** Режим импорта: создание нового курса или attach к выбранному узлу. */
+export type ImportMode = 'attach' | 'create-new-course';
+
+/**
+ * Целевой узел для attach-импорта.
+ *
+ * @remarks
+ * `course` означает создание нового курса (target не отправляется).
+ * Для `program`/`lesson`/`scenario`/`card` заполняются ID цепочки предков;
+ * backend использует ближайшего предка как parent.
+ */
+export type ImportTarget = {
+  /** Kind импортируемого корня. */
+  kind: ExportEntityKind;
+  /** ID курса-предка. */
+  courseId?: string;
+  /** ID программы-предка. */
+  programId?: string;
+  /** ID урока-предка. */
+  lessonId?: string;
+  /** ID сценария-предка (для card-root). */
+  scenarioId?: string;
+};
+
+/** Нефатальное предупреждение импорта. */
+export type ImportWarning = {
+  /** Машиночитаемый код (например, `LANGUAGE_PAIR_UNRESOLVED`). */
+  code: string;
+  /** Человекочитаемое сообщение. */
+  message: string;
+  /** Путь до узла в пакете. */
+  path?: string;
+  /** Ключ узла (`ref`). */
+  nodeKey?: string;
+};
+
+/** Статистика импорта из backend. */
+export type ImportStats = {
+  courses?: number;
+  programs?: number;
+  lessons?: number;
+  scenarios?: number;
+  cards?: number;
+  totalNodes?: number;
+  detachedSkipped?: number;
+  detachedCardsSkipped?: number;
+  warningsCount?: number;
+};
+
+/** Созданный узел, возвращённый backend. */
+export type ImportCreatedNode = {
+  key?: string;
+  type?: string;
+  id?: number;
+  slug?: string;
+  parentId?: number;
+  order?: number;
+};
+
+/** Созданные узлы, сгруппированные по типу. */
+export type ImportCreated = {
+  course?: ImportCreatedNode;
+  programs?: ImportCreatedNode[];
+  lessons?: ImportCreatedNode[];
+  scenarios?: ImportCreatedNode[];
+  cards?: ImportCreatedNode[];
+};
+
 /** Решение по конфликту. */
 export type ConflictResolution = 'skip' | 'overwrite' | 'rename';
 
@@ -35,14 +103,46 @@ export type ImportPreview = {
   conflicts: ImportConflict[];
   /** Общее количество сущностей. */
   totalEntities: number;
+  /** Версия CourseBundle (для v4 — 4). */
+  version?: number;
+  /** Kind корневого узла пакета. */
+  rootKind?: ExportEntityKind;
+  /** Заголовок корневого узла пакета. */
+  rootTitle?: string;
+  /** Целевой узел attach-импорта (нет для создания курса). */
+  target?: ImportTarget;
+  /** Режим импорта. */
+  mode?: ImportMode;
+  /** Предупреждения backend/адаптера. */
+  warnings?: ImportWarning[];
+  /** Статистика импорта. */
+  stats?: ImportStats;
+  /** Был ли это dry-run. */
+  dryRun?: boolean;
+  /** Корень помечен detached — импорт будет пропущен. */
+  detached?: boolean;
+  /** Размер исходного файла в байтах. */
+  fileSize?: number;
 };
 
 /** Результат импорта. */
 export type ImportResult = {
   /** Успешно импортировано. */
   successCount: number;
-  /** Пропущено (конфликты). */
+  /** Пропущено (конфликты/detached). */
   skippedCount: number;
   /** Ошибки. */
   errors: string[];
+  /** ID созданного корневого узла. */
+  rootId?: number;
+  /** Тип созданного корневого узла. */
+  rootType?: string;
+  /** Созданные узлы (для refresh/reveal). */
+  created?: ImportCreated;
+  /** Предупреждения импорта. */
+  warnings?: ImportWarning[];
+  /** Статистика импорта. */
+  stats?: ImportStats;
+  /** Был ли это dry-run. */
+  dryRun?: boolean;
 };

@@ -18,3 +18,10 @@ export { ImportRegistry, type ImportParser, type ImportValidator } from './impor
 
 export type { EntityAdapter } from './entity-adapter';
 export type { FormatAdapter } from './format-adapter';
+
+export {
+  orderEntitiesByIds,
+  sameEntityId,
+  toStringIds,
+  dedupeEntitiesById,
+} from './entity-ordering';

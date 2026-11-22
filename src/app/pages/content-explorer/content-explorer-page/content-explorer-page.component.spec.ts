@@ -1225,18 +1225,24 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
   }
 
   const mockImportService = {
+    canImport: vi.fn(async () => true),
+    error: vi.fn(() => null),
     preview: vi.fn<
       () => Promise<{
         format: string;
         entityCounts: Record<string, number>;
         conflicts: unknown[];
         totalEntities: number;
+        rootTitle?: string;
+        warnings?: unknown[];
       } | null>
     >(async () => ({
       format: 'json',
       entityCounts: { course: 1, program: 0, lesson: 0, scenario: 0, card: 0 },
       conflicts: [],
       totalEntities: 1,
+      rootTitle: 'Course',
+      warnings: [],
     })),
     confirmImport: vi.fn(async () => ({ successCount: 1, skippedCount: 0, errors: [] })),
   };
@@ -1300,7 +1306,7 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
           provide: ScenarioBuilderDialogService,
           useValue: { openCreate: vi.fn(), openEdit: vi.fn() },
         },
-        { provide: CourseSearchService, useValue: {} },
+        { provide: CourseSearchService, useValue: { clearGetByIdCache: vi.fn() } },
         { provide: ScenarioSearchService, useValue: {} },
         { provide: MatSnackBar, useValue: mockSnackBar },
         { provide: AppLoggerService, useValue: mockLogger },
@@ -1575,7 +1581,7 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
 
     await component['onExportImportAction']({ action: 'import', file: mockFile });
 
-    expect(mockImportService.preview).toHaveBeenCalledWith(mockFile);
+    expect(mockImportService.preview).toHaveBeenCalledWith(mockFile, { kind: 'course' });
     expect(mockImportDialog.open).toHaveBeenCalled();
     expect(mockImportService.confirmImport).toHaveBeenCalled();
     expect(mockSnackBar.open).toHaveBeenCalledWith('Импорт завершён: 1 сущностей', 'Закрыть', {

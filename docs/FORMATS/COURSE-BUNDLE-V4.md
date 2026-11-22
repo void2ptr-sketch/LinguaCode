@@ -1187,37 +1187,46 @@ RETURNING id;
 
 Для `criteria` импортёр **восстанавливает** структурные ID-фильтры из контекста вложенности и курса. Это не нарушает ID-less контракт: ID появляются только в БД после вставки. Если `resolvable: false`, сценарий помечается как «определение сохранено, результат не гарантирован» (в лог/warning, без изменения схемы).
 
-### 5.6 In-app импорт (overlay)
+### 5.6 In-app импорт (backend)
 
-In-app импорт не пишет в БД, но обязан следовать той же двухпроходной логике:
+In-app импорт из Проводника контента пишет в БД через `POST /api/v1/content/import`. Backend выполняет двухпроходную логику в одной транзакции: parent-first создание узлов, карта `key → dbId`, затем восстановление связей и `content_hierarchy`. ID генерирует БД.
 
 **Точные пути (проверено по коду):**
 
-| Что                             | Где                                                                                                                                                                                   |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ImportService`                 | [`src/app/shared/export/services/import.service.ts`](../../src/app/shared/export/services/import.service.ts:43)                                                                       |
-| `ImportService.preview`         | [`import.service.ts`](../../src/app/shared/export/services/import.service.ts:58)                                                                                                      |
-| `ImportService.confirmImport`   | [`import.service.ts`](../../src/app/shared/export/services/import.service.ts:126)                                                                                                     |
-| `parseCourseBundleFile`         | [`json-serializers.ts`](../../src/app/shared/export/formats/json/json-serializers.ts:152) и дубль в [`json-parsers.ts`](../../src/app/shared/export/formats/json/json-parsers.ts:171) |
-| `parseCourseBundleRaw`          | [`json-serializers.ts`](../../src/app/shared/export/formats/json/json-serializers.ts:114)                                                                                             |
-| `extractEntitiesFromBundle`     | [`json-parsers.ts`](../../src/app/shared/export/formats/json/json-parsers.ts:134)                                                                                                     |
-| `ImportPreview` (сервисный тип) | [`src/app/shared/export/types/import.types.ts`](../../src/app/shared/export/types/import.types.ts:29)                                                                                 |
-| `ImportPreview` (UI-диалог)     | [`src/app/shared/export/ui/export-dialog/export-dialog.types.ts`](../../src/app/shared/export/ui/export-dialog/export-dialog.types.ts:6)                                              |
-| `importCourseBundle` (overlay)  | [`course-builder.store.ts`](../../src/app/features/course-builder/services/course-builder.store.ts:516)                                                                               |
-| `normalizeExportCourseCatalog`  | [`course-catalog-state.ts`](../../src/app/entities/course/utils/course-catalog-state.ts:468)                                                                                          |
+| Что                              | Где                                                                                                                                      |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `ImportService`                  | [`src/app/shared/export/services/import.service.ts`](../../src/app/shared/export/services/import.service.ts:63)                          |
+| `ImportService.preview`          | [`import.service.ts`](../../src/app/shared/export/services/import.service.ts:87)                                                         |
+| `ImportService.confirmImport`    | [`import.service.ts`](../../src/app/shared/export/services/import.service.ts:184)                                                        |
+| `ImportService.canImport`        | [`import.service.ts`](../../src/app/shared/export/services/import.service.ts:258)                                                        |
+| `parseCourseBundleFile`          | [`json-serializers.ts`](../../src/app/shared/export/formats/json/json-serializers.ts:162)                                                |
+| `buildContentImportRequest`      | [`content-import-adapter.ts`](../../src/app/shared/export/formats/json/content-import-adapter.ts:103)                                    |
+| `ContentImportApiService.import` | [`content-import-api.service.ts`](../../src/app/shared/export/services/content-import-api.service.ts:26)                                 |
+| `ContentImportRequest`           | [`contentImportRequest.ts`](../../src/app/shared/api/generated/models/contentImportRequest.ts:20)                                        |
+| `ImportPreview` (сервисный тип)  | [`src/app/shared/export/types/import.types.ts`](../../src/app/shared/export/types/import.types.ts:97)                                    |
+| `ImportPreview` (UI-диалог)      | [`src/app/shared/export/ui/export-dialog/export-dialog.types.ts`](../../src/app/shared/export/ui/export-dialog/export-dialog.types.ts:6) |
 
 Порядок:
 
-1. [`parseCourseBundleFile`](../../src/app/shared/export/formats/json/json-serializers.ts:152) / [`parseCourseBundleRaw`](../../src/app/shared/export/formats/json/json-serializers.ts:114) → `CourseBundleV4`.
-2. [`validateCourseBundleV4`](../../src/app/entities/course/utils/course-bundle.utils.ts:314) (новая функция рядом с `validateCourseBundleV2`).
-3. `ImportService.preview` ([`import.service.ts`](../../src/app/shared/export/services/import.service.ts:58)) считает сущности по v4-дереву.
-4. [`CourseBuilderStore.importCourseBundle`](../../src/app/features/course-builder/services/course-builder.store.ts:516) / [`normalizeExportCourseCatalog`](../../src/app/entities/course/utils/course-catalog-state.ts:468) строят `ref → overlayId`:
-   - overlay-ID генерируется (`crypto.randomUUID()`), **не** берётся из `ref`;
-   - проход 1 создаёт `courses/programs/lessons/scenarios/cards` с уже разрешёнными parent-ID;
-   - проход 2 заполняет `programIds`/`lessonIds`/`scenarioIds`/`prerequisiteLessonIds`/`prerequisiteProgramIds`/`cardSource.cardIds`;
-   - `cardIndexMeta` в overlay собирается как `Record<overlayId, meta>` — это внутренняя структура overlay, не формат файла.
+1. [`parseCourseBundleFile`](../../src/app/shared/export/formats/json/json-serializers.ts:162) → `CourseBundleV4`; принимается только `formatVersion === 4`.
+2. [`validateCourseBundle`](../../src/app/entities/course/utils/course-bundle.utils.ts:319) — ID-less контракт (`V4_*`).
+3. `ImportService.preview(file, target)`:
+   - проверяет `root.kind === target.kind` (кроме course-root);
+   - разрешает `languagePair {known, learning}` → `languagePairId`;
+   - вызывает [`buildContentImportRequest`](../../src/app/shared/export/formats/json/content-import-adapter.ts:103) с `dryRun: true`;
+   - backend валидирует план и возвращает `stats`/`warnings` без записи.
+4. Подтверждение → `confirmImport(preview)` с `dryRun=false`.
+5. Backend: транзакция, parent-first `INSERT`, карта `key → id`, второй проход для `programIds`/`lessonIds`/`scenarioIds`/`cardSource` и `content_hierarchy`.
 
-Дублирование `parseCourseBundleFile` в [`json-serializers.ts`](../../src/app/shared/export/formats/json/json-serializers.ts:152) и [`json-parsers.ts`](../../src/app/shared/export/formats/json/json-parsers.ts:171) нужно устранить в рамках миграции: оставить одну реализацию (в `json-parsers.ts`) и реэкспортировать её.
+Особенности:
+
+- **Target:** `course` — создание нового курса (target не отправляется); `program` → `COURSE`, `lesson` → `PROGRAM`, `scenario` → `LESSON`, `card` → `SCENARIO`. `CARD` как target запрещён.
+- **Предки:** не импортируются; поддерево `root` вырезается адаптером, привязка — к `target`.
+- **criteria:** `criteriaPolicy: 'fixed'` (`DEFAULT_CRITERIA_POLICY`) — если criteria-сценарий содержит карточки; backend может отклонить политику (`422`).
+- **detached card-root:** `root.detached = true` → импорт пропускается (`200`, пустой результат).
+- **Ошибки backend:** `400` невалидный bundle, `403` нет `CREATE_CHILD`, `404` target не найден, `413` payload слишком большой, `422` criteria policy.
+
+Overlay-движок [`importCourseBundleV4`](../../src/app/entities/course/utils/course-bundle-v4-import.ts:65) + [`CourseBuilderStore.importCourseBundle`](../../src/app/features/course-builder/services/course-builder.store.ts:516) остаётся для конструктора курсов, mock и тестов: `ref → overlayId`, локальные ID генерируются (`crypto.randomUUID()`).
 
 ### 5.7 Коды ошибок импорта
 

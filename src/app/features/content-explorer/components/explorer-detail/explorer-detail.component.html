@@ -215,14 +215,16 @@
           }
         </mat-menu>
 
-        <app-export-import-panel
-          [entityKind]="'card'"
-          [entityId]="store.selectedNode()!.id"
-          mode="inline"
-          [showImport]="true"
-          [disabled]="acting()"
-          (actionRequested)="onExportImportAction($event)"
-        />
+        @if (canEdit()) {
+          <app-export-import-panel
+            [entityKind]="'card'"
+            [entityId]="store.selectedNode()!.id"
+            mode="inline"
+            [showImport]="true"
+            [disabled]="acting()"
+            (actionRequested)="onExportImportAction($event)"
+          />
+        }
 
         <button
           mat-stroked-button

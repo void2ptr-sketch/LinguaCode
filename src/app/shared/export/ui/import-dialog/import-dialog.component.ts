@@ -36,7 +36,7 @@ export class ImportDialogComponent {
 
   /** Confirms the import and closes the dialog with the result. */
   onConfirm(): void {
-    this.dialogRef.close({ confirmed: true, bundleJson: '' } as ImportConfirmResult);
+    this.dialogRef.close({ confirmed: true } satisfies ImportConfirmResult);
   }
 
   /** Cancels the import and closes the dialog without a result. */

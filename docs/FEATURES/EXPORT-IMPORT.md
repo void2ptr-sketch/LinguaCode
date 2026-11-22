@@ -94,15 +94,15 @@
 
 **Поддержка всех entity kinds:**
 
-| Entity kind | PDF | JSON v4 | Импорт (v4, in-app) |
-| ----------- | --- | ------- | ------------------- |
-| `course`    | ✅  | ✅      | ✅                  |
-| `program`   | ✅  | ✅      | ✅                  |
-| `lesson`    | ✅  | ✅      | ✅                  |
-| `scenario`  | ✅  | ✅      | ✅                  |
-| `card`      | ✅  | ✅      | ✅                  |
+| Entity kind | PDF | JSON v4 | Импорт (v4, backend) |
+| ----------- | --- | ------- | -------------------- |
+| `course`    | ✅  | ✅      | ✅                   |
+| `program`   | ✅  | ✅      | ✅                   |
+| `lesson`    | ✅  | ✅      | ✅                   |
+| `scenario`  | ✅  | ✅      | ✅                   |
+| `card`      | ✅  | ✅      | ✅                   |
 
-> Импорт в БД для v4 выполняют скрипты [`json-to-sql.mjs`](../../scripts/import/json-to-sql.mjs:189) и [`generate-import-sql.py`](../../scripts/import/generate-import-sql.py:184); см. [Импорт CourseBundle](#импорт-coursebundle).
+> Импорт из Проводника идёт через `POST /api/v1/content/import` (dry-run → confirm). Скрипты [`json-to-sql.mjs`](../../scripts/import/json-to-sql.mjs:189) и [`generate-import-sql.py`](../../scripts/import/generate-import-sql.py:184) остаются отдельным путём для seed/SQL; см. [Импорт CourseBundle](#импорт-coursebundle).
 
 **Область экспорта (`ExportScope`):** страница строит `scope` из выбранного узла и `store.pathOf(node)` и передаёт его и в PDF, и в JSON v4. Содержимое ограничено узлом, его потомками и цепочкой предков:
 
@@ -122,6 +122,17 @@ JSON v4 всегда содержит полный `course`-контекст (ro
 protected async onExportImportAction(event: ExportImportRequestedEvent): Promise<void> {
   const node = this.store.selectedNode();
   if (!node || node.virtual) return;
+
+  if (
+    event.entityKind !== undefined &&
+    event.entityId !== undefined &&
+    (event.entityKind !== node.kind || event.entityId !== node.id)
+  ) {
+    this.snackBar.open('Выбранный узел изменился. Повторите действие.', 'Закрыть', {
+      duration: 5000,
+    });
+    return;
+  }
 
   switch (event.action) {
     case 'pdf-without-hints': {
@@ -143,11 +154,13 @@ protected async onExportImportAction(event: ExportImportRequestedEvent): Promise
       this.snackBar.open('Экспорт в SCORM в разработке', 'Закрыть', { duration: 5000 });
       break;
     case 'import':
-      if (event.file) await this.handleImport(event.file);
+      if (event.file) await this.handleImport(event.file, node);
       break;
   }
 }
 ```
+
+`ExportImportRequestedEvent` теперь несёт `entityKind` и `entityId` (панель всегда их эмитит). Проверка защищает от гонки: если пользователь переключил узел между кликом и выбором файла, действие отменяется.
 
 `buildExportScope(node)` собирает `{ kind, id, title }` из выбранного узла и добавляет `ancestors` (`course`/`program`/`lesson`/`scenario`) из `store.pathOf(node)`; виртуальные узлы и сам корень в `ancestors` не попадают.
 
@@ -207,39 +220,50 @@ async onExportRequested(): Promise<void> {
 
 ## Import Dialog: preview + confirm
 
-**Файл:** `widgets/export-ui/import-dialog/import-dialog.component.ts`
+**Файл:** `shared/export/ui/import-dialog/import-dialog.component.ts`
 
-Диалог импорта JSON (CourseBundle v1–v4):
+Диалог подтверждения импорта CourseBundle v4. Превью уже получено сервисом (`ImportService.preview` → `dryRun=true`), поэтому диалог только показывает план и возвращает `{ confirmed: boolean }`:
 
-1. Пользователь выбирает файл
-2. Парсинг: [`parseCourseBundleFile`](../../src/app/shared/export/formats/json/json-serializers.ts:162) различает `formatVersion` 1–4
-3. Для v4 — валидация [`validateCourseBundleV4`](../../src/app/entities/course/utils/course-bundle.utils.ts:366): запрет ID-полей, `ref`, `criteria`, `snapshot`
-4. Preview: количество курсов, программ, уроков, сценариев, карточек
-5. Проверка конфликтов с существующим overlay
-6. Подтверждение → импорт в overlay (`ref → localId`, локальные ID генерируются)
+1. Пользователь выбирает файл в `ExportImportPanel` (`file_upload`).
+2. Страница строит `ImportTarget` из выбранного узла и проверяет ACL (`CREATE_CHILD` на родителе).
+3. `ImportService.preview(file, target)` парсит файл, валидирует v4, разрешает `languagePairId` и вызывает backend с `dryRun=true`.
+4. `ImportDialogService.open()` показывает версию, `root.kind/title`, режим (`attach` / `create-new-course`), целевой узел, количество сущностей и предупреждения.
+5. Подтверждение → `ImportService.confirmImport(preview)` с `dryRun=false` → атомарная запись на backend.
+6. Страница обновляет дерево (`refreshNode(parent)` или `loadRoots()`).
+
+Поддерживается только `formatVersion === 4`. Файлы v1–v3 отклоняются сообщением «Поддерживается только CourseBundle v4».
 
 ### ImportPreview
 
 ```typescript
 export type ImportPreview = {
-  courseTitle: string;
-  programCount: number;
-  lessonCount: number;
-  scenarioCount: number;
-  cardCount: number;
+  format: 'json';
+  entityCounts: Record<'course' | 'program' | 'lesson' | 'scenario' | 'card', number>;
+  conflicts: ImportConflict[]; // всегда [] — конфликты разрешает backend
+  totalEntities: number;
+  version?: number;
+  rootKind?: ExportEntityKind;
+  rootTitle?: string;
+  target?: ImportTarget;
+  mode?: 'attach' | 'create-new-course';
+  warnings?: ImportWarning[];
+  stats?: ImportStats;
+  dryRun?: boolean;
+  detached?: boolean;
   fileSize?: number;
-  conflicts?: ImportConflict[];
 };
 ```
+
+UI-проекция [`ImportPreview`](../../src/app/shared/export/ui/export-dialog/export-dialog.types.ts:6) добавляет `targetTitle` и `warnings: string[]`; `ImportConfirmResult` содержит только `{ confirmed: boolean }` (`bundleJson` удалён — тело запроса собирает сервис).
 
 ### ImportConflict
 
 ```typescript
 export type ImportConflict = {
-  entityKind: EntityKind;
-  entityId: string;
-  existingId: string;
-  action: 'skip' | 'overwrite' | 'rename';
+  entityKind: ExportEntityKind;
+  importEntityId: string;
+  existingEntityId: string;
+  existingTitle?: string;
 };
 ```
 
@@ -379,13 +403,20 @@ export type ImportConflict = {
 
 ### Импорт CourseBundle
 
-#### In-app (v4 → overlay/store)
+#### In-app (v4 → backend)
 
-1. [`parseCourseBundleFile`](../../src/app/shared/export/formats/json/json-serializers.ts:162) → [`parseCourseBundleRaw`](../../src/app/shared/export/formats/json/json-serializers.ts:120) различает `formatVersion` 1–4.
-2. [`validateCourseBundleV4`](../../src/app/entities/course/utils/course-bundle.utils.ts:366) проверяет ID-less контракт.
-3. [`ImportService.preview`](../../src/app/shared/export/services/import.service.ts:59) считает сущности по дереву.
-4. [`importCourseBundleV4`](../../src/app/entities/course/utils/course-bundle-v4-import.ts:69) разворачивает дерево в плоские сущности: два прохода, карта `ref → localId`, локальные ID генерируются (`crypto.randomUUID()`), `ref` в `id` не попадает.
-5. [`normalizeExportCourseCatalog`](../../src/app/entities/course/utils/course-catalog-state.ts:483) и `CourseBuilderStore.importCourseBundle` загружают результат в overlay.
+1. [`parseCourseBundleFile`](../../src/app/shared/export/formats/json/json-serializers.ts:162) → [`parseCourseBundleRaw`](../../src/app/shared/export/formats/json/json-serializers.ts:120) различает `formatVersion`; `ImportService` принимает только `4`.
+2. [`validateCourseBundle`](../../src/app/entities/course/utils/course-bundle.utils.ts:319) проверяет ID-less контракт v4.
+3. [`ImportService.preview`](../../src/app/shared/export/services/import.service.ts:87) разрешает `languagePair {known, learning}` → `languagePairId` через `LanguagePairsApiService.listAll()` и вызывает [`buildContentImportRequest`](../../src/app/shared/export/formats/json/content-import-adapter.ts:103).
+4. Адаптер вычисляет `ref` по позиции, оставляет только поддерево `root`, разворачивает его в плоские `courses/programs/lessons/scenarios/cards` с `key`/`parentKey` и собирает `target`/`root`/`criteriaPolicy`.
+5. [`ContentImportApiService.import`](../../src/app/shared/export/services/content-import-api.service.ts:26) → `POST /api/v1/content/import` с `dryRun=true` для превью и `dryRun=false` для записи.
+6. Backend создаёт узлы parent-first, генерирует ID, обновляет связи и `content_hierarchy` в одной транзакции; возвращает `created`, `stats` и `warnings`.
+
+Правила target: `course` — создание нового курса; `program`/`lesson`/`scenario` — ближайший родитель (`COURSE`/`PROGRAM`/`LESSON`); `card` — родительский `SCENARIO` (`CARD` как target запрещён). Предки из файла не импортируются.
+
+`criteria`-сценарий с карточками переводится в `fixed` через `criteriaPolicy: 'fixed'` (`DEFAULT_CRITERIA_POLICY`). Detached card-root (`root.detached = true`) не импортируется: диалог блокирует подтверждение, `confirmImport` возвращает пустой результат.
+
+`importCourseBundleV4` + `CourseBuilderStore.importCourseBundle` остаются overlay/mock-движком для конструктора курсов и тестов, но не используются production-импортом из Проводника.
 
 #### Импорт в БД (SQL-скрипты)
 
@@ -462,34 +493,35 @@ async onExportRequested(type: CourseExportType): Promise<void> {
 ### Импорт CourseBundle
 
 ```typescript
-// course-builder-dialog.component.ts
-async onImportRequested(file: File): Promise<void> {
-  const text = await file.text();
-  const preview = await this.parseBundlePreview(text, file.size);
+// ContentExplorerPageComponent.handleImport
+async handleImport(file: File, node: ExplorerNode): Promise<void> {
+  const target = this.buildImportTarget(node); // ближайший родитель
+  if (!target || !(await this.importService.canImport(target))) return;
+
+  const preview = await this.importService.preview(file, target);
   if (!preview) return;
 
-  const confirmed = await this.importDialog.open(preview);
+  const confirmed = await this.importDialog.open(this.toImportDialogPreview(preview, node));
   if (!confirmed) return;
 
-  const success = await this.store.importCourseBundle(text);
-  if (success) {
-    this.snackBar.open('Курс успешно импортирован', 'Закрыть', { duration: 3000 });
-    await this.store.loadList();
-  }
+  const result = await this.importService.confirmImport(preview);
+  await this.refreshAfterImport(node);
 }
 ```
+
+> Конструктор курсов (`course-builder-dialog`) пока использует overlay-движок `CourseBuilderStore.importCourseBundle`; унификация с `ImportService` — отдельный этап.
 
 ### Экспорт/импорт в Content Explorer
 
 **ExportImportPanel** — универсальная панель в detail-панели для всех типов узлов (`mode="inline"`, отдельный экземпляр на kind). Рендерится в `ExplorerDetailComponent`; обработчик — `ContentExplorerPageComponent.onExportImportAction()`.
 
-| Экспорт               | Метод                                                                               | Результат                     |
-| --------------------- | ----------------------------------------------------------------------------------- | ----------------------------- |
-| PDF без подсказок     | `exportService.export(kind, id, 'pdf', { includeHints: false, scope })`             | Скачивание PDF                |
-| PDF с подсказками     | `exportService.export(kind, id, 'pdf', { includeHints: true, scope })`              | Скачивание PDF                |
-| JSON v4 (node-scoped) | `exportService.exportEntityJson(kind, id, { scope })` — v4 по умолчанию             | `<kind>-<slug>-<date>.json`   |
-| SCORM/xAPI            | Snackbar «в разработке»                                                             | —                             |
-| Импорт JSON           | `importService.preview()` → `importDialog.open()` → `importService.confirmImport()` | Загрузка в overlay (v4/v1–v3) |
+| Экспорт               | Метод                                                                                 | Результат                                       |
+| --------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| PDF без подсказок     | `exportService.export(kind, id, 'pdf', { includeHints: false, scope })`               | Скачивание PDF                                  |
+| PDF с подсказками     | `exportService.export(kind, id, 'pdf', { includeHints: true, scope })`                | Скачивание PDF                                  |
+| JSON v4 (node-scoped) | `exportService.exportEntityJson(kind, id, { scope })` — v4 по умолчанию               | `<kind>-<slug>-<date>.json`                     |
+| SCORM/xAPI            | Snackbar «в разработке»                                                               | —                                               |
+| Импорт JSON           | `importService.canImport()` → `preview()` → `importDialog.open()` → `confirmImport()` | Атомарный импорт на backend (`/content/import`) |
 
 **Область JSON v4:** страница строит `scope` из выбранного узла и `store.pathOf(node)` и передаёт его в `exportEntityJson()`. Файл содержит узел, всех потомков и полную цепочку предков:
 
@@ -507,6 +539,17 @@ async onImportRequested(file: File): Promise<void> {
 protected async onExportImportAction(event: ExportImportRequestedEvent): Promise<void> {
   const node = this.store.selectedNode();
   if (!node || node.virtual) return;
+
+  if (
+    event.entityKind !== undefined &&
+    event.entityId !== undefined &&
+    (event.entityKind !== node.kind || event.entityId !== node.id)
+  ) {
+    this.snackBar.open('Выбранный узел изменился. Повторите действие.', 'Закрыть', {
+      duration: 5000,
+    });
+    return;
+  }
 
   switch (event.action) {
     case 'pdf-without-hints':
@@ -534,7 +577,7 @@ protected async onExportImportAction(event: ExportImportRequestedEvent): Promise
       this.snackBar.open('Экспорт в SCORM в разработке', 'Закрыть', { duration: 5000 });
       break;
     case 'import':
-      if (event.file) await this.handleImport(event.file);
+      if (event.file) await this.handleImport(event.file, node);
       break;
   }
 }

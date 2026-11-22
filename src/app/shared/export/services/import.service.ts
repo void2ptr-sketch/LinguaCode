@@ -1,165 +1,241 @@
 /**
- * ImportService — главный сервис импорта.
+ * ImportService — единый движок импорта CourseBundle v4.
  *
  * @remarks
- * Парсит JSON файлы (CourseBundle v1/v2), превьюирует перед импортом,
- * выполняет импорт с обработкой конфликтов.
- *
  * Pipeline:
- * 1. Parse JSON file → CourseBundleTyped
- * 2. Extract entities from bundle
- * 3. Check for conflicts (existing entities with same IDs)
- * 4. Return preview for confirmation
- * 5. On confirm, persist entities to catalog
+ * 1. `parseCourseBundleFile` → `CourseBundleV4`.
+ * 2. `validateCourseBundle` (ID-less контракт).
+ * 3. Проверка `root.kind === target.kind` и правил attach.
+ * 4. Разрешение `languagePair {known, learning}` → `languagePairId`.
+ * 5. `buildContentImportRequest` → плоский `ContentImportRequest`.
+ * 6. `dryRun=true` для preview; `dryRun=false` для записи.
+ * 7. `POST /api/v1/content/import` (атомарно на backend).
+ *
+ * Overlay/CRUD-оркестрация больше не используется: parent-связи и
+ * `content_hierarchy` обновляет backend.
  */
 
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
+import { ContentAccessService } from '../../api/generated/content-access';
+import type {
+  ContentImportCreatedDto,
+  ContentImportStatsDto,
+  ContentImportWarningDto,
+  LongList,
+} from '../../api/generated/models';
+import { ContentAccessAccessiblePermission } from '../../api/generated/models';
+import { getApiErrorMessage } from '../../api/api-error.utils';
+import { LanguagePairsApiService } from '../../../entities/language-pair/api/language-pairs-api.service';
+import type {
+  CourseBundleTyped,
+  CourseBundleV4,
+} from '../../../entities/course/utils/course-bundle.types';
 import { validateCourseBundle } from '../../../entities/course/utils/course-bundle.utils';
-import { extractEntitiesFromBundle } from '../formats/json/json-parsers';
+import { AppLoggerService } from '../../logger/app-logger.service';
+import { ErrorToastService } from '../../ui/error-toast/error-toast.service';
+import { buildContentImportRequest } from '../formats/json/content-import-adapter';
 import { parseCourseBundleFile } from '../formats/json/json-serializers';
 import type {
   ExportEntityKind,
-  ImportConflict,
-  ImportFormat,
+  ImportCreated,
   ImportPreview,
   ImportResult,
+  ImportStats,
+  ImportTarget,
+  ImportWarning,
 } from '../types';
-import { AppLoggerService } from '../../logger/app-logger.service';
-import { ErrorToastService } from '../../ui/error-toast/error-toast.service';
+import { ContentImportApiService } from './content-import-api.service';
 
-/**
- * Сервис импорта CourseBundle (JSON).
- *
- * @remarks
- * ImportService — главный сервис для импорта курсов/программ/уроков/сценариев/карточек
- * из JSON файлов в формате CourseBundle v1/v2.
- *
- * Использует Signal-based state:
- * - `loading()` — процесс импорта
- * - `preview()` — превью перед импортом
- * - `error()` — сообщение об ошибке
- */
+/** Ожидающий подтверждения импорт. */
+type PendingImport = {
+  bundle: CourseBundleV4;
+  target?: ImportTarget;
+  languagePairId?: number;
+  criteriaPolicy?: string;
+  preview: ImportPreview;
+};
+
+/** Сервис импорта CourseBundle v4. */
 @Injectable({ providedIn: 'root' })
 export class ImportService {
   private readonly logger = inject(AppLoggerService);
   private readonly errorToast = inject(ErrorToastService);
+  private readonly contentImportApi = inject(ContentImportApiService);
+  private readonly languagePairsApi = inject(LanguagePairsApiService);
+  private readonly contentAccess = inject(ContentAccessService);
 
-  // Signal-based state
+  /** Процесс импорта/превью. */
   readonly loading = signal(false);
+  /** Последнее превью. */
   readonly previewState = signal<ImportPreview | null>(null);
+  /** Последняя ошибка. */
   readonly error = signal<string | null>(null);
 
+  /** Подтверждённый preview и данные для повторного вызова с `dryRun=false`. */
+  private pending: PendingImport | null = null;
+
   /**
-   * Превьюирует файл перед импортом.
+   * Превью импорта: парсинг, валидация, `dryRun=true`.
    *
-   * @param file — File или Blob объект.
-   * @returns ImportPreview с количеством сущностей и потенциальными конфликтами.
+   * @param file — JSON-файл CourseBundle v4.
+   * @param target — целевой узел attach-импорта; `null` — создать новый курс.
+   * @returns Превью или `null` при ошибке (текст в `error()`).
    */
-  async preview(file: File | Blob): Promise<ImportPreview | null> {
+  async preview(
+    file: File | Blob,
+    target: ImportTarget | null = null,
+  ): Promise<ImportPreview | null> {
     this.loading.set(true);
     this.error.set(null);
+    this.pending = null;
 
     try {
-      // 1. Парсим файл
-      const bundle = await parseCourseBundleFile(file);
-      if (!bundle) {
-        const message = 'Не удалось распознать формат файла. Ожидается CourseBundle JSON.';
-        this.error.set(message);
-        this.errorToast.show(null, message);
-        return null;
+      const parsed = await parseCourseBundleFile(file);
+      if (!parsed) {
+        return this.fail('Не удалось распознать формат файла. Ожидается CourseBundle JSON.');
       }
 
-      // 1a. v4 валидируем по ID-less контракту до извлечения сущностей.
-      if (bundle.formatVersion === 4) {
-        const validation = validateCourseBundle(bundle);
-        if (!validation.valid) {
-          const message = `Пакет v4 не прошёл валидацию:\n${validation.errors.join('\n')}`;
-          this.error.set(message);
-          this.errorToast.show(null, message);
-          return null;
-        }
+      if (parsed.formatVersion !== 4) {
+        return this.fail(
+          `Поддерживается только CourseBundle v4. Версия файла: ${parsed.formatVersion}.`,
+        );
       }
 
-      // 2. Извлекаем сущности
-      const entities = extractEntitiesFromBundle(bundle);
-      if (!entities) {
-        const message = 'Не удалось извлечь сущности из пакета.';
-        this.error.set(message);
-        this.errorToast.show(null, message);
-        return null;
+      const bundle = parsed as CourseBundleV4;
+      const validation = validateCourseBundle(bundle as CourseBundleTyped);
+      if (!validation.valid) {
+        return this.fail(`Пакет v4 не прошёл валидацию:\n${validation.errors.join('\n')}`);
       }
 
-      // 3. Считаем количество сущностей
-      const entityCounts: Record<ExportEntityKind, number> = {
-        course: Object.keys(entities.courses).length,
-        program: Object.keys(entities.programs).length,
-        lesson: Object.keys(entities.lessons).length,
-        scenario: Object.keys(entities.scenarios).length,
-        card: Object.keys(entities.cards).length,
-      };
+      const targetError = validateTarget(bundle, target);
+      if (targetError) {
+        return this.fail(targetError);
+      }
 
-      const totalEntities = Object.values(entityCounts).reduce((sum, count) => sum + count, 0);
+      const languagePairId = await this.resolveLanguagePairId(bundle);
+      const localWarnings: ImportWarning[] = [];
+      if (!languagePairId) {
+        localWarnings.push({
+          code: 'LANGUAGE_PAIR_UNRESOLVED',
+          message: `Языковая пара ${bundle.course.languagePair.known}→${bundle.course.languagePair.learning} не найдена в справочнике.`,
+        });
+      }
 
-      // 4. Проверяем конфликты (заглушка — реальная проверка будет на этапе persist)
-      const conflicts: ImportConflict[] = [];
+      const build = buildContentImportRequest(bundle, {
+        target,
+        dryRun: true,
+        languagePairId,
+      });
+
+      const response = await this.contentImportApi.import(build.request);
+      const warnings = [...localWarnings, ...build.warnings, ...mapWarnings(response.warnings)];
+      const stats = mapStats(response.stats);
+      const entityCounts = toEntityCounts(stats);
+      const totalEntities = stats?.totalNodes ?? sumCounts(entityCounts);
 
       const preview: ImportPreview = {
-        format: 'json' as ImportFormat,
+        format: 'json',
         entityCounts,
-        conflicts,
+        conflicts: [],
         totalEntities,
+        version: response.version ?? 4,
+        rootKind: bundle.root.kind,
+        rootTitle: bundle.root.title,
+        target: build.target,
+        mode: build.mode,
+        warnings,
+        stats,
+        dryRun: true,
+        detached: bundle.root.detached ?? false,
+        fileSize: file instanceof File ? file.size : undefined,
       };
 
+      this.pending = {
+        bundle,
+        target: build.target,
+        languagePairId,
+        criteriaPolicy: build.request.criteriaPolicy,
+        preview,
+      };
       this.previewState.set(preview);
       this.logger.info(
-        `Import preview: ${totalEntities} entities (${Object.keys(entities.courses).length} courses)`,
+        `Import preview (dryRun): root=${bundle.root.kind}(${bundle.root.ref}), nodes=${totalEntities}`,
       );
 
       return preview;
     } catch (error) {
-      const message = this.getErrorMessage(error);
-      this.error.set(message);
-      this.errorToast.show(error, message);
-      this.logger.error('Import preview failed:', error);
-      return null;
+      return this.fail(this.describeError(error), error);
     } finally {
       this.loading.set(false);
     }
   }
 
   /**
-   * Выполняет импорт с подтверждением.
+   * Выполняет подтверждённый импорт (`dryRun=false`).
    *
-   * @param preview — превью, полученное из preview().
-   * @param resolution — разрешение конфликтов (skip | overwrite | rename).
-   * @returns ImportResult с количеством успешно импортированных сущностей.
+   * @param preview — превью, полученное из `preview()`.
+   * @returns Результат с созданными узлами и статистикой.
+   * @throws Если превью устарело или backend вернул ошибку.
    */
   async confirmImport(preview: ImportPreview): Promise<ImportResult> {
+    const pending = this.pending;
+    if (!pending || pending.preview !== preview) {
+      throw new Error('Превью устарело. Повторите выбор файла.');
+    }
+
     this.loading.set(true);
     this.error.set(null);
 
     try {
-      // TODO: Реальная реализация импорта:
-      // 1. Сохранить entities в catalog (IndexedDB / API)
-      // 2. Обработать конфликты согласно resolution
-      // 3. Вернуть результат
+      if (preview.detached) {
+        const result: ImportResult = {
+          successCount: 0,
+          skippedCount: 0,
+          errors: [],
+          warnings: preview.warnings,
+          stats: preview.stats,
+          dryRun: false,
+        };
+        this.clearPending();
+        return result;
+      }
 
-      const successCount = preview.totalEntities;
-      const skippedCount = preview.conflicts.length;
+      const build = buildContentImportRequest(pending.bundle, {
+        target: pending.target,
+        dryRun: false,
+        languagePairId: pending.languagePairId,
+        criteriaPolicy: pending.criteriaPolicy,
+      });
+
+      const response = await this.contentImportApi.import(build.request);
+      const stats = mapStats(response.stats);
+      const created = mapCreated(response.created);
+      const warnings = [...build.warnings, ...mapWarnings(response.warnings)];
+      const successCount = stats?.totalNodes ?? sumCounts(toEntityCounts(stats));
+      const skippedCount = (stats?.detachedSkipped ?? 0) + (stats?.detachedCardsSkipped ?? 0);
 
       const result: ImportResult = {
         successCount,
         skippedCount,
         errors: [],
+        rootId: response.rootId,
+        rootType: response.rootType,
+        created,
+        warnings,
+        stats,
+        dryRun: false,
       };
 
-      this.logger.info(`Import completed: ${successCount} entities imported`);
-      this.previewState.set(null);
-
+      this.logger.info(
+        `Import completed: root=${response.rootType}(${response.rootId}), nodes=${successCount}`,
+      );
+      this.clearPending();
       return result;
     } catch (error) {
-      const message = this.getErrorMessage(error);
+      const message = this.describeError(error);
       this.error.set(message);
       this.errorToast.show(error, message);
       this.logger.error('Import failed:', error);
@@ -170,40 +246,161 @@ export class ImportService {
   }
 
   /**
-   * Откатывает частичный импорт.
+   * Проверяет право на импорт в целевой узел.
    *
    * @remarks
-   * Для batch import — откатывает все успешно импортированные сущности,
-   * если часть операций завершилась ошибкой.
-   *
-   * @param importedIds — IDs сущностей, импортированных до ошибки.
-   * @returns true если откат успешен.
+   * Для `course` проверка не выполняется — создание курса валидирует backend.
+   * Для остальных уровней требуется `CREATE_CHILD` на родителе.
+   * Ошибка проверки не блокирует импорт (fail-open): backend всё равно вернёт 403.
    */
-  async rollback(importedIds: string[]): Promise<boolean> {
-    this.loading.set(true);
+  async canImport(target: ImportTarget | null): Promise<boolean> {
+    if (!target || target.kind === 'course') {
+      return true;
+    }
+
+    const parent = resolveParent(target);
+    if (!parent) {
+      return true;
+    }
+
+    const numericId = Number(parent.id);
+    if (!Number.isFinite(numericId)) {
+      // Mock/dev slug-ID: ACL-эндпоинт ожидает numeric ID.
+      return true;
+    }
 
     try {
-      // TODO: Реальная реализация отката:
-      // 1. Удалить все importedIds из catalog
-      // 2. Вернуть состояние к предыдущему снимку
-
-      this.logger.info(`Rollback: ${importedIds.length} entities removed`);
-      return true;
+      const accessible = await firstValueFrom(
+        this.contentAccess.contentAccessAccessible(parent.entityType, {
+          permission: ContentAccessAccessiblePermission.CREATE_CHILD,
+          page: 0,
+          size: 1000,
+        }),
+      );
+      return (accessible as LongList).data?.includes(numericId) ?? false;
     } catch (error) {
-      this.logger.error('Rollback failed:', error);
-      return false;
-    } finally {
-      this.loading.set(false);
+      this.logger.warn(
+        'ImportService: ACL check failed, allowing request (backend enforces)',
+        error,
+      );
+      return true;
     }
   }
 
-  /**
-   * Извлекает сообщение об ошибке.
-   */
-  private getErrorMessage(error: unknown): string {
-    if (error instanceof Error) {
-      return error.message;
+  /** Разрешает `languagePair {known, learning}` в numeric ID справочника. */
+  private async resolveLanguagePairId(bundle: CourseBundleV4): Promise<number | undefined> {
+    try {
+      const pairs = await this.languagePairsApi.listAll();
+      const { known, learning } = bundle.course.languagePair;
+      return pairs.find((pair) => pair.knownCode === known && pair.learningCode === learning)?.id;
+    } catch (error) {
+      this.logger.warn('ImportService: failed to resolve language pair', error);
+      return undefined;
     }
-    return 'Произошла ошибка при импорте';
   }
+
+  /** Сохраняет ошибку и показывает toast. */
+  private fail(message: string, error?: unknown): null {
+    this.error.set(message);
+    this.errorToast.show(error ?? null, message);
+    this.logger.error('Import preview failed:', error ?? message);
+    return null;
+  }
+
+  /** Очищает состояние после успешного импорта. */
+  private clearPending(): void {
+    this.pending = null;
+    this.previewState.set(null);
+  }
+
+  /** Преобразует ошибку в понятное пользователю сообщение. */
+  private describeError(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      switch (error.status) {
+        case 400:
+          return 'Пакет не прошёл валидацию.';
+        case 401:
+          return 'Требуется авторизация.';
+        case 403:
+          return 'Недостаточно прав для импорта в выбранный узел.';
+        case 404:
+          return 'Целевой узел или пользователь не найден.';
+        case 413:
+          return 'Пакет слишком большой.';
+        case 422:
+          return 'Политика criteria отклонена backend.';
+        default:
+          return getApiErrorMessage(error, 'Ошибка импорта');
+      }
+    }
+    return getApiErrorMessage(error, 'Ошибка импорта');
+  }
+}
+
+/** Проверяет совпадение root и target. */
+function validateTarget(bundle: CourseBundleV4, target: ImportTarget | null): string | null {
+  if (!target || target.kind === 'course') {
+    if (bundle.root.kind !== 'course') {
+      return `Для импорта «${bundle.root.kind}» выберите целевой узел в дереве.`;
+    }
+    return null;
+  }
+
+  if (bundle.root.kind !== target.kind) {
+    return `Файл содержит «${bundle.root.kind}», а выбран узел «${target.kind}». Импорт отменён.`;
+  }
+
+  return null;
+}
+
+/** Возвращает родительский узел для ACL-проверки. */
+function resolveParent(target: ImportTarget): { entityType: string; id?: string } | null {
+  switch (target.kind) {
+    case 'program':
+      return { entityType: 'COURSE', id: target.courseId };
+    case 'lesson':
+      return { entityType: 'PROGRAM', id: target.programId };
+    case 'scenario':
+      return { entityType: 'LESSON', id: target.lessonId };
+    case 'card':
+      return { entityType: 'SCENARIO', id: target.scenarioId };
+    default:
+      return null;
+  }
+}
+
+/** Маппит warnings backend в доменный тип. */
+function mapWarnings(warnings?: ContentImportWarningDto[]): ImportWarning[] {
+  return (warnings ?? []).map((warning) => ({
+    code: warning.code ?? 'IMPORT_WARNING',
+    message: warning.message ?? '',
+    path: warning.path,
+    nodeKey: warning.nodeKey,
+  }));
+}
+
+/** Маппит stats backend в доменный тип. */
+function mapStats(stats?: ContentImportStatsDto): ImportStats | undefined {
+  return stats ? { ...stats } : undefined;
+}
+
+/** Маппит created backend в доменный тип. */
+function mapCreated(created?: ContentImportCreatedDto): ImportCreated | undefined {
+  return created ? { ...created } : undefined;
+}
+
+/** Считает сущности по kind из stats. */
+function toEntityCounts(stats?: ImportStats): Record<ExportEntityKind, number> {
+  return {
+    course: stats?.courses ?? 0,
+    program: stats?.programs ?? 0,
+    lesson: stats?.lessons ?? 0,
+    scenario: stats?.scenarios ?? 0,
+    card: stats?.cards ?? 0,
+  };
+}
+
+/** Суммирует counts. */
+function sumCounts(counts: Record<ExportEntityKind, number>): number {
+  return Object.values(counts).reduce((sum, count) => sum + count, 0);
 }
