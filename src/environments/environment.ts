@@ -34,5 +34,5 @@ export const environment: Environment = {
   useLanguagePairsApiMock: false,
   useAuthApiMock: false,
   useReferenceSettingsApiMock: false,
-  authEnabled: false,
+  authEnabled: true,
 };
