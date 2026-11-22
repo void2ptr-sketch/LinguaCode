@@ -243,6 +243,7 @@ export const routes: Routes = [
 - Все страницы и фичи подключаются **lazy** (`loadComponent`).
 - Auth-маршруты (`/login`, `/auth/*`) находятся **вне** layout shell; `/login` защищён `notAuthGuard`.
 - Корневой маршрут `''` редиректит на `/journey` (Journey Map); fallback `**` → `/home` (dashboard).
+- После logout/login приложение открывает последний посещённый внутренний URL (`LastVisitedUrlService`, `localStorage`); если URL не сохранён — `/journey`. Deep link, заблокированный `authGuard`, сохраняется в `pending` и поглощается после логина.
 - `/home` — родительский маршрут с дочерними `''` (Learning Dashboard) и `progress` (прогресс обучения).
 - `/courses` — родительский маршрут с ленивыми вкладками `tabs/courses`, `tabs/settings`, `tabs/programs`.
 - `/tools/courses` и `/tools/scenario-builder` — legacy-редиректы на `/tools/content` (`authorGuard`); CRUD курсов и сценариев живёт в Проводнике контента.

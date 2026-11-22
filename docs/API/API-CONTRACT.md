@@ -765,7 +765,7 @@ type ContentImportResponse = {
 
 ## Аутентификация (`/auth`)
 
-Реализация: `AuthApiService` · порт `AuthPort` · стор `AuthStore` · хранилище `AuthTokenStorage` (sessionStorage).
+Реализация: `AuthApiService` · порт `AuthPort` · стор `AuthStore` · хранилище `AuthTokenStorage` (sessionStorage) · навигация `LastVisitedUrlService` (localStorage).
 
 | Метод | Путь            | Описание                                                |
 | ----- | --------------- | ------------------------------------------------------- |
@@ -780,6 +780,10 @@ type ContentImportResponse = {
 - `AuthStore.restoreSession()` — при старте приложения (только при `environment.authEnabled`): валидный access-токен → сессия; истёкший → refresh.
 - `authRefreshInterceptor` — при ответе 401 (кроме `/auth/*`) выполняет single-flight refresh и повторяет запрос с новым токеном.
 - Токены хранятся в `sessionStorage` (не переживают закрытие вкладки).
+- `LastVisitedUrlService` — запоминает последний внутренний URL в `localStorage`:
+  - `lingua-code.last-visited-url.<userId>` — точка возврата конкретного пользователя;
+  - `lingua-code.last-visited-url.pending` — URL, на который пытался попасть анонимный пользователь (deep link или истёкшая сессия).
+    После успешного логина открывается `pending`, затем URL пользователя, иначе `/journey`. `/login`, `/auth/*` и внешние URL не сохраняются.
 
 ## Обучение (`/learning`)
 

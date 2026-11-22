@@ -13,6 +13,7 @@ import { provideApiHttp } from './api/provide-api.http';
 import { SyncQueueBootstrap } from './sync/sync-queue.bootstrap';
 import { ContentSeedRepository } from '../entities/content-seed/content-seed.repository';
 import { AuthStore } from '../entities/auth/services/auth.store';
+import { LastVisitedUrlService } from '../entities/auth/services/last-visited-url.service';
 import { CatalogService } from '../entities/card/api/catalog.service';
 import { AppSettingsService } from '../shared/api/app-settings.service';
 import { LanguageService } from '../entities/language-pair/lib';
@@ -73,6 +74,8 @@ export const appConfig: ApplicationConfig = {
       if (environment.authEnabled) {
         await injector.get(AuthStore).restoreSession();
       }
+      // Трекинг навигации: запоминает последний посещённый URL для возврата после login.
+      injector.get(LastVisitedUrlService);
       // Load languages (non-blocking — UI handles loading state).
       // Only for authenticated users (or when auth is disabled): the backend
       // returns 403 for unauthenticated /languages requests, and `LanguageService`
