@@ -11,6 +11,7 @@ export type {
   ExportProgress,
   ExportScope,
   ExportScopeAncestor,
+  ExportWarning,
 } from './export.types';
 
 export type {

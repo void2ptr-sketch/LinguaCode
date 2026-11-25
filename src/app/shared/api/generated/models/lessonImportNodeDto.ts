@@ -22,5 +22,7 @@ export interface LessonImportNodeDto {
   createdAt?: string;
   updatedAt?: string;
   languagePairId?: number;
+  authoringIdea?: string;
+  ideaUpdatedAt?: string;
   description?: string;
 }

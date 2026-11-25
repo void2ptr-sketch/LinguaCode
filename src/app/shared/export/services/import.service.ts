@@ -371,12 +371,17 @@ function resolveParent(target: ImportTarget): { entityType: string; id?: string 
 
 /** Маппит warnings backend в доменный тип. */
 function mapWarnings(warnings?: ContentImportWarningDto[]): ImportWarning[] {
-  return (warnings ?? []).map((warning) => ({
-    code: warning.code ?? 'IMPORT_WARNING',
-    message: warning.message ?? '',
-    path: warning.path,
-    nodeKey: warning.nodeKey,
-  }));
+  return (warnings ?? []).map((warning) => {
+    const code = warning.code ?? 'IMPORT_WARNING';
+    return {
+      code,
+      // Код — fallback, чтобы `AUTHOR_UNRESOLVED` и подобные предупреждения
+      // не терялись в UI, даже если backend не прислал текст.
+      message: warning.message || code,
+      path: warning.path,
+      nodeKey: warning.nodeKey,
+    };
+  });
 }
 
 /** Маппит stats backend в доменный тип. */

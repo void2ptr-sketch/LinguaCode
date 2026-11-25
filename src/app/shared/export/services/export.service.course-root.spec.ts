@@ -163,4 +163,48 @@ describe('ExportService — course-root JSON v3 с числовыми backend ID
     expect(bundle.course.id).toBe('4');
     expect(bundle.stats).toEqual({ programs: 1, lessons: 1, scenarios: 1, cards: 1 });
   });
+
+  it('v4 сохраняет course.authoringIdea/requiredTier/author из backend bundle', async () => {
+    const createdAt = '2026-11-11T13:00:01.749727Z';
+    const bundle = makeNumericBundle(4);
+    bundle['courses'] = [
+      {
+        id: 4,
+        title: 'Язык Perl',
+        slug: 'course-ru-perl-interview',
+        description: 'Описание курса',
+        authorId: 2,
+        languagePairId: 6,
+        languagePair: { known: 'ru', learning: 'perl' },
+        published: true,
+        requiredTier: 'FREE',
+        practiceSettings: '{"mode":"guided","allowDifficultyFilter":false}',
+        authoringStatus: 'materialized',
+        authoringIdea: '# Идея программы',
+        ideaUpdatedAt: createdAt,
+        createdAt,
+        updatedAt: createdAt,
+        author: { id: 2, login: 'author@linguacode.com' },
+        programIds: [5],
+      },
+    ];
+
+    const { service } = makeService(bundle);
+    const result = await service.exportEntityJson('course', '4', { scope });
+    const v4 = JSON.parse(await result.blob.text()) as Record<string, unknown>;
+    const course = v4['course'] as Record<string, unknown>;
+
+    expect(course['authoringIdea']).toBe('# Идея программы');
+    expect(course['ideaUpdatedAt']).toBe(createdAt);
+    expect(course['requiredTier']).toBe('FREE');
+    expect(course['createdAt']).toBe(createdAt);
+    expect(course['updatedAt']).toBe(createdAt);
+    expect(course['slug']).toBe('course-ru-perl-interview');
+    expect(course['practiceSettings']).toEqual({
+      mode: 'guided',
+      allowDifficultyFilter: false,
+    });
+    expect(course['author']).toEqual({ login: 'author@linguacode.com' });
+    expect(v4['sourceAuthor']).toEqual({ login: 'author@linguacode.com' });
+  });
 });

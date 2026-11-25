@@ -266,4 +266,242 @@ describe('buildContentImportRequest', () => {
     expect(result.request.scenarios?.[0].key).toBe('p0/l0/s0');
     expect(result.request.cards?.[0].key).toBe('p0/l0/s0/c0');
   });
+
+  it('maps stage A lossless fields to the import DTO', () => {
+    const createdAt = '2026-01-01T00:00:00.000Z';
+    const ideaUpdatedAt = '2026-01-02T00:00:00.000Z';
+    const bundle = makeBundle('course', COURSE_REF, {
+      sourceAuthor: undefined,
+      course: makeCourse({
+        author: { login: 'alice' },
+        requiredTier: 'STARTER',
+        visibility: 'PRIVATE',
+        createdAt,
+        authoringIdea: '# Course idea',
+        ideaUpdatedAt,
+        practiceSettings: { mode: 'open' },
+        order: 2,
+        programs: [
+          makeProgram({
+            slug: 'program-slug',
+            visibility: 'UNLISTED',
+            createdAt,
+            order: 1,
+            authoringIdea: '# Program idea',
+            lessons: [
+              makeLesson({
+                slug: 'lesson-slug',
+                visibility: 'PRIVATE',
+                createdAt,
+                order: 2,
+                authoringIdea: '# Lesson idea',
+                scenarios: [
+                  makeScenario({
+                    slug: 'scenario-slug',
+                    visibility: 'PUBLIC',
+                    createdAt,
+                    order: 3,
+                    authoringIdea: '# Scenario idea',
+                    cards: [
+                      makeCard({
+                        visibility: 'PUBLIC',
+                        createdAt,
+                        order: 4,
+                        authoringIdea: '# Card idea',
+                        ideaUpdatedAt,
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    });
+
+    const result = buildContentImportRequest(bundle);
+    const course = result.request.courses?.[0];
+    const program = result.request.programs?.[0];
+    const lesson = result.request.lessons?.[0];
+    const scenario = result.request.scenarios?.[0];
+    const card = result.request.cards?.[0];
+
+    expect(result.request.author).toEqual({ login: 'alice' });
+    expect(course).toMatchObject({
+      slug: 'course-1',
+      order: 2,
+      requiredTier: 'STARTER',
+      visibility: 'PRIVATE',
+      createdAt,
+      authoringIdea: '# Course idea',
+      ideaUpdatedAt,
+      practiceSettings: '{"mode":"open"}',
+    });
+    expect(program).toMatchObject({
+      slug: 'program-slug',
+      order: 1,
+      visibility: 'UNLISTED',
+      createdAt,
+      authoringIdea: '# Program idea',
+    });
+    expect(lesson).toMatchObject({
+      slug: 'lesson-slug',
+      order: 2,
+      visibility: 'PRIVATE',
+      createdAt,
+      authoringIdea: '# Lesson idea',
+    });
+    expect(scenario).toMatchObject({
+      slug: 'scenario-slug',
+      order: 3,
+      visibility: 'PUBLIC',
+      createdAt,
+      authoringIdea: '# Scenario idea',
+    });
+    expect(card).toMatchObject({
+      visibility: 'PUBLIC',
+      createdAt,
+      authoringIdea: '# Card idea',
+      ideaUpdatedAt,
+    });
+    // Authoring-поля теперь top-level, а не дублируются в dataJson.
+    expect(card?.dataJson).not.toHaveProperty('authoringIdea');
+    expect(card?.dataJson).not.toHaveProperty('ideaUpdatedAt');
+    expect(card?.dataJson).not.toHaveProperty('visibility');
+  });
+
+  it('does not force published and falls back to course.author.login', () => {
+    const bundle = makeBundle('course', COURSE_REF, {
+      sourceAuthor: undefined,
+      course: makeCourse({
+        author: { login: 'bob' },
+        published: false,
+        programs: [
+          makeProgram({
+            published: false,
+            lessons: [
+              makeLesson({ published: false, scenarios: [makeScenario({ published: false })] }),
+            ],
+          }),
+        ],
+      }),
+    });
+
+    const result = buildContentImportRequest(bundle);
+
+    expect(result.request.author).toEqual({ login: 'bob' });
+    expect(result.request.courses?.[0].published).toBe(false);
+    expect(result.request.programs?.[0].published).toBe(false);
+    expect(result.request.lessons?.[0].published).toBe(false);
+    expect(result.request.scenarios?.[0].published).toBe(false);
+  });
+
+  it('warns when prerequisiteRefs are dropped by backend import', () => {
+    const bundle = makeBundle('course', COURSE_REF, {
+      course: makeCourse({
+        programs: [
+          makeProgram({
+            prerequisiteRefs: ['p9'],
+            lessons: [makeLesson({ prerequisiteRefs: ['p0/l9'] })],
+          }),
+        ],
+      }),
+    });
+
+    const result = buildContentImportRequest(bundle);
+
+    expect(result.warnings.map((warning) => warning.code)).toContain('PREREQUISITE_REFS_DROPPED');
+  });
+
+  it('keeps meta catalog-only and sends difficulty/tags/published top-level', () => {
+    const card = makeCard({
+      difficulty: 'BEGINNER' as CardNodeV4['difficulty'],
+      tags: ['basics'],
+      published: true,
+      requiredTier: 'FREE',
+      meta: {
+        knownLanguage: 'ru',
+        learningLanguage: 'en',
+        difficulty: 'BEGINNER',
+        tags: ['basics'],
+        published: true,
+        requiredTier: 'FREE',
+        pinyin: null,
+        tones: null,
+      } as unknown as CardNodeV4['meta'],
+    });
+    const bundle = makeBundle('card', CARD_REF, {
+      course: makeCourse({
+        programs: [
+          makeProgram({ lessons: [makeLesson({ scenarios: [makeScenario({ cards: [card] })] })] }),
+        ],
+      }),
+    });
+
+    const result = buildContentImportRequest(bundle);
+    const mapped = result.request.cards?.[0];
+
+    expect(mapped?.kind).toBe('select');
+    expect(mapped?.difficulty).toBe('beginner');
+    expect(mapped?.tags).toEqual(['basics']);
+    expect(mapped?.published).toBe(true);
+    expect(mapped?.dataJson).toMatchObject({
+      meta: {
+        knownLanguage: 'ru',
+        learningLanguage: 'en',
+        pinyin: null,
+        tones: null,
+      },
+    });
+    const meta = (mapped?.dataJson as Record<string, unknown>)['meta'] as Record<string, unknown>;
+    expect(meta).not.toHaveProperty('difficulty');
+    expect(meta).not.toHaveProperty('tags');
+    expect(meta).not.toHaveProperty('published');
+    expect(meta).not.toHaveProperty('requiredTier');
+  });
+
+  it('does not leak raw content/dataJson/card_order into dataJson', () => {
+    const card = makeCard({
+      content: JSON.stringify({ promptKnown: 'raw' }),
+      dataJson: { nested: true },
+      card_order: 5,
+    } as Partial<CardNodeV4>);
+    const bundle = makeBundle('card', CARD_REF, {
+      course: makeCourse({
+        programs: [
+          makeProgram({ lessons: [makeLesson({ scenarios: [makeScenario({ cards: [card] })] })] }),
+        ],
+      }),
+    });
+
+    const result = buildContentImportRequest(bundle);
+    const dataJson = result.request.cards?.[0].dataJson as Record<string, unknown>;
+
+    expect(dataJson).not.toHaveProperty('content');
+    expect(dataJson).not.toHaveProperty('dataJson');
+    expect(dataJson).not.toHaveProperty('card_order');
+  });
+
+  it('falls back to naturalKey when slug is absent', () => {
+    const bundle = makeBundle('course', COURSE_REF, {
+      course: makeCourse({
+        slug: undefined,
+        naturalKey: 'course-natural',
+        programs: [
+          makeProgram({
+            slug: undefined,
+            naturalKey: 'program-natural',
+            lessons: [makeLesson({ slug: undefined, naturalKey: 'lesson-natural' })],
+          }),
+        ],
+      }),
+    });
+
+    const result = buildContentImportRequest(bundle);
+
+    expect(result.request.courses?.[0].slug).toBe('course-natural');
+    expect(result.request.programs?.[0].slug).toBe('program-natural');
+    expect(result.request.lessons?.[0].slug).toBe('lesson-natural');
+  });
 });

@@ -4,6 +4,7 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { AuthorRef } from './authorRef';
 import type { CourseRequiredTier } from './courseRequiredTier';
 import type { LanguagePairRef } from './languagePairRef';
 
@@ -36,4 +37,6 @@ export interface Course {
   updatedAt?: string;
   /** Уникальный строковый идентификатор курса (content ID) */
   slug?: string;
+  /** Стабильный автор; заполняется только в export bundle */
+  author?: AuthorRef;
 }

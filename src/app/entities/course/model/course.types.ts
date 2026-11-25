@@ -40,8 +40,14 @@ export type Course = {
   order?: number;
   /** Whether the course is published and visible in the catalog. */
   published: boolean;
+  /** Minimum subscription tier required to access the course. */
+  requiredTier?: 'FREE' | 'STARTER' | 'GROWTH' | 'PREMIUM';
+  /** ISO 8601 creation timestamp (informational; used by lossless export). */
+  createdAt?: string;
   /** ISO 8601 timestamp of the last update. */
   updatedAt: string;
+  /** Content visibility (`PUBLIC` / `UNLISTED` / `PRIVATE`). */
+  visibility?: 'PUBLIC' | 'UNLISTED' | 'PRIVATE';
   /** Authoring idea for course generation; not included in CourseIndexEntry. */
   authoring?: CourseAuthoring;
   /** Practice tab settings; defaults to guided (linear) mode. */

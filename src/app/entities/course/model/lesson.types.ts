@@ -7,13 +7,19 @@
  */
 export type Lesson = {
   id: string;
+  /** Stable human-readable slug for API resolution / lossless export. */
+  slug?: string;
   programId: string;
   title: string;
   description: string;
   scenarioIds: readonly string[];
   prerequisiteLessonIds: readonly string[];
   order: number;
+  /** ISO 8601 creation timestamp (informational; used by lossless export). */
+  createdAt?: string;
   updatedAt: string;
+  /** Content visibility (`PUBLIC` / `UNLISTED` / `PRIVATE`). */
+  visibility?: 'PUBLIC' | 'UNLISTED' | 'PRIVATE';
   published?: boolean;
   requiredTier?: 'FREE' | 'STARTER' | 'GROWTH' | 'PREMIUM';
   /** Numeric language pair ID (from `language_pairs.id`), inherited from parent course. */

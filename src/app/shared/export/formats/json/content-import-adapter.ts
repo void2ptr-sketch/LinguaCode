@@ -27,12 +27,17 @@ import type {
 } from '../../../api/generated/models';
 import type {
   CardNodeV4,
+  CardIndexMetaV4,
   CourseBundleV4,
   CourseNodeV4,
   LessonNodeV4,
   ProgramNodeV4,
   ScenarioNodeV4,
 } from '../../../../entities/course/utils/course-bundle.types';
+import {
+  normalizeCardDifficulty,
+  normalizeCardKind,
+} from '../../../../entities/card/model/card-enums';
 import type { ImportMode, ImportTarget, ImportWarning } from '../../types';
 
 /** Политика по умолчанию для criteria-сценариев с импортируемыми карточками. */
@@ -124,6 +129,18 @@ export function buildContentImportRequest(
     });
   }
 
+  // Backend import-DTO не принимает prerequisiteRefs: связи между узлами
+  // восстанавливаются только по вложенности. Не теряем это молча.
+  const prerequisiteRefsCount =
+    subtree.programs.reduce((sum, entry) => sum + (entry.node.prerequisiteRefs?.length ?? 0), 0) +
+    subtree.lessons.reduce((sum, entry) => sum + (entry.node.prerequisiteRefs?.length ?? 0), 0);
+  if (prerequisiteRefsCount > 0) {
+    warnings.push({
+      code: 'PREREQUISITE_REFS_DROPPED',
+      message: `Связи prerequisiteRefs (${prerequisiteRefsCount}) не поддерживаются backend-импортом и будут отброшены.`,
+    });
+  }
+
   const hasCriteriaWithCards = subtree.scenarios.some(
     (entry) => entry.node.cardSource.mode === 'criteria' && entry.node.cards.length > 0,
   );
@@ -140,6 +157,7 @@ export function buildContentImportRequest(
     ? (options.criteriaPolicy ?? DEFAULT_CRITERIA_POLICY)
     : undefined;
 
+  const authorLogin = bundle.sourceAuthor?.login ?? bundle.course.author?.login;
   const request: ContentImportRequest = {
     formatVersion: 4,
     dryRun: options.dryRun ?? false,
@@ -148,7 +166,7 @@ export function buildContentImportRequest(
       key: subtree.rootRef,
       detached: bundle.root.detached ?? false,
     },
-    ...(bundle.sourceAuthor ? { author: { login: bundle.sourceAuthor.login } } : {}),
+    ...(authorLogin ? { author: { login: authorLogin } } : {}),
     ...(subtree.course
       ? { courses: [mapCourse(subtree.course, languagePairId)] }
       : { courses: [] }),
@@ -383,12 +401,16 @@ function toApiId(id: string | undefined): number | undefined {
 
 /** Маппит курс. */
 function mapCourse(course: CourseNodeV4, languagePairId?: number): CourseImportNodeDto {
+  const practiceSettings = serializePracticeSettings(course.practiceSettings);
   return {
     key: course.ref ?? 'c0',
     title: course.title,
-    slug: course.slug,
+    slug: course.slug ?? course.naturalKey,
     order: course.order ?? 0,
+    requiredTier: course.requiredTier,
     published: course.published,
+    visibility: course.visibility,
+    createdAt: course.createdAt,
     updatedAt: course.updatedAt,
     languagePairId,
     // Коды пары передаём рядом с ID: бэкенд может сверить их с
@@ -397,6 +419,9 @@ function mapCourse(course: CourseNodeV4, languagePairId?: number): CourseImportN
       ? { known: course.languagePair.known, learning: course.languagePair.learning }
       : undefined,
     description: course.description,
+    ...(practiceSettings !== undefined ? { practiceSettings } : {}),
+    authoringIdea: course.authoringIdea ?? course.authoring?.idea,
+    ideaUpdatedAt: course.ideaUpdatedAt ?? course.authoring?.ideaUpdatedAt,
   };
 }
 
@@ -410,13 +435,17 @@ function mapProgram(
     key: entry.ref,
     parentKey: entry.parentRef,
     title: node.title,
-    slug: node.naturalKey,
-    order: entry.index,
+    slug: node.slug ?? node.naturalKey,
+    order: node.order ?? entry.index,
     requiredTier: node.requiredTier,
     published: node.published,
+    visibility: node.visibility,
+    createdAt: node.createdAt,
     updatedAt: node.updatedAt,
     languagePairId,
     description: node.description,
+    authoringIdea: node.authoringIdea,
+    ideaUpdatedAt: node.ideaUpdatedAt,
   };
 }
 
@@ -427,13 +456,17 @@ function mapLesson(entry: IndexedNode<LessonNodeV4>, languagePairId?: number): L
     key: entry.ref,
     parentKey: entry.parentRef,
     title: node.title,
-    slug: node.naturalKey,
-    order: entry.index,
+    slug: node.slug ?? node.naturalKey,
+    order: node.order ?? entry.index,
     requiredTier: node.requiredTier,
     published: node.published,
+    visibility: node.visibility,
+    createdAt: node.createdAt,
     updatedAt: node.updatedAt,
     languagePairId,
     description: node.description,
+    authoringIdea: node.authoringIdea,
+    ideaUpdatedAt: node.ideaUpdatedAt,
   };
 }
 
@@ -453,13 +486,17 @@ function mapScenario(
     key: entry.ref,
     parentKey: entry.parentRef,
     title: node.title,
-    slug: node.naturalKey,
-    order: entry.index,
+    slug: node.slug ?? node.naturalKey,
+    order: node.order ?? entry.index,
     requiredTier: node.requiredTier,
     published: node.published,
+    visibility: node.visibility,
+    createdAt: node.createdAt,
     updatedAt: node.updatedAt,
     languagePairId,
     description: node.description,
+    authoringIdea: node.authoringIdea,
+    ideaUpdatedAt: node.ideaUpdatedAt,
     cardSource: node.cardSource as unknown as JsonNode,
     cardKeys: includeCards ? refs : [],
   };
@@ -472,21 +509,31 @@ function mapCard(entry: IndexedNode<CardNodeV4>, languagePairId?: number): CardI
     key: entry.ref,
     parentKey: entry.parentRef,
     title: node.title,
-    slug: node.slug,
-    order: entry.index,
+    slug: node.slug ?? node.naturalKey,
+    order: node.order ?? entry.index,
     requiredTier: node.requiredTier,
     published: node.published,
+    visibility: node.visibility,
+    createdAt: node.createdAt,
     updatedAt: node.updatedAt,
     languagePairId,
-    kind: node.kind,
+    authoringIdea: node.authoringIdea,
+    ideaUpdatedAt: node.ideaUpdatedAt,
+    kind: normalizeCardKind(node.kind) ?? 'select',
     dataJson: buildCardDataJson(node),
     tags: collectCardTags(node),
-    difficulty: node.difficulty ?? node.meta?.difficulty,
+    difficulty: normalizeCardDifficulty(node.difficulty ?? node.meta?.difficulty),
     scenarioKey: entry.parentRef,
   };
 }
 
-/** Собирает kind-specific `dataJson` карточки, сохраняя `meta` и идею. */
+/**
+ * Собирает kind-specific `dataJson` карточки.
+ *
+ * @remarks
+ * `authoringIdea`/`ideaUpdatedAt` теперь передаются top-level полями DTO,
+ * поэтому в `dataJson` остаются только kind-specific поля и `meta`.
+ */
 function buildCardDataJson(card: CardNodeV4): JsonNode {
   const data: Record<string, unknown> = { ...card };
   for (const key of [
@@ -497,6 +544,7 @@ function buildCardDataJson(card: CardNodeV4): JsonNode {
     'order',
     'requiredTier',
     'published',
+    'visibility',
     'createdAt',
     'updatedAt',
     'difficulty',
@@ -505,21 +553,53 @@ function buildCardDataJson(card: CardNodeV4): JsonNode {
     'authoringIdea',
     'ideaUpdatedAt',
     'placeholder',
+    'appearance',
+    // Сырые DTO/backend-поля не должны попадать в dataJson.
+    'content',
+    'dataJson',
+    'card_order',
   ]) {
     delete data[key];
   }
 
-  if (card.meta) {
-    data['meta'] = card.meta;
-  }
-  if (card.authoringIdea !== undefined) {
-    data['authoringIdea'] = card.authoringIdea;
-  }
-  if (card.ideaUpdatedAt !== undefined) {
-    data['ideaUpdatedAt'] = card.ideaUpdatedAt;
+  // В dataJson остаётся только каталожный `meta` без дублей top-level полей.
+  const meta = pickCardCatalogMeta(card.meta);
+  if (meta) {
+    data['meta'] = meta;
   }
 
   return data as JsonNode;
+}
+
+/**
+ * Оставляет в `meta` только каталожно-фонетические поля.
+ *
+ * @remarks
+ * `published`/`requiredTier`/`difficulty`/`tags` передаются top-level полями
+ * `CardImportNodeDto`, поэтому в `dataJson.meta` они не дублируются. Legacy
+ * значения читаются mapCard/collectCardTags как fallback.
+ */
+function pickCardCatalogMeta(
+  meta: CardIndexMetaV4 | undefined,
+): Record<string, unknown> | undefined {
+  if (!meta) return undefined;
+
+  const result: Record<string, unknown> = {};
+  if (meta.knownLanguage !== undefined) result['knownLanguage'] = meta.knownLanguage;
+  if (meta.learningLanguage !== undefined) result['learningLanguage'] = meta.learningLanguage;
+  if (meta.updatedAt !== undefined) result['updatedAt'] = meta.updatedAt;
+  if (meta.pinyin !== undefined) result['pinyin'] = meta.pinyin;
+  if (meta.tones !== undefined) result['tones'] = meta.tones;
+
+  return Object.keys(result).length > 0 ? result : undefined;
+}
+
+/** Сериализует `practiceSettings` в JSON-строку для backend JSONB. */
+function serializePracticeSettings(value: unknown): string | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  return typeof value === 'string' ? value : JSON.stringify(value);
 }
 
 /** Собирает теги карточки из card.tags или card.meta.tags. */

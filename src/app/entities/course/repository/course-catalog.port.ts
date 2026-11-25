@@ -22,6 +22,13 @@ import type {
 export type CourseExportCourse = Omit<Course, 'languagePair'> & {
   /** Пара курса; `undefined`/`null`, если в БД не задана. */
   languagePair?: LanguagePair | null;
+  /** Стабильный автор из export bundle (логин, а не DB ID). */
+  author?: {
+    id?: number;
+    login?: string;
+  };
+  /** Минимальный тариф доступа (из export bundle). */
+  requiredTier?: 'FREE' | 'STARTER' | 'GROWTH' | 'PREMIUM';
 };
 
 /**

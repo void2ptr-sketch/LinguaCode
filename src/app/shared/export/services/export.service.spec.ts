@@ -226,6 +226,28 @@ describe('ExportService.fetchAllEntities — scoped subtree', () => {
 
     expect(ids(result['card'])).toEqual(['card-1']);
   });
+
+  it('course: сохраняет warnings бандла для UI экспорта', async () => {
+    const bundle = {
+      courses: [{ id: 'course-1', title: 'Course', programIds: [] }],
+      programs: [],
+      lessons: [],
+      scenarios: [],
+      cards: [],
+      warnings: [{ code: 'COURSE_LANGUAGE_PAIR_MISSING', courseId: 1 }],
+    };
+
+    const { service } = makeService({
+      coursesApi: { getBundle: vi.fn(async () => bundle) },
+    });
+
+    await (service as unknown as { fetchAllEntities: FetchAll }).fetchAllEntities(
+      'course',
+      'course-1',
+    );
+
+    expect(service.warnings()).toEqual([{ code: 'COURSE_LANGUAGE_PAIR_MISSING', courseId: 1 }]);
+  });
 });
 
 describe('ExportService — ancestors, options, metadata', () => {

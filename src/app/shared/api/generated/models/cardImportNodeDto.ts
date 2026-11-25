@@ -23,6 +23,8 @@ export interface CardImportNodeDto {
   createdAt?: string;
   updatedAt?: string;
   languagePairId?: number;
+  authoringIdea?: string;
+  ideaUpdatedAt?: string;
   kind?: string;
   dataJson?: JsonNode;
   tags?: string[];

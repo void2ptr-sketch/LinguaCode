@@ -14,6 +14,7 @@
  */
 
 import type { Card, CardIndexMetaOverride, CardSearchCriteria } from '../../card/model';
+import { normalizeCardDifficulty, normalizeCardKind } from '../../card/model/card-enums';
 import type { Course, Lesson } from '../model';
 import type { Program } from '../../program/model';
 import type { Scenario } from '../../scenario/model';
@@ -155,17 +156,22 @@ export function importCourseBundleV4(
   refToId.set(courseRef, courseId);
 
   const languagePair = normalizeLanguagePair(bundle.course.languagePair);
+  // Вариант B: автор любого узла ниже курса наследуется от курса.
+  const courseAuthor = bundle.course.author?.login ?? bundle.sourceAuthor?.login ?? 'local-user';
 
   const course: Course = {
     id: courseId,
     title: bundle.course.title,
-    slug: bundle.course.slug,
+    slug: bundle.course.slug ?? bundle.course.naturalKey,
     description: bundle.course.description,
-    authorId: bundle.sourceAuthor?.login ?? 'local-user',
+    authorId: courseAuthor,
     languagePair,
     programIds: [],
     order: bundle.course.order,
     published: bundle.course.published,
+    requiredTier: bundle.course.requiredTier,
+    createdAt: bundle.course.createdAt,
+    visibility: bundle.course.visibility,
     updatedAt: bundle.course.updatedAt ?? now,
     authoring: bundle.course.authoring,
     practiceSettings: bundle.course.practiceSettings,
@@ -185,13 +191,17 @@ export function importCourseBundleV4(
 
     const program: Program = {
       id: programId,
+      slug: programNode.slug ?? programNode.naturalKey,
       courseId,
+      authorId: courseAuthor,
       title: programNode.title,
       description: programNode.description,
       lessonIds: [],
-      order: programIndex,
+      order: programNode.order ?? programIndex,
       requiredTier: programNode.requiredTier,
       published: programNode.published,
+      createdAt: programNode.createdAt,
+      visibility: programNode.visibility,
       updatedAt: programNode.updatedAt ?? now,
       prerequisiteProgramIds: [],
       authoringIdea: programNode.authoringIdea,
@@ -215,13 +225,17 @@ export function importCourseBundleV4(
 
       const lesson: Lesson = {
         id: lessonId,
+        slug: lessonNode.slug ?? lessonNode.naturalKey,
         programId,
         courseId,
+        authorId: courseAuthor,
         title: lessonNode.title,
         description: lessonNode.description,
         scenarioIds: [],
         prerequisiteLessonIds: [],
-        order: lessonIndex,
+        order: lessonNode.order ?? lessonIndex,
+        createdAt: lessonNode.createdAt,
+        visibility: lessonNode.visibility,
         updatedAt: lessonNode.updatedAt ?? now,
         published: lessonNode.published,
         requiredTier: lessonNode.requiredTier,
@@ -276,9 +290,10 @@ export function importCourseBundleV4(
 
         const scenario: Scenario = {
           id: scenarioId,
+          slug: scenarioNode.slug ?? scenarioNode.naturalKey,
           title: scenarioNode.title,
           description: scenarioNode.description,
-          authorId: bundle.sourceAuthor?.login ?? 'local-user',
+          authorId: courseAuthor,
           cardSource: buildCardSource(scenarioNode, cardIds, {
             courseId,
             programId,
@@ -286,13 +301,15 @@ export function importCourseBundleV4(
             scenarioId,
           }),
           published: scenarioNode.published,
+          createdAt: scenarioNode.createdAt,
+          visibility: scenarioNode.visibility,
           updatedAt: scenarioNode.updatedAt ?? now,
           requiredTier: scenarioNode.requiredTier,
           languagePair,
           courseId,
           programId,
           lessonId,
-          order: scenarioIndex,
+          order: scenarioNode.order ?? scenarioIndex,
           authoringIdea: scenarioNode.authoringIdea,
           ideaUpdatedAt: scenarioNode.ideaUpdatedAt,
         };
@@ -380,6 +397,18 @@ function buildCard(
   delete rest['placeholder'];
   delete rest['meta'];
   delete rest['order'];
+  // Защита от сырых backend/доменных DTO в старых v4-файлах.
+  delete rest['content'];
+  delete rest['dataJson'];
+  delete rest['card_order'];
+
+  rest['kind'] = normalizeCardKind(node.kind) ?? 'select';
+  const difficulty = normalizeCardDifficulty(node.difficulty);
+  if (difficulty) {
+    rest['difficulty'] = difficulty;
+  } else {
+    delete rest['difficulty'];
+  }
 
   const slug = node.slug;
   const meta: CardIndexMetaOverride = { ...(node.meta ?? {}) };

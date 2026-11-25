@@ -34,7 +34,13 @@ export type ImportTarget = {
   scenarioId?: string;
 };
 
-/** Нефатальное предупреждение импорта. */
+/**
+ * Нефатальное предупреждение импорта.
+ *
+ * @remarks
+ * Коды адаптера v4: `LANGUAGE_PAIR_UNRESOLVED`, `EXTERNAL_REFERENCES_IGNORED`,
+ * `DETACHED_ROOT`, `CRITERIA_POLICY_APPLIED`, `PREREQUISITE_REFS_DROPPED`.
+ */
 export type ImportWarning = {
   /** Машиночитаемый код (например, `LANGUAGE_PAIR_UNRESOLVED`). */
   code: string;

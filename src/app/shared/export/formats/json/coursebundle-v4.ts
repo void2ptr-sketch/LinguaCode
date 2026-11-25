@@ -15,6 +15,10 @@
  */
 
 import type { ContentLanguage } from '../../../../entities/card/model';
+import {
+  normalizeCardDifficulty,
+  normalizeCardKind,
+} from '../../../../entities/card/model/card-enums';
 import type {
   CardCriteriaV4,
   CardIndexMetaV4,
@@ -37,7 +41,7 @@ import type {
   ExtractedEntities,
   NormalizedEntity,
 } from '../../core/export-context';
-import type { ExportEntityKind, ExportScope } from '../../types';
+import type { ExportEntityKind, ExportScope, ExportWarning } from '../../types';
 import { orderEntitiesByIds, sameEntityId, toStringIds } from '../../core/entity-ordering';
 import { ExportAncestorMissingError } from '../../core/ancestor-collector';
 
@@ -45,6 +49,15 @@ import { ExportAncestorMissingError } from '../../core/ancestor-collector';
 export type TransformToV4Options = {
   /** Логин автора экспорта (fallback — `course.authorId`). */
   sourceAuthorId?: string;
+  /**
+   * Коллектор нефатальных предупреждений трансформации.
+   *
+   * @remarks
+   * Экспорт передаёт сюда массив, который затем попадает в `ExportResult.warnings`
+   * и показывается в UI. Трансформер не создаёт собственный результат, чтобы
+   * сохранить обратную совместимость сигнатуры.
+   */
+  warnings?: ExportWarning[];
 };
 
 /** Kind предка (card не может быть предком). */
@@ -53,8 +66,29 @@ type AncestorKind = 'course' | 'program' | 'lesson' | 'scenario';
 /** Сырые данные сущности. */
 type EntityData = Record<string, unknown>;
 
-/** Регулярка запрещённых ID-подобных ключей. */
-const ID_FIELD_RE = /^id$|Id$/;
+/** Коллектор предупреждений. */
+type WarnFn = (code: string, message: string) => void;
+
+/**
+ * Доменные ID-ключи, которые не должны появляться в v4.
+ *
+ * @remarks
+ * Регулярка применяется только к доменным уровням (course/program/lesson/
+ * scenario/card, scope/root, externalReferences), но не рекурсирует в JSONB
+ * (`practiceSettings`, `authoring`, `cardSource.criteria`) и kind-specific
+ * поля карточки. Иначе пользовательские ключи вроде `defaultLessonId`
+ * молча терялись.
+ */
+const DOMAIN_ID_FIELD_RE = /^id$|Id$|Ids$/;
+
+/** Структурные фильтры criteria, которые нельзя перенести в v4. */
+const CRITERIA_STRUCTURAL_KEYS = [
+  'courseId',
+  'programId',
+  'lessonId',
+  'scenarioId',
+  'page',
+] as const;
 
 /**
  * Преобразует извлечённые сущности и предков в CourseBundle v4.
@@ -82,6 +116,11 @@ export function transformToV4(
 
   const rootTitle = resolveTitle(rootEntity.data, scope?.title, entityId);
 
+  const warnings = options.warnings ?? [];
+  const warn: WarnFn = (code, message) => {
+    warnings.push({ code, message });
+  };
+
   const ancestorByKind: Partial<Record<AncestorKind, NormalizedEntity>> = {
     course: ancestors.course,
     program: ancestors.program,
@@ -102,6 +141,35 @@ export function transformToV4(
   const courseEntity = entityKind === 'course' ? rootEntity : requireAncestor('course');
   const courseData = courseEntity.data;
   const courseRef = asString(courseData['ref']) ?? 'c0';
+
+  // Автор курса вычисляем до обхода дерева: он нужен и для course.author,
+  // и для диагностики наследования авторства узлов ниже курса.
+  const authorResolution = resolveAuthorLogin(courseData, options.sourceAuthorId);
+  const courseAuthorLogin = authorResolution.login;
+  if (authorResolution.fallbackFromAuthorId) {
+    warn(
+      'AUTHOR_LOGIN_FALLBACK',
+      `Логин автора курса собран из числового authorId «${courseAuthorLogin ?? ''}».`,
+    );
+  }
+
+  const warnNodeAuthorInherited = (
+    kindLabel: string,
+    data: EntityData,
+    ref: string,
+    title: string,
+  ): void => {
+    const nodeAuthor = resolveNodeAuthor(data);
+    if (!nodeAuthor) return;
+    if (courseAuthorLogin && nodeAuthor === courseAuthorLogin) return;
+    const replacement = courseAuthorLogin
+      ? `автором курса «${courseAuthorLogin}»`
+      : 'автором курса (в файле не задан)';
+    warn(
+      'NODE_AUTHOR_INHERITED',
+      `Автор ${kindLabel} «${title}» (${ref}) «${nodeAuthor}» заменён ${replacement}.`,
+    );
+  };
 
   // ── Цепочка предков и координаты root ────────────────────────────────
   const programEntity =
@@ -162,7 +230,9 @@ export function transformToV4(
   const externalReferences: ExternalReferenceV4[] = [];
   const externalKeys = new Set<string>();
   const addExternalReference = (ref: ExternalReferenceV4): void => {
-    const key = `${ref.relation}:${ref.kind}:${ref.title}:${ref.fromRef}`;
+    // Дедупликация по natural key: один и тот же внешний узел может
+    // упоминаться несколькими fromRef. `title` — fallback, если slug неизвестен.
+    const key = `${ref.relation}:${ref.kind}:${ref.slug ?? ref.title}`;
     if (externalKeys.has(key)) return;
     externalKeys.add(key);
     externalReferences.push(ref);
@@ -171,6 +241,7 @@ export function transformToV4(
   // ── Построение карточки ──────────────────────────────────────────────
   const buildCardNode = (cardEntity: NormalizedEntity, ref: string): CardNodeV4 => {
     const data = cardEntity.data;
+    const metaSource = (data['meta'] as EntityData | undefined) ?? {};
     const node = omit(data, [
       'id',
       'courseId',
@@ -185,6 +256,16 @@ export function transformToV4(
       'naturalKey',
       'ref',
       'placeholder',
+      // Сырые backend/доменные DTO не должны протекать в v4.
+      'content',
+      'dataJson',
+      'card_order',
+      // Канонические поля собираются ниже из data/meta.
+      'kind',
+      'published',
+      'requiredTier',
+      'difficulty',
+      'tags',
     ]);
 
     node['ref'] = ref;
@@ -197,7 +278,9 @@ export function transformToV4(
     const ideaUpdatedAt = asString(data['ideaUpdatedAt']);
     if (ideaUpdatedAt) node['ideaUpdatedAt'] = ideaUpdatedAt;
 
-    node['kind'] = asString(data['kind']) ?? 'select';
+    // `kind`/`difficulty` канонизируются уже в v4: SELECT → select,
+    // BEGINNER → beginner. Неизвестный kind безопасно падает в `select`.
+    node['kind'] = normalizeCardKind(data['kind']) ?? 'select';
     node['title'] = asString(data['title']) ?? '';
     const appearance = data['appearance'];
     node['appearance'] =
@@ -205,7 +288,21 @@ export function transformToV4(
         ? appearance
         : { theme: 'azure-blue', fontSize: 'md' };
     node['meta'] = normalizeCardMeta(data);
+
+    // Один источник истины: каталоговые поля живут top-level, `meta` —
+    // только каталожные/фонетические поля. Legacy `meta.*` читаем как fallback.
+    const published = asBoolean(data['published']) ?? asBoolean(metaSource['published']);
+    if (published !== undefined) node['published'] = published;
+    const requiredTier = asString(data['requiredTier']) ?? asString(metaSource['requiredTier']);
+    if (requiredTier) node['requiredTier'] = requiredTier;
+    const difficulty = normalizeCardDifficulty(data['difficulty'] ?? metaSource['difficulty']);
+    if (difficulty) node['difficulty'] = difficulty;
+    const tags = asStringArray(data['tags'] ?? metaSource['tags']);
+    if (tags.length > 0) node['tags'] = tags;
+
     if (data['placeholder'] === true) node['placeholder'] = true;
+
+    warnNodeAuthorInherited('карточки', data, ref, asString(data['title']) ?? '');
 
     idToRef.set(String(cardEntity.id), ref);
     return node as CardNodeV4;
@@ -258,8 +355,10 @@ export function transformToV4(
       // `cardIds` в источнике могут быть slug'ами, поэтому проверяем оба ключа.
       for (const id of preferredIds) {
         if (!cardMap.has(id) && !exportedCardSlugs.has(id)) {
+          const externalSlug = findNaturalKeyById(entities.cards, id);
           addExternalReference({
             kind: 'card',
+            ...(externalSlug ? { slug: externalSlug } : {}),
             title: id,
             relation: 'cardUsedByScenario',
             fromRef: ref,
@@ -288,20 +387,30 @@ export function transformToV4(
       title: asString(data['title']) ?? '',
       description: asString(data['description']) ?? '',
       published: asBoolean(data['published']) ?? false,
-      cardSource: buildCardSource(source),
+      cardSource: buildCardSource(source, ref, warn),
       cards,
     };
 
     const naturalKey = asString(data['naturalKey']);
     if (naturalKey) node.naturalKey = naturalKey;
+    const slug = asString(data['slug']) ?? naturalKey;
+    if (slug) node.slug = slug;
     const requiredTier = asString(data['requiredTier']);
     if (requiredTier) node.requiredTier = requiredTier as ScenarioNodeV4['requiredTier'];
+    const visibility = asString(data['visibility']);
+    if (visibility) node.visibility = visibility as ScenarioNodeV4['visibility'];
+    const order = asNumber(data['order']);
+    if (order !== undefined) node.order = order;
+    const createdAt = asString(data['createdAt']);
+    if (createdAt) node.createdAt = createdAt;
     const updatedAt = asString(data['updatedAt']);
     if (updatedAt) node.updatedAt = updatedAt;
     const authoringIdea = asString(data['authoringIdea']);
     if (authoringIdea) node.authoringIdea = authoringIdea;
     const ideaUpdatedAt = asString(data['ideaUpdatedAt']);
     if (ideaUpdatedAt) node.ideaUpdatedAt = ideaUpdatedAt;
+
+    warnNodeAuthorInherited('сценария', data, ref, node.title);
 
     idToRef.set(String(scenarioEntityToBuild.id), ref);
     return node;
@@ -339,10 +448,18 @@ export function transformToV4(
 
     const naturalKey = asString(data['naturalKey']);
     if (naturalKey) node.naturalKey = naturalKey;
+    const slug = asString(data['slug']) ?? naturalKey;
+    if (slug) node.slug = slug;
     const published = asBoolean(data['published']);
     if (published !== undefined) node.published = published;
     const requiredTier = asString(data['requiredTier']);
     if (requiredTier) node.requiredTier = requiredTier as LessonNodeV4['requiredTier'];
+    const visibility = asString(data['visibility']);
+    if (visibility) node.visibility = visibility as LessonNodeV4['visibility'];
+    const order = asNumber(data['order']);
+    if (order !== undefined) node.order = order;
+    const createdAt = asString(data['createdAt']);
+    if (createdAt) node.createdAt = createdAt;
     const updatedAt = asString(data['updatedAt']);
     if (updatedAt) node.updatedAt = updatedAt;
     const authoringIdea = asString(data['authoringIdea']);
@@ -350,6 +467,8 @@ export function transformToV4(
     const ideaUpdatedAt = asString(data['ideaUpdatedAt']);
     if (ideaUpdatedAt) node.ideaUpdatedAt = ideaUpdatedAt;
     if (data['placeholder'] === true) node.placeholder = true;
+
+    warnNodeAuthorInherited('урока', data, ref, node.title);
 
     idToRef.set(String(lessonEntityToBuild.id), ref);
     lessonNodeByRawId.set(String(lessonEntityToBuild.id), node);
@@ -386,17 +505,27 @@ export function transformToV4(
 
     const naturalKey = asString(data['naturalKey']);
     if (naturalKey) node.naturalKey = naturalKey;
+    const slug = asString(data['slug']) ?? naturalKey;
+    if (slug) node.slug = slug;
     const published = asBoolean(data['published']);
     if (published !== undefined) node.published = published;
     const requiredTier = asString(data['requiredTier']);
     if (requiredTier) node.requiredTier = requiredTier as ProgramNodeV4['requiredTier'];
+    const visibility = asString(data['visibility']);
+    if (visibility) node.visibility = visibility as ProgramNodeV4['visibility'];
+    const order = asNumber(data['order']);
+    if (order !== undefined) node.order = order;
     const authoringIdea = asString(data['authoringIdea']);
     if (authoringIdea) node.authoringIdea = authoringIdea;
     const ideaUpdatedAt = asString(data['ideaUpdatedAt']);
     if (ideaUpdatedAt) node.ideaUpdatedAt = ideaUpdatedAt;
+    const createdAt = asString(data['createdAt']);
+    if (createdAt) node.createdAt = createdAt;
     const updatedAt = asString(data['updatedAt']);
     if (updatedAt) node.updatedAt = updatedAt;
     if (data['placeholder'] === true) node.placeholder = true;
+
+    warnNodeAuthorInherited('программы', data, ref, node.title);
 
     idToRef.set(String(programEntityToBuild.id), ref);
     programNodeByRawId.set(String(programEntityToBuild.id), node);
@@ -423,31 +552,56 @@ export function transformToV4(
   );
 
   // ── Курс ─────────────────────────────────────────────────────────────
-  const courseNode: CourseNodeV4 = {
+  // `programs` добавляем в конце, чтобы метаданные курса (slug, author,
+  // authoringIdea, practiceSettings) были видны в начале объекта, а не
+  // после многотысячного массива программ.
+  const courseNode = {
     ref: courseRef,
     title: asString(courseData['title']) ?? rootTitle,
     description: asString(courseData['description']) ?? '',
     languagePair: requireCourseLanguagePair(courseData['languagePair']),
     published: asBoolean(courseData['published']) ?? false,
-    programs,
-  };
+  } as CourseNodeV4;
 
   const courseSlug = asString(courseData['slug']);
   if (courseSlug) courseNode.slug = courseSlug;
   const courseNaturalKey = asString(courseData['naturalKey']);
   if (courseNaturalKey) courseNode.naturalKey = courseNaturalKey;
+  const courseRequiredTier = asString(courseData['requiredTier']);
+  if (courseRequiredTier) {
+    courseNode.requiredTier = courseRequiredTier as CourseNodeV4['requiredTier'];
+  }
+  const courseVisibility = asString(courseData['visibility']);
+  if (courseVisibility) {
+    courseNode.visibility = courseVisibility as CourseNodeV4['visibility'];
+  }
   const courseOrder = asNumber(courseData['order']);
   if (courseOrder !== undefined) courseNode.order = courseOrder;
+  const courseCreatedAt = asString(courseData['createdAt']);
+  if (courseCreatedAt) courseNode.createdAt = courseCreatedAt;
   const courseUpdatedAt = asString(courseData['updatedAt']);
   if (courseUpdatedAt) courseNode.updatedAt = courseUpdatedAt;
-  if (courseData['authoring'] && typeof courseData['authoring'] === 'object') {
-    courseNode.authoring = courseData['authoring'] as CourseNodeV4['authoring'];
+  if (courseAuthorLogin) courseNode.author = { login: courseAuthorLogin };
+  const courseAuthoring =
+    courseData['authoring'] && typeof courseData['authoring'] === 'object'
+      ? (courseData['authoring'] as EntityData)
+      : undefined;
+  // Flat `authoringIdea` приходит из `CourseExportResponse`; nested
+  // `authoring.idea` — fallback для overlay/seed/legacy-курсов.
+  const courseAuthoringIdea =
+    asString(courseData['authoringIdea']) ?? asString(courseAuthoring?.['idea']);
+  if (courseAuthoringIdea) courseNode.authoringIdea = courseAuthoringIdea;
+  const courseIdeaUpdatedAt =
+    asString(courseData['ideaUpdatedAt']) ?? asString(courseAuthoring?.['ideaUpdatedAt']);
+  if (courseIdeaUpdatedAt) courseNode.ideaUpdatedAt = courseIdeaUpdatedAt;
+  if (courseAuthoring) {
+    courseNode.authoring = courseAuthoring as CourseNodeV4['authoring'];
   }
-  if (courseData['practiceSettings'] && typeof courseData['practiceSettings'] === 'object') {
-    courseNode.practiceSettings = courseData[
-      'practiceSettings'
-    ] as CourseNodeV4['practiceSettings'];
+  const coursePracticeSettings = normalizePracticeSettings(courseData['practiceSettings']);
+  if (coursePracticeSettings) {
+    courseNode.practiceSettings = coursePracticeSettings as CourseNodeV4['practiceSettings'];
   }
+  courseNode.programs = programs;
 
   idToRef.set(String(courseEntity.id), courseRef);
 
@@ -461,8 +615,10 @@ export function transformToV4(
       if (ref) {
         refs.push(ref);
       } else {
+        const externalSlug = findNaturalKeyById(entities.programs, prerequisiteId);
         addExternalReference({
           kind: 'program',
+          ...(externalSlug ? { slug: externalSlug } : {}),
           title: String(prerequisiteId),
           relation: 'prerequisiteProgram',
           fromRef: node.ref!,
@@ -481,8 +637,10 @@ export function transformToV4(
       if (ref) {
         refs.push(ref);
       } else {
+        const externalSlug = findNaturalKeyById(entities.lessons, prerequisiteId);
         addExternalReference({
           kind: 'lesson',
+          ...(externalSlug ? { slug: externalSlug } : {}),
           title: String(prerequisiteId),
           relation: 'prerequisiteLesson',
           fromRef: node.ref!,
@@ -560,7 +718,7 @@ export function transformToV4(
     cards: cardCount,
   };
 
-  const sourceAuthorId = options.sourceAuthorId ?? asString(courseData['authorId']);
+  const sourceAuthorId = courseAuthorLogin;
 
   const bundle: CourseBundleV4 = {
     formatVersion: 4,
@@ -623,6 +781,61 @@ function buildMap(entities: NormalizedEntity[]): Map<string, NormalizedEntity> {
   return map;
 }
 
+/**
+ * Ищет natural key (`slug` → `naturalKey`) сущности по ID или slug.
+ *
+ * @remarks
+ * Нужен для `externalReferences`: если внешняя сущность всё же загружена,
+ * её `slug`/`naturalKey` переносится в файл, чтобы импорт мог связать узел.
+ */
+function findNaturalKeyById(entities: readonly NormalizedEntity[], id: string): string | undefined {
+  const found = entities.find(
+    (entity) => sameEntityId(entity.id, id) || asString(entity.data['slug']) === String(id),
+  );
+  if (!found) return undefined;
+  return asString(found.data['slug']) ?? asString(found.data['naturalKey']);
+}
+
+/** Результат разрешения автора курса. */
+type AuthorResolution = {
+  login?: string;
+  /** true, если логин пришлось собрать из числового `course.authorId`. */
+  fallbackFromAuthorId: boolean;
+};
+
+/**
+ * Определяет логин автора курса.
+ *
+ * @remarks
+ * Приоритет: `course.author.login` → `options.sourceAuthorId` → `course.authorId`.
+ * Fallback из `authorId` помечается отдельно: это потеря исходного логина,
+ * о которой экспорт сообщает предупреждением `AUTHOR_LOGIN_FALLBACK`.
+ */
+function resolveAuthorLogin(courseData: EntityData, fallback?: string): AuthorResolution {
+  const author = courseData['author'];
+  const authorLogin =
+    author && typeof author === 'object' ? asString((author as EntityData)['login']) : undefined;
+  if (authorLogin) {
+    return { login: authorLogin, fallbackFromAuthorId: false };
+  }
+
+  const fallbackLogin = asString(fallback);
+  if (fallbackLogin) {
+    return { login: fallbackLogin, fallbackFromAuthorId: false };
+  }
+
+  const authorId = asString(courseData['authorId']);
+  return { login: authorId, fallbackFromAuthorId: authorId !== undefined };
+}
+
+/** Извлекает автора узла (`author.login` или `authorId`). */
+function resolveNodeAuthor(data: EntityData): string | undefined {
+  const author = data['author'];
+  const login =
+    author && typeof author === 'object' ? asString((author as EntityData)['login']) : undefined;
+  return login ?? asString(data['authorId']);
+}
+
 /** Копирует объект без указанных полей. */
 function omit(data: EntityData, keys: readonly string[]): EntityData {
   const result: EntityData = { ...data };
@@ -661,6 +874,28 @@ function asStringArray(value: unknown): string[] {
 /** Возвращает заголовок сущности с fallback на scope/id. */
 function resolveTitle(data: EntityData, fallback: string | undefined, id: string): string {
   return asString(data['title']) ?? fallback ?? String(id);
+}
+
+/**
+ * Приводит `practiceSettings` к объекту.
+ *
+ * @remarks
+ * `CourseExportResponse` отдаёт JSONB-строку; `getBundle` обычно парсит её
+ * заранее, но exporter не должен терять настройки, если пришёл сырой DTO.
+ */
+function normalizePracticeSettings(value: unknown): EntityData | undefined {
+  if (value && typeof value === 'object') {
+    return value as EntityData;
+  }
+  if (typeof value === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(value);
+      return parsed && typeof parsed === 'object' ? (parsed as EntityData) : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -714,8 +949,22 @@ function normalizeCriteriaSource(value: unknown): EntityData {
   return value && typeof value === 'object' ? (value as EntityData) : {};
 }
 
-/** Оставляет только переносимые фильтры критериев. */
-function sanitizeCriteria(value: unknown): CardCriteriaV4 {
+/** Результат санитизации критериев. */
+type SanitizedCriteria = {
+  criteria: CardCriteriaV4;
+  /** Структурные фильтры, которые нельзя перенести в v4. */
+  droppedStructuralKeys: string[];
+};
+
+/**
+ * Оставляет только переносимые фильтры критериев.
+ *
+ * @remarks
+ * `courseId`/`programId`/`lessonId`/`scenarioId`/`page` — структурные
+ * фильтры целевой БД. В v4 они не переносятся; вызывающий код обязан
+ * сообщить об этом через `CRITERIA_STRUCTURAL_FILTERS_DROPPED`.
+ */
+function sanitizeCriteria(value: unknown): SanitizedCriteria {
   const source = normalizeCriteriaSource(value);
   const criteria: Record<string, unknown> = {};
   for (const key of [
@@ -731,17 +980,21 @@ function sanitizeCriteria(value: unknown): CardCriteriaV4 {
       criteria[key] = source[key];
     }
   }
-  return criteria as CardCriteriaV4;
+
+  const droppedStructuralKeys = CRITERIA_STRUCTURAL_KEYS.filter((key) => source[key] !== undefined);
+  return { criteria: criteria as CardCriteriaV4, droppedStructuralKeys };
 }
 
 /** Строит `cardSource` v4 без списка карточек. */
-function buildCardSource(source: EntityData): ScenarioCardSourceV4 {
+function buildCardSource(source: EntityData, ref: string, warn: WarnFn): ScenarioCardSourceV4 {
   const mode = source['mode'];
 
   if (mode === 'criteria') {
+    const sanitized = sanitizeCriteria(source['criteria']);
+    warnCriteriaFiltersDropped(sanitized, ref, warn);
     const criteriaSource: Extract<ScenarioCardSourceV4, { mode: 'criteria' }> = {
       mode: 'criteria',
-      criteria: sanitizeCriteria(source['criteria']),
+      criteria: sanitized.criteria,
       resolvable: false,
     };
     const limit = asNumber(source['limit']);
@@ -758,8 +1011,11 @@ function buildCardSource(source: EntityData): ScenarioCardSourceV4 {
       mode: 'snapshot',
       frozenAt: asString(source['frozenAt']) ?? new Date().toISOString(),
     };
-    const criteria = sanitizeCriteria(source['criteria']);
-    if (Object.keys(criteria).length > 0) snapshotSource.criteria = criteria;
+    const sanitized = sanitizeCriteria(source['criteria']);
+    warnCriteriaFiltersDropped(sanitized, ref, warn);
+    if (Object.keys(sanitized.criteria).length > 0) {
+      snapshotSource.criteria = sanitized.criteria;
+    }
     const limit = asNumber(source['limit']);
     if (limit !== undefined) snapshotSource.limit = limit;
     return snapshotSource;
@@ -768,7 +1024,25 @@ function buildCardSource(source: EntityData): ScenarioCardSourceV4 {
   return { mode: 'fixed' };
 }
 
-/** Нормализует метаданные карточки без ID-полей. */
+/** Сообщает о вырезанных структурных фильтрах criteria. */
+function warnCriteriaFiltersDropped(sanitized: SanitizedCriteria, ref: string, warn: WarnFn): void {
+  if (sanitized.droppedStructuralKeys.length === 0) return;
+  warn(
+    'CRITERIA_STRUCTURAL_FILTERS_DROPPED',
+    `Из criteria сценария ${ref} вырезаны структурные фильтры: ${sanitized.droppedStructuralKeys.join(', ')}.`,
+  );
+}
+
+/**
+ * Нормализует `meta` карточки.
+ *
+ * @remarks
+ * Единственный источник истины для каталоговых полей — top-level
+ * (`published`, `requiredTier`, `difficulty`, `tags`). В `meta` остаются
+ * только каталожно-фонетические поля: `knownLanguage`, `learningLanguage`,
+ * `pinyin`, `tones`, `updatedAt`. Legacy-значения `meta.difficulty` и др.
+ * читаются как fallback при сборке top-level, но в v4 не дублируются.
+ */
 function normalizeCardMeta(data: EntityData): CardIndexMetaV4 {
   const source = (data['meta'] as EntityData | undefined) ?? {};
   const lexeme = data['promptLexeme'] as EntityData | undefined;
@@ -777,15 +1051,7 @@ function normalizeCardMeta(data: EntityData): CardIndexMetaV4 {
   const tones = source['tones'] ?? (Array.isArray(lexeme?.['tones']) ? lexeme['tones'] : null);
 
   const meta: Record<string, unknown> = {};
-  for (const key of [
-    'knownLanguage',
-    'learningLanguage',
-    'difficulty',
-    'tags',
-    'published',
-    'requiredTier',
-    'updatedAt',
-  ]) {
+  for (const key of ['knownLanguage', 'learningLanguage', 'updatedAt']) {
     if (source[key] !== undefined) {
       meta[key] = source[key];
     }
@@ -823,18 +1089,62 @@ function requireCourseLanguagePair(value: unknown): LanguagePairV4 {
   };
 }
 
-/** Рекурсивно удаляет ключи, матчащие `^id$|Id$`. */
-function stripIdFields<T>(value: T): T {
-  if (Array.isArray(value)) {
-    return value.map((item) => stripIdFields(item)) as unknown as T;
-  }
-  if (value && typeof value === 'object') {
-    const result: Record<string, unknown> = {};
-    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-      if (ID_FIELD_RE.test(key)) continue;
-      result[key] = stripIdFields(child);
+/**
+ * Финальная страховка: удаляет доменные ID-ключи из v4.
+ *
+ * @remarks
+ * Обходятся только доменные уровни (`course`, `program`, `lesson`,
+ * `scenario`, `card`, `scope`, `root`, `externalReferences`). Вложенные
+ * JSONB-поля (`practiceSettings`, `authoring`, `cardSource.criteria`),
+ * `meta` и kind-specific поля карточки не затрагиваются: там пользовательские
+ * ключи вроде `defaultLessonId` или `activeCourseId` — легитимные данные.
+ */
+function stripIdFields(bundle: CourseBundleV4): CourseBundleV4 {
+  stripShallowDomainIds(bundle.course as unknown as Record<string, unknown>);
+  for (const program of bundle.course.programs) {
+    stripShallowDomainIds(program as unknown as Record<string, unknown>);
+    for (const lesson of program.lessons) {
+      stripShallowDomainIds(lesson as unknown as Record<string, unknown>);
+      for (const scenario of lesson.scenarios) {
+        stripShallowDomainIds(scenario as unknown as Record<string, unknown>);
+        for (const card of scenario.cards) {
+          stripShallowDomainIds(card as unknown as Record<string, unknown>);
+        }
+      }
     }
-    return result as T;
   }
-  return value;
+
+  for (const card of bundle.detachedCards ?? []) {
+    stripShallowDomainIds(card as unknown as Record<string, unknown>);
+  }
+
+  stripShallowDomainIds(bundle.scope as unknown as Record<string, unknown>);
+  for (const entry of bundle.scope.path) {
+    stripShallowDomainIds(entry as unknown as Record<string, unknown>);
+  }
+  for (const entry of bundle.scope.ancestors) {
+    stripShallowDomainIds(entry as unknown as Record<string, unknown>);
+  }
+  stripShallowDomainIds(bundle.root as unknown as Record<string, unknown>);
+
+  for (const external of bundle.externalReferences ?? []) {
+    stripShallowDomainIds(external as unknown as Record<string, unknown>);
+  }
+  if (bundle.stats) {
+    stripShallowDomainIds(bundle.stats as unknown as Record<string, unknown>);
+  }
+  if (bundle.sourceAuthor) {
+    stripShallowDomainIds(bundle.sourceAuthor as unknown as Record<string, unknown>);
+  }
+
+  return bundle;
+}
+
+/** Удаляет ID-подобные ключи только из текущего объекта. */
+function stripShallowDomainIds(record: Record<string, unknown>): void {
+  for (const key of Object.keys(record)) {
+    if (DOMAIN_ID_FIELD_RE.test(key)) {
+      delete record[key];
+    }
+  }
 }

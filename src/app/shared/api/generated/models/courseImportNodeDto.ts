@@ -23,7 +23,11 @@ export interface CourseImportNodeDto {
   createdAt?: string;
   updatedAt?: string;
   languagePairId?: number;
+  authoringIdea?: string;
+  ideaUpdatedAt?: string;
   description?: string;
   /** Resolved language pair codes (known → learning); optional */
   languagePair?: LanguagePairRef;
+  /** Practice settings (JSONB) as a JSON string; optional */
+  practiceSettings?: string;
 }

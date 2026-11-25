@@ -4,8 +4,6 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
-import type { CardExportDifficulty } from './cardExportDifficulty';
-import type { CardExportKind } from './cardExportKind';
 
 /**
  * Card export DTO
@@ -14,10 +12,10 @@ export interface CardExport {
   id?: number;
   title?: string;
   slug?: string;
-  kind?: CardExportKind;
+  kind?: string;
   content?: string;
   tags?: string;
-  difficulty?: CardExportDifficulty;
+  difficulty?: string;
   programId?: number;
   lessonId?: number;
   scenarioId?: number;

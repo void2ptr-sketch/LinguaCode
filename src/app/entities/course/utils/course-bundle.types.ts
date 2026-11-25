@@ -319,9 +319,12 @@ export type CourseBundleV2 = CourseBundle;
 
 /** Автор экспорта: логин, а не DB ID. */
 export type SourceAuthorV4 = {
-  /** Opaque login: `sourceAuthorId` из localStorage либо `course.authorId`. */
+  /** Opaque login: `course.author.login` либо `course.authorId`. */
   login: string;
 };
+
+/** Видимость контента (совпадает с backend `visibility`). */
+export type ContentVisibilityV4 = 'PUBLIC' | 'UNLISTED' | 'PRIVATE';
 
 /** Языковая пара кодами ContentLanguage. */
 export type LanguagePairV4 = {
@@ -329,13 +332,25 @@ export type LanguagePairV4 = {
   learning: ContentLanguage;
 };
 
-/** Метаданные карточки без ID-полей. */
+/**
+ * Метаданные карточки без ID-полей.
+ *
+ * @remarks
+ * Канонический источник истины для `published`/`requiredTier`/`difficulty`/
+ * `tags` — top-level поля [`CardNodeV4`]. В `meta` остаются каталожно-
+ * фонетические поля. Legacy-поля помечены `@deprecated`, но сохранены
+ * для чтения старых файлов (fallback при импорте).
+ */
 export type CardIndexMetaV4 = {
   knownLanguage?: ContentLanguage;
   learningLanguage?: ContentLanguage;
+  /** @deprecated Используйте top-level `CardNodeV4.difficulty`. */
   difficulty?: CardDifficulty;
+  /** @deprecated Используйте top-level `CardNodeV4.tags`. */
   tags?: readonly string[];
+  /** @deprecated Используйте top-level `CardNodeV4.published`. */
   published?: boolean;
+  /** @deprecated Используйте top-level `CardNodeV4.requiredTier`. */
   requiredTier?: CardPaymentTier;
   /** ISO 8601; информационное. */
   updatedAt?: string;
@@ -392,6 +407,8 @@ export type CardNodeV4 = {
   meta?: CardIndexMetaV4;
   requiredTier?: CardPaymentTier;
   published?: boolean;
+  /** Видимость карточки. */
+  visibility?: ContentVisibilityV4;
   difficulty?: CardDifficulty;
   tags?: readonly string[];
   createdAt?: string;
@@ -411,12 +428,16 @@ export type CardNodeV4 = {
 /** Сценарий в ID-less дереве v4. */
 export type ScenarioNodeV4 = {
   ref?: string;
+  slug?: string;
   naturalKey?: string;
   title: string;
   description: string;
   published: boolean;
   requiredTier?: ProgramRequiredTier;
+  /** Видимость сценария. */
+  visibility?: ContentVisibilityV4;
   cardSource: ScenarioCardSourceV4;
+  createdAt?: string;
   updatedAt?: string;
   /** Авторская идея сценария (Markdown). */
   authoringIdea?: string;
@@ -429,13 +450,17 @@ export type ScenarioNodeV4 = {
 /** Урок в ID-less дереве v4. */
 export type LessonNodeV4 = {
   ref?: string;
+  slug?: string;
   naturalKey?: string;
   title: string;
   description: string;
   published?: boolean;
   requiredTier?: ProgramRequiredTier;
+  /** Видимость урока. */
+  visibility?: ContentVisibilityV4;
   /** Ссылки на уроки-пререквизиты внутри файла. */
   prerequisiteRefs?: string[];
+  createdAt?: string;
   updatedAt?: string;
   /** Авторская идея урока (Markdown). */
   authoringIdea?: string;
@@ -450,15 +475,19 @@ export type LessonNodeV4 = {
 /** Программа в ID-less дереве v4. */
 export type ProgramNodeV4 = {
   ref?: string;
+  slug?: string;
   naturalKey?: string;
   title: string;
   description: string;
   published?: boolean;
   requiredTier?: ProgramRequiredTier;
+  /** Видимость программы. */
+  visibility?: ContentVisibilityV4;
   /** Ссылки на программы-пререквизиты внутри файла. */
   prerequisiteRefs?: string[];
   authoringIdea?: string;
   ideaUpdatedAt?: string;
+  createdAt?: string;
   updatedAt?: string;
   order?: number;
   /** Заглушка внешней программы (политика `placeholder`). */
@@ -475,10 +504,21 @@ export type CourseNodeV4 = {
   description: string;
   languagePair: LanguagePairV4;
   published: boolean;
+  /** Минимальный тариф доступа к курсу. */
+  requiredTier?: ProgramRequiredTier;
+  /** Видимость курса. */
+  visibility?: ContentVisibilityV4;
   /** Позиция курса в корневом каталоге; информационная. */
   order?: number;
+  createdAt?: string;
   updatedAt?: string;
+  /** Стабильный автор курса (логин, без DB ID). */
+  author?: SourceAuthorV4;
   authoring?: CourseAuthoring;
+  /** Markdown-идея курса (плоское поле import-DTO). */
+  authoringIdea?: string;
+  /** ISO 8601; серверное время последней правки идеи. */
+  ideaUpdatedAt?: string;
   practiceSettings?: CoursePracticeSettings;
   programs: ProgramNodeV4[];
 };

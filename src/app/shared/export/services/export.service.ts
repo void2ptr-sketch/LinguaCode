@@ -23,6 +23,7 @@ import type {
   ExportProgress,
   ExportResult,
   ExportScope,
+  ExportWarning,
 } from '../types';
 import { dedupeEntitiesById, toStringIds } from '../core/entity-ordering';
 import { AppLoggerService } from '../../logger/app-logger.service';
@@ -98,6 +99,8 @@ export class ExportService {
   readonly loading = signal(false);
   readonly progress = signal<ExportProgress>({ percent: 0, status: 'idle' });
   readonly error = signal<string | null>(null);
+  /** Нефатальные предупреждения последнего экспорта. */
+  readonly warnings = signal<readonly ExportWarning[]>([]);
 
   /**
    * Экспортирует сущность в указанный формат.
@@ -116,6 +119,7 @@ export class ExportService {
   ): Promise<ExportResult> {
     this.loading.set(true);
     this.error.set(null);
+    this.warnings.set([]);
     this.progress.set({ percent: 0, status: 'starting' });
 
     try {
@@ -146,7 +150,17 @@ export class ExportService {
       this.progress.set({ percent: 100, status: 'completed' });
       this.logger.info(`Export completed: ${result.fileName}`);
 
-      return result;
+      // Backend-предупреждения (course bundle) + локальная диагностика
+      // трансформера (v4 warnings) должны дойти до UI вместе.
+      const combinedWarnings: readonly ExportWarning[] = [
+        ...this.warnings(),
+        ...(result.warnings ?? []),
+      ];
+      if (combinedWarnings.length > 0) {
+        this.warnings.set(combinedWarnings);
+      }
+
+      return { ...result, warnings: combinedWarnings };
     } catch (error) {
       const message = this.getErrorMessage(error);
       this.error.set(message);
@@ -241,6 +255,7 @@ export class ExportService {
     switch (entityKind) {
       case 'course': {
         const bundle = await this.coursesApi.getBundle(entityId);
+        this.warnings.set(bundle.warnings ?? []);
         const lessons = dedupeEntitiesById(bundle.lessons);
         const bundleScenarios = this.normalizeBundleScenarios(bundle.scenarios);
         const bundleCards = this.normalizeBundleCards(bundle.cards);

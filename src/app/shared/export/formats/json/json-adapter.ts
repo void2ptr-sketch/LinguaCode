@@ -18,6 +18,7 @@ import type {
   ExportBundleVersion,
   ExportOptions,
   ExportResult,
+  ExportWarning,
 } from '../../../../shared/export/types';
 import type {
   CourseBundle,
@@ -41,6 +42,8 @@ export type JsonEnrichedContext = {
   version: ExportBundleVersion;
   /** Корневая сущность v3 (для имени файла). */
   rootEntity?: Record<string, unknown>;
+  /** Нефатальные предупреждения трансформации (v4). */
+  warnings?: ExportWarning[];
 };
 
 /**
@@ -65,6 +68,7 @@ export const JsonFormatAdapter: FormatAdapter<ExportResult> = {
     const { entities } = context;
     const version = options.bundleVersion ?? 'v4';
     const sourceAuthorId = options.sourceAuthorId;
+    const warnings: ExportWarning[] = [];
 
     // Преобразуем ExtractedEntities в CourseBundle
     let bundle: Record<string, unknown>;
@@ -96,7 +100,7 @@ export const JsonFormatAdapter: FormatAdapter<ExportResult> = {
         context.scope,
         context.entityKind,
         context.entityId,
-        { sourceAuthorId },
+        { sourceAuthorId, warnings },
       );
       bundle = v4Bundle as unknown as Record<string, unknown>;
       rootEntity = pickV4RootEntity(v4Bundle);
@@ -106,6 +110,7 @@ export const JsonFormatAdapter: FormatAdapter<ExportResult> = {
       bundle,
       version,
       rootEntity,
+      ...(warnings.length > 0 ? { warnings } : {}),
     } as JsonEnrichedContext;
 
     return context;
@@ -141,6 +146,7 @@ export const JsonFormatAdapter: FormatAdapter<ExportResult> = {
       format: 'json',
       blob,
       fileName,
+      ...(enriched.warnings && enriched.warnings.length > 0 ? { warnings: enriched.warnings } : {}),
     };
   },
 };

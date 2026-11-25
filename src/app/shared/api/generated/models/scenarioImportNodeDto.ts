@@ -23,6 +23,8 @@ export interface ScenarioImportNodeDto {
   createdAt?: string;
   updatedAt?: string;
   languagePairId?: number;
+  authoringIdea?: string;
+  ideaUpdatedAt?: string;
   description?: string;
   cardSource?: JsonNode;
   cardKeys?: string[];

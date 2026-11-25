@@ -1054,18 +1054,27 @@ export class ContentExplorerPageComponent implements OnInit {
     switch (event.action) {
       case 'pdf-without-hints': {
         const scope = this.buildExportScope(node);
-        await this.exportService.export(node.kind, node.id, 'pdf', { includeHints: false, scope });
+        const result = await this.exportService.export(node.kind, node.id, 'pdf', {
+          includeHints: false,
+          scope,
+        });
+        this.showExportWarnings(result.warnings);
         break;
       }
       case 'pdf-with-hints': {
         const scope = this.buildExportScope(node);
-        await this.exportService.export(node.kind, node.id, 'pdf', { includeHints: true, scope });
+        const result = await this.exportService.export(node.kind, node.id, 'pdf', {
+          includeHints: true,
+          scope,
+        });
+        this.showExportWarnings(result.warnings);
         break;
       }
       case 'json': {
         const scope = this.buildExportScope(node);
         try {
-          await this.exportService.exportEntityJson(node.kind, node.id, { scope });
+          const result = await this.exportService.exportEntityJson(node.kind, node.id, { scope });
+          this.showExportWarnings(result.warnings);
         } catch (error) {
           // ExportService уже выставил error() и показал error-toast.
           // Глотаем здесь, чтобы клик по кнопке не порождал unhandled rejection.
@@ -1087,6 +1096,23 @@ export class ContentExplorerPageComponent implements OnInit {
         break;
       }
     }
+  }
+
+  /**
+   * Показывает нефатальные предупреждения экспорта.
+   *
+   * @remarks
+   * Например, `COURSE_LANGUAGE_PAIR_MISSING`: бандл отдан, но v4-экспорт
+   * может упасть на обязательной языковой паре. Не скрываем такие сигналы.
+   */
+  private showExportWarnings(warnings?: readonly { code?: string; message?: string }[]): void {
+    if (!warnings || warnings.length === 0) {
+      return;
+    }
+    const text = warnings.map((warning) => warning.message || warning.code || 'EXPORT_WARNING');
+    this.snackBar.open(`Экспорт с предупреждениями: ${text.join('; ')}`, 'Закрыть', {
+      duration: 7000,
+    });
   }
 
   /**
@@ -1174,7 +1200,9 @@ export class ContentExplorerPageComponent implements OnInit {
       }
 
       const result = await this.importService.confirmImport(preview);
-      this.snackBar.open(`Импорт завершён: ${result.successCount} сущностей`, 'Закрыть', {
+      const warningsCount = result.warnings?.length ?? 0;
+      const suffix = warningsCount > 0 ? `, предупреждений: ${warningsCount}` : '';
+      this.snackBar.open(`Импорт завершён: ${result.successCount} сущностей${suffix}`, 'Закрыть', {
         duration: 5000,
       });
       await this.refreshAfterImport(node);
@@ -1266,7 +1294,9 @@ export class ContentExplorerPageComponent implements OnInit {
       rootTitle: preview.rootTitle,
       targetTitle: this.describeImportTarget(node, preview.target),
       mode: preview.mode,
-      warnings: (preview.warnings ?? []).map((warning) => warning.message).filter(Boolean),
+      warnings: (preview.warnings ?? [])
+        .map((warning) => warning.message || warning.code)
+        .filter((message): message is string => Boolean(message)),
       detached: preview.detached,
       dryRun: preview.dryRun,
     };

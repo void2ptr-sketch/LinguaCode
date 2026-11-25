@@ -32,47 +32,21 @@ import type {
   BackendCardUpdatePayload,
   BackendPaymentTier,
 } from './card-backend-dto.types';
+import { normalizeCardDifficulty, normalizeCardKind } from './card-enums';
 
 /**
  * Maps uppercase backend enum values to lowercase frontend CardKind.
  * Also handles already-lowercase frontend kinds (from mock data).
  */
 function mapCardKind(backendKind: BackendCardKind): Card['kind'] {
-  const map: Record<BackendCardKind, Card['kind']> = {
-    SELECT: 'select',
-    CODE_SELECT: 'code-select',
-    MEMORY: 'memory',
-    SYMBOL: 'symbol',
-    SOUND: 'sound',
-    TIMED: 'timed',
-    KEYBOARD: 'keyboard',
-    DRAW: 'draw',
-    TONE: 'tone',
-    READING: 'reading',
-    FLIP: 'flip',
-    CLOZE: 'cloze',
-    CODE_TRACE: 'code-trace',
-  };
-  // If already lowercase (frontend format from mock), return as-is
-  const lower = String(backendKind).toLowerCase();
-  if (lower === backendKind) {
-    return lower as Card['kind'];
-  }
-  return map[backendKind];
+  return normalizeCardKind(backendKind) ?? 'select';
 }
 
 /**
  * Maps uppercase backend difficulty to lowercase frontend difficulty.
  */
 function mapDifficulty(backendDiff: BackendCardDifficulty | null): CardDifficulty | undefined {
-  if (!backendDiff) return undefined;
-  const map: Record<BackendCardDifficulty, CardDifficulty> = {
-    BEGINNER: 'beginner',
-    INTERMEDIATE: 'intermediate',
-    ADVANCED: 'advanced',
-    EXPERT: 'expert',
-  };
-  return map[backendDiff];
+  return normalizeCardDifficulty(backendDiff);
 }
 
 /**

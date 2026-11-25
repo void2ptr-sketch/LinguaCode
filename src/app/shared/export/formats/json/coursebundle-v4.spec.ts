@@ -20,7 +20,7 @@ import type {
   ExtractedEntities,
   NormalizedEntity,
 } from '../../core/export-context';
-import type { ExportEntityKind } from '../../types';
+import type { ExportEntityKind, ExportWarning } from '../../types';
 import { parseCourseBundleRaw } from './json-serializers';
 import { transformToV4 } from './coursebundle-v4';
 
@@ -282,6 +282,186 @@ describe('transformToV4 — course root', () => {
     expect(collectIdKeys(bundle)).toEqual([]);
   });
 
+  it('сохраняет пользовательские *Id-ключи в practiceSettings и authoring', () => {
+    const richCourse = entity('course-1', 'course', {
+      ...course.data,
+      practiceSettings: {
+        mode: 'guided',
+        defaultLessonId: 'l1',
+        activeCourseId: 'course-1',
+      },
+      authoring: {
+        idea: '# idea',
+        status: 'draft',
+        lastErrorId: 'err-1',
+      },
+    });
+
+    const bundle = transformToV4(
+      makeEntities({ courses: [richCourse] }),
+      {},
+      undefined,
+      'course',
+      'course-1',
+    );
+
+    expect(bundle.course.practiceSettings).toEqual({
+      mode: 'guided',
+      defaultLessonId: 'l1',
+      activeCourseId: 'course-1',
+    });
+    expect((bundle.course.authoring as Record<string, unknown>)['lastErrorId']).toBe('err-1');
+  });
+
+  it('сохраняет authoring.status=materialized и не создаёт authoring для draft без идеи', () => {
+    const materialized = entity('course-1', 'course', {
+      ...course.data,
+      authoring: { idea: '# idea', status: 'materialized' },
+    });
+    const draftWithoutIdea = entity('course-1', 'course', {
+      ...course.data,
+      authoring: undefined,
+    });
+
+    const materializedBundle = transformToV4(
+      makeEntities({ courses: [materialized] }),
+      {},
+      undefined,
+      'course',
+      'course-1',
+    );
+    const draftBundle = transformToV4(
+      makeEntities({ courses: [draftWithoutIdea] }),
+      {},
+      undefined,
+      'course',
+      'course-1',
+    );
+
+    expect(materializedBundle.course.authoring?.status).toBe('materialized');
+    expect(draftBundle.course.authoring).toBeUndefined();
+  });
+
+  it('канонизирует kind/difficulty и не дублирует их в meta', () => {
+    const rawCard = entity('card-1', 'card', {
+      ...card1.data,
+      kind: 'SELECT',
+      difficulty: 'BEGINNER',
+      tags: ['basics'],
+      requiredTier: 'FREE',
+      published: true,
+      meta: {
+        knownLanguage: 'ru',
+        learningLanguage: 'zh',
+        difficulty: 'BEGINNER',
+        tags: ['basics'],
+        requiredTier: 'FREE',
+        published: true,
+        pinyin: null,
+        tones: null,
+      },
+    });
+
+    const bundle = transformToV4(
+      makeEntities({
+        courses: [course],
+        programs: [program],
+        lessons: [lesson1],
+        scenarios: [scenario1],
+        cards: [rawCard],
+      }),
+      {},
+      undefined,
+      'course',
+      'course-1',
+    );
+
+    const cardNode = bundle.course.programs[0].lessons[0].scenarios[0].cards[0];
+    expect(cardNode.kind).toBe('select');
+    expect(cardNode.difficulty).toBe('beginner');
+    expect(cardNode.tags).toEqual(['basics']);
+    expect(cardNode.requiredTier).toBe('FREE');
+    expect(cardNode.published).toBe(true);
+    expect(cardNode.meta).toEqual({
+      knownLanguage: 'ru',
+      learningLanguage: 'zh',
+      pinyin: null,
+      tones: null,
+    });
+    expect(cardNode.meta).not.toHaveProperty('difficulty');
+    expect(cardNode.meta).not.toHaveProperty('tags');
+    expect(cardNode.meta).not.toHaveProperty('published');
+    expect(cardNode.meta).not.toHaveProperty('requiredTier');
+  });
+
+  it('не протаскивает сырые content/dataJson/card_order в карточку', () => {
+    const rawCard = entity('card-1', 'card', {
+      ...card1.data,
+      content: JSON.stringify({ promptKnown: 'raw' }),
+      dataJson: { nested: true },
+      card_order: 5,
+    });
+
+    const bundle = transformToV4(
+      makeEntities({
+        courses: [course],
+        programs: [program],
+        lessons: [lesson1],
+        scenarios: [scenario1],
+        cards: [rawCard],
+      }),
+      {},
+      undefined,
+      'course',
+      'course-1',
+    );
+
+    const cardNode = bundle.course.programs[0].lessons[0].scenarios[0].cards[0];
+    expect(cardNode).not.toHaveProperty('content');
+    expect(cardNode).not.toHaveProperty('dataJson');
+    expect(cardNode).not.toHaveProperty('card_order');
+  });
+
+  it('не пишет authorId узлов, а импорт наследует автора курса', () => {
+    const programWithAuthor = entity('program-1', 'program', {
+      ...program.data,
+      authorId: 'other-author',
+    });
+    const lessonWithAuthor = entity('lesson-1', 'lesson', {
+      ...lesson1.data,
+      authorId: 'other-author',
+    });
+    const scenarioWithAuthor = entity('scenario-1', 'scenario', {
+      ...scenario1.data,
+      authorId: 'other-author',
+    });
+
+    const bundle = transformToV4(
+      makeEntities({
+        courses: [course],
+        programs: [programWithAuthor],
+        lessons: [lessonWithAuthor],
+        scenarios: [scenarioWithAuthor],
+        cards: [card1],
+      }),
+      {},
+      undefined,
+      'course',
+      'course-1',
+    );
+
+    expect(collectIdKeys(bundle)).toEqual([]);
+    expect(bundle.course.programs[0]).not.toHaveProperty('authorId');
+    expect(bundle.course.programs[0].lessons[0]).not.toHaveProperty('authorId');
+    expect(bundle.course.programs[0].lessons[0].scenarios[0]).not.toHaveProperty('authorId');
+
+    const imported = importCourseBundleV4(bundle);
+    expect(imported.courses[0].authorId).toBe('author-1');
+    expect(imported.programs[0].authorId).toBe('author-1');
+    expect(imported.lessons[0].authorId).toBe('author-1');
+    expect(imported.scenarios[0].authorId).toBe('author-1');
+  });
+
   it('переводит prerequisites в ref, внешние — в externalReferences', () => {
     const bundle = transformToV4(fullEntities(), {}, undefined, 'course', 'course-1');
 
@@ -318,6 +498,118 @@ describe('transformToV4 — course root', () => {
 
     expect(scenario.cardSource).toEqual({ mode: 'fixed' });
     expect(scenario.cards).toHaveLength(1);
+  });
+
+  it('заполняет lossless-поля этапа A и берёт автора из course.author.login', () => {
+    const createdAt = '2026-01-01T00:00:00.000Z';
+    const richCourse = entity('course-1', 'course', {
+      ...course.data,
+      author: { login: 'alice' },
+      requiredTier: 'STARTER',
+      createdAt,
+      visibility: 'PRIVATE',
+      authoringIdea: '# Course idea',
+      ideaUpdatedAt: createdAt,
+    });
+    const richProgram = entity('program-1', 'program', {
+      ...program.data,
+      slug: 'program-slug',
+      createdAt,
+      visibility: 'UNLISTED',
+      order: 3,
+    });
+    const richLesson = entity('lesson-1', 'lesson', {
+      ...lesson1.data,
+      slug: 'lesson-slug',
+      createdAt,
+      visibility: 'PRIVATE',
+      order: 4,
+      prerequisiteLessonIds: '["lesson-2"]',
+    });
+    const richScenario = entity('scenario-1', 'scenario', {
+      ...scenario1.data,
+      slug: 'scenario-slug',
+      createdAt,
+      visibility: 'PUBLIC',
+      order: 5,
+    });
+    const richCard = entity('card-1', 'card', {
+      ...card1.data,
+      createdAt,
+      authoringIdea: '# Card idea',
+      ideaUpdatedAt: createdAt,
+    });
+
+    const bundle = transformToV4(
+      makeEntities({
+        courses: [richCourse],
+        programs: [richProgram, program2],
+        lessons: [richLesson, lesson2],
+        scenarios: [richScenario],
+        cards: [richCard],
+      }),
+      {},
+      undefined,
+      'course',
+      'course-1',
+    );
+
+    expect(bundle.sourceAuthor).toEqual({ login: 'alice' });
+    expect(bundle.course.author).toEqual({ login: 'alice' });
+    expect(bundle.course.requiredTier).toBe('STARTER');
+    expect(bundle.course.createdAt).toBe(createdAt);
+    expect(bundle.course.visibility).toBe('PRIVATE');
+    expect(bundle.course.authoringIdea).toBe('# Course idea');
+    expect(bundle.course.ideaUpdatedAt).toBe(createdAt);
+
+    const programNode = bundle.course.programs[0];
+    expect(programNode.slug).toBe('program-slug');
+    expect(programNode.createdAt).toBe(createdAt);
+    expect(programNode.visibility).toBe('UNLISTED');
+    expect(programNode.order).toBe(3);
+
+    const lessonNode = programNode.lessons[0];
+    expect(lessonNode.slug).toBe('lesson-slug');
+    expect(lessonNode.createdAt).toBe(createdAt);
+    expect(lessonNode.visibility).toBe('PRIVATE');
+    expect(lessonNode.order).toBe(4);
+    // JSON-строка prerequisites парсится в ref.
+    expect(lessonNode.prerequisiteRefs).toEqual(['p0/l1']);
+
+    const scenarioNode = lessonNode.scenarios[0];
+    expect(scenarioNode.slug).toBe('scenario-slug');
+    expect(scenarioNode.createdAt).toBe(createdAt);
+    expect(scenarioNode.visibility).toBe('PUBLIC');
+    expect(scenarioNode.order).toBe(5);
+
+    const cardNode = scenarioNode.cards[0];
+    expect(cardNode.createdAt).toBe(createdAt);
+    expect(cardNode.authoringIdea).toBe('# Card idea');
+    expect(cardNode.ideaUpdatedAt).toBe(createdAt);
+  });
+
+  it('берёт course.authoringIdea из nested authoring, если flat-поля нет', () => {
+    const ideaUpdatedAt = '2026-01-01T00:00:00.000Z';
+    const legacyCourse = entity('course-1', 'course', {
+      ...course.data,
+      authoring: {
+        idea: '# Nested course idea',
+        status: 'materialized',
+        ideaUpdatedAt,
+      },
+    });
+
+    const bundle = transformToV4(
+      makeEntities({ courses: [legacyCourse] }),
+      {},
+      undefined,
+      'course',
+      'course-1',
+    );
+
+    expect(bundle.course.authoringIdea).toBe('# Nested course idea');
+    expect(bundle.course.ideaUpdatedAt).toBe(ideaUpdatedAt);
+    expect(bundle.course.authoring?.idea).toBe('# Nested course idea');
   });
 });
 
@@ -374,6 +666,85 @@ describe('transformToV4 — criteria', () => {
       resolvable: false,
     });
     expect(collectIdKeys(bundle)).toEqual([]);
+  });
+});
+
+describe('transformToV4 — warnings', () => {
+  it('сообщает о вырезанных структурных фильтрах criteria', () => {
+    const criteriaScenario = entity('scenario-c', 'scenario', {
+      id: 'scenario-c',
+      lessonId: 'lesson-1',
+      title: 'Динамическая подборка',
+      description: '',
+      cardSource: {
+        mode: 'criteria',
+        criteria: {
+          courseId: 'course-1',
+          programId: 'program-1',
+          lessonId: 'lesson-1',
+          scenarioId: 'scenario-c',
+          page: { offset: 0, limit: 10 },
+          query: 'foo',
+        },
+      },
+      published: true,
+      order: 0,
+    });
+    const warnings: ExportWarning[] = [];
+
+    transformToV4(
+      makeEntities({
+        courses: [course],
+        programs: [program],
+        lessons: [lesson1],
+        scenarios: [criteriaScenario],
+        cards: [],
+      }),
+      {},
+      undefined,
+      'course',
+      'course-1',
+      { warnings },
+    );
+
+    const warning = warnings.find((item) => item.code === 'CRITERIA_STRUCTURAL_FILTERS_DROPPED');
+    expect(warning).toBeDefined();
+    expect(warning?.message).toContain('courseId');
+    expect(warning?.message).toContain('page');
+  });
+
+  it('сообщает о fallback автора из числового authorId', () => {
+    const warnings: ExportWarning[] = [];
+    transformToV4(fullEntities(), {}, undefined, 'course', 'course-1', { warnings });
+
+    expect(warnings.map((item) => item.code)).toContain('AUTHOR_LOGIN_FALLBACK');
+  });
+
+  it('сообщает о наследовании авторства узлов ниже курса', () => {
+    const warnings: ExportWarning[] = [];
+    const programWithAuthor = entity('program-1', 'program', {
+      ...program.data,
+      authorId: 'other-author',
+    });
+
+    transformToV4(
+      makeEntities({
+        courses: [course],
+        programs: [programWithAuthor],
+        lessons: [lesson1],
+        scenarios: [scenario1],
+        cards: [card1],
+      }),
+      {},
+      undefined,
+      'course',
+      'course-1',
+      { warnings },
+    );
+
+    const inherited = warnings.filter((item) => item.code === 'NODE_AUTHOR_INHERITED');
+    expect(inherited).toHaveLength(1);
+    expect(inherited[0].message).toContain('other-author');
   });
 });
 
@@ -451,7 +822,7 @@ describe('validateCourseBundleV4', () => {
     expect(result.errors.some((error) => error.startsWith('V4_LANGUAGE_PAIR_INVALID'))).toBe(true);
   });
 
-  it('отклоняет ID-поля на любой глубине', () => {
+  it('отклоняет ID-поля на доменных уровнях', () => {
     const bundle = validBundle() as unknown as {
       course: Record<string, unknown> & { programs: Record<string, unknown>[] };
     };
@@ -464,6 +835,37 @@ describe('validateCourseBundleV4', () => {
     expect(
       result.errors.some((error) => error.startsWith('V4_ID_FIELD: course.programs[0].courseId')),
     ).toBe(true);
+  });
+
+  it('не считает ID-поля внутри practiceSettings/authoring нарушением', () => {
+    const bundle = validBundle();
+    bundle.course.practiceSettings = {
+      defaultLessonId: 'l1',
+      activeCourseId: 'course-1',
+    } as unknown as typeof bundle.course.practiceSettings;
+    bundle.course.authoring = {
+      idea: '# idea',
+      status: 'draft',
+      lastErrorId: 'err-1',
+    } as unknown as typeof bundle.course.authoring;
+
+    const result = validateCourseBundleV4(bundle);
+    expect(result.errors).toEqual([]);
+    expect(result.valid).toBe(true);
+  });
+
+  it('отклоняет неканонический kind и difficulty карточки', () => {
+    const bundle = validBundle();
+    const card = bundle.course.programs[0].lessons[0].scenarios[0].cards[0];
+    (card as unknown as Record<string, unknown>)['kind'] = 'SELECT';
+    (card as unknown as Record<string, unknown>)['difficulty'] = 'BEGINNER';
+
+    const result = validateCourseBundleV4(bundle);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((error) => error.startsWith('V4_INVALID_CARD_KIND'))).toBe(true);
+    expect(result.errors.some((error) => error.startsWith('V4_INVALID_CARD_DIFFICULTY'))).toBe(
+      true,
+    );
   });
 
   it('отклоняет dangling prerequisite ref', () => {
@@ -496,6 +898,59 @@ describe('validateCourseBundleV4', () => {
     const result = validateCourseBundleV4(bundle);
     expect(result.valid).toBe(false);
     expect(result.errors.some((error) => error.startsWith('V4_INVALID_CRITERIA'))).toBe(true);
+  });
+
+  it('отклоняет дубликат slug в файле', () => {
+    const bundle = validBundle();
+    bundle.course.programs[0].slug = 'same-slug';
+    bundle.course.programs[1].slug = 'same-slug';
+
+    const result = validateCourseBundleV4(bundle);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((error) => error.startsWith('V4_DUPLICATE_SLUG'))).toBe(true);
+  });
+
+  it('отклоняет невалидный timestamp', () => {
+    const bundle = validBundle();
+    bundle.course.createdAt = 'not-a-date';
+
+    const result = validateCourseBundleV4(bundle);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((error) => error.startsWith('V4_INVALID_TIMESTAMP'))).toBe(true);
+  });
+
+  it('требует slug или title у externalReferences', () => {
+    const bundle = validBundle();
+    bundle.externalReferences = [
+      {
+        kind: 'program',
+        title: '',
+        relation: 'prerequisiteProgram',
+        fromRef: 'p0',
+      },
+    ];
+
+    const result = validateCourseBundleV4(bundle);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((error) => error.startsWith('V4_INVALID_EXTERNAL_REF'))).toBe(true);
+  });
+
+  it('разрешает dangling ref при наличии externalReferences', () => {
+    const bundle = validBundle();
+    bundle.course.programs[0].prerequisiteRefs = ['external-program'];
+    bundle.externalReferences = [
+      {
+        kind: 'program',
+        slug: 'external-program',
+        title: 'external-program',
+        relation: 'prerequisiteProgram',
+        fromRef: 'p0',
+      },
+    ];
+
+    const result = validateCourseBundleV4(bundle);
+    expect(result.valid).toBe(true);
+    expect(result.errors).toEqual([]);
   });
 });
 

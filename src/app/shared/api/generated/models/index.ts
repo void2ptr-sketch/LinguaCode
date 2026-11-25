@@ -8,6 +8,7 @@
 export * from './adminSetTierRequest';
 export * from './adminSetTierRequestRequiredTier';
 export * from './authLoginRequest';
+export * from './authorRef';
 export * from './authRefreshRequest';
 export * from './authResponse';
 export * from './behaviorGetSnapshotParams';

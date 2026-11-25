@@ -10,16 +10,25 @@ import type {
 } from '../model';
 import type { ApiResponse, ApiListResponse } from '../../../shared/api/api.types';
 import { buildApiUrl } from '../../../shared/api/api-url';
+import { CoursesService } from '../../../shared/api/generated/courses';
+import type { CourseExportResponse } from '../../../shared/api/generated/models';
 import { buildCourseSearchParams } from './mock/courses-api.params.utils';
 import type {
   CourseCatalogPort,
   CourseExportBundle,
   CourseExportCourse,
+  CourseExportWarning,
   CourseWritePayload,
 } from '../repository/course-catalog.port';
 import { AuthStore } from '../../auth/services/auth.store';
+import type { Card, CardIndexMetaOverride } from '../../card/model';
+import { CardBackendAdapter } from '../../card/model/card-backend-adapter';
+import type { BackendCardDto } from '../../card/model/card-backend-dto.types';
 import type { ContentLanguage } from '../../card/model/card-index.types';
+import type { Program } from '../../program/model';
+import type { Scenario } from '../../scenario/model';
 import { buildCourseAuthoringFromApi } from '../utils/course-authoring.utils';
+import type { Lesson } from '../model';
 import { LanguagePairsApiService } from '../../language-pair/api';
 import type { LanguagePair } from '../../language-pair/model/language-pair.types';
 import { formatLanguagePair } from '../../language-pair/utils/language-pair.utils';
@@ -86,6 +95,76 @@ function serializePracticeSettings(value: unknown): string | undefined {
   return typeof value === 'string' ? value : JSON.stringify(value);
 }
 
+/** Payload бандла: generated-ответ + legacy `cardIndexMeta`. */
+type ExportBundlePayload = CourseExportResponse & {
+  cardIndexMeta?: Record<string, CardIndexMetaOverride>;
+};
+
+/** Разворачивает `{ data: ... }`-обёртку, если backend/mock её прислал. */
+function unwrapExportResponse(response: unknown): ExportBundlePayload {
+  if (
+    response &&
+    typeof response === 'object' &&
+    'data' in response &&
+    (response as { data?: unknown }).data &&
+    typeof (response as { data: unknown }).data === 'object'
+  ) {
+    return (response as { data: ExportBundlePayload }).data;
+  }
+  return response as ExportBundlePayload;
+}
+
+/** Извлекает непустую строку (числовые backend-ID приводятся к строке). */
+function asString(value: unknown): string | undefined {
+  if (typeof value === 'string') {
+    return value.length > 0 ? value : undefined;
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return String(value);
+  }
+  return undefined;
+}
+
+/** Извлекает число. */
+function asNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
+/** Извлекает boolean. */
+function asBoolean(value: unknown): boolean | undefined {
+  return typeof value === 'boolean' ? value : undefined;
+}
+
+/** Приводит ID-массив (массив, JSON-строка, comma-separated) к `string[]`. */
+function normalizeIdArray(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.filter((item) => item !== null && item !== undefined).map((item) => String(item));
+  }
+
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed.length === 0) {
+      return [];
+    }
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed: unknown = JSON.parse(trimmed);
+        return Array.isArray(parsed)
+          ? parsed.filter((item) => item !== null && item !== undefined).map((item) => String(item))
+          : [];
+      } catch {
+        return [];
+      }
+    }
+    return trimmed
+      .split(',')
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+  }
+
+  return [];
+}
+
 export type {
   CourseWritePayload,
   LessonWritePayload,
@@ -104,6 +183,7 @@ export type {
 @Injectable({ providedIn: 'root' })
 export class CoursesApiService implements CourseCatalogPort {
   private readonly http = inject(HttpClient);
+  private readonly coursesService = inject(CoursesService);
   private readonly authStore = inject(AuthStore);
   private readonly languagePairsApi = inject(LanguagePairsApiService);
   private readonly logger = inject(AppLoggerService);
@@ -516,9 +596,13 @@ export class CoursesApiService implements CourseCatalogPort {
    * ```
    */
   async getBundle(courseId: string): Promise<CourseExportBundle> {
-    const data = await firstValueFrom(
-      this.http.get<ApiResponse<CourseExportBundle>>(buildApiUrl(`/courses/${courseId}/bundle`)),
-    ).then((response) => response.data);
+    // Generated endpoint типизирует ответ как `CourseExportResponse`. Реальный
+    // backend и mock-интерсептор могут оборачивать payload в `{ data }`,
+    // поэтому поддерживаем обе формы.
+    const response = await firstValueFrom(
+      this.coursesService.coursesGetBundle(courseId as unknown as number),
+    );
+    const data = unwrapExportResponse(response);
 
     const courses = await Promise.all(
       (data.courses ?? []).map((course) =>
@@ -526,7 +610,295 @@ export class CoursesApiService implements CourseCatalogPort {
       ),
     );
 
-    return { ...data, courses };
+    const rawPrograms = (data.programs ?? []) as unknown as readonly Record<string, unknown>[];
+    const rawScenarios = (data.scenarios ?? []) as unknown as readonly Record<string, unknown>[];
+    const rawLessons = this.flattenBundleLessons(data.lessons, rawPrograms);
+
+    const lessons = this.normalizeBundleLessons(rawLessons);
+    const programs = this.normalizeBundlePrograms(rawPrograms, lessons);
+    const scenarios = this.normalizeBundleScenarios(rawScenarios, lessons, programs);
+    const lessonsWithScenarios = this.fillLessonScenarioIds(lessons, scenarios);
+    const programsWithLessons = this.fillProgramLessonIds(programs, lessonsWithScenarios);
+    const cards = this.normalizeBundleCards(
+      (data.cards ?? []) as unknown as readonly Record<string, unknown>[],
+    );
+
+    return {
+      courses,
+      programs: programsWithLessons,
+      lessons: lessonsWithScenarios,
+      scenarios,
+      cards,
+      cardIndexMeta: data.cardIndexMeta,
+      warnings: (data.warnings ?? []) as readonly CourseExportWarning[],
+    };
+  }
+
+  /**
+   * Возвращает плоский список уроков.
+   *
+   * @remarks
+   * `CourseExportResponse` содержит flat `lessons[]`; если backend отдал
+   * только вложенные `programs[].lessons`, разворачиваем их здесь, чтобы
+   * exporter не потерял иерархию.
+   */
+  private flattenBundleLessons(
+    flatLessons: readonly unknown[] | undefined,
+    rawPrograms: readonly Record<string, unknown>[],
+  ): readonly Record<string, unknown>[] {
+    if (flatLessons && flatLessons.length > 0) {
+      return flatLessons as unknown as readonly Record<string, unknown>[];
+    }
+
+    const nested: Record<string, unknown>[] = [];
+    for (const program of rawPrograms) {
+      const lessons = program['lessons'];
+      if (Array.isArray(lessons)) {
+        for (const lesson of lessons) {
+          if (lesson && typeof lesson === 'object') {
+            nested.push(lesson as Record<string, unknown>);
+          }
+        }
+      }
+    }
+    return nested;
+  }
+
+  /**
+   * Нормализует программы бандла.
+   *
+   * @remarks
+   * `ProgramExport` не содержит `lessonIds` — список уроков выводится из
+   * `programId` уроков (flat-массив бандла) либо заполняется позже.
+   */
+  private normalizeBundlePrograms(
+    rawPrograms: readonly Record<string, unknown>[],
+    lessons: readonly Lesson[],
+  ): readonly Program[] {
+    return rawPrograms.map((raw, index) => {
+      const record = { ...raw };
+      const id = asString(record['id']) ?? `program-${index}`;
+      const lessonIds = normalizeIdArray(record['lessonIds']);
+      const derivedLessonIds = lessons
+        .filter((lesson) => String(lesson.programId) === id)
+        .map((lesson) => lesson.id);
+
+      return {
+        ...record,
+        id,
+        courseId: asString(record['courseId']) ?? '',
+        title: asString(record['title']) ?? '',
+        description:
+          asString(record['description']) ?? asString(record['programDescription']) ?? '',
+        slug: asString(record['slug']),
+        lessonIds: lessonIds.length > 0 ? lessonIds : derivedLessonIds,
+        order: asNumber(record['order']) ?? index,
+        requiredTier: record['requiredTier'] as Program['requiredTier'],
+        published: asBoolean(record['published']),
+        createdAt: asString(record['createdAt']),
+        updatedAt: asString(record['updatedAt']) ?? '',
+        visibility: record['visibility'] as Program['visibility'],
+        prerequisiteProgramIds: normalizeIdArray(record['prerequisiteProgramIds']),
+        authorId: asString(record['authorId']),
+        authoringIdea: asString(record['authoringIdea']),
+        ideaUpdatedAt: asString(record['ideaUpdatedAt']),
+      } as Program;
+    });
+  }
+
+  /** Нормализует уроки бандла (`prerequisiteLessonIds` может быть JSON-строкой). */
+  private normalizeBundleLessons(
+    rawLessons: readonly Record<string, unknown>[],
+  ): readonly Lesson[] {
+    return rawLessons.map((raw, index) => {
+      const record = { ...raw };
+      return {
+        ...record,
+        id: asString(record['id']) ?? `lesson-${index}`,
+        programId: asString(record['programId']) ?? '',
+        courseId: asString(record['courseId']),
+        title: asString(record['title']) ?? '',
+        description: asString(record['description']) ?? asString(record['lessonDescription']) ?? '',
+        slug: asString(record['slug']),
+        scenarioIds: normalizeIdArray(record['scenarioIds']),
+        prerequisiteLessonIds: normalizeIdArray(record['prerequisiteLessonIds']),
+        order: asNumber(record['order']) ?? index,
+        published: asBoolean(record['published']),
+        requiredTier: record['requiredTier'] as Lesson['requiredTier'],
+        createdAt: asString(record['createdAt']),
+        updatedAt: asString(record['updatedAt']) ?? '',
+        visibility: record['visibility'] as Lesson['visibility'],
+        authorId: asString(record['authorId']),
+        authoringIdea: asString(record['authoringIdea']),
+        ideaUpdatedAt: asString(record['ideaUpdatedAt']),
+      } as Lesson;
+    });
+  }
+
+  /**
+   * Нормализует сценарии бандла.
+   *
+   * @remarks
+   * `ScenarioExport` не содержит `lessonId`: связь восстанавливается по
+   * `lesson.scenarioIds`. `cardSource` приходит JSON-строкой.
+   */
+  private normalizeBundleScenarios(
+    rawScenarios: readonly Record<string, unknown>[],
+    lessons: readonly Lesson[],
+    programs: readonly Program[],
+  ): readonly Scenario[] {
+    const lessonByScenarioId = new Map<string, Lesson>();
+    for (const lesson of lessons) {
+      for (const scenarioId of lesson.scenarioIds) {
+        lessonByScenarioId.set(String(scenarioId), lesson);
+      }
+    }
+
+    const programById = new Map(programs.map((program) => [String(program.id), program]));
+
+    return rawScenarios.map((raw, index) => {
+      const record = { ...raw };
+      const id = asString(record['id']) ?? `scenario-${index}`;
+      const lesson = lessonByScenarioId.get(id);
+      const lessonId = asString(record['lessonId']) ?? lesson?.id;
+      const program =
+        (lesson?.programId ? programById.get(String(lesson.programId)) : undefined) ??
+        (asString(record['programId'])
+          ? programById.get(asString(record['programId'])!)
+          : undefined);
+
+      return {
+        ...record,
+        id,
+        title: asString(record['title']) ?? '',
+        description:
+          asString(record['description']) ?? asString(record['scenarioDescription']) ?? '',
+        slug: asString(record['slug']),
+        authorId: asString(record['authorId']) ?? '',
+        cardSource: this.parseCardSource(record['cardSource']) as Scenario['cardSource'],
+        published: asBoolean(record['published']) ?? false,
+        requiredTier: record['requiredTier'] as Scenario['requiredTier'],
+        order: asNumber(record['order']) ?? index,
+        createdAt: asString(record['createdAt']),
+        updatedAt: asString(record['updatedAt']) ?? '',
+        visibility: record['visibility'] as Scenario['visibility'],
+        courseId: asString(record['courseId']) ?? program?.courseId ?? lesson?.courseId,
+        programId: asString(record['programId']) ?? program?.id ?? lesson?.programId,
+        lessonId,
+        authoringIdea: asString(record['authoringIdea']),
+        ideaUpdatedAt: asString(record['ideaUpdatedAt']),
+      } as Scenario;
+    });
+  }
+
+  /** Заполняет `scenarioIds` уроков из нормализованных сценариев. */
+  private fillLessonScenarioIds(
+    lessons: readonly Lesson[],
+    scenarios: readonly Scenario[],
+  ): readonly Lesson[] {
+    return lessons.map((lesson) => {
+      if (lesson.scenarioIds.length > 0) {
+        return lesson;
+      }
+      const scenarioIds = scenarios
+        .filter((scenario) => String(scenario.lessonId) === String(lesson.id))
+        .sort((left, right) => (left.order ?? 0) - (right.order ?? 0))
+        .map((scenario) => scenario.id);
+      return scenarioIds.length > 0 ? { ...lesson, scenarioIds } : lesson;
+    });
+  }
+
+  /** Заполняет `lessonIds` программ из нормализованных уроков. */
+  private fillProgramLessonIds(
+    programs: readonly Program[],
+    lessons: readonly Lesson[],
+  ): readonly Program[] {
+    return programs.map((program) => {
+      if ((program.lessonIds?.length ?? 0) > 0) {
+        return program;
+      }
+      const lessonIds = lessons
+        .filter((lesson) => String(lesson.programId) === String(program.id))
+        .sort((left, right) => left.order - right.order)
+        .map((lesson) => lesson.id);
+      return lessonIds.length > 0 ? { ...program, lessonIds } : program;
+    });
+  }
+
+  /**
+   * Нормализует карточки бандла.
+   *
+   * @remarks
+   * Backend `CardExport` использует `content` (JSONB-строку), mock — доменную
+   * форму. Backend-форма определяется по `content`/UPPER_CASE `kind` и
+   * прогоняется через `CardBackendAdapter`.
+   */
+  private normalizeBundleCards(rawCards: readonly Record<string, unknown>[]): readonly Card[] {
+    if (rawCards.length === 0) {
+      return [];
+    }
+
+    const first = rawCards[0];
+    const kind = first['kind'];
+    const isBackendDto =
+      typeof first['content'] === 'string' ||
+      (typeof kind === 'string' && kind === kind.toUpperCase() && kind !== kind.toLowerCase());
+
+    if (!isBackendDto) {
+      return rawCards as unknown as readonly Card[];
+    }
+
+    const dtos = rawCards.map((card) => ({
+      ...card,
+      dataJson: card['content'] ?? card['dataJson'],
+      authorId: card['authorId'] ?? 0,
+      requiredTier: card['requiredTier'] ?? 'FREE',
+      tags: card['tags'] ?? '[]',
+      difficulty: card['difficulty'] ?? null,
+    })) as unknown as BackendCardDto[];
+
+    return CardBackendAdapter.toCards(dtos);
+  }
+
+  /**
+   * Парсит `cardSource` (JSON-строка, режим-строка или объект) в объект.
+   *
+   * @remarks
+   * `ScenarioExport.cardSource` — JSONB-строка; mock/legacy отдают объект.
+   */
+  private parseCardSource(value: unknown): Record<string, unknown> {
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      try {
+        const parsed: unknown = JSON.parse(trimmed);
+        if (parsed && typeof parsed === 'object') {
+          return this.normalizeCardSourceIds(parsed as Record<string, unknown>);
+        }
+        if (typeof parsed === 'string') {
+          return { mode: parsed };
+        }
+      } catch {
+        // Не JSON — возможно, backend прислал просто режим.
+      }
+
+      if (trimmed === 'fixed' || trimmed === 'criteria' || trimmed === 'snapshot') {
+        return { mode: trimmed };
+      }
+
+      return { mode: 'fixed', cardIds: [] };
+    }
+
+    if (value && typeof value === 'object') {
+      return this.normalizeCardSourceIds(value as Record<string, unknown>);
+    }
+
+    return { mode: 'fixed', cardIds: [] };
+  }
+
+  /** Приводит `cardIds` внутри `cardSource` к строкам. */
+  private normalizeCardSourceIds(source: Record<string, unknown>): Record<string, unknown> {
+    if (!Array.isArray(source['cardIds'])) return source;
+    return { ...source, cardIds: normalizeIdArray(source['cardIds']) };
   }
 
   /**

@@ -62,6 +62,27 @@ export type ExportOptions = {
   [key: string]: unknown;
 };
 
+/**
+ * Нефатальное предупреждение экспорта.
+ *
+ * @remarks
+ * Источник — `warnings` бандла курса (например,
+ * `COURSE_LANGUAGE_PAIR_MISSING`) либо локальные предупреждения pipeline.
+ *
+ * Локальные коды v4-трансформера:
+ * - `CRITERIA_STRUCTURAL_FILTERS_DROPPED`;
+ * - `AUTHOR_LOGIN_FALLBACK`;
+ * - `NODE_AUTHOR_INHERITED`.
+ */
+export type ExportWarning = {
+  /** Машиночитаемый код. */
+  code?: string;
+  /** ID курса, к которому относится предупреждение. */
+  courseId?: number;
+  /** Человекочитаемое сообщение (если backend его прислал). */
+  message?: string;
+};
+
 /** Результат экспорта. */
 export type ExportResult = {
   /** Формат результата. */
@@ -70,6 +91,8 @@ export type ExportResult = {
   blob: Blob;
   /** Имя файла для сохранения. */
   fileName: string;
+  /** Нефатальные предупреждения, которые нужно показать пользователю. */
+  warnings?: readonly ExportWarning[];
 };
 
 /** Прогресс крупного экспорта. */

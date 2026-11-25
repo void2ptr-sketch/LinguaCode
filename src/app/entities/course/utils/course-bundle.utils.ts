@@ -1,4 +1,5 @@
 import type { Card } from '../../card/model';
+import { isCardDifficulty, isCardKind } from '../../card/model/card-enums';
 import type { Lesson } from '../model';
 import type { Program } from '../../program/model';
 import type { Scenario } from '../../scenario/model';
@@ -362,12 +363,22 @@ export function validateCourseBundle(bundle: CourseBundleTyped): CourseBundleVal
 /** Грамматика file-local ref. */
 const V4_REF_RE = /^[A-Za-z0-9][A-Za-z0-9._~-]*(\/[A-Za-z0-9][A-Za-z0-9._~-]*)*$/;
 
-/** Запрещённые ID-подобные ключи. */
-const V4_ID_FIELD_RE = /^id$|Id$/;
+/** Запрещённые ID-подобные ключи на доменных уровнях. */
+const V4_ID_FIELD_RE = /^id$|Id$|Ids$/;
+
+/** ISO 8601 timestamp (допускается `Z` или числовой offset). */
+const ISO_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 /** Ошибка с путём до поля. */
 function v4Error(code: string, path: string, message?: string): string {
   return message ? `${code}: ${path} — ${message}` : `${code}: ${path}`;
+}
+
+/** Проверяет, что timestamp — валидная ISO 8601-строка. */
+function isIsoTimestamp(value: unknown): boolean {
+  return (
+    typeof value === 'string' && ISO_TIMESTAMP_RE.test(value) && !Number.isNaN(Date.parse(value))
+  );
 }
 
 /**
@@ -387,18 +398,20 @@ export function validateCourseBundleV4(bundle: CourseBundleV4): CourseBundleVali
     errors.push('Отсутствует дата экспорта');
   }
 
-  // 1. Рекурсивный запрет ID-полей.
-  const idPaths: string[] = [];
-  collectV4IdFieldPaths(bundle, '', idPaths);
-  for (const path of idPaths) {
+  // 1. Запрет ID-полей только на доменных уровнях. JSONB
+  //    (`practiceSettings`, `authoring`, `cardSource.criteria`), `meta`
+  //    и kind-specific поля карточки могут содержать пользовательские
+  //    ключи вроде `defaultLessonId` — это не нарушение контракта.
+  for (const path of collectV4DomainIdFieldPaths(bundle)) {
     errors.push(v4Error('V4_ID_FIELD', path));
   }
 
-  // 2. Сбор и проверка ref (уникальность + грамматика).
+  // 2. Сбор и проверка ref (уникальность + грамматика), slug и timestamps.
   const allRefs = new Set<string>();
   const duplicateRefs = new Set<string>();
-  const programNodes: { node: ProgramNodeV4; path: string }[] = [];
-  const lessonNodes: { node: LessonNodeV4; path: string }[] = [];
+  const slugPaths = new Map<string, string>();
+  const programNodes: { node: ProgramNodeV4; path: string; ref: string }[] = [];
+  const lessonNodes: { node: LessonNodeV4; path: string; ref: string }[] = [];
 
   const registerRef = (explicit: string | undefined, fallback: string, path: string): string => {
     const ref = explicit ?? fallback;
@@ -413,8 +426,36 @@ export function validateCourseBundleV4(bundle: CourseBundleV4): CourseBundleVali
     return ref;
   };
 
+  const registerSlug = (slug: string | undefined, path: string): void => {
+    if (!slug) return;
+    const existingPath = slugPaths.get(slug);
+    if (existingPath !== undefined) {
+      errors.push(v4Error('V4_DUPLICATE_SLUG', path, slug));
+      return;
+    }
+    slugPaths.set(slug, path);
+  };
+
+  const checkTimestamp = (value: unknown, path: string): void => {
+    if (value === undefined || value === null) return;
+    if (!isIsoTimestamp(value)) {
+      errors.push(v4Error('V4_INVALID_TIMESTAMP', path));
+    }
+  };
+
   const collectCard = (card: CardNodeV4, fallbackRef: string, path: string): void => {
     registerRef(card.ref, fallbackRef, path);
+    registerSlug(card.slug ?? card.naturalKey, path);
+    checkTimestamp(card.createdAt, `${path}.createdAt`);
+    checkTimestamp(card.updatedAt, `${path}.updatedAt`);
+    if (!isCardKind(card.kind)) {
+      errors.push(v4Error('V4_INVALID_CARD_KIND', `${path}.kind`, String(card.kind)));
+    }
+    if (card.difficulty !== undefined && !isCardDifficulty(card.difficulty)) {
+      errors.push(
+        v4Error('V4_INVALID_CARD_DIFFICULTY', `${path}.difficulty`, String(card.difficulty)),
+      );
+    }
     if (card.placeholder !== true) {
       if (!card.meta) {
         errors.push(v4Error('V4_META_REQUIRED', `${path}.meta`));
@@ -431,6 +472,9 @@ export function validateCourseBundleV4(bundle: CourseBundleV4): CourseBundleVali
 
   const collectScenario = (scenario: ScenarioNodeV4, fallbackRef: string, path: string): void => {
     const scenarioRef = registerRef(scenario.ref, fallbackRef, path);
+    registerSlug(scenario.slug ?? scenario.naturalKey, path);
+    checkTimestamp(scenario.createdAt, `${path}.createdAt`);
+    checkTimestamp(scenario.updatedAt, `${path}.updatedAt`);
     const source = scenario.cardSource;
     if (source.mode === 'criteria' && source.resolvable !== false) {
       errors.push(v4Error('V4_INVALID_CRITERIA', `${path}.cardSource`));
@@ -444,6 +488,9 @@ export function validateCourseBundleV4(bundle: CourseBundleV4): CourseBundleVali
   };
 
   const courseRef = registerRef(bundle.course.ref, 'c0', 'course');
+  registerSlug(bundle.course.slug ?? bundle.course.naturalKey, 'course');
+  checkTimestamp(bundle.course.createdAt, 'course.createdAt');
+  checkTimestamp(bundle.course.updatedAt, 'course.updatedAt');
 
   // 2a. Языковая пара курса обязательна: дефолт `ru/en` в v4 запрещён.
   const coursePair = bundle.course.languagePair;
@@ -458,17 +505,20 @@ export function validateCourseBundleV4(bundle: CourseBundleV4): CourseBundleVali
   }
 
   bundle.course.programs.forEach((program, programIndex) => {
-    const programRef = registerRef(
-      program.ref,
-      `p${programIndex}`,
-      `course.programs[${programIndex}]`,
-    );
-    programNodes.push({ node: program, path: `course.programs[${programIndex}]` });
+    const programPath = `course.programs[${programIndex}]`;
+    const programRef = registerRef(program.ref, `p${programIndex}`, programPath);
+    registerSlug(program.slug ?? program.naturalKey, programPath);
+    checkTimestamp(program.createdAt, `${programPath}.createdAt`);
+    checkTimestamp(program.updatedAt, `${programPath}.updatedAt`);
+    programNodes.push({ node: program, path: programPath, ref: programRef });
 
     program.lessons.forEach((lesson, lessonIndex) => {
       const lessonPath = `course.programs[${programIndex}].lessons[${lessonIndex}]`;
       const lessonRef = registerRef(lesson.ref, `${programRef}/l${lessonIndex}`, lessonPath);
-      lessonNodes.push({ node: lesson, path: lessonPath });
+      registerSlug(lesson.slug ?? lesson.naturalKey, lessonPath);
+      checkTimestamp(lesson.createdAt, `${lessonPath}.createdAt`);
+      checkTimestamp(lesson.updatedAt, `${lessonPath}.updatedAt`);
+      lessonNodes.push({ node: lesson, path: lessonPath, ref: lessonRef });
 
       lesson.scenarios.forEach((scenario, scenarioIndex) => {
         collectScenario(
@@ -491,17 +541,41 @@ export function validateCourseBundleV4(bundle: CourseBundleV4): CourseBundleVali
     errors.push(v4Error('V4_DUPLICATE_REF', ref));
   }
 
-  // 3. Dangling prerequisite refs.
-  for (const { node, path } of programNodes) {
+  // 3. externalReferences: обязательные поля + индекс для dangling-проверки.
+  //    Ключ — `relation:slug|title`, чтобы разрешить «висячий» ref только при
+  //    наличии явной внешней записи с тем же natural key.
+  const externalKeysByFromRef = new Map<string, Set<string>>();
+  (bundle.externalReferences ?? []).forEach((externalRef, index) => {
+    const externalPath = `externalReferences[${index}]`;
+    if (!externalRef.fromRef) {
+      errors.push(v4Error('V4_INVALID_EXTERNAL_REF', `${externalPath}.fromRef`));
+    }
+    const naturalKey = externalRef.slug ?? externalRef.title;
+    if (!naturalKey) {
+      errors.push(v4Error('V4_INVALID_EXTERNAL_REF', externalPath, 'нужен slug или title'));
+    }
+    if (externalRef.fromRef && naturalKey) {
+      const keys = externalKeysByFromRef.get(externalRef.fromRef) ?? new Set<string>();
+      keys.add(`${externalRef.relation}:${naturalKey}`);
+      externalKeysByFromRef.set(externalRef.fromRef, keys);
+    }
+  });
+
+  const hasExternalKey = (fromRef: string, relation: string, ref: string): boolean =>
+    externalKeysByFromRef.get(fromRef)?.has(`${relation}:${ref}`) ?? false;
+
+  // 4. Dangling prerequisite refs: допустимы только при наличии
+  //    соответствующей записи в externalReferences.
+  for (const { node, path, ref: nodeRef } of programNodes) {
     for (const ref of node.prerequisiteRefs ?? []) {
-      if (!allRefs.has(ref)) {
+      if (!allRefs.has(ref) && !hasExternalKey(nodeRef, 'prerequisiteProgram', ref)) {
         errors.push(v4Error('V4_DANGLING_REF', `${path}.prerequisiteRefs`, ref));
       }
     }
   }
-  for (const { node, path } of lessonNodes) {
+  for (const { node, path, ref: nodeRef } of lessonNodes) {
     for (const ref of node.prerequisiteRefs ?? []) {
-      if (!allRefs.has(ref)) {
+      if (!allRefs.has(ref) && !hasExternalKey(nodeRef, 'prerequisiteLesson', ref)) {
         errors.push(v4Error('V4_DANGLING_REF', `${path}.prerequisiteRefs`, ref));
       }
     }
@@ -534,26 +608,60 @@ export function validateCourseBundleV4(bundle: CourseBundleV4): CourseBundleVali
   return { valid: errors.length === 0, errors };
 }
 
-/** Рекурсивно собирает пути до ключей, матчащих `^id$|Id$`. */
-function collectV4IdFieldPaths(value: unknown, path: string, out: string[]): void {
-  if (Array.isArray(value)) {
-    value.forEach((item, index) =>
-      collectV4IdFieldPaths(item, path ? `${path}[${index}]` : `[${index}]`, out),
-    );
-    return;
-  }
+/**
+ * Собирает пути до ID-ключей на доменных уровнях v4.
+ *
+ * @remarks
+ * Не рекурсирует в `practiceSettings`, `authoring`, `cardSource.criteria`,
+ * `meta` и kind-specific поля карточки: там ID-подобные ключи могут быть
+ * пользовательскими данными, а не нарушением ID-less контракта.
+ */
+function collectV4DomainIdFieldPaths(bundle: CourseBundleV4): string[] {
+  const out: string[] = [];
 
-  if (!value || typeof value !== 'object') {
-    return;
-  }
-
-  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-    const childPath = path ? `${path}.${key}` : key;
-    if (V4_ID_FIELD_RE.test(key)) {
-      out.push(childPath);
+  const checkShallow = (value: unknown, path: string): void => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+    for (const key of Object.keys(value as Record<string, unknown>)) {
+      if (V4_ID_FIELD_RE.test(key)) {
+        out.push(path ? `${path}.${key}` : key);
+      }
     }
-    collectV4IdFieldPaths(child, childPath, out);
-  }
+  };
+
+  checkShallow(bundle.course, 'course');
+  bundle.course.programs.forEach((program, programIndex) => {
+    const programPath = `course.programs[${programIndex}]`;
+    checkShallow(program, programPath);
+    program.lessons.forEach((lesson, lessonIndex) => {
+      const lessonPath = `${programPath}.lessons[${lessonIndex}]`;
+      checkShallow(lesson, lessonPath);
+      lesson.scenarios.forEach((scenario, scenarioIndex) => {
+        const scenarioPath = `${lessonPath}.scenarios[${scenarioIndex}]`;
+        checkShallow(scenario, scenarioPath);
+        scenario.cards.forEach((card, cardIndex) => {
+          checkShallow(card, `${scenarioPath}.cards[${cardIndex}]`);
+        });
+      });
+    });
+  });
+
+  (bundle.detachedCards ?? []).forEach((card, index) => {
+    checkShallow(card, `detachedCards[${index}]`);
+  });
+
+  checkShallow(bundle.scope, 'scope');
+  bundle.scope.path.forEach((entry, index) => checkShallow(entry, `scope.path[${index}]`));
+  bundle.scope.ancestors.forEach((entry, index) =>
+    checkShallow(entry, `scope.ancestors[${index}]`),
+  );
+  checkShallow(bundle.root, 'root');
+  (bundle.externalReferences ?? []).forEach((external, index) => {
+    checkShallow(external, `externalReferences[${index}]`);
+  });
+  if (bundle.stats) checkShallow(bundle.stats, 'stats');
+  if (bundle.sourceAuthor) checkShallow(bundle.sourceAuthor, 'sourceAuthor');
+
+  return out;
 }
 
 function validateCourseBundleV1(bundle: CourseBundleV1): CourseBundleValidation {
