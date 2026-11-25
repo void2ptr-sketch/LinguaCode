@@ -584,6 +584,19 @@ export async function generatePdf(
   const tocLinks: TocLink[] = [];
   renderTitlePage(doc, documentTitle, cardEntries, lessons, scenarios, anchors, tocLinks, sections);
 
+  // Измеряем реальное количество страниц TOC — оно может отличаться от
+  // измеренного в проходе 1 из-за переполнений при рендере. Пересчитываем
+  // якоря карточек на основе реального tocPages.
+  const realTocPages = Math.max(1, doc.getNumberOfPages());
+  if (realTocPages !== tocPages) {
+    for (let i = 0; i < cardEntries.length; i++) {
+      anchors.set(`card:${cardEntries[i].cardId}`, {
+        page: realTocPages + i + 1,
+        top: MARGIN,
+      });
+    }
+  }
+
   const showHints = options.showHints ?? false;
   const lessonIdByTitle = buildLessonIdByTitle(lessons);
   const scenarioIdByTitle = buildScenarioIdByTitle(scenarios);
@@ -618,10 +631,12 @@ export async function generatePdf(
 
   // --- Аннотации ссылок оглавления ---
   // doc.link() добавляет аннотацию на ТЕКУЩУЮ страницу, поэтому для каждой
-  // строки переключаемся на её страницу оглавления.
+  // строки переключаемся на её страницу оглавления. Пропускаем ссылки с
+  // невалидными target.page (например, если карточка отсутствует в документе).
+  const totalPages = doc.getNumberOfPages();
   for (const link of tocLinks) {
     const target = anchors.get(link.key);
-    if (!target) continue;
+    if (!target || target.page < 1 || target.page > totalPages) continue;
     doc.setPage(link.tocPage);
     doc.link(link.x, link.y, link.width, link.height, {
       pageNumber: target.page,
@@ -633,7 +648,19 @@ export async function generatePdf(
   // --- Закладки (outline) ---
   buildOutline(doc, documentTitle, cardEntries, lessons, scenarios, anchors, sections);
 
-  return doc.output('blob');
+  // jsPDF 4.x: doc.output('blob') может падать с getPageInfo objId error
+  // при наличии аннотаций/закладок. Fallback на datauri → Blob.
+  try {
+    return doc.output('blob');
+  } catch {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const dataUri = (doc.output('datauristring') as any) as string;
+    const byteString = atob(dataUri.split(',')[1]);
+    const ab = new ArrayBuffer(byteString.length);
+    const ia = new Uint8Array(ab);
+    for (let i = 0; i < byteString.length; i++) ia[i] = byteString.charCodeAt(i);
+    return new Blob([ab], { type: 'application/pdf' });
+  }
 }
 
 /**
@@ -653,9 +680,9 @@ export async function generatePdf(
  * @param lessons — доступные уроки.
  * @param scenarios — доступные сценарии.
  * @param anchors — карта якорей.
- * @param sections — универсальная модель оглавления.
- */
-function buildOutline(
+  * @param sections — универсальная модель оглавления.
+  */
+ function buildOutline(
   doc: jsPDFInstance,
   documentTitle: string,
   cardEntries: CardEntry[],
@@ -668,17 +695,15 @@ function buildOutline(
   if (!outline) return;
 
   try {
-    // Включает генерацию именованных назначений страниц (page_N)
-    outline.createNamedDestinations = true;
-
     const resolvedSections = sections ?? buildPdfTocSections(cardEntries, lessons, scenarios);
+    const totalPages = doc.getNumberOfPages();
     const rootItem = outline.add(null, documentTitle || 'Курс', { pageNumber: 1 });
 
     for (const lesson of resolvedSections) {
       const lessonPage =
         (lesson.firstCardId ? anchors.get(`card:${lesson.firstCardId}`)?.page : undefined) ??
         anchors.get(lesson.anchorKey)?.page;
-      if (!lessonPage) continue;
+      if (!lessonPage || lessonPage < 1 || lessonPage > totalPages) continue;
 
       const lessonItem = outline.add(rootItem, lesson.title, { pageNumber: lessonPage });
 
@@ -686,7 +711,7 @@ function buildOutline(
         const scenarioPage =
           (scenario.firstCardId ? anchors.get(`card:${scenario.firstCardId}`)?.page : undefined) ??
           anchors.get(scenario.anchorKey)?.page;
-        if (!scenarioPage) continue;
+        if (!scenarioPage || scenarioPage < 1 || scenarioPage > totalPages) continue;
 
         const scenarioItem = outline.add(lessonItem, scenario.title, {
           pageNumber: scenarioPage,
@@ -694,7 +719,7 @@ function buildOutline(
 
         for (const card of scenario.cards) {
           const anchor = anchors.get(`card:${card.id}`);
-          if (!anchor) continue;
+          if (!anchor || anchor.page < 1 || anchor.page > totalPages) continue;
           outline.add(scenarioItem, card.title || 'Карточка', { pageNumber: anchor.page });
         }
       }

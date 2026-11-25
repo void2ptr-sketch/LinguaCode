@@ -28,6 +28,7 @@ import type {
 import { dedupeEntitiesById, toStringIds } from '../core/entity-ordering';
 import { V5SharingService } from './v5-sharing.service';
 import { parseV5Bundle, serializeV5Bundle, getV5ExportFileName } from '../formats/v5';
+import { convertV5ToFlat } from '../formats/v5/v5-to-flat';
 import { AppLoggerService } from '../../logger/app-logger.service';
 import { ErrorToastService } from '../../ui/error-toast/error-toast.service';
 import { CoursesApiService } from '../../../entities/course/api/courses-api.service';
@@ -130,11 +131,11 @@ export class ExportService {
     try {
       // ── V5 path: Educational Sharing API ──────────────────────────────
       if (bundleVersion === 'v5' && format === 'json') {
-        const result = await this.exportV5(entityKind, entityId, options);
-        this.downloadBlob(result.blob, result.fileName);
-        this.progress.set({ percent: 100, status: 'completed' });
-        this.logger.info(`V5 export completed: ${result.fileName}`);
-        return result;
+        return await this.exportV5Json(entityKind, entityId, options);
+      }
+
+      if (bundleVersion === 'v5' && format === 'pdf') {
+        return await this.exportV5Pdf(entityKind, entityId, options);
       }
 
       // 1. Получаем registry
@@ -236,7 +237,7 @@ export class ExportService {
   }
 
   /**
-   * Экспортирует через Educational Sharing API v5.
+   * Экспортирует через Educational Sharing API v5 (JSON).
    *
    * @remarks
    * Backend сам собирает иерархию — не нужен dependency closure.
@@ -247,7 +248,7 @@ export class ExportService {
    * @param options — опции экспорта.
    * @returns ExportResult с Blob v5 JSON.
    */
-  private async exportV5(
+  private async exportV5Json(
     entityKind: ExportEntityKind,
     entityId: string,
     options: ExportOptions,
@@ -318,6 +319,116 @@ export class ExportService {
     const fileName = getV5ExportFileName(scope);
 
     return { format: 'json', blob, fileName };
+  }
+
+  /**
+   * Экспортирует через Educational Sharing API v5 (PDF).
+   *
+   * @remarks
+   * 1. Получаем v5 JSON через Educational Sharing API
+   * 2. Преобразуем v5 nested → flat entities
+   * 3. Запускаем PDF-пайплайн с flat entities
+   *
+   * @param entityKind — kind сущности.
+   * @param entityId — ID сущности.
+   * @param options — опции экспорта.
+   * @returns ExportResult с PDF Blob.
+   */
+  private async exportV5Pdf(
+    entityKind: ExportEntityKind,
+    entityId: string,
+    options: ExportOptions,
+  ): Promise<ExportResult> {
+    // 1. Получаем v5 JSON через Educational Sharing API
+    let data: unknown;
+
+    switch (entityKind) {
+      case 'course':
+        data = await this.v5Sharing.exportCourse(entityId);
+        break;
+      case 'program':
+        data = await this.v5Sharing.exportProgram(entityId);
+        break;
+      case 'lesson':
+        data = await this.v5Sharing.exportLesson(entityId);
+        break;
+      case 'scenario':
+        data = await this.v5Sharing.exportScenario(entityId);
+        break;
+      case 'card':
+        data = await this.v5Sharing.exportCard(entityId);
+        break;
+      default:
+        throw new Error(`Неподдерживаемый kind для v5-экспорта: ${entityKind}`);
+    }
+
+    if (!data) {
+      throw new Error(`Экспорт v5 вернул пустой ответ для ${entityKind}(${entityId})`);
+    }
+
+    // 2. Парсим v5 bundle
+    const response = { data } as { data: unknown };
+    const bundle = parseV5Bundle(response);
+
+    if (!bundle) {
+      throw new Error(`Не удалось распознать v5-пакет для ${entityKind}(${entityId})`);
+    }
+
+    // 3. Конвертируем v5 nested → flat entities
+    const flatEntities = convertV5ToFlat(bundle);
+
+    // 4. Конвертируем domain entities → NormalizedEntity для ExportContext
+    const normalizeEntity = (entity: unknown, kind: ExportEntityKind): import('../core').NormalizedEntity => ({
+      id: String((entity as Record<string, unknown>)['id'] ?? ''),
+      kind,
+      data: entity as Record<string, unknown>,
+    });
+
+    // 5. Запускаем PDF-пайплайн с flat entities
+    const registry = getRegistry();
+
+    const context = {
+      entityKind,
+      entityId,
+      format: 'pdf' as const,
+      options,
+      scope: options.scope ?? this.deriveScope(entityKind, entityId, flatEntities as unknown as Record<string, readonly unknown[]>),
+      ancestors: {},
+      entities: {
+        cards: flatEntities.cards.map((c) => normalizeEntity(c, 'card')),
+        scenarios: flatEntities.scenarios.map((s) => normalizeEntity(s, 'scenario')),
+        lessons: flatEntities.lessons.map((l) => normalizeEntity(l, 'lesson')),
+        programs: flatEntities.programs.map((p) => normalizeEntity(p, 'program')),
+        courses: flatEntities.courses.map((c) => normalizeEntity(c, 'course')),
+      },
+      enriched: {},
+      progress: { percent: 50, status: 'enriching' as const },
+    } as import('../core').ExportContext;
+
+    const formatAdapter = registry.getFormat('pdf');
+    if (!formatAdapter) {
+      throw new Error('PDF format adapter not found');
+    }
+
+    const enrichedContext = formatAdapter.enrich(context, options);
+
+    // 5. Генерируем PDF
+    const FONT_PATH = 'assets/fonts/DejaVuSansCondensed.ttf';
+    try {
+      const fontUrl = `${FONT_PATH}`;
+      const fontResponse = await fetch(fontUrl);
+      const fontArrayBuffer = await fontResponse.arrayBuffer();
+      const fontBase64 = this.arrayBufferToBase64(fontArrayBuffer);
+
+      const result = await formatAdapter.serialize(
+        { ...enrichedContext, enriched: { ...(enrichedContext as any).enriched, fontData: fontBase64 } } as any,
+        { fontData: fontBase64 },
+      );
+
+      return result;
+    } catch {
+      throw new Error('Не удалось загрузить шрифт для PDF-экспорта');
+    }
   }
 
   /**
@@ -811,6 +922,18 @@ export class ExportService {
     } catch {
       return [];
     }
+  }
+
+  /**
+   * Конвертирует ArrayBuffer в base64-строку.
+   */
+  private arrayBufferToBase64(buffer: ArrayBuffer): string {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    for (let i = 0; i < bytes.byteLength; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary);
   }
 
   /**
