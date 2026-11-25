@@ -23,8 +23,8 @@ import type {
 } from 'rxjs';
 
 import type {
-  UserPreferences,
-  UserPreferencesResponse
+  UserPreferencesResponse,
+  UserPreferencesUpdateRequest
 } from './models';
 
 import type {
@@ -119,15 +119,15 @@ export class UserPreferencesService {
  * Fully replaces the current user's preferences
  * @summary Replace preferences
  */
- userPreferencesPut<TData = UserPreferencesResponse>(userPreferences: UserPreferences, options?: HttpClientBodyOptions): Observable<TData>;
- userPreferencesPut<TData = UserPreferencesResponse>(userPreferences: UserPreferences, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- userPreferencesPut<TData = UserPreferencesResponse>(userPreferences: UserPreferences, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+ userPreferencesPut<TData = UserPreferencesResponse>(userPreferencesUpdateRequest: UserPreferencesUpdateRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ userPreferencesPut<TData = UserPreferencesResponse>(userPreferencesUpdateRequest: UserPreferencesUpdateRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ userPreferencesPut<TData = UserPreferencesResponse>(userPreferencesUpdateRequest: UserPreferencesUpdateRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   userPreferencesPut<TData = UserPreferencesResponse>(
-    userPreferences: UserPreferences, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    userPreferencesUpdateRequest: UserPreferencesUpdateRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.put<TData>(
       `/api/v1/users/me/preferences`,
-      userPreferences,{
+      userPreferencesUpdateRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -137,7 +137,7 @@ export class UserPreferencesService {
     if (options?.observe === 'response') {
       return this.http.put<TData>(
       `/api/v1/users/me/preferences`,
-      userPreferences,{
+      userPreferencesUpdateRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -146,7 +146,7 @@ export class UserPreferencesService {
 
     return this.http.put<TData>(
       `/api/v1/users/me/preferences`,
-      userPreferences,{
+      userPreferencesUpdateRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -190,15 +190,15 @@ export class UserPreferencesService {
  * Partially updates the current user's preferences (merge with existing)
  * @summary Partial update preferences
  */
- userPreferencesPatch<TData = UserPreferencesResponse>(userPreferences: UserPreferences, options?: HttpClientBodyOptions): Observable<TData>;
- userPreferencesPatch<TData = UserPreferencesResponse>(userPreferences: UserPreferences, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- userPreferencesPatch<TData = UserPreferencesResponse>(userPreferences: UserPreferences, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+ userPreferencesPatch<TData = UserPreferencesResponse>(userPreferencesUpdateRequest: UserPreferencesUpdateRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ userPreferencesPatch<TData = UserPreferencesResponse>(userPreferencesUpdateRequest: UserPreferencesUpdateRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ userPreferencesPatch<TData = UserPreferencesResponse>(userPreferencesUpdateRequest: UserPreferencesUpdateRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   userPreferencesPatch<TData = UserPreferencesResponse>(
-    userPreferences: UserPreferences, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    userPreferencesUpdateRequest: UserPreferencesUpdateRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.patch<TData>(
       `/api/v1/users/me/preferences`,
-      userPreferences,{
+      userPreferencesUpdateRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -208,7 +208,7 @@ export class UserPreferencesService {
     if (options?.observe === 'response') {
       return this.http.patch<TData>(
       `/api/v1/users/me/preferences`,
-      userPreferences,{
+      userPreferencesUpdateRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -217,7 +217,7 @@ export class UserPreferencesService {
 
     return this.http.patch<TData>(
       `/api/v1/users/me/preferences`,
-      userPreferences,{
+      userPreferencesUpdateRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }

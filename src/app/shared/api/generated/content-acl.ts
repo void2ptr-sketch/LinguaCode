@@ -25,7 +25,7 @@ import type {
 import type {
   ContentAclDtoList,
   ContentAclDtoResponse,
-  GrantPermissionRequest
+  PermissionGrantRequest
 } from './models';
 
 import type {
@@ -126,21 +126,21 @@ export class ContentAclService {
  */
  contentAclGrant<TData = ContentAclDtoResponse>(entityType: 'COURSE' | 'PROGRAM' | 'LESSON' | 'SCENARIO' | 'CARD',
     entityId: number,
-    grantPermissionRequest: GrantPermissionRequest, options?: HttpClientBodyOptions): Observable<TData>;
+    permissionGrantRequest: PermissionGrantRequest, options?: HttpClientBodyOptions): Observable<TData>;
  contentAclGrant<TData = ContentAclDtoResponse>(entityType: 'COURSE' | 'PROGRAM' | 'LESSON' | 'SCENARIO' | 'CARD',
     entityId: number,
-    grantPermissionRequest: GrantPermissionRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+    permissionGrantRequest: PermissionGrantRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  contentAclGrant<TData = ContentAclDtoResponse>(entityType: 'COURSE' | 'PROGRAM' | 'LESSON' | 'SCENARIO' | 'CARD',
     entityId: number,
-    grantPermissionRequest: GrantPermissionRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+    permissionGrantRequest: PermissionGrantRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   contentAclGrant<TData = ContentAclDtoResponse>(
     entityType: 'COURSE' | 'PROGRAM' | 'LESSON' | 'SCENARIO' | 'CARD',
     entityId: number,
-    grantPermissionRequest: GrantPermissionRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    permissionGrantRequest: PermissionGrantRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
       `/api/v1/content/${entityType}/${entityId}/permissions`,
-      grantPermissionRequest,{
+      permissionGrantRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -150,7 +150,7 @@ export class ContentAclService {
     if (options?.observe === 'response') {
       return this.http.post<TData>(
       `/api/v1/content/${entityType}/${entityId}/permissions`,
-      grantPermissionRequest,{
+      permissionGrantRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -159,7 +159,7 @@ export class ContentAclService {
 
     return this.http.post<TData>(
       `/api/v1/content/${entityType}/${entityId}/permissions`,
-      grantPermissionRequest,{
+      permissionGrantRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }

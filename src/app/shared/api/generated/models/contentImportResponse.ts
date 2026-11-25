@@ -4,9 +4,9 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
-import type { ContentImportCreatedDto } from './contentImportCreatedDto';
-import type { ContentImportStatsDto } from './contentImportStatsDto';
-import type { ContentImportWarningDto } from './contentImportWarningDto';
+import type { ImportCreated } from './importCreated';
+import type { ImportStats } from './importStats';
+import type { ImportWarning } from './importWarning';
 
 /**
  * Content import result
@@ -16,7 +16,7 @@ export interface ContentImportResponse {
   rootType?: string;
   version?: number;
   dryRun?: boolean;
-  created?: ContentImportCreatedDto;
-  warnings?: ContentImportWarningDto[];
-  stats?: ContentImportStatsDto;
+  created?: ImportCreated;
+  warnings?: ImportWarning[];
+  stats?: ImportStats;
 }

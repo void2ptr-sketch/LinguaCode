@@ -26,6 +26,8 @@ import type {
   ExportWarning,
 } from '../types';
 import { dedupeEntitiesById, toStringIds } from '../core/entity-ordering';
+import { V5SharingService } from './v5-sharing.service';
+import { parseV5Bundle, serializeV5Bundle, getV5ExportFileName } from '../formats/v5';
 import { AppLoggerService } from '../../logger/app-logger.service';
 import { ErrorToastService } from '../../ui/error-toast/error-toast.service';
 import { CoursesApiService } from '../../../entities/course/api/courses-api.service';
@@ -94,6 +96,7 @@ export class ExportService {
   private readonly lessonsApi = inject(LessonsApiService);
   private readonly cardsApi = inject(CardsApiService);
   private readonly programsApi = inject(ProgramsApiService);
+  private readonly v5Sharing = inject(V5SharingService);
 
   // Signal-based state
   readonly loading = signal(false);
@@ -122,7 +125,18 @@ export class ExportService {
     this.warnings.set([]);
     this.progress.set({ percent: 0, status: 'starting' });
 
+    const bundleVersion = options.bundleVersion ?? 'v4';
+
     try {
+      // ── V5 path: Educational Sharing API ──────────────────────────────
+      if (bundleVersion === 'v5' && format === 'json') {
+        const result = await this.exportV5(entityKind, entityId, options);
+        this.downloadBlob(result.blob, result.fileName);
+        this.progress.set({ percent: 100, status: 'completed' });
+        this.logger.info(`V5 export completed: ${result.fileName}`);
+        return result;
+      }
+
       // 1. Получаем registry
       const registry = getRegistry();
 
@@ -200,8 +214,8 @@ export class ExportService {
    *
    * @remarks
    * Строковый третий аргумент нормализуется в `{ bundleVersion }`.
-   * По умолчанию используется node-scoped v4 (ID-less); `scope` и
-   * `sourceAuthorId` пробрасываются в pipeline. Явный `v1`/`v2`/`v3`
+   * По умолчанию используется node-scoped v5 (Educational Sharing API);
+   * `scope` и `sourceAuthorId` пробрасываются в pipeline. Явный `v1`/`v2`/`v3`/`v4`
    * по-прежнему поддерживается для обратной совместимости.
    *
    * @param entityKind — kind сущности.
@@ -216,9 +230,94 @@ export class ExportService {
     const resolvedOptions: ExportOptions =
       typeof options === 'string' ? { bundleVersion: options } : { ...options };
     if (!resolvedOptions.bundleVersion) {
-      resolvedOptions.bundleVersion = 'v4';
+      resolvedOptions.bundleVersion = 'v5';
     }
     return this.export(entityKind, entityId, 'json', resolvedOptions);
+  }
+
+  /**
+   * Экспортирует через Educational Sharing API v5.
+   *
+   * @remarks
+   * Backend сам собирает иерархию — не нужен dependency closure.
+   * Возвращает Blob с v5 nested-JSON.
+   *
+   * @param entityKind — kind сущности.
+   * @param entityId — ID сущности.
+   * @param options — опции экспорта.
+   * @returns ExportResult с Blob v5 JSON.
+   */
+  private async exportV5(
+    entityKind: ExportEntityKind,
+    entityId: string,
+    options: ExportOptions,
+  ): Promise<ExportResult> {
+    let data: unknown;
+
+    switch (entityKind) {
+      case 'course':
+        data = await this.v5Sharing.exportCourse(entityId);
+        break;
+      case 'program':
+        data = await this.v5Sharing.exportProgram(entityId);
+        break;
+      case 'lesson':
+        data = await this.v5Sharing.exportLesson(entityId);
+        break;
+      case 'scenario':
+        data = await this.v5Sharing.exportScenario(entityId);
+        break;
+      case 'card':
+        data = await this.v5Sharing.exportCard(entityId);
+        break;
+      default:
+        throw new Error(`Неподдерживаемый kind для v5-экспорта: ${entityKind}`);
+    }
+
+    if (!data) {
+      throw new Error(`Экспорт v5 вернул пустой ответ для ${entityKind}(${entityId})`);
+    }
+
+    // Парсим ответ в ObjectResponse
+    const response = { data } as { data: unknown };
+
+    const bundle = parseV5Bundle(response);
+
+    if (!bundle) {
+      // Fallback: если бэкенд вернул v4-формат (flat courses/programs),
+      // сериализуем как есть с суффиксом v4
+      const isV4 =
+        typeof data === 'object' &&
+        data !== null &&
+        (Array.isArray((data as Record<string, unknown>)['courses']) ||
+          Array.isArray((data as Record<string, unknown>)['programs']));
+
+      if (isV4) {
+        this.logger.info(
+          `V5 export: backend returned v4 format for ${entityKind}(${entityId}), using v4 fallback`,
+        );
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const scope = options.scope ?? { kind: entityKind, id: entityId, title: entityId };
+        const fileName = `${scope.kind}-${scope.title || 'export'}-v4-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}.json`;
+        return { format: 'json', blob, fileName };
+      }
+
+      // Unknown format — fallback to raw serialization
+      this.logger.warn(
+        `V5 export: response is not a valid v5 bundle for ${entityKind}(${entityId})`,
+      );
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const scope = options.scope ?? { kind: entityKind, id: entityId, title: entityId };
+      const fileName = getV5ExportFileName(scope);
+      return { format: 'json', blob, fileName };
+    }
+
+    // Сериализуем в Blob
+    const blob = serializeV5Bundle(bundle);
+    const scope = options.scope ?? { kind: entityKind, id: entityId, title: entityId };
+    const fileName = getV5ExportFileName(scope);
+
+    return { format: 'json', blob, fileName };
   }
 
   /**

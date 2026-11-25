@@ -1920,7 +1920,7 @@ export class ContentExplorerStore {
     }
 
     // fixed / snapshot: resolve card titles through the catalog index.
-    const cardIds = [...source.cardIds];
+    const cardIds = source.cardIds ? [...source.cardIds] : [];
     const resolved = new Map<string, CardIndexEntry>();
 
     try {
@@ -2066,6 +2066,9 @@ export class ContentExplorerStore {
   }
 
   private scenarioMeta(scenario: Scenario): string {
+    if (!scenario.cardSource) {
+      return `Сценарий · 0 карточек · ${scenario.published ? 'опубликован' : 'черновик'}`;
+    }
     const count = scenario.cardCount ?? this.cardCountOf(scenario.cardSource);
     return `Сценарий · ${count} карточек · ${scenario.published ? 'опубликован' : 'черновик'}`;
   }
@@ -2074,6 +2077,6 @@ export class ContentExplorerStore {
     if (source.mode === 'criteria') {
       return source.limit ?? 0;
     }
-    return source.cardIds.length;
+    return source.cardIds?.length ?? 0;
   }
 }

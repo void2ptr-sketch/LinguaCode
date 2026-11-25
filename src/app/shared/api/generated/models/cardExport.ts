@@ -6,7 +6,7 @@
  */
 
 /**
- * Card export DTO
+ * Card export view
  */
 export interface CardExport {
   id?: number;

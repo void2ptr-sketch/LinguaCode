@@ -4,9 +4,10 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { ScenarioExport } from './scenarioExport';
 
 /**
- * Lesson export DTO
+ * Lesson export view
  */
 export interface LessonExport {
   id?: number;
@@ -18,6 +19,7 @@ export interface LessonExport {
   order?: number;
   prerequisiteLessonIds?: string;
   scenarioIds?: number[];
+  scenarios?: ScenarioExport[];
   createdAt?: string;
   updatedAt?: string;
   authoringIdea?: string;

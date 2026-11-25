@@ -1219,7 +1219,7 @@ export class ContentExplorerPageComponent implements OnInit {
   /** Собирает target для backend: ближайший родитель выбранного узла. */
   private buildImportTarget(node: ExplorerNode): ImportTarget | null {
     if (node.kind === 'course') {
-      return { kind: 'course' };
+      return { kind: 'course', id: node.id };
     }
 
     const path = this.store.pathOf(node);

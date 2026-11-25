@@ -44,7 +44,7 @@ export function serializeCourseBundle(
  * @returns Имя файла для скачивания.
  */
 export function getExportFileName(
-  version: 'v1' | 'v2' | 'v3' | 'v4' = 'v2',
+  version: 'v1' | 'v2' | 'v3' | 'v4' | 'v5' = 'v2',
   baseName = 'export',
 ): string {
   const timestamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
@@ -133,6 +133,10 @@ export function parseCourseBundleRaw(raw: unknown): CourseBundleTyped | null {
   }
 
   const formatVersion = (bundle as Record<string, unknown>)['formatVersion'] as number | undefined;
+
+  if (formatVersion === 5) {
+    return bundle as unknown as CourseBundleV4;
+  }
 
   if (formatVersion === 4) {
     return bundle as unknown as CourseBundleV4;

@@ -10,6 +10,9 @@ import type { ExportEntityKind } from './export.types';
 /** Формат импорта. */
 export type ImportFormat = 'json';
 
+/** Версия формата импорта. */
+export type ImportFormatVersion = 4 | 5;
+
 /** Режим импорта: создание нового курса или attach к выбранному узлу. */
 export type ImportMode = 'attach' | 'create-new-course';
 
@@ -24,6 +27,8 @@ export type ImportMode = 'attach' | 'create-new-course';
 export type ImportTarget = {
   /** Kind импортируемого корня. */
   kind: ExportEntityKind;
+  /** ID целевого узла (для course — ID курса, для attach — ID родителя). */
+  id?: string;
   /** ID курса-предка. */
   courseId?: string;
   /** ID программы-предка. */

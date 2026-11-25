@@ -4,6 +4,13 @@
   margin: 0 0 1rem;
 }
 
+.import-dialog__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
 .import-dialog__stats {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

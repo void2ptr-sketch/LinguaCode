@@ -9,6 +9,9 @@ import type { ContentAclDtoEntityType } from './contentAclDtoEntityType';
 import type { ContentAclDtoPermission } from './contentAclDtoPermission';
 import type { ContentAclDtoSubjectType } from './contentAclDtoSubjectType';
 
+/**
+ * Content ACL entry
+ */
 export interface ContentAclDto {
   id?: number;
   /** Content entity type */

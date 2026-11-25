@@ -4,9 +4,10 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { CardExport } from './cardExport';
 
 /**
- * Scenario export DTO
+ * Scenario export view
  */
 export interface ScenarioExport {
   id?: number;
@@ -21,4 +22,5 @@ export interface ScenarioExport {
   updatedAt?: string;
   authoringIdea?: string;
   ideaUpdatedAt?: string;
+  cards?: CardExport[];
 }
