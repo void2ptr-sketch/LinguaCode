@@ -9,7 +9,6 @@
  * Learning result recording request
  */
 export interface LearningResultRequest {
-  /** @deprecated */
   userId?: number;
   cardId: number;
   scenarioId?: number;

@@ -5,9 +5,6 @@
  * OpenAPI spec version: v0
  */
 
-/**
- * Lesson availability status
- */
 export type LessonAvailabilityStatus = typeof LessonAvailabilityStatus[keyof typeof LessonAvailabilityStatus];
 
 

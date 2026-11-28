@@ -24,7 +24,7 @@ import type {
 
 import type {
   ContentImportRequest,
-  ContentImportResponse
+  ContentLoaderResponse
 } from './models';
 
 import type {
@@ -85,10 +85,10 @@ export class ContentImportService {
  * Atomically imports a course/program/lesson/scenario/card hierarchy from a bundle v4. The author and owner are taken from the JWT. dryRun validates and plans without writing.
  * @summary Import content bundle
  */
- contentImport<TData = ContentImportResponse>(contentImportRequest: ContentImportRequest, options?: HttpClientBodyOptions): Observable<TData>;
- contentImport<TData = ContentImportResponse>(contentImportRequest: ContentImportRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- contentImport<TData = ContentImportResponse>(contentImportRequest: ContentImportRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  contentImport<TData = ContentImportResponse>(
+ contentImport<TData = ContentLoaderResponse>(contentImportRequest: ContentImportRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ contentImport<TData = ContentLoaderResponse>(contentImportRequest: ContentImportRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ contentImport<TData = ContentLoaderResponse>(contentImportRequest: ContentImportRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  contentImport<TData = ContentLoaderResponse>(
     contentImportRequest: ContentImportRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
@@ -120,4 +120,4 @@ export class ContentImportService {
   }
 };
 
-export type ContentImportClientResult = NonNullable<ContentImportResponse>
+export type ContentImportClientResult = NonNullable<ContentLoaderResponse>

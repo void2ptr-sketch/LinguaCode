@@ -269,7 +269,8 @@ export class ImportService {
 
     // Считаем сущности по каждому типу
     const counts = this.countV5EntitiesByKind(safeBundle);
-    const totalEntities = counts.course + counts.program + counts.lesson + counts.scenario + counts.card;
+    const totalEntities =
+      counts.course + counts.program + counts.lesson + counts.scenario + counts.card;
 
     const preview: ImportPreview = {
       format: 'json',

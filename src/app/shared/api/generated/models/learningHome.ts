@@ -4,18 +4,18 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
-import type { LanguagePair } from './languagePair';
+import type { LanguagePairRef } from './languagePairRef';
+import type { LearningProgramRef } from './learningProgramRef';
 import type { LearningResume } from './learningResume';
 import type { LearningStreak } from './learningStreak';
 import type { LessonAvailability } from './lessonAvailability';
-import type { Program } from './program';
 
 /**
  * Learning home dashboard response
  */
 export interface LearningHome {
-  activeLanguagePair?: LanguagePair;
-  activeProgram?: Program;
+  activeLanguagePair?: LanguagePairRef;
+  activeProgram?: LearningProgramRef;
   nextLesson?: LessonAvailability;
   nextScenario?: LearningResume;
   streak?: LearningStreak;

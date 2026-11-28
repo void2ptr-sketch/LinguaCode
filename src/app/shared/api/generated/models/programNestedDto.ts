@@ -4,10 +4,10 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
-import type { LessonNestedDto } from './lessonNestedDto';
+import type { LessonNested } from './lessonNested';
 
 /**
- * Nested program for course update
+ * Nested program for course creation
  */
 export interface ProgramNestedDto {
   /**
@@ -16,6 +16,5 @@ export interface ProgramNestedDto {
      */
   title: string;
   programDescription?: string;
-  lessons?: LessonNestedDto[];
-  deleteExisting?: boolean;
+  lessons?: LessonNested[];
 }

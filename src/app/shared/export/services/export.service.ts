@@ -378,7 +378,10 @@ export class ExportService {
     const flatEntities = convertV5ToFlat(bundle);
 
     // 4. Конвертируем domain entities → NormalizedEntity для ExportContext
-    const normalizeEntity = (entity: unknown, kind: ExportEntityKind): import('../core').NormalizedEntity => ({
+    const normalizeEntity = (
+      entity: unknown,
+      kind: ExportEntityKind,
+    ): import('../core').NormalizedEntity => ({
       id: String((entity as Record<string, unknown>)['id'] ?? ''),
       kind,
       data: entity as Record<string, unknown>,
@@ -392,7 +395,13 @@ export class ExportService {
       entityId,
       format: 'pdf' as const,
       options,
-      scope: options.scope ?? this.deriveScope(entityKind, entityId, flatEntities as unknown as Record<string, readonly unknown[]>),
+      scope:
+        options.scope ??
+        this.deriveScope(
+          entityKind,
+          entityId,
+          flatEntities as unknown as Record<string, readonly unknown[]>,
+        ),
       ancestors: {},
       entities: {
         cards: flatEntities.cards.map((c) => normalizeEntity(c, 'card')),
@@ -421,7 +430,10 @@ export class ExportService {
       const fontBase64 = this.arrayBufferToBase64(fontArrayBuffer);
 
       const result = await formatAdapter.serialize(
-        { ...enrichedContext, enriched: { ...(enrichedContext as any).enriched, fontData: fontBase64 } } as any,
+        {
+          ...enrichedContext,
+          enriched: { ...(enrichedContext as any).enriched, fontData: fontBase64 },
+        } as any,
         { fontData: fontBase64 },
       );
 

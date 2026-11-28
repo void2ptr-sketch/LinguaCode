@@ -24,7 +24,6 @@ import type {
 
 import type {
   ContentSharingImportResponse,
-  JsonNode,
   ObjectResponse,
   ShareExportCardParams,
   ShareExportCourseParams,
@@ -163,18 +162,18 @@ export class EducationalSharingService {
  * @summary Импорт сценария
  */
  shareImportScenario<TData = ContentSharingImportResponse>(id: number,
-    jsonNode: JsonNode, options?: HttpClientBodyOptions): Observable<TData>;
+    shareImportScenarioBody: string, options?: HttpClientBodyOptions): Observable<TData>;
  shareImportScenario<TData = ContentSharingImportResponse>(id: number,
-    jsonNode: JsonNode, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+    shareImportScenarioBody: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  shareImportScenario<TData = ContentSharingImportResponse>(id: number,
-    jsonNode: JsonNode, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+    shareImportScenarioBody: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   shareImportScenario<TData = ContentSharingImportResponse>(
     id: number,
-    jsonNode: JsonNode, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    shareImportScenarioBody: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
       `/api/v1/scenarios/${id}/import`,
-      jsonNode,{
+      shareImportScenarioBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -184,7 +183,7 @@ export class EducationalSharingService {
     if (options?.observe === 'response') {
       return this.http.post<TData>(
       `/api/v1/scenarios/${id}/import`,
-      jsonNode,{
+      shareImportScenarioBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -193,7 +192,7 @@ export class EducationalSharingService {
 
     return this.http.post<TData>(
       `/api/v1/scenarios/${id}/import`,
-      jsonNode,{
+      shareImportScenarioBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -204,18 +203,18 @@ export class EducationalSharingService {
  * @summary Импорт программы
  */
  shareImportProgram<TData = ContentSharingImportResponse>(id: number,
-    jsonNode: JsonNode, options?: HttpClientBodyOptions): Observable<TData>;
+    shareImportProgramBody: string, options?: HttpClientBodyOptions): Observable<TData>;
  shareImportProgram<TData = ContentSharingImportResponse>(id: number,
-    jsonNode: JsonNode, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+    shareImportProgramBody: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  shareImportProgram<TData = ContentSharingImportResponse>(id: number,
-    jsonNode: JsonNode, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+    shareImportProgramBody: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   shareImportProgram<TData = ContentSharingImportResponse>(
     id: number,
-    jsonNode: JsonNode, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    shareImportProgramBody: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
       `/api/v1/programs/${id}/import`,
-      jsonNode,{
+      shareImportProgramBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -225,7 +224,7 @@ export class EducationalSharingService {
     if (options?.observe === 'response') {
       return this.http.post<TData>(
       `/api/v1/programs/${id}/import`,
-      jsonNode,{
+      shareImportProgramBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -234,7 +233,7 @@ export class EducationalSharingService {
 
     return this.http.post<TData>(
       `/api/v1/programs/${id}/import`,
-      jsonNode,{
+      shareImportProgramBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -245,18 +244,18 @@ export class EducationalSharingService {
  * @summary Импорт урока
  */
  shareImportLesson<TData = ContentSharingImportResponse>(id: number,
-    jsonNode: JsonNode, options?: HttpClientBodyOptions): Observable<TData>;
+    shareImportLessonBody: string, options?: HttpClientBodyOptions): Observable<TData>;
  shareImportLesson<TData = ContentSharingImportResponse>(id: number,
-    jsonNode: JsonNode, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+    shareImportLessonBody: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  shareImportLesson<TData = ContentSharingImportResponse>(id: number,
-    jsonNode: JsonNode, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+    shareImportLessonBody: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   shareImportLesson<TData = ContentSharingImportResponse>(
     id: number,
-    jsonNode: JsonNode, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    shareImportLessonBody: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
       `/api/v1/lessons/${id}/import`,
-      jsonNode,{
+      shareImportLessonBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -266,7 +265,7 @@ export class EducationalSharingService {
     if (options?.observe === 'response') {
       return this.http.post<TData>(
       `/api/v1/lessons/${id}/import`,
-      jsonNode,{
+      shareImportLessonBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -275,7 +274,7 @@ export class EducationalSharingService {
 
     return this.http.post<TData>(
       `/api/v1/lessons/${id}/import`,
-      jsonNode,{
+      shareImportLessonBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -286,18 +285,18 @@ export class EducationalSharingService {
  * @summary Импорт курса
  */
  shareImportCourse<TData = ContentSharingImportResponse>(id: number,
-    jsonNode: JsonNode, options?: HttpClientBodyOptions): Observable<TData>;
+    shareImportCourseBody: string, options?: HttpClientBodyOptions): Observable<TData>;
  shareImportCourse<TData = ContentSharingImportResponse>(id: number,
-    jsonNode: JsonNode, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+    shareImportCourseBody: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  shareImportCourse<TData = ContentSharingImportResponse>(id: number,
-    jsonNode: JsonNode, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+    shareImportCourseBody: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   shareImportCourse<TData = ContentSharingImportResponse>(
     id: number,
-    jsonNode: JsonNode, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    shareImportCourseBody: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
       `/api/v1/courses/${id}/import`,
-      jsonNode,{
+      shareImportCourseBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -307,7 +306,7 @@ export class EducationalSharingService {
     if (options?.observe === 'response') {
       return this.http.post<TData>(
       `/api/v1/courses/${id}/import`,
-      jsonNode,{
+      shareImportCourseBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -316,7 +315,7 @@ export class EducationalSharingService {
 
     return this.http.post<TData>(
       `/api/v1/courses/${id}/import`,
-      jsonNode,{
+      shareImportCourseBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -327,18 +326,18 @@ export class EducationalSharingService {
  * @summary Импорт карточки
  */
  shareImportCard<TData = ContentSharingImportResponse>(id: number,
-    jsonNode: JsonNode, options?: HttpClientBodyOptions): Observable<TData>;
+    shareImportCardBody: string, options?: HttpClientBodyOptions): Observable<TData>;
  shareImportCard<TData = ContentSharingImportResponse>(id: number,
-    jsonNode: JsonNode, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+    shareImportCardBody: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  shareImportCard<TData = ContentSharingImportResponse>(id: number,
-    jsonNode: JsonNode, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+    shareImportCardBody: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   shareImportCard<TData = ContentSharingImportResponse>(
     id: number,
-    jsonNode: JsonNode, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    shareImportCardBody: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
       `/api/v1/cards/${id}/import`,
-      jsonNode,{
+      shareImportCardBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -348,7 +347,7 @@ export class EducationalSharingService {
     if (options?.observe === 'response') {
       return this.http.post<TData>(
       `/api/v1/cards/${id}/import`,
-      jsonNode,{
+      shareImportCardBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -357,7 +356,7 @@ export class EducationalSharingService {
 
     return this.http.post<TData>(
       `/api/v1/cards/${id}/import`,
-      jsonNode,{
+      shareImportCardBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }

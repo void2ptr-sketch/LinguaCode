@@ -4,11 +4,11 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
-import type { XapiContextActivitiesDto } from './xapiContextActivitiesDto';
+import type { ContentScormXapiContextActivitiesDto } from './contentScormXapiContextActivitiesDto';
 
 /**
  * xAPI statement context
  */
 export interface XapiContextDto {
-  contextActivities?: XapiContextActivitiesDto;
+  contextActivities?: ContentScormXapiContextActivitiesDto;
 }

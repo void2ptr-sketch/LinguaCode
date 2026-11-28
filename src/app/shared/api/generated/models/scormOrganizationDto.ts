@@ -4,7 +4,7 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
-import type { ScormOrganizationItemDto } from './scormOrganizationItemDto';
+import type { ContentScormOrganizationItemDto } from './contentScormOrganizationItemDto';
 
 /**
  * SCORM organization container
@@ -13,5 +13,5 @@ export interface ScormOrganizationDto {
   title?: string;
   identifier?: string;
   isDefault?: boolean;
-  items?: ScormOrganizationItemDto[];
+  items?: ContentScormOrganizationItemDto[];
 }

@@ -4,15 +4,15 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
-import type { CardImportNode } from './cardImportNode';
-import type { CourseImportNode } from './courseImportNode';
-import type { ImportAuthor } from './importAuthor';
-import type { ImportRoot } from './importRoot';
-import type { ImportTarget } from './importTarget';
+import type { ContentLoaderAuthor } from './contentLoaderAuthor';
+import type { ContentLoaderCardNode } from './contentLoaderCardNode';
+import type { ContentLoaderCourseNode } from './contentLoaderCourseNode';
+import type { ContentLoaderLessonNode } from './contentLoaderLessonNode';
+import type { ContentLoaderProgramNode } from './contentLoaderProgramNode';
+import type { ContentLoaderRoot } from './contentLoaderRoot';
+import type { ContentLoaderScenarioNode } from './contentLoaderScenarioNode';
+import type { ContentLoaderTarget } from './contentLoaderTarget';
 import type { JsonNode } from './jsonNode';
-import type { LessonImportNode } from './lessonImportNode';
-import type { ProgramImportNode } from './programImportNode';
-import type { ScenarioImportNode } from './scenarioImportNode';
 
 /**
  * Atomic bundle v4 import. The canonical body is flat: envelope fields sit at the top level. The legacy wrapper {"bundle": {...}} is also accepted by the parser but is not part of this schema. formatVersion and root are required by the parser, but OpenAPI required markers are documentation only: the body is validated manually.
@@ -27,21 +27,21 @@ export interface ContentImportRequest {
   /** Policy for criteria scenarios with imported cards; the alias `cardSourcePolicy` is also accepted */
   criteriaPolicy?: string;
   /** Optional attach target */
-  target?: ImportTarget;
+  target?: ContentLoaderTarget;
   /** Root node descriptor */
-  root: ImportRoot;
+  root: ContentLoaderRoot;
   /** Optional author descriptor */
-  author?: ImportAuthor;
+  author?: ContentLoaderAuthor;
   /** Course nodes (at most one) */
-  courses?: CourseImportNode[];
+  courses?: ContentLoaderCourseNode[];
   /** Program nodes */
-  programs?: ProgramImportNode[];
+  programs?: ContentLoaderProgramNode[];
   /** Lesson nodes */
-  lessons?: LessonImportNode[];
+  lessons?: ContentLoaderLessonNode[];
   /** Scenario nodes */
-  scenarios?: ScenarioImportNode[];
+  scenarios?: ContentLoaderScenarioNode[];
   /** Card nodes */
-  cards?: CardImportNode[];
+  cards?: ContentLoaderCardNode[];
   /** Arbitrary detached card payloads; never imported */
   detachedCards?: JsonNode[];
 }

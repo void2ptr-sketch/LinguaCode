@@ -654,7 +654,7 @@ export async function generatePdf(
     return doc.output('blob');
   } catch {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const dataUri = (doc.output('datauristring') as any) as string;
+    const dataUri = doc.output('datauristring') as any as string;
     const byteString = atob(dataUri.split(',')[1]);
     const ab = new ArrayBuffer(byteString.length);
     const ia = new Uint8Array(ab);
@@ -680,9 +680,9 @@ export async function generatePdf(
  * @param lessons — доступные уроки.
  * @param scenarios — доступные сценарии.
  * @param anchors — карта якорей.
-  * @param sections — универсальная модель оглавления.
-  */
- function buildOutline(
+ * @param sections — универсальная модель оглавления.
+ */
+function buildOutline(
   doc: jsPDFInstance,
   documentTitle: string,
   cardEntries: CardEntry[],

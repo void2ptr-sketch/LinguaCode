@@ -335,33 +335,34 @@ export class V5SharingService {
 
     try {
       const body: V5ImportRequest = { ...bundle, formatVersion: 5 };
+      const bodyJson = JSON.stringify(body);
 
       let response: ContentSharingImportResponse;
 
       switch (kind) {
         case 'course':
           response = await firstValueFrom(
-            this.educationalSharing.shareImportCourse(numericId, body, { observe: 'body' }),
+            this.educationalSharing.shareImportCourse(numericId, bodyJson, { observe: 'body' }),
           );
           break;
         case 'program':
           response = await firstValueFrom(
-            this.educationalSharing.shareImportProgram(numericId, body, { observe: 'body' }),
+            this.educationalSharing.shareImportProgram(numericId, bodyJson, { observe: 'body' }),
           );
           break;
         case 'lesson':
           response = await firstValueFrom(
-            this.educationalSharing.shareImportLesson(numericId, body, { observe: 'body' }),
+            this.educationalSharing.shareImportLesson(numericId, bodyJson, { observe: 'body' }),
           );
           break;
         case 'scenario':
           response = await firstValueFrom(
-            this.educationalSharing.shareImportScenario(numericId, body, { observe: 'body' }),
+            this.educationalSharing.shareImportScenario(numericId, bodyJson, { observe: 'body' }),
           );
           break;
         case 'card':
           response = await firstValueFrom(
-            this.educationalSharing.shareImportCard(numericId, body, { observe: 'body' }),
+            this.educationalSharing.shareImportCard(numericId, bodyJson, { observe: 'body' }),
           );
           break;
         default:

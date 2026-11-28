@@ -23,7 +23,7 @@ import type {
 } from 'rxjs';
 
 import type {
-  VisibilityUpdateRequest
+  ContentPermissionVisibilityUpdateRequest
 } from './models';
 
 import type {
@@ -86,21 +86,21 @@ export class ContentVisibilityService {
  */
  contentVisibilityUpdate<TData = void>(entityType: string,
     entityId: number,
-    visibilityUpdateRequest: VisibilityUpdateRequest, options?: HttpClientBodyOptions): Observable<TData>;
+    contentPermissionVisibilityUpdateRequest: ContentPermissionVisibilityUpdateRequest, options?: HttpClientBodyOptions): Observable<TData>;
  contentVisibilityUpdate<TData = void>(entityType: string,
     entityId: number,
-    visibilityUpdateRequest: VisibilityUpdateRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+    contentPermissionVisibilityUpdateRequest: ContentPermissionVisibilityUpdateRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  contentVisibilityUpdate<TData = void>(entityType: string,
     entityId: number,
-    visibilityUpdateRequest: VisibilityUpdateRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+    contentPermissionVisibilityUpdateRequest: ContentPermissionVisibilityUpdateRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   contentVisibilityUpdate<TData = void>(
     entityType: string,
     entityId: number,
-    visibilityUpdateRequest: VisibilityUpdateRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    contentPermissionVisibilityUpdateRequest: ContentPermissionVisibilityUpdateRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.put<TData>(
       `/api/v1/content/${entityType}/${entityId}/visibility`,
-      visibilityUpdateRequest,{
+      contentPermissionVisibilityUpdateRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -110,7 +110,7 @@ export class ContentVisibilityService {
     if (options?.observe === 'response') {
       return this.http.put<TData>(
       `/api/v1/content/${entityType}/${entityId}/visibility`,
-      visibilityUpdateRequest,{
+      contentPermissionVisibilityUpdateRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -119,7 +119,7 @@ export class ContentVisibilityService {
 
     return this.http.put<TData>(
       `/api/v1/content/${entityType}/${entityId}/visibility`,
-      visibilityUpdateRequest,{
+      contentPermissionVisibilityUpdateRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }

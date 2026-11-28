@@ -23,11 +23,11 @@ import type {
 } from 'rxjs';
 
 import type {
+  ContentScormExportResponse,
+  ContentScormImportResponse,
   ExportScormParams,
   ImportScormBody,
-  ImportScormParams,
-  ScormExportResponse,
-  ScormImportResponse
+  ImportScormParams
 } from './models';
 
 import type {
@@ -159,13 +159,13 @@ export class ScormService {
  * Imports a course from a SCORM ZIP package. Creates Course → Program → Lesson → Scenario → Card hierarchy. The author defaults to the authenticated user; overriding authorId requires ADMIN.
  * @summary Import course from SCORM package
  */
- importScorm<TData = ScormImportResponse>(importScormBody?: ImportScormBody,
+ importScorm<TData = ContentScormImportResponse>(importScormBody?: ImportScormBody,
     params?: ImportScormParams, options?: HttpClientBodyOptions): Observable<TData>;
- importScorm<TData = ScormImportResponse>(importScormBody?: ImportScormBody,
+ importScorm<TData = ContentScormImportResponse>(importScormBody?: ImportScormBody,
     params?: ImportScormParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- importScorm<TData = ScormImportResponse>(importScormBody?: ImportScormBody,
+ importScorm<TData = ContentScormImportResponse>(importScormBody?: ImportScormBody,
     params?: ImportScormParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  importScorm<TData = ScormImportResponse>(
+  importScorm<TData = ContentScormImportResponse>(
     importScormBody?: ImportScormBody,
     params?: ImportScormParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
@@ -202,13 +202,13 @@ export class ScormService {
  * Returns a complete SCORM/xAPI export package for a course including manifest, all nested entities, and xAPI statements for learning analytics
  * @summary Export course to SCORM
  */
- exportScorm<TData = ScormExportResponse>(courseId: number,
+ exportScorm<TData = ContentScormExportResponse>(courseId: number,
     params?: ExportScormParams, options?: HttpClientBodyOptions): Observable<TData>;
- exportScorm<TData = ScormExportResponse>(courseId: number,
+ exportScorm<TData = ContentScormExportResponse>(courseId: number,
     params?: ExportScormParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- exportScorm<TData = ScormExportResponse>(courseId: number,
+ exportScorm<TData = ContentScormExportResponse>(courseId: number,
     params?: ExportScormParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  exportScorm<TData = ScormExportResponse>(
+  exportScorm<TData = ContentScormExportResponse>(
     courseId: number,
     params?: ExportScormParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
@@ -240,5 +240,5 @@ export class ScormService {
   }
 };
 
-export type ImportScormClientResult = NonNullable<ScormImportResponse>
-export type ExportScormClientResult = NonNullable<ScormExportResponse>
+export type ImportScormClientResult = NonNullable<ContentScormImportResponse>
+export type ExportScormClientResult = NonNullable<ContentScormExportResponse>

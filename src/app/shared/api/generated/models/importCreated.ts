@@ -4,15 +4,15 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
-import type { ImportCreatedNode } from './importCreatedNode';
+import type { ContentLoaderCreatedNodeEntry } from './contentLoaderCreatedNodeEntry';
 
 /**
  * Created nodes grouped by type
  */
 export interface ImportCreated {
-  course?: ImportCreatedNode;
-  programs?: ImportCreatedNode[];
-  lessons?: ImportCreatedNode[];
-  scenarios?: ImportCreatedNode[];
-  cards?: ImportCreatedNode[];
+  course?: ContentLoaderCreatedNodeEntry;
+  programs?: ContentLoaderCreatedNodeEntry[];
+  lessons?: ContentLoaderCreatedNodeEntry[];
+  scenarios?: ContentLoaderCreatedNodeEntry[];
+  cards?: ContentLoaderCreatedNodeEntry[];
 }

@@ -599,8 +599,8 @@ export class CoursesApiService implements CourseCatalogPort {
     // Generated endpoint типизирует ответ как `CourseExportResponse`. Реальный
     // backend и mock-интерсептор могут оборачивать payload в `{ data }`,
     // поэтому поддерживаем обе формы.
-    const response = await firstValueFrom(
-      this.coursesService.coursesGetBundle(courseId as unknown as number),
+    const response = await firstValueFrom<ApiResponse<CourseExportBundle>>(
+      this.http.get<{ data: CourseExportBundle }>(buildApiUrl(`/courses/${courseId}/bundle`)),
     );
     const data = unwrapExportResponse(response);
 
