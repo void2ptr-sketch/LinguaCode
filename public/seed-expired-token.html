@@ -1,0 +1,18 @@
+<!doctype html>
+<html>
+  <body>
+    <p>Seeding expired token...</p>
+    <script>
+      const payload = btoa(JSON.stringify({ sub: 'u1', exp: 1700000000 }))
+        .replace(/=+$/, '')
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_');
+      const accessToken = `eyJhbGciOiJIUzI1NiJ9.${payload}.fake`;
+      sessionStorage.setItem(
+        'lingua-code.auth-token',
+        JSON.stringify({ accessToken, refreshToken: 'invalid-refresh-token' }),
+      );
+      location.replace('/');
+    </script>
+  </body>
+</html>

@@ -1,4 +1,11 @@
-import { Component, ChangeDetectionStrategy, computed, effect, inject } from '@angular/core';
+import {
+  Component,
+  ChangeDetectionStrategy,
+  computed,
+  effect,
+  inject,
+  untracked,
+} from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -119,21 +126,37 @@ export class HomeLearningTabComponent {
   readonly totalResults = this.resultsStore.totalCount;
 
   /**
-   * Reacts to changes in the active language pair or learning results.
+   * Promise that tracks the currently running reload.
    *
    * @remarks
-   * Triggers a full dashboard reload whenever `activeLanguagePairId` or `pairResults` change,
-   * ensuring the displayed course data stays in sync with user context.
+   * Used to prevent the effect from triggering a new reload while a previous
+   * one is still in flight. Unlike a boolean flag, a promise survives the
+   * microtask queue — the effect can safely check it before calling reload().
    */
+  private runningReload: Promise<void> | null = null;
+
   private readonly reloadOnContextChange = effect(() => {
+    // Track only real context inputs (active pair + results). Reading
+    // `loading`/`reloading` here would make the effect re-run every time
+    // `reload()` flips those flags, producing an endless
+    // reload → request storm loop.
     this.userStore.activeLanguagePairId();
     this.resultsStore.pairResults();
-    this.dashboard.reloading();
-    // Skip reload while the dashboard is loading or reloading to prevent
-    // re-entrant calls and post-reload loops caused by pairResults() churn.
-    if (!this.dashboard.loading() && !this.dashboard.reloading()) {
-      void this.dashboard.reload();
-    }
+
+    untracked(() => {
+      // Guard reads must stay untracked as well, otherwise they re-subscribe
+      // the effect to the dashboard state it is supposed to gate.
+      if (this.dashboard.loading() || this.dashboard.reloading() || this.runningReload) {
+        return;
+      }
+
+      this.runningReload = this.dashboard
+        .reload()
+        .catch(() => undefined)
+        .finally(() => {
+          this.runningReload = null;
+        });
+    });
   });
 
   /**

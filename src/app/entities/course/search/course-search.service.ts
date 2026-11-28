@@ -16,6 +16,7 @@ import { AppLoggerService } from '../../../shared/logger/app-logger.service';
 import { buildApiUrl } from '../../../shared/api/api-url';
 import type { ApiListResponse, ApiResponse } from '../../../shared/api/api.types';
 import { ProgramsApiService } from '../../program/api';
+import { getCourseSeedCache } from '../../content-seed/content-seed.cache';
 
 /**
  * Service for course search and management operations.
@@ -99,12 +100,37 @@ export class CourseSearchService {
   }
 
   /**
-   * Loads all courses and builds the string ID → numeric ID mapping.
+   * Builds the string ID → numeric ID mapping from seed data.
    *
    * @remarks
-   * Paginates through all courses via raw HTTP (bypasses CoursesApiService
-   * DTO mapping) and stores the mapping in `idResolutionCache`.
-   * Subsequent calls return the cached result.
+   * Seed data contains all courses with their IDs. This avoids paginating
+   * through the backend which causes thousands of requests when there are
+   * many courses.
+   */
+  private buildIdResolutionMapFromSeed(): Map<string, string> {
+    const map = new Map<string, string>();
+    try {
+      const catalog = getCourseSeedCache();
+      for (const course of catalog.courses) {
+        // Map slug → id
+        if (course.slug) {
+          map.set(course.slug, course.id);
+        }
+        // Map id → id (for direct numeric lookup)
+        map.set(course.id, course.id);
+      }
+    } catch {
+      // Seed data may not be loaded — return empty map
+    }
+    return map;
+  }
+
+  /**
+   * Loads the string ID → numeric ID mapping.
+   *
+   * @remarks
+   * Tries seed data first (instant, no network). Falls back to backend
+   * pagination only if seed data is empty.
    */
   private async loadIdResolutionMap(): Promise<void> {
     if (this.idResolutionCache) {
@@ -113,13 +139,24 @@ export class CourseSearchService {
 
     if (!this.idResolutionPromise) {
       this.idResolutionPromise = (async () => {
+        // Try seed data first (instant, no network)
+        const seedMap = this.buildIdResolutionMapFromSeed();
+        if (seedMap.size > 0) {
+          this.idResolutionCache = seedMap;
+          this.idResolutionPromise = null;
+          return;
+        }
+
+        // Fallback: load from backend (only if seed is empty)
+        this.logger.info('[CourseSearch] seed data empty, loading from backend');
         const map = new Map<string, string>();
         let page = 0;
         const pageSize = 100;
+        const maxPages = 5;
         let fetched = 0;
         let hasMore = true;
 
-        while (hasMore) {
+        while (hasMore && page < maxPages) {
           const params = new HttpParams()
             .set('page', String(page))
             .set('pageSize', String(pageSize));
@@ -429,12 +466,7 @@ export class CourseSearchService {
       if (!resolvedId) {
         return null;
       }
-      return await Promise.race([
-        this.coursesApi.getById(resolvedId),
-        new Promise<CourseWithPrograms>((_, reject) => {
-          setTimeout(() => reject(new Error('Request timed out')), 10_000);
-        }),
-      ]);
+      return await this.getById(resolvedId);
     } catch (error) {
       // Любая ошибка — возвращаем null (404, сетевые ошибки, ошибки мокового хендлера и т.д.)
       const status = this.extractStatus(error);
