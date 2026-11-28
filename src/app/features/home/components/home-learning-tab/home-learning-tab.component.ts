@@ -128,8 +128,10 @@ export class HomeLearningTabComponent {
   private readonly reloadOnContextChange = effect(() => {
     this.userStore.activeLanguagePairId();
     this.resultsStore.pairResults();
-    // Skip reload while the dashboard is already loading to prevent re-entrant calls.
-    if (!this.dashboard.loading()) {
+    this.dashboard.reloading();
+    // Skip reload while the dashboard is loading or reloading to prevent
+    // re-entrant calls and post-reload loops caused by pairResults() churn.
+    if (!this.dashboard.loading() && !this.dashboard.reloading()) {
       void this.dashboard.reload();
     }
   });

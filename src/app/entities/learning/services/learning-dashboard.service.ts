@@ -50,7 +50,7 @@ export class LearningDashboardService {
    * Set to `true` at the start of `reload()` and reset to `false` in the `finally` block.
    * Used by external effects to avoid triggering `reload()` while a reload is already in progress.
    */
-  private readonly reloading = signal(false);
+  readonly reloading = signal(false);
 
   /**
    * Error message, if any.

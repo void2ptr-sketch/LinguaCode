@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout, catchError, throwError } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
 
@@ -14,7 +14,7 @@ import type {
 import { CoursesApiService, type CourseWritePayload } from '../api/courses-api.service';
 import { AppLoggerService } from '../../../shared/logger/app-logger.service';
 import { buildApiUrl } from '../../../shared/api/api-url';
-import type { ApiListResponse } from '../../../shared/api/api.types';
+import type { ApiListResponse, ApiResponse } from '../../../shared/api/api.types';
 import { ProgramsApiService } from '../../program/api';
 
 /**
@@ -124,24 +124,36 @@ export class CourseSearchService {
             .set('page', String(page))
             .set('pageSize', String(pageSize));
 
-          const response = await firstValueFrom(
-            this.http.get<ApiListResponse<unknown>>(buildApiUrl('/courses/search'), { params }),
-          );
+          try {
+            const response = await firstValueFrom(
+              this.http.get<ApiListResponse<unknown>>(buildApiUrl('/courses/search'), { params }).pipe(
+                timeout(10_000),
+                catchError(() => {
+                  this.logger.warn(`[CourseSearch] request timed out at page ${page}`);
+                  return throwError(() => new Error('Request timed out'));
+                }),
+              ),
+            );
 
-          const items = (response.data as unknown as CourseIndexEntry[]) ?? [];
-          fetched += items.length;
-          for (const item of items) {
-            // item.id is the numeric ID (as string); slug is the seed string ID.
-            const slug = item.slug ?? item.id;
-            map.set(slug, String(item.id));
-            // Also store numeric ID as-is for direct lookup
-            map.set(item.id, String(item.id));
+            const items = (response.data as unknown as CourseIndexEntry[]) ?? [];
+            fetched += items.length;
+            for (const item of items) {
+              // item.id is the numeric ID (as string); slug is the seed string ID.
+              const slug = item.slug ?? item.id;
+              map.set(slug, String(item.id));
+              // Also store numeric ID as-is for direct lookup
+              map.set(item.id, String(item.id));
+            }
+
+            page++;
+            // `total` is the number of items (not pages): stop when everything is fetched.
+            hasMore =
+              response.total !== undefined ? fetched < response.total : items.length === pageSize;
+          } catch {
+            // Timeout or network error — stop pagination and return whatever we have
+            this.logger.warn(`[CourseSearch] pagination stopped at page ${page}, map has ${map.size} entries`);
+            hasMore = false;
           }
-
-          page++;
-          // `total` is the number of items (not pages): stop when everything is fetched.
-          hasMore =
-            response.total !== undefined ? fetched < response.total : items.length === pageSize;
         }
 
         this.idResolutionCache = map;
@@ -160,14 +172,11 @@ export class CourseSearchService {
    * numeric IDs. This method resolves string IDs by looking up the cached
    * mapping (loaded from the backend). Numeric IDs pass through unchanged.
    *
-   * **Mock mode:** when the courses API is served by the local mock backend
-   * (`useCoursesApiMock`), the search index itself contains string seed IDs
-   * (slug → slug mapping), so non-numeric IDs pass through as-is — the mock
-   * backend accepts them directly (mirrors {@link resolveCourseIdForWrite}).
-   *
-   * **Post-validation (real backend):** the resolved value is checked against
-   * `^\d+$`. If the cache maps a slug to a non-numeric ID, the method returns
-   * `null` instead of propagating the slug.
+   * **Optimisation:** when the cache is not yet loaded, the method attempts a
+   * direct HTTP call with the slug. If the backend accepts it (returns 200), the
+   * slug is stored in the cache and subsequent lookups are fast. If it returns 404,
+   * the cache is loaded to find the correct numeric ID. This avoids paginating
+   * through all courses on the first load.
    *
    * @param courseId - The course ID to resolve.
    * @returns The resolved numeric course ID, or `null` if not found or non-numeric.
@@ -183,7 +192,48 @@ export class CourseSearchService {
       return courseId;
     }
 
-    // Ensure the mapping is loaded
+    // Cache is loaded — do a lookup
+    const cache = this.idResolutionCache;
+    if (cache) {
+      const direct = cache.get(courseId);
+      if (direct) {
+        // Post-validation: ensure the resolved value is numeric
+        if (/^\d+$/.test(direct)) {
+          return direct;
+        }
+        // Cache maps slug → slug (mock mode with seed data); reject non-numeric
+        this.logger.warn(
+          `[CourseSearch] resolveCourseId: cache maps "${courseId}" → "${direct}" (non-numeric), returning null`,
+        );
+        return null;
+      }
+
+      // Slug not in cache — try a direct HTTP call to see if the backend accepts it
+      try {
+        const response = await firstValueFrom(
+          this.http.get<ApiResponse<CourseWithPrograms>>(
+            buildApiUrl(`/courses/${courseId}`),
+          ).pipe(
+            timeout(10_000),
+            catchError(() => throwError(() => new Error('Direct lookup failed'))),
+          ),
+        );
+        // Backend accepted the slug — extract the numeric ID from the response
+        const numericId = (response.data as any)?.id ?? null;
+        if (numericId) {
+          if (this.idResolutionCache) {
+            this.idResolutionCache.set(courseId, String(numericId));
+          }
+          return String(numericId);
+        }
+      } catch {
+        // Backend rejected the slug — fall through to full cache load
+      }
+
+      return null;
+    }
+
+    // Cache not loaded yet — load it
     await this.loadIdResolutionMap();
 
     if (!this.idResolutionCache) {
@@ -191,7 +241,7 @@ export class CourseSearchService {
     }
 
     // Try direct match first (numeric ID passed as string)
-    const direct = this.idResolutionCache.get(courseId);
+    const direct = this.idResolutionCache!.get(courseId);
     if (direct) {
       // Post-validation: ensure the resolved value is numeric
       if (/^\d+$/.test(direct)) {
@@ -379,7 +429,12 @@ export class CourseSearchService {
       if (!resolvedId) {
         return null;
       }
-      return await this.coursesApi.getById(resolvedId);
+      return await Promise.race([
+        this.coursesApi.getById(resolvedId),
+        new Promise<CourseWithPrograms>((_, reject) => {
+          setTimeout(() => reject(new Error('Request timed out')), 10_000);
+        }),
+      ]);
     } catch (error) {
       // Любая ошибка — возвращаем null (404, сетевые ошибки, ошибки мокового хендлера и т.д.)
       const status = this.extractStatus(error);
