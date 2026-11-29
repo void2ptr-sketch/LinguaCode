@@ -30,7 +30,7 @@
 
 /* ── Root layout ────────────────────────────────────────────── */
 
-.tablet-layout {
+.rail-layout {
   display: grid;
   grid-template-columns: var(--rail-width, 216px) var(--panel-width, 240px) 1fr;
   grid-template-areas: 'rail panel main';
@@ -504,7 +504,7 @@
 
 /* Mobile: < 768px */
 @media (max-width: 47.99rem) {
-  .tablet-layout {
+  .rail-layout {
     grid-template-columns: 1fr;
     grid-template-areas:
       'main'
