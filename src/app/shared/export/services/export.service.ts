@@ -432,8 +432,12 @@ export class ExportService {
       const result = await formatAdapter.serialize(
         {
           ...enrichedContext,
-          enriched: { ...(enrichedContext as any).enriched, fontData: fontBase64 },
-        } as any,
+          enriched: {
+            ...((enrichedContext as Record<string, unknown>)['enriched'] as
+              Record<string, unknown> | undefined),
+            fontData: fontBase64,
+          },
+        } as Record<string, unknown>,
         { fontData: fontBase64 },
       );
 

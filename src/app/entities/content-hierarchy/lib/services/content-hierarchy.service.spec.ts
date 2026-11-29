@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 
+import type { LanguagePairDto } from '../../../language-pair/api/language-pairs-api.types';
+
 import { ContentHierarchyService, toPairOption } from './content-hierarchy.service';
 import { CourseSearchService } from '../../../course/search/course-search.service';
 import { LanguagePairsApiService } from '../../../language-pair/api/language-pairs-api.service';
@@ -215,19 +217,31 @@ describe('ContentHierarchyService', () => {
 
   describe('toPairOption', () => {
     it('uses labels when available', () => {
-      const pair = { id: '1', knownCode: 'ru', learningCode: 'en' } as any;
+      const pair = {
+        id: 1,
+        knownCode: 'ru',
+        learningCode: 'en',
+      } satisfies Partial<LanguagePairDto> as LanguagePairDto;
       const result = toPairOption(pair, { ru: 'Русский', en: 'English' });
       expect(result.title).toBe('Русский → English');
     });
 
     it('falls back to code when label is missing', () => {
-      const pair = { id: '1', knownCode: 'ru', learningCode: 'zh' } as any;
+      const pair = {
+        id: 1,
+        knownCode: 'ru',
+        learningCode: 'zh',
+      } satisfies Partial<LanguagePairDto> as LanguagePairDto;
       const result = toPairOption(pair, { ru: 'Русский' });
       expect(result.title).toBe('Русский → zh');
     });
 
     it('falls back to code when all labels missing', () => {
-      const pair = { id: '1', knownCode: 'ru', learningCode: 'en' } as any;
+      const pair = {
+        id: 1,
+        knownCode: 'ru',
+        learningCode: 'en',
+      } satisfies Partial<LanguagePairDto> as LanguagePairDto;
       const result = toPairOption(pair, {});
       expect(result.title).toBe('ru → en');
     });

@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import type { LayoutType } from './layout.service';
 import { LayoutService } from './layout.service';
 
 describe('LayoutService', () => {
@@ -35,7 +36,7 @@ describe('LayoutService', () => {
   });
 
   it('should reject switching to unimplemented layout', () => {
-    const result = service.switchLayout('floating' as any);
+    const result = service.switchLayout('floating' as LayoutType);
     expect(result).toBe(false);
     expect(service.currentLayout()).toBe('rail');
     expect(service.isRail()).toBe(true);

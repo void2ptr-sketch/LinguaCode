@@ -258,7 +258,7 @@ export class CourseSearchService {
           ),
         );
         // Backend accepted the slug — extract the numeric ID from the response
-        const numericId = (response.data as any)?.id ?? null;
+        const numericId = (response.data as unknown as { id?: unknown })?.id ?? null;
         if (numericId) {
           if (this.idResolutionCache) {
             this.idResolutionCache.set(courseId, String(numericId));
