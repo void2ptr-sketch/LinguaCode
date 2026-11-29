@@ -13,7 +13,7 @@ export type ModeCode = 'learning' | 'authoring' | 'admin' | 'settings' | 'help';
 export type ModeIcon = string;
 
 /** Пункт навигации внутри режима. */
-export interface NavItem {
+export type NavItem = {
   /** Уникальный идентификатор пункта. */
   id: string;
   /** Отображаемое название. */
@@ -24,10 +24,10 @@ export interface NavItem {
   icon: ModeIcon;
   /** Статус: 'exists' — реализован, 'backlog' — запланирован. */
   status?: 'exists' | 'backlog';
-}
+};
 
 /** Определение режима. */
-export interface ModeDefinition {
+export type ModeDefinition = {
   /** Уникальный код режима. */
   code: ModeCode;
   /** Отображаемое название режима. */
@@ -50,4 +50,4 @@ export interface ModeDefinition {
   alwaysAvailable?: boolean;
   /** Группа в rail: 'top' — продуктовые, 'bottom' — настройка/помощь. */
   group: 'top' | 'bottom';
-}
+};

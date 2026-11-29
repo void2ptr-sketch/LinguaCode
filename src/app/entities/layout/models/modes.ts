@@ -8,7 +8,7 @@
 
 import type { ModeDefinition } from './layout.types';
 
-export const MODES: ReadonlyArray<ModeDefinition> = [
+export const MODES: readonly ModeDefinition[] = [
   // ── Обучение (всегда доступен) ──────────────────────────────────
   {
     code: 'learning',
@@ -26,6 +26,7 @@ export const MODES: ReadonlyArray<ModeDefinition> = [
       { id: 'courses-catalog', label: 'Каталог курсов', route: '/courses', icon: 'menu_book' },
     ],
     group: 'top',
+    alwaysAvailable: true,
   },
 
   // ── Создание (ROLE_AUTHOR, ROLE_ADMIN) ──────────────────────────

@@ -184,7 +184,9 @@
       <!-- Кнопка сворачивания/разворачивания контекстной панели -->
       <button
         class="context-panel__collapse-btn"
-        aria-label="{{ showPanelIcons() ? 'Развернуть контекстную панель' : 'Свернуть контекстную панель' }}"
+        aria-label="{{
+          showPanelIcons() ? 'Развернуть контекстную панель' : 'Свернуть контекстную панель'
+        }}"
         [attr.aria-expanded]="!showPanelIcons()"
         (click)="togglePanel()"
       >
