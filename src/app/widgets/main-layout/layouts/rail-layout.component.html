@@ -13,7 +13,6 @@
   [class.rail-layout--focus-mode]="isFocusMode()"
   [style.--rail-width]="railWidthPx()"
   [style.--panel-width]="panelWidthPx()"
-  [style.--panel-tab-left]="panelTabLeft()"
   (keydown)="onKeydown($event)"
   tabindex="-1"
 >
@@ -138,20 +137,20 @@
   @if (!isFocusMode()) {
     <nav
       class="context-panel"
-      [class.context-panel--collapsed]="showPanelTab()"
+      [class.context-panel--collapsed]="showPanelIcons()"
       aria-label="{{ (activeMode() ? 'Раздел: ' : '') + (activeMode()?.label ?? '') }}"
     >
-      <!-- Шапка панели -->
-      <div class="context-panel__header">
-        <span class="context-panel__title">
-          {{ activeMode()?.panelTitle ?? 'Навигация' }}
-        </span>
-        <!-- Переключатель языковой пары (заглушка — бэклог) -->
-        <span class="context-panel__pair" aria-label="Активная языковая пара"> ru → zh </span>
-      </div>
-
-      <!-- Разделитель -->
-      <hr class="context-panel__divider" />
+      <!-- Шапка панели (только развёрнутое состояние) -->
+      @if (showPanelContent()) {
+        <div class="context-panel__header">
+          <span class="context-panel__title">
+            {{ activeMode()?.panelTitle ?? 'Навигация' }}
+          </span>
+          <!-- Переключатель языковой пары (заглушка — бэклог) -->
+          <span class="context-panel__pair" aria-label="Активная языковая пара"> ru → zh </span>
+        </div>
+        <hr class="context-panel__divider" />
+      }
 
       <!-- Пункты режима -->
       <div class="context-panel__items" role="list">
@@ -160,7 +159,11 @@
             <button
               class="context-panel__item"
               [class.context-panel__item--active]="isActiveItem(item)"
+              [class.context-panel__item--collapsed]="showPanelIcons()"
               [attr.aria-current]="isActiveItem(item) ? 'page' : null"
+              [attr.aria-label]="item.label"
+              [matTooltip]="showPanelIcons() ? item.label : null"
+              [matTooltipPosition]="'right'"
               role="listitem"
               (click)="navigateToItem(item)"
             >
@@ -170,37 +173,27 @@
                 [fontIcon]="item.icon"
                 [class.context-panel__item-icon--filled]="isActiveItem(item)"
               ></mat-icon>
-              <span class="context-panel__item-label">{{ item.label }}</span>
+              @if (showPanelContent()) {
+                <span class="context-panel__item-label">{{ item.label }}</span>
+              }
             </button>
           }
         }
       </div>
 
-      <!-- Футер: кнопка сворачивания -->
-      <div class="context-panel__footer">
-        <button
-          class="context-panel__collapse-btn"
-          aria-label="Свернуть контекстную панель"
-          [attr.aria-expanded]="!store.panelCollapsed()"
-          (click)="togglePanel()"
-        >
-          <mat-icon [attr.aria-hidden]="true" fontIcon="chevron_left"></mat-icon>
-        </button>
-      </div>
-    </nav>
-
-    <!-- Язычок разворачивания панели -->
-    @if (showPanelTab()) {
+      <!-- Кнопка сворачивания/разворачивания контекстной панели -->
       <button
-        class="panel-tab"
-        aria-label="Развернуть контекстную панель"
-        aria-expanded="false"
-        aria-controls="context-panel"
+        class="context-panel__collapse-btn"
+        aria-label="{{ showPanelIcons() ? 'Развернуть контекстную панель' : 'Свернуть контекстную панель' }}"
+        [attr.aria-expanded]="!showPanelIcons()"
         (click)="togglePanel()"
       >
-        <mat-icon [attr.aria-hidden]="true" fontIcon="chevron_right"></mat-icon>
+        <mat-icon
+          [attr.aria-hidden]="true"
+          [fontIcon]="showPanelIcons() ? 'chevron_right' : 'chevron_left'"
+        ></mat-icon>
       </button>
-    }
+    </nav>
   }
 
   <!-- ════════════════════════════════════════════════════════════ -->

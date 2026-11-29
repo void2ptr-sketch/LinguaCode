@@ -22,19 +22,15 @@ export class RailLayoutComponent {
   readonly railWidthPx = computed(() => `${this.store.railWidth()}px`);
   readonly panelWidthPx = computed(() => {
     if (this.store.isMobile()) return '0px';
-    if (this.store.panelCollapsed()) return '0px';
+    if (this.store.panelCollapsed()) return '72px';
     return `${this.store.panelWidth()}px`;
-  });
-  readonly panelTabLeft = computed(() => {
-    if (!this.store.panelCollapsed()) return 'auto';
-    return `${this.store.railWidth()}px`;
   });
 
   readonly showPanelContent = computed(
     () => !this.store.isMobile() && !this.store.panelCollapsed(),
   );
 
-  readonly showPanelTab = computed(() => !this.store.isMobile() && this.store.panelCollapsed());
+  readonly showPanelIcons = computed(() => !this.store.isMobile() && this.store.panelCollapsed());
 
   readonly showRailContent = computed(() => !this.store.railCollapsed());
 
