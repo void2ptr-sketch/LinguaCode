@@ -99,11 +99,11 @@
 
 ## Дизайны оболочек (Layouts)
 
-| Документ                                            | Описание                                                 |
-| --------------------------------------------------- | -------------------------------------------------------- |
-| [desktop-layout.md](./DESIGN/desktop-layout.md)     | Классический десктопный макет: header + sidebar + main + footer     |
-| [tablet-layout.md](./DESIGN/tablet-layout.md)     | Двухпанельный (Rail) макет: primary rail + context panel |
-| [mobile-layout.md](./DESIGN/mobile-layout.md)       | Адаптивные состояния обоих layout-ов (< 768px)           |
+| Документ                                        | Описание                                                        |
+| ----------------------------------------------- | --------------------------------------------------------------- |
+| [desktop-layout.md](./DESIGN/desktop-layout.md) | Классический десктопный макет: header + sidebar + main + footer |
+| [tablet-layout.md](./DESIGN/tablet-layout.md)   | Двухпанельный (Rail) макет: primary rail + context panel        |
+| [mobile-layout.md](./DESIGN/mobile-layout.md)   | Адаптивные состояния обоих layout-ов (< 768px)                  |
 
 ## Контент и локализация
 

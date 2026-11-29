@@ -1,8 +1,8 @@
 # Two-Panel Layout (Rail) — Двухпанельный макет
 
 > **Статус:** реализован, default layout
-> **Компонент:** `src/app/widgets/main-layout/layouts/rail-layout.component.ts`
-> **Связанные документы:** [`classic-layout.md`](./classic-layout.md), [`mobile-layout.md`](./mobile-layout.md)
+> **Компонент:** `src/app/widgets/main-layout/layouts/tablet-layout.component.ts`
+> **Связанные документы:** [`desktop-layout.md`](./desktop-layout.md), [`mobile-layout.md`](./mobile-layout.md)
 
 ## Обзор
 
@@ -29,16 +29,16 @@ Rail-макет — контент-ориентированная оболочк
 
 ## Зоны
 
-| Зона              | Компонент                                  | Описание                                                         |
-| ----------------- | ------------------------------------------ | ---------------------------------------------------------------- |
-| **Rail**          | `RailLayoutComponent` (встроенный `<nav>`) | Primary rail: логотип, продуктовые режимы, профиль, collapse     |
-| **Context Panel** | `RailLayoutComponent` (встроенный `<nav>`) | Контекстная панель: заголовок режима, пункты навигации, collapse |
-| **Main**          | `<router-outlet>`                          | Основной контент страницы                                        |
+| Зона              | Компонент                                    | Описание                                                         |
+| ----------------- | -------------------------------------------- | ---------------------------------------------------------------- |
+| **Rail**          | `TabletLayoutComponent` (встроенный `<nav>`) | Primary rail: логотип, продуктовые режимы, профиль, collapse     |
+| **Context Panel** | `TabletLayoutComponent` (встроенный `<nav>`) | Контекстная панель: заголовок режима, пункты навигации, collapse |
+| **Main**          | `<router-outlet>`                            | Основной контент страницы                                        |
 
 ## Grid-структура
 
 ```scss
-.rail-layout {
+.tablet-layout {
   display: grid;
   grid-template-columns: var(--rail-width, 216px) var(--panel-width, 240px) 1fr;
   grid-template-areas: 'rail panel main';
@@ -187,7 +187,7 @@ Context Panel:
 ```scss
 /* Tablet: 768px – 1199px */
 @media (max-width: 74.99rem) {
-  .rail-layout {
+  .tablet-layout {
     grid-template-columns: 4.5rem 1fr;
     .context-panel {
       display: none;
@@ -197,7 +197,7 @@ Context Panel:
 
 /* Mobile: < 768px */
 @media (max-width: 47.99rem) {
-  .rail-layout {
+  .tablet-layout {
     grid-template-columns: 1fr;
     grid-template-areas: 'main' 'main';
     .rail,
@@ -242,12 +242,12 @@ Resize-листенер через `requestAnimationFrame` для throttling.
 
 ## Связанные файлы
 
-| Файл                                                     | Назначение                            |
-| -------------------------------------------------------- | ------------------------------------- |
-| `widgets/main-layout/layouts/rail-layout.component.ts`   | Shell-компонент                       |
-| `widgets/main-layout/layouts/rail-layout.component.html` | Template                              |
-| `widgets/main-layout/layouts/rail-layout.component.scss` | Grid, стили зон                       |
-| `entities/layout/services/layout.store.ts`               | Состояние rail/panel/modes            |
-| `entities/layout/models/layout.types.ts`                 | Типы: ModeDefinition, NavItem         |
-| `entities/layout/models/modes.ts`                        | Определения режимов (MODES, MODE_MAP) |
-| `shared/layout/layout.service.ts`                        | Переключение classic/rail             |
+| Файл                                                       | Назначение                            |
+| ---------------------------------------------------------- | ------------------------------------- |
+| `widgets/main-layout/layouts/tablet-layout.component.ts`   | Shell-компонент                       |
+| `widgets/main-layout/layouts/tablet-layout.component.html` | Template                              |
+| `widgets/main-layout/layouts/tablet-layout.component.scss` | Grid, стили зон                       |
+| `entities/layout/services/layout.store.ts`                 | Состояние rail/panel/modes            |
+| `entities/layout/models/layout.types.ts`                   | Типы: ModeDefinition, NavItem         |
+| `entities/layout/models/modes.ts`                          | Определения режимов (MODES, MODE_MAP) |
+| `shared/layout/layout.service.ts`                          | Переключение classic/rail             |

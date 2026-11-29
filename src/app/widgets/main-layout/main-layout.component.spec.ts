@@ -20,6 +20,6 @@ describe('MainLayoutComponent', () => {
   it('should render rail layout by default', () => {
     const fixture = TestBed.createComponent(MainLayoutComponent);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-rail-layout')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('app-tablet-layout')).toBeTruthy();
   });
 });

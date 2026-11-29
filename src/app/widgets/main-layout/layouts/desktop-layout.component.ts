@@ -22,20 +22,16 @@ const SIDEBAR_MAX_WIDTH = 600; // 600px maximum
 const SIDEBAR_DEFAULT_WIDTH = 224; // 14rem default
 
 /**
- * Classic layout shell: header + sidebar + footer + router outlet.
- *
- * @remarks
- * This is the original layout used by LinguaCode. It will be replaced
- * by a rail-based layout in the future.
+ * Desktop layout shell: header + sidebar + footer + router outlet.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-classic-layout',
+  selector: 'app-desktop-layout',
   imports: [RouterOutlet, MainHeaderComponent, SidebarNavigationLeftComponent, MainFooterComponent],
-  templateUrl: './classic-layout.component.html',
-  styleUrl: './classic-layout.component.scss',
+  templateUrl: './desktop-layout.component.html',
+  styleUrl: './desktop-layout.component.scss',
 })
-export class ClassicLayoutComponent {
+export class DesktopLayoutComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly ngZone = inject(NgZone);

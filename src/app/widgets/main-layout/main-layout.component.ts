@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { LayoutService } from '../../shared/layout/layout.service';
-import { ClassicLayoutComponent } from './layouts/classic-layout.component';
-import { RailLayoutComponent } from './layouts/rail-layout.component';
+import { DesktopLayoutComponent } from './layouts/desktop-layout.component';
+import { TabletLayoutComponent } from './layouts/tablet-layout.component';
 
 /**
  * Main layout shell — renders the active layout based on LayoutService.
@@ -13,12 +13,12 @@ import { RailLayoutComponent } from './layouts/rail-layout.component';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-main-layout',
-  imports: [ClassicLayoutComponent, RailLayoutComponent],
+  imports: [DesktopLayoutComponent, TabletLayoutComponent],
   template: `
     @if (layoutService.isClassic()) {
-      <app-classic-layout />
+      <app-desktop-layout />
     } @else if (layoutService.isRail()) {
-      <app-rail-layout />
+      <app-tablet-layout />
     }
   `,
 })

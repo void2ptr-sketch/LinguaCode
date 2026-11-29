@@ -1,7 +1,7 @@
 # Classic Layout — Классический макет
 
 > **Статус:** реализован
-> **Компонент:** `src/app/widgets/main-layout/layouts/classic-layout.component.ts`
+> **Компонент:** `src/app/widgets/main-layout/layouts/desktop-layout.component.ts`
 > **Связанные документы:** [`two-panel-layout.md`](./two-panel-layout.md), [`mobile-layout.md`](./mobile-layout.md)
 
 ## Обзор
@@ -111,16 +111,16 @@ account (все)
 
 - `LayoutService.currentLayout` → `'classic'` | `'rail'`
 - `LayoutService.switchLayout(layout)` — переключение + сохранение в `localStorage: app_layout`
-- `MainLayoutComponent` рендерит `ClassicLayoutComponent` или `RailLayoutComponent` через `@if`
+- `MainLayoutComponent` рендерит `DesktopLayoutComponent` или `TabletLayoutComponent` через `@if`
 - Default layout: `'rail'`
 
 ## Связанные файлы
 
 | Файл                                                                   | Назначение          |
 | ---------------------------------------------------------------------- | ------------------- |
-| `widgets/main-layout/layouts/classic-layout.component.ts`              | Shell-компонент     |
-| `widgets/main-layout/layouts/classic-layout.component.html`            | Template            |
-| `widgets/main-layout/layouts/classic-layout.component.scss`            | Grid, resize-handle |
+| `widgets/main-layout/layouts/desktop-layout.component.ts`              | Shell-компонент     |
+| `widgets/main-layout/layouts/desktop-layout.component.html`            | Template            |
+| `widgets/main-layout/layouts/desktop-layout.component.scss`            | Grid, resize-handle |
 | `widgets/main-header/main-header.component.ts`                         | Шапка               |
 | `widgets/sidebar-navigation-left/sidebar-navigation-left.component.ts` | Навигация           |
 | `widgets/sidebar-navigation-left/sidebar-nav-config.ts`                | Конфиг навигации    |

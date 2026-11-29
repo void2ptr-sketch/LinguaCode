@@ -316,9 +316,8 @@ describe('JourneyPageComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const saveSpy = (
-      mockPrefsSync as unknown as { saveSelectedCourse: ReturnType<typeof vi.fn> }
-    ).saveSelectedCourse;
+    const saveSpy = (mockPrefsSync as unknown as { saveSelectedCourse: ReturnType<typeof vi.fn> })
+      .saveSelectedCourse;
     expect(saveSpy).toHaveBeenCalledWith('course-1');
   });
 

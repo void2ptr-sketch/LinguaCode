@@ -14,7 +14,7 @@ import type { NavItem, ModeDefinition } from '../../../entities/layout/models/la
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-rail-layout',
+  selector: 'app-tablet-layout',
   imports: [
     RouterOutlet,
     RouterModule,
@@ -24,10 +24,10 @@ import type { NavItem, ModeDefinition } from '../../../entities/layout/models/la
     MatButtonModule,
     MatDividerModule,
   ],
-  templateUrl: './rail-layout.component.html',
-  styleUrl: './rail-layout.component.scss',
+  templateUrl: './tablet-layout.component.html',
+  styleUrl: './tablet-layout.component.scss',
 })
-export class RailLayoutComponent {
+export class TabletLayoutComponent {
   private readonly router = inject(Router);
   private readonly authStore = inject(AuthStore);
   private readonly userStore = inject(UserStore);

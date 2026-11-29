@@ -6,7 +6,7 @@
 
 ## Обзор
 
-Мобильный макет — **отдельный компонент** `MobileLayoutComponent`, который рендерится при ширине `< 768px` вместо `ClassicLayoutComponent` и `RailLayoutComponent`.
+Мобильный макет — **отдельный компонент** `MobileLayoutComponent`, который рендерится при ширине `< 768px` вместо `DesktopLayoutComponent` и `TabletLayoutComponent`.
 
 Каркас отличается от desktop: rail и контекстная панель заменяются **верхней полосой режимов** и **нижней контекстной навигацией**.
 
@@ -24,11 +24,11 @@ Desktop (Rail):                     Mobile:
 
 ## Breakpoints и архитектура
 
-| Диапазон                         | Название | Каркас                       | Компонент                                        |
-| -------------------------------- | -------- | ---------------------------- | ------------------------------------------------ |
-| `< 48rem` (до 768 px)            | Mobile   | Top bar + bottom nav + sheet | `MobileLayoutComponent` (отдельный)              |
-| `48rem – 74.99rem` (768–1199 px) | Tablet   | Свёрнутый icon-rail + drawer | `RailLayoutComponent` (responsive)               |
-| `≥ 75rem` (от 1200 px)           | Desktop  | Rail + panel + main          | `RailLayoutComponent` / `ClassicLayoutComponent` |
+| Диапазон                         | Название | Каркас                       | Компонент                                          |
+| -------------------------------- | -------- | ---------------------------- | -------------------------------------------------- |
+| `< 48rem` (до 768 px)            | Mobile   | Top bar + bottom nav + sheet | `MobileLayoutComponent` (отдельный)                |
+| `48rem – 74.99rem` (768–1199 px) | Tablet   | Свёрнутый icon-rail + drawer | `TabletLayoutComponent` (responsive)               |
+| `≥ 75rem` (от 1200 px)           | Desktop  | Rail + panel + main          | `TabletLayoutComponent` / `DesktopLayoutComponent` |
 
 ## Переключение layout-ов
 
@@ -37,9 +37,9 @@ Desktop (Rail):                     Mobile:
 ```typescript
 template: `
   @if (layoutService.isClassic() && !layoutStore.isMobile()) {
-    <app-classic-layout />
+    <app-desktop-layout />
   } @else if (layoutService.isRail() && !layoutStore.isMobile()) {
-    <app-rail-layout />
+    <app-tablet-layout />
   } @else {
     <app-mobile-layout />
   }
@@ -228,8 +228,8 @@ Desktop (≥ 1200px):         Tablet (768–1199px):     Mobile (< 768px):
 
 | Файл                                                        | Назначение                                |
 | ----------------------------------------------------------- | ----------------------------------------- |
-| `widgets/main-layout/layouts/classic-layout.component.scss` | Mobile breakpoint для classic             |
-| `widgets/main-layout/layouts/rail-layout.component.scss`    | Tablet + mobile breakpoints для rail      |
+| `widgets/main-layout/layouts/desktop-layout.component.scss` | Mobile breakpoint для desktop             |
+| `widgets/main-layout/layouts/tablet-layout.component.scss`  | Tablet + mobile breakpoints для tablet    |
 | `entities/layout/services/layout.store.ts`                  | `isMobile`/`isTablet`/`isDesktop` signals |
 | `shared/layout/layout.service.ts`                           | Переключение между layout-ами             |
 | `plans/PLAN-DESIGN-LAYOUT.md`                               | Полная спецификация (разделы 5.1–5.5)     |

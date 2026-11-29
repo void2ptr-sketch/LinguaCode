@@ -6,7 +6,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { signal } from '@angular/core';
-import { RailLayoutComponent } from './rail-layout.component';
+import { TabletLayoutComponent } from './tablet-layout.component';
 import { LayoutStore } from '../../../entities/layout/services/layout.store';
 import { MODES } from '../../../entities/layout/models/modes';
 import { AuthStore } from '../../../entities/auth/services/auth.store';
@@ -14,9 +14,9 @@ import { UserStore } from '../../../entities/user/model/user.store';
 import { LastVisitedUrlService } from '../../../entities/auth/services/last-visited-url.service';
 import { vi } from 'vitest';
 
-describe('RailLayoutComponent', () => {
-  let component: RailLayoutComponent;
-  let fixture: ComponentFixture<RailLayoutComponent>;
+describe('TabletLayoutComponent', () => {
+  let component: TabletLayoutComponent;
+  let fixture: ComponentFixture<TabletLayoutComponent>;
   let store: Partial<LayoutStore>;
 
   beforeEach(async () => {
@@ -56,7 +56,7 @@ describe('RailLayoutComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [
-        RailLayoutComponent,
+        TabletLayoutComponent,
         RouterTestingModule,
         MatIconModule,
         MatTooltipModule,
@@ -72,7 +72,7 @@ describe('RailLayoutComponent', () => {
       ],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(RailLayoutComponent);
+    fixture = TestBed.createComponent(TabletLayoutComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
@@ -116,16 +116,16 @@ describe('RailLayoutComponent', () => {
   });
 
   it('should handle keyboard shortcuts', () => {
-    const railLayout = fixture.nativeElement.querySelector('.rail-layout');
+    const tabletLayout = fixture.nativeElement.querySelector('.tablet-layout');
 
     const keyDownEvent = new KeyboardEvent('keydown', { key: '[' });
-    railLayout.dispatchEvent(keyDownEvent);
+    tabletLayout.dispatchEvent(keyDownEvent);
     expect(store.toggleRail).toHaveBeenCalled();
 
     vi.clearAllMocks();
 
     const keyDownEvent2 = new KeyboardEvent('keydown', { key: ']' });
-    railLayout.dispatchEvent(keyDownEvent2);
+    tabletLayout.dispatchEvent(keyDownEvent2);
     expect(store.togglePanel).toHaveBeenCalled();
   });
 
@@ -134,9 +134,9 @@ describe('RailLayoutComponent', () => {
     document.body.appendChild(input);
     input.focus();
 
-    const railLayout = fixture.nativeElement.querySelector('.rail-layout');
+    const tabletLayout = fixture.nativeElement.querySelector('.tablet-layout');
     const keyDownEvent = new KeyboardEvent('keydown', { key: '[' });
-    railLayout.dispatchEvent(keyDownEvent);
+    tabletLayout.dispatchEvent(keyDownEvent);
     expect(store.toggleRail).not.toHaveBeenCalled();
 
     document.body.removeChild(input);
