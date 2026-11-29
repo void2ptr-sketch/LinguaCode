@@ -29,12 +29,12 @@
 
 ## Зоны
 
-| Зона | Компонент | Описание |
-|------|-----------|----------|
-| **Header** | `MainHeaderComponent` | Верхняя панель: логотип, 4 меню (`MenuCards`, `MenuTools`, `MenuHelp`, `MenuUser`) |
+| Зона        | Компонент                        | Описание                                                                                   |
+| ----------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
+| **Header**  | `MainHeaderComponent`            | Верхняя панель: логотип, 4 меню (`MenuCards`, `MenuTools`, `MenuHelp`, `MenuUser`)         |
 | **Sidebar** | `SidebarNavigationLeftComponent` | Левая навигация: группы `learning`, `tools`, `admin`, `account` из `sidebar-nav-config.ts` |
-| **Main** | `router-outlet` | Основной контент страницы |
-| **Footer** | `MainFooterComponent` | Нижняя панель |
+| **Main**    | `router-outlet`                  | Основной контент страницы                                                                  |
+| **Footer**  | `MainFooterComponent`            | Нижняя панель                                                                              |
 
 ## Grid-структура
 
@@ -53,11 +53,11 @@
 
 ## Параметры
 
-| Параметр | Значение по умолчанию | Диапазон | Хранение |
-|----------|----------------------|----------|----------|
-| `--nav-width` | `224px` (14rem) | `160px` — `600px` | `localStorage: sidebar_width` |
-| collapsed | `false` | — | `localStorage: sidebar_collapsed` |
-| collapsed width | `48px` (3rem) | — | — |
+| Параметр        | Значение по умолчанию | Диапазон          | Хранение                          |
+| --------------- | --------------------- | ----------------- | --------------------------------- |
+| `--nav-width`   | `224px` (14rem)       | `160px` — `600px` | `localStorage: sidebar_width`     |
+| collapsed       | `false`               | —                 | `localStorage: sidebar_collapsed` |
+| collapsed width | `48px` (3rem)         | —                 | —                                 |
 
 ## Resize-handle
 
@@ -89,10 +89,10 @@ account (все)
 
 ## Адаптивность
 
-| Breakpoint | Поведение |
-|------------|----------|
-| `≥ 768px` (desktop) | Sidebar слева, resize-handle активен |
-| `< 768px` (mobile) | Sidebar сверху (grid: 1 колонка), resize-handle скрыт |
+| Breakpoint          | Поведение                                             |
+| ------------------- | ----------------------------------------------------- |
+| `≥ 768px` (desktop) | Sidebar слева, resize-handle активен                  |
+| `< 768px` (mobile)  | Sidebar сверху (grid: 1 колонка), resize-handle скрыт |
 
 ```scss
 @media (max-width: 768px) {
@@ -116,13 +116,13 @@ account (все)
 
 ## Связанные файлы
 
-| Файл | Назначение |
-|------|-----------|
-| `widgets/main-layout/layouts/classic-layout.component.ts` | Shell-компонент |
-| `widgets/main-layout/layouts/classic-layout.component.html` | Template |
-| `widgets/main-layout/layouts/classic-layout.component.scss` | Grid, resize-handle |
-| `widgets/main-header/main-header.component.ts` | Шапка |
-| `widgets/sidebar-navigation-left/sidebar-navigation-left.component.ts` | Навигация |
-| `widgets/sidebar-navigation-left/sidebar-nav-config.ts` | Конфиг навигации |
-| `widgets/main-footer/main-footer.component.ts` | Подвал |
-| `shared/layout/layout.service.ts` | Переключение layout |
+| Файл                                                                   | Назначение          |
+| ---------------------------------------------------------------------- | ------------------- |
+| `widgets/main-layout/layouts/classic-layout.component.ts`              | Shell-компонент     |
+| `widgets/main-layout/layouts/classic-layout.component.html`            | Template            |
+| `widgets/main-layout/layouts/classic-layout.component.scss`            | Grid, resize-handle |
+| `widgets/main-header/main-header.component.ts`                         | Шапка               |
+| `widgets/sidebar-navigation-left/sidebar-navigation-left.component.ts` | Навигация           |
+| `widgets/sidebar-navigation-left/sidebar-nav-config.ts`                | Конфиг навигации    |
+| `widgets/main-footer/main-footer.component.ts`                         | Подвал              |
+| `shared/layout/layout.service.ts`                                      | Переключение layout |

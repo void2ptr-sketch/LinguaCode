@@ -95,6 +95,14 @@ export class JourneyPageComponent {
     );
 
     effect(() => {
+      // Ждём окончания загрузки данных — effect может сработать синхронно,
+      // когда dashboard и prefs ещё не загружены.
+      const dashboardLoading = this.dashboardService.loading();
+      const prefsLoading = this.prefsSync.loading();
+      if (dashboardLoading || prefsLoading) {
+        return;
+      }
+
       const requestedId = queryParams();
       const dashboardCourse = this.dashboardService.course();
 

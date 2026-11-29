@@ -86,6 +86,7 @@ describe('JourneyPageComponent', () => {
   beforeEach(async () => {
     mockDashboardService = {
       course: signal(mockCourse),
+      loading: signal(false),
       reload: vi.fn(),
     };
 
@@ -173,6 +174,7 @@ describe('JourneyPageComponent', () => {
 
     mockPrefsSync = {
       selectedCourseId: signal<string | null>(null),
+      loading: signal(false),
     } as unknown as UserPreferencesSyncService;
 
     await TestBed.configureTestingModule({

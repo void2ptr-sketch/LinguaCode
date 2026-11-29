@@ -19,6 +19,9 @@ export class UserPreferencesSyncService {
 
   private readonly backendPrefs = signal<UserPreferences | null>(null);
 
+  /** Флаг загрузки предпочтений с бэкенда. */
+  readonly loading = signal(false);
+
   /** ID выбранного курса (или `null`, если курс не выбран). */
   readonly selectedCourseId = computed(() => {
     const raw = this.backendPrefs()?.selectedCourseId;
@@ -37,11 +40,14 @@ export class UserPreferencesSyncService {
    * когда API недоступен.
    */
   async loadPreferences(): Promise<void> {
+    this.loading.set(true);
     try {
       const prefs = await this.prefsApi.load();
       this.backendPrefs.set(prefs);
     } catch {
       this.logger.error('[UserPreferencesSync] Failed to load preferences');
+    } finally {
+      this.loading.set(false);
     }
   }
 

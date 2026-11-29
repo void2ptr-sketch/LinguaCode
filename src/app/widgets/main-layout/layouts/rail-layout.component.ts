@@ -15,7 +15,15 @@ import type { NavItem, ModeDefinition } from '../../../entities/layout/models/la
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-rail-layout',
-  imports: [RouterOutlet, RouterModule, MatIconModule, MatTooltipModule, MatMenuModule, MatButtonModule, MatDividerModule],
+  imports: [
+    RouterOutlet,
+    RouterModule,
+    MatIconModule,
+    MatTooltipModule,
+    MatMenuModule,
+    MatButtonModule,
+    MatDividerModule,
+  ],
   templateUrl: './rail-layout.component.html',
   styleUrl: './rail-layout.component.scss',
 })
