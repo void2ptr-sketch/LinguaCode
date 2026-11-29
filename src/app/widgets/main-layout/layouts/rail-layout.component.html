@@ -70,8 +70,9 @@
     <!-- Разделитель -->
     <hr class="rail__divider" />
 
-    <!-- 3. Нижняя группа (bottom modes) -->
+    <!-- 3. Нижняя группа + профиль + collapse (прижаты к низу rail) -->
     <div class="rail__modes rail__modes--bottom">
+      <!-- Bottom modes -->
       @for (mode of bottomModes(); track mode.code) {
         <button
           class="rail__mode"
@@ -94,41 +95,41 @@
           }
         </button>
       }
-    </div>
 
-    <!-- 4. Профиль -->
-    <div class="rail__profile" aria-label="Профиль">
+      <!-- Профиль -->
+      <div class="rail__profile" aria-label="Профиль">
+        <button
+          class="rail__profile-btn"
+          [class.rail__profile-btn--collapsed]="showRailIcons()"
+          aria-label="Профиль"
+          aria-haspopup="menu"
+        >
+          <mat-icon
+            class="rail__profile-avatar"
+            [attr.aria-hidden]="true"
+            fontIcon="person"
+            [style.width.px]="32"
+            [style.height.px]="32"
+          ></mat-icon>
+          @if (showRailContent()) {
+            <span class="rail__profile-name">Профиль</span>
+          }
+        </button>
+      </div>
+
+      <!-- Кнопка сворачивания rail (всегда внизу) -->
       <button
-        class="rail__profile-btn"
-        [class.rail__profile-btn--collapsed]="showRailIcons()"
-        aria-label="Профиль"
-        aria-haspopup="menu"
+        class="rail__collapse-btn"
+        aria-label="{{ showRailIcons() ? 'Развернуть меню режимов' : 'Свернуть меню режимов' }}"
+        [attr.aria-expanded]="!showRailIcons()"
+        (click)="store.toggleRail()"
       >
         <mat-icon
-          class="rail__profile-avatar"
           [attr.aria-hidden]="true"
-          fontIcon="person"
-          [style.width.px]="32"
-          [style.height.px]="32"
+          [fontIcon]="showRailIcons() ? 'chevron_right' : 'chevron_left'"
         ></mat-icon>
-        @if (showRailContent()) {
-          <span class="rail__profile-name">Профиль</span>
-        }
       </button>
     </div>
-
-    <!-- 5. Кнопка сворачивания rail -->
-    <button
-      class="rail__collapse-btn"
-      aria-label="{{ showRailIcons() ? 'Развернуть меню режимов' : 'Свернуть меню режимов' }}"
-      [attr.aria-expanded]="!showRailIcons()"
-      (click)="store.toggleRail()"
-    >
-      <mat-icon
-        [attr.aria-hidden]="true"
-        [fontIcon]="showRailIcons() ? 'chevron_right' : 'chevron_left'"
-      ></mat-icon>
-    </button>
   </nav>
 
   <!-- ════════════════════════════════════════════════════════════ -->
