@@ -2,7 +2,7 @@
 
 > **Статус:** спецификация согласована; реализация — адаптив (partial)
 > **Источник:** [`plans/PLAN-DESIGN-LAYOUT.md`](../../plans/PLAN-DESIGN-LAYOUT.md) § 5
-> **Связанные документы:** [`classic-layout.md`](./classic-layout.md), [`two-panel-layout.md`](./two-panel-layout.md)
+> **Связанные документы:** [`desktop-layout.md`](./desktop-layout.md), [`tablet-layout.md`](./tablet-layout.md)
 
 ## Обзор
 

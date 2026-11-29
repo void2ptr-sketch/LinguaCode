@@ -101,8 +101,8 @@
 
 | Документ                                            | Описание                                                 |
 | --------------------------------------------------- | -------------------------------------------------------- |
-| [classic-layout.md](./DESIGN/classic-layout.md)     | Классический макет: header + sidebar + main + footer     |
-| [two-panel-layout.md](./DESIGN/two-panel-layout.md) | Двухпанельный (Rail) макет: primary rail + context panel |
+| [desktop-layout.md](./DESIGN/desktop-layout.md)     | Классический десктопный макет: header + sidebar + main + footer     |
+| [tablet-layout.md](./DESIGN/tablet-layout.md)     | Двухпанельный (Rail) макет: primary rail + context panel |
 | [mobile-layout.md](./DESIGN/mobile-layout.md)       | Адаптивные состояния обоих layout-ов (< 768px)           |
 
 ## Контент и локализация
