@@ -12,6 +12,7 @@ describe('UserPreferencesSyncService', () => {
   let errorSpy: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
+    localStorage.clear();
     loadSpy = vi.fn();
     saveSpy = vi.fn();
     errorSpy = vi.fn();
@@ -94,5 +95,30 @@ describe('UserPreferencesSyncService', () => {
     await service.loadPreferences();
     await service.saveSelectedCourse('42');
     expect(saveSpy).toHaveBeenCalledWith({ selectedCourseId: 42 });
+  });
+
+  it('should persist selected course locally even for non-numeric IDs', async () => {
+    await service.saveSelectedCourse('course-zh-a1');
+
+    expect(service.persistedSelectedCourseId()).toBe('course-zh-a1');
+    expect(localStorage.getItem('lingua-code.selectedCourseId')).toBe('course-zh-a1');
+    expect(saveSpy).not.toHaveBeenCalled();
+  });
+
+  it('should persist numeric selected course locally and on the backend', async () => {
+    await service.saveSelectedCourse('42');
+
+    expect(service.persistedSelectedCourseId()).toBe('42');
+    expect(localStorage.getItem('lingua-code.selectedCourseId')).toBe('42');
+    expect(saveSpy).toHaveBeenCalledWith({ selectedCourseId: 42 });
+  });
+
+  it('should mirror backend selected course into localStorage', async () => {
+    loadSpy.mockResolvedValue({ selectedCourseId: 77 } as UserPreferences);
+
+    await service.loadPreferences();
+
+    expect(service.persistedSelectedCourseId()).toBe('77');
+    expect(localStorage.getItem('lingua-code.selectedCourseId')).toBe('77');
   });
 });

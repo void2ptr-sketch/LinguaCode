@@ -244,12 +244,14 @@ export class LearningDashboardService {
         );
       }
 
-      // Всегда обновляем activeCourseId при успешной загрузке курса —
-      // это гарантирует, что localStorage хранит актуальный ID даже если
-      // пользователь перешёл к курсу явно (через URL или карточку).
-      this.userStore.updateActiveLanguagePairSettings({
-        learning: { activeCourseId: courseId },
-      });
+      // Обновляем activeCourseId только если он реально изменился.
+      // Лишняя запись меняет объект user и пересчитывает зависимые сигналы,
+      // что может запускать повторный reload (effect loop на /home).
+      if (saved.activeCourseId !== courseId) {
+        this.userStore.updateActiveLanguagePairSettings({
+          learning: { activeCourseId: courseId },
+        });
+      }
 
       const activeProgramForResume = this.program();
       if (!activeProgramForResume) {
