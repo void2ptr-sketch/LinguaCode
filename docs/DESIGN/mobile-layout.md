@@ -6,15 +6,50 @@
 
 ## Обзор
 
-Мобильный макет — не отдельный компонент, а **responsive-состояние** обоих layout-ов (`classic` и `rail`). При ширине `< 768px` оболочка перестраивается: rail и контекстная панель скрываются, вместо них появляются **верхняя полоса режимов** и **нижняя контекстная навигация**.
+Мобильный макет — **отдельный компонент** `MobileLayoutComponent`, который рендерится при ширине `< 768px` вместо `ClassicLayoutComponent` и `RailLayoutComponent`.
 
-## Breakpoints
+Каркас отличается от desktop: rail и контекстная панель заменяются **верхней полосой режимов** и **нижней контекстной навигацией**.
 
-| Диапазон | Название | Каркас |
-|----------|----------|--------|
-| `< 48rem` (до 768 px) | Mobile | Верхняя полоса режимов + нижняя контекстная навигация |
-| `48rem – 74.99rem` (768–1199 px) | Tablet | Свёрнутый icon-rail + panel как overlay-drawer |
-| `≥ 75rem` (от 1200 px) | Desktop | Развёрнутый rail + docked panel |
+```
+Desktop (Rail):                     Mobile:
+┌────────┬───────┬────────┐         ┌──────────────────────┐
+│  Rail  │ Panel │  Main  │         │  Top bar: [L][O][C]  │
+│        │       │        │         ├──────────────────────┤
+└────────┴───────┴────────┘         │    Main Content      │
+                 ←              ←   │  <router-outlet />   │
+                                    ├──────────────────────┤
+                 ←              ←   │ Bottom nav: [K][G]   │
+                 ←              ←   └──────────────────────┘
+```
+
+## Breakpoints и архитектура
+
+| Диапазон | Название | Каркас | Компонент |
+|----------|----------|--------|-----------|
+| `< 48rem` (до 768 px) | Mobile | Top bar + bottom nav + sheet | `MobileLayoutComponent` (отдельный) |
+| `48rem – 74.99rem` (768–1199 px) | Tablet | Свёрнутый icon-rail + drawer | `RailLayoutComponent` (responsive) |
+| `≥ 75rem` (от 1200 px) | Desktop | Rail + panel + main | `RailLayoutComponent` / `ClassicLayoutComponent` |
+
+## Переключение layout-ов
+
+`MainLayoutComponent` выбирает компонент по layout-сервису и ширине экрана:
+
+```typescript
+template: `
+  @if (layoutService.isClassic() && !layoutStore.isMobile()) {
+    <app-classic-layout />
+  } @else if (layoutService.isRail() && !layoutStore.isMobile()) {
+    <app-rail-layout />
+  } @else {
+    <app-mobile-layout />
+  }
+`
+```
+
+- `LayoutService.currentLayout` — `'classic'` | `'rail'` (localStorage)
+- `LayoutStore.isMobile` — `signal<boolean>(innerWidth < 768)`
+- Mobile layout рендерится всегда при `isMobile()`, независимо от выбранного layout
+- `LayoutStore` хранит состояние rail/panel, но mobile layout использует свой store
 
 ## Текущее состояние реализации
 
@@ -184,9 +219,10 @@ Desktop (≥ 1200px):         Tablet (768–1199px):     Mobile (< 768px):
 
 | Layout | ≥ 1200px | 768–1199px | < 768px |
 |--------|----------|------------|---------|
-| **Classic** | Sidebar + Main | Sidebar + Main | Stack (все в 1 колонку) |
-| **Rail** | Rail + Panel + Main | Rail (collapsed) + Main | Main only |
-| **Rail (план)** | Rail + Panel + Main | Rail (collapsed) + drawer | Top bar + bottom nav + sheet |
+| **Classic** | Sidebar + Main | Sidebar + Main | `MobileLayoutComponent` (top bar + bottom nav) |
+| **Rail** | Rail + Panel + Main | Rail (collapsed) + drawer | `MobileLayoutComponent` (top bar + bottom nav) |
+
+> Mobile layout — **отдельный компонент**, не адаптив в desktop layout-ах.
 
 ## Связанные файлы
 
