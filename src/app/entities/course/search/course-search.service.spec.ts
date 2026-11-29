@@ -412,7 +412,9 @@ describe('CourseSearchService', () => {
         updatedAt: new Date().toISOString(),
         programs: [],
       };
-      const getByIdSpy = vi.spyOn(service, 'getById').mockResolvedValue(mockCourse as CourseWithPrograms);
+      const getByIdSpy = vi
+        .spyOn(service, 'getById')
+        .mockResolvedValue(mockCourse as CourseWithPrograms);
 
       await expect(service.getByIdOrNull('course-cpp-complete')).resolves.toEqual(mockCourse);
       expect(getByIdSpy).toHaveBeenCalledWith('course-cpp-complete');

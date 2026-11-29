@@ -163,13 +163,15 @@ export class CourseSearchService {
 
           try {
             const response = await firstValueFrom(
-              this.http.get<ApiListResponse<unknown>>(buildApiUrl('/courses/search'), { params }).pipe(
-                timeout(10_000),
-                catchError(() => {
-                  this.logger.warn(`[CourseSearch] request timed out at page ${page}`);
-                  return throwError(() => new Error('Request timed out'));
-                }),
-              ),
+              this.http
+                .get<ApiListResponse<unknown>>(buildApiUrl('/courses/search'), { params })
+                .pipe(
+                  timeout(10_000),
+                  catchError(() => {
+                    this.logger.warn(`[CourseSearch] request timed out at page ${page}`);
+                    return throwError(() => new Error('Request timed out'));
+                  }),
+                ),
             );
 
             const items = (response.data as unknown as CourseIndexEntry[]) ?? [];
@@ -188,7 +190,9 @@ export class CourseSearchService {
               response.total !== undefined ? fetched < response.total : items.length === pageSize;
           } catch {
             // Timeout or network error — stop pagination and return whatever we have
-            this.logger.warn(`[CourseSearch] pagination stopped at page ${page}, map has ${map.size} entries`);
+            this.logger.warn(
+              `[CourseSearch] pagination stopped at page ${page}, map has ${map.size} entries`,
+            );
             hasMore = false;
           }
         }
@@ -248,9 +252,7 @@ export class CourseSearchService {
       // Slug not in cache — try a direct HTTP call to see if the backend accepts it
       try {
         const response = await firstValueFrom(
-          this.http.get<ApiResponse<CourseWithPrograms>>(
-            buildApiUrl(`/courses/${courseId}`),
-          ).pipe(
+          this.http.get<ApiResponse<CourseWithPrograms>>(buildApiUrl(`/courses/${courseId}`)).pipe(
             timeout(10_000),
             catchError(() => throwError(() => new Error('Direct lookup failed'))),
           ),
