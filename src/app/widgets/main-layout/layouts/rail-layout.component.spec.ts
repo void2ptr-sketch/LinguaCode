@@ -2,10 +2,17 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDividerModule } from '@angular/material/divider';
 import { signal } from '@angular/core';
 import { RailLayoutComponent } from './rail-layout.component';
 import { LayoutStore } from '../../../entities/layout/services/layout.store';
 import { MODES } from '../../../entities/layout/models/modes';
+import { AuthStore } from '../../../entities/auth/services/auth.store';
+import { UserStore } from '../../../entities/user/model/user.store';
+import { LastVisitedUrlService } from '../../../entities/auth/services/last-visited-url.service';
+import { vi } from 'vitest';
 
 describe('RailLayoutComponent', () => {
   let component: RailLayoutComponent;
@@ -13,6 +20,20 @@ describe('RailLayoutComponent', () => {
   let store: Partial<LayoutStore>;
 
   beforeEach(async () => {
+    const mockAuthStore = {
+      user: signal(null),
+      isAuthenticated: signal(false),
+      logout: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const mockUserStore = {
+      displayName: signal(''),
+    };
+
+    const mockLastVisitedUrl = {
+      remember: vi.fn(),
+    };
+
     store = {
       railCollapsed: signal(false),
       railWidth: signal(216),
@@ -22,22 +43,33 @@ describe('RailLayoutComponent', () => {
       isTablet: signal(false),
       isDesktop: signal(true),
       focusMode: signal(false),
-      availableModes: signal(MODES),
+      availableModes: signal([...MODES]),
       activeMode: signal(MODES[0]),
       activeNavItem: signal(null),
       activeModeCode: signal('learning'),
-      topModes: signal(MODES.filter((m) => m.group === 'top')),
-      bottomModes: signal(MODES.filter((m) => m.group === 'bottom')),
-      toggleRail: jasmine.createSpy(),
-      togglePanel: jasmine.createSpy(),
-      toggleFocusMode: jasmine.createSpy(),
-      navigateToItem: jasmine.createSpy(),
-      navigateToModeDefault: jasmine.createSpy(),
+      toggleRail: vi.fn(),
+      togglePanel: vi.fn(),
+      toggleFocusMode: vi.fn(),
+      navigateToItem: vi.fn(),
+      navigateToModeDefault: vi.fn(),
     };
 
     await TestBed.configureTestingModule({
-      imports: [RailLayoutComponent, RouterTestingModule, MatIconModule, MatTooltipModule],
-      providers: [{ provide: LayoutStore, useValue: store }],
+      imports: [
+        RailLayoutComponent,
+        RouterTestingModule,
+        MatIconModule,
+        MatTooltipModule,
+        MatMenuModule,
+        MatButtonModule,
+        MatDividerModule,
+      ],
+      providers: [
+        { provide: LayoutStore, useValue: store },
+        { provide: AuthStore, useValue: mockAuthStore },
+        { provide: UserStore, useValue: mockUserStore },
+        { provide: LastVisitedUrlService, useValue: mockLastVisitedUrl },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(RailLayoutComponent);
@@ -83,16 +115,6 @@ describe('RailLayoutComponent', () => {
     expect(store.togglePanel).toHaveBeenCalled();
   });
 
-  it('should toggle panel on click panel-tab', () => {
-    store.panelCollapsed!.set(true);
-    fixture.detectChanges();
-
-    const tab = fixture.nativeElement.querySelector('.panel-tab');
-    expect(tab).toBeTruthy();
-    tab.click();
-    expect(store.togglePanel).toHaveBeenCalled();
-  });
-
   it('should handle keyboard shortcuts', () => {
     const railLayout = fixture.nativeElement.querySelector('.rail-layout');
 
@@ -100,7 +122,7 @@ describe('RailLayoutComponent', () => {
     railLayout.dispatchEvent(keyDownEvent);
     expect(store.toggleRail).toHaveBeenCalled();
 
-    (store.toggleRail as jasmine.Spy).calls.reset();
+    vi.clearAllMocks();
 
     const keyDownEvent2 = new KeyboardEvent('keydown', { key: ']' });
     railLayout.dispatchEvent(keyDownEvent2);

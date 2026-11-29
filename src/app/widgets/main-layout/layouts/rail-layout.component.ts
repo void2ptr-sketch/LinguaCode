@@ -2,20 +2,44 @@ import { ChangeDetectionStrategy, Component, inject, computed } from '@angular/c
 import { RouterOutlet, Router, RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDividerModule } from '@angular/material/divider';
+
 import { LayoutStore } from '../../../entities/layout/services/layout.store';
+import { AuthStore } from '../../../entities/auth/services/auth.store';
+import { UserStore } from '../../../entities/user/model/user.store';
+import { LastVisitedUrlService } from '../../../entities/auth/services/last-visited-url.service';
 import type { NavItem, ModeDefinition } from '../../../entities/layout/models/layout.types';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-rail-layout',
-  imports: [RouterOutlet, RouterModule, MatIconModule, MatTooltipModule],
+  imports: [RouterOutlet, RouterModule, MatIconModule, MatTooltipModule, MatMenuModule, MatButtonModule, MatDividerModule],
   templateUrl: './rail-layout.component.html',
   styleUrl: './rail-layout.component.scss',
 })
 export class RailLayoutComponent {
   private readonly router = inject(Router);
+  private readonly authStore = inject(AuthStore);
+  private readonly userStore = inject(UserStore);
+  private readonly lastVisitedUrl = inject(LastVisitedUrlService);
 
   readonly store = inject(LayoutStore);
+
+  // ── Auth state ────────────────────────────────────────────────
+
+  readonly displayName = computed(
+    () => this.authStore.user()?.displayName ?? this.userStore.displayName(),
+  );
+
+  readonly isAuthenticated = this.authStore.isAuthenticated;
+
+  async logout(): Promise<void> {
+    this.lastVisitedUrl.remember(this.router.url);
+    await this.authStore.logout();
+    void this.router.navigate(['/login']);
+  }
 
   // ── Computed layout dimensions ─────────────────────────────────
 

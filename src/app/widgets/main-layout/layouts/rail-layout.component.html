@@ -99,26 +99,64 @@
       <!-- Разделитель -->
       <hr class="rail__divider" />
 
-      <!-- Профиль -->
-      <div class="rail__profile" aria-label="Профиль">
-        <button
-          class="rail__profile-btn"
-          [class.rail__profile-btn--collapsed]="showRailIcons()"
-          aria-label="Профиль"
-          aria-haspopup="menu"
-        >
-          <mat-icon
-            class="rail__profile-avatar"
-            [attr.aria-hidden]="true"
-            fontIcon="person"
-            [style.width.px]="32"
-            [style.height.px]="32"
-          ></mat-icon>
-          @if (showRailContent()) {
-            <span class="rail__profile-name">Профиль</span>
-          }
-        </button>
-      </div>
+      <!-- Профиль / Авторизация -->
+      @if (isAuthenticated()) {
+        <div class="rail__profile" aria-label="Профиль">
+          <button
+            class="rail__profile-btn"
+            [class.rail__profile-btn--collapsed]="showRailIcons()"
+            [matMenuTriggerFor]="userMenu"
+            aria-label="Профиль"
+          >
+            <mat-icon
+              class="rail__profile-avatar"
+              [attr.aria-hidden]="true"
+              fontIcon="person"
+              [style.width.px]="32"
+              [style.height.px]="32"
+            ></mat-icon>
+            @if (showRailContent()) {
+              <span class="rail__profile-name">{{ displayName() }}</span>
+            }
+          </button>
+
+          <mat-menu #userMenu="matMenu" yPosition="above" xPosition="before">
+            <div class="rail__menu-header">
+              <mat-icon>account_circle</mat-icon>
+              <span>{{ displayName() }}</span>
+            </div>
+            <mat-divider></mat-divider>
+            <button mat-menu-item routerLink="/user">
+              <mat-icon>person</mat-icon>
+              <span>Профиль</span>
+            </button>
+            <button mat-menu-item (click)="logout()">
+              <mat-icon>logout</mat-icon>
+              <span>Выйти</span>
+            </button>
+          </mat-menu>
+        </div>
+      } @else {
+        <div class="rail__profile" aria-label="Авторизация">
+          <button
+            class="rail__profile-btn"
+            [class.rail__profile-btn--collapsed]="showRailIcons()"
+            routerLink="/login"
+            aria-label="Войти"
+          >
+            <mat-icon
+              class="rail__profile-avatar"
+              [attr.aria-hidden]="true"
+              fontIcon="login"
+              [style.width.px]="32"
+              [style.height.px]="32"
+            ></mat-icon>
+            @if (showRailContent()) {
+              <span class="rail__profile-name">Войти</span>
+            }
+          </button>
+        </div>
+      }
 
       <!-- Кнопка сворачивания rail (всегда внизу) -->
       <button

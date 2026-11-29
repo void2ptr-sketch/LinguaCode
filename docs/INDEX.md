@@ -97,6 +97,14 @@
 | [PATTERN-DIRTY-STATE.md](./PATTERNS/PATTERN-DIRTY-STATE.md) | Паттерн отслеживания несохранённых изменений в формах |
 | [MODAL-DIALOG.md](./PATTERNS/MODAL-DIALOG.md)               | Архитектура модальных диалогов                        |
 
+## Дизайны оболочек (Layouts)
+
+| Документ                                                        | Описание                                                   |
+| --------------------------------------------------------------- | ---------------------------------------------------------- |
+| [classic-layout.md](./DESIGN/classic-layout.md)                 | Классический макет: header + sidebar + main + footer       |
+| [two-panel-layout.md](./DESIGN/two-panel-layout.md)             | Двухпанельный (Rail) макет: primary rail + context panel   |
+| [mobile-layout.md](./DESIGN/mobile-layout.md)                   | Адаптивные состояния обоих layout-ов (< 768px)             |
+
 ## Контент и локализация
 
 | Документ                                             | Описание                                       |

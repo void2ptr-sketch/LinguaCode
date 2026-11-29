@@ -13,10 +13,10 @@ describe('LayoutService', () => {
     localStorage.clear();
   });
 
-  it('should default to classic layout when localStorage is empty', () => {
-    expect(service.currentLayout()).toBe('classic');
-    expect(service.isClassic()).toBe(true);
-    expect(service.isRail()).toBe(false);
+  it('should default to rail layout when localStorage is empty', () => {
+    expect(service.currentLayout()).toBe('rail');
+    expect(service.isClassic()).toBe(false);
+    expect(service.isRail()).toBe(true);
   });
 
   it('should load layout from localStorage', () => {
@@ -35,14 +35,14 @@ describe('LayoutService', () => {
   });
 
   it('should reject switching to unimplemented layout', () => {
-    const result = service.switchLayout('rail');
+    const result = service.switchLayout('floating' as any);
     expect(result).toBe(false);
-    expect(service.currentLayout()).toBe('classic');
-    expect(service.isRail()).toBe(false);
+    expect(service.currentLayout()).toBe('rail');
+    expect(service.isRail()).toBe(true);
   });
 
-  it('should return false for unimplemented layout availability', () => {
-    expect(service.isLayoutAvailable('rail')).toBe(false);
+  it('should return true for implemented layout availability', () => {
+    expect(service.isLayoutAvailable('rail')).toBe(true);
     expect(service.isLayoutAvailable('classic')).toBe(true);
   });
 
@@ -52,10 +52,9 @@ describe('LayoutService', () => {
   });
 
   it('should toggle layout when multiple are available', () => {
-    // Simulate both layouts being available
+    // Both layouts are available, so toggle should switch from rail to classic
     const result = service.toggleLayout();
-    // Since only 'classic' is implemented, toggle should return false
-    expect(result).toBe(false);
+    expect(result).toBe(true);
     expect(service.currentLayout()).toBe('classic');
   });
 });

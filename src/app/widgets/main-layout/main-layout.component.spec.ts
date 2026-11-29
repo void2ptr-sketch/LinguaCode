@@ -17,9 +17,9 @@ describe('MainLayoutComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should render classic layout by default', () => {
+  it('should render rail layout by default', () => {
     const fixture = TestBed.createComponent(MainLayoutComponent);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-classic-layout')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('app-rail-layout')).toBeTruthy();
   });
 });
