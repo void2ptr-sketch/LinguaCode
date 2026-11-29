@@ -14,6 +14,7 @@ import { RouterOutlet } from '@angular/router';
 import { MainHeaderComponent } from '../main-header/main-header.component';
 import { SidebarNavigationLeftComponent } from '../sidebar-navigation-left/sidebar-navigation-left.component';
 import { MainFooterComponent } from '../main-footer/main-footer.component';
+import { LayoutService } from '../../shared/layout/layout.service';
 
 const SIDEBAR_COLLAPSED_KEY = 'sidebar_collapsed';
 const SIDEBAR_WIDTH_KEY = 'sidebar_width';
@@ -36,6 +37,10 @@ export class MainLayoutComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly ngZone = inject(NgZone);
+  private readonly layoutService = inject(LayoutService);
+
+  /** Current layout type from LayoutService. */
+  readonly currentLayout = this.layoutService.currentLayout;
 
   readonly sidebarCollapsed = signal<boolean>(
     isPlatformBrowser(this.platformId)

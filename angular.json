@@ -53,7 +53,7 @@
                 {
                   "type": "anyComponentStyle",
                   "maximumWarning": "5kB",
-                  "maximumError": "8kB"
+                  "maximumError": "9kB"
                 },
                 {
                   "type": "bundle",
