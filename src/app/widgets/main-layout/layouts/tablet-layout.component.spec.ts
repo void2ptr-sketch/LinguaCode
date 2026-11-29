@@ -116,16 +116,16 @@ describe('TabletLayoutComponent', () => {
   });
 
   it('should handle keyboard shortcuts', () => {
-    const tabletLayout = fixture.nativeElement.querySelector('.tablet-layout');
+    const railLayout = fixture.nativeElement.querySelector('.rail-layout');
 
     const keyDownEvent = new KeyboardEvent('keydown', { key: '[' });
-    tabletLayout.dispatchEvent(keyDownEvent);
+    railLayout.dispatchEvent(keyDownEvent);
     expect(store.toggleRail).toHaveBeenCalled();
 
     vi.clearAllMocks();
 
     const keyDownEvent2 = new KeyboardEvent('keydown', { key: ']' });
-    tabletLayout.dispatchEvent(keyDownEvent2);
+    railLayout.dispatchEvent(keyDownEvent2);
     expect(store.togglePanel).toHaveBeenCalled();
   });
 
@@ -134,9 +134,9 @@ describe('TabletLayoutComponent', () => {
     document.body.appendChild(input);
     input.focus();
 
-    const tabletLayout = fixture.nativeElement.querySelector('.tablet-layout');
+    const railLayout = fixture.nativeElement.querySelector('.rail-layout');
     const keyDownEvent = new KeyboardEvent('keydown', { key: '[' });
-    tabletLayout.dispatchEvent(keyDownEvent);
+    railLayout.dispatchEvent(keyDownEvent);
     expect(store.toggleRail).not.toHaveBeenCalled();
 
     document.body.removeChild(input);
