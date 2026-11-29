@@ -28,3 +28,7 @@ export {
   getTestPerlCourseCatalog,
   getTestDemoCourseWithLessons,
 } from './content-seed.test-utils';
+
+// ===== Legacy ID Migration =====
+export { LEGACY_SEED_ID_MAP } from './legacy-seed-id-map';
+export { migrateLegacySeedIds } from './legacy-seed-id-migration';

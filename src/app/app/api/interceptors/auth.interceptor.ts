@@ -48,14 +48,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const tokenStorage = inject(AuthTokenStorage);
   const tokens = tokenStorage.read();
 
-  // TEMP DEBUG
-  console.warn('[authInterceptor]', req.method, req.url, {
-    hasTokens: !!tokens,
-    hasAccess: !!tokens?.accessToken,
-    hasRefresh: !!tokens?.refreshToken,
-    expired: tokens ? isAccessTokenExpired(tokens) : null,
-  });
-
   if (!tokens?.accessToken) {
     return next(req);
   }
