@@ -465,7 +465,7 @@ describe('ExportService — ancestors, options, metadata', () => {
     expect(card.meta).toEqual({ pinyin: null, tones: null });
   });
 
-  it('exportEntityJson: нормализует строковую версию и по умолчанию v4', async () => {
+  it('exportEntityJson: нормализует строковую версию и по умолчанию v5', async () => {
     const { service } = makeService({});
     const exportSpy = vi.spyOn(service, 'export').mockResolvedValue({
       format: 'json',
@@ -475,7 +475,7 @@ describe('ExportService — ancestors, options, metadata', () => {
 
     await service.exportEntityJson('course', 'course-1');
     expect(exportSpy).toHaveBeenLastCalledWith('course', 'course-1', 'json', {
-      bundleVersion: 'v4',
+      bundleVersion: 'v5',
     });
 
     await service.exportEntityJson('lesson', 'lesson-1', 'v2');
@@ -488,7 +488,7 @@ describe('ExportService — ancestors, options, metadata', () => {
     expect(exportSpy).toHaveBeenLastCalledWith('lesson', 'lesson-1', 'json', {
       scope,
       sourceAuthorId: 'u1',
-      bundleVersion: 'v4',
+      bundleVersion: 'v5',
     });
   });
 

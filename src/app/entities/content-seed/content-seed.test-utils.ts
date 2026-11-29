@@ -16,10 +16,10 @@ import { getDefaultCourseCatalog } from '../course/storage/courses-storage';
 import { getDefaultScenarios } from '../scenario/utils/scenario-catalog.defaults';
 import { USER_CONTENT_MIGRATED_KEY } from '../user/overlay/user-content-overlay.types';
 
-import courseDemoCardKinds from '../../../../public/data/export/v4/course-course.demo-card-kinds.json';
-import courseCppComplete from '../../../../public/data/export/v4/course-course.cpp-complete.json';
-import courseRuPerlInterview from '../../../../public/data/export/v4/course-course.ru-perl-interview.json';
-import courseZhRadicals214 from '../../../../public/data/export/v4/course-course.zh-radicals-214.json';
+import courseDemoCardKinds from '../../../../public/data/export/course-course.demo-card-kinds.json';
+import courseCppComplete from '../../../../public/data/export/course-course.cpp-complete.json';
+import courseRuPerlInterview from '../../../../public/data/export/course-course.ru-perl-interview.json';
+import courseZhRadicals214 from '../../../../public/data/export/course-course.zh-radicals-214.json';
 
 /** Default scenarios used by tests when no scenario fixtures are available. */
 const TEST_DEFAULT_SCENARIOS = [

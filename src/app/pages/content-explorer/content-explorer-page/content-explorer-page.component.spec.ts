@@ -1637,7 +1637,10 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
 
     await component['onExportImportAction']({ action: 'import', file: mockFile });
 
-    expect(mockImportService.preview).toHaveBeenCalledWith(mockFile, { kind: 'course' });
+    expect(mockImportService.preview).toHaveBeenCalledWith(mockFile, {
+      kind: 'course',
+      id: 'course-1',
+    });
     expect(mockImportDialog.open).toHaveBeenCalled();
     expect(mockImportService.confirmImport).toHaveBeenCalled();
     expect(mockSnackBar.open).toHaveBeenCalledWith('Импорт завершён: 1 сущностей', 'Закрыть', {

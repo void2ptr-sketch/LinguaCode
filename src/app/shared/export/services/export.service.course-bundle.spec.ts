@@ -80,7 +80,7 @@ function makeService(options: ServiceMocks): {
   TestBed.configureTestingModule({
     providers: [
       ExportService,
-      { provide: AppLoggerService, useValue: { info: vi.fn(), error: vi.fn(), debug: vi.fn() } },
+      { provide: AppLoggerService, useValue: { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() } },
       { provide: ErrorToastService, useValue: { show: vi.fn() } },
       { provide: CoursesApiService, useValue: { getBundle: vi.fn(async () => options.bundle) } },
       { provide: ProgramsApiService, useValue: { getById: vi.fn() } },
@@ -498,7 +498,7 @@ describe('ExportService — course bundle reconciliation', () => {
     });
 
     const v4 = JSON.parse(
-      await (await service.exportEntityJson('course', 'course-1', { scope })).blob.text(),
+      await (await service.exportEntityJson('course', 'course-1', { scope, bundleVersion: 'v4' })).blob.text(),
     ) as Record<string, unknown>;
 
     expect(v4['formatVersion']).toBe(4);

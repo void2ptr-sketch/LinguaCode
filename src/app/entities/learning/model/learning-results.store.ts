@@ -46,27 +46,15 @@ export class LearningResultsStore {
    * @remarks
    * This is the primary signal used for progress calculations.
    * Re-evaluates whenever `results` or `userStore.user` changes.
-   * Returns a stable array reference when contents haven't changed
-   * to prevent downstream effects from re-triggering unnecessarily.
    */
-  private readonly pairResultsState = signal<readonly LearningResult[]>([]);
-
   readonly pairResults = computed(() => {
     const pair = this.userStore.languagePair();
-    const next = this.userResults().filter(
+    return this.userResults().filter(
       (item) =>
         item.languagePair != null &&
         item.languagePair.known === pair.known &&
         item.languagePair.learning === pair.learning,
     );
-
-    const prev = this.pairResultsState();
-    if (prev.length === next.length && prev.every((v, i) => v === next[i])) {
-      return prev;
-    }
-
-    this.pairResultsState.set(next);
-    return next;
   });
 
   /** Total number of answered cards for the active language pair. */

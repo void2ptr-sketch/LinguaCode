@@ -190,7 +190,7 @@ describe('ExportService — course-root JSON v3 с числовыми backend ID
     ];
 
     const { service } = makeService(bundle);
-    const result = await service.exportEntityJson('course', '4', { scope });
+    const result = await service.exportEntityJson('course', '4', { scope, bundleVersion: 'v4' });
     const v4 = JSON.parse(await result.blob.text()) as Record<string, unknown>;
     const course = v4['course'] as Record<string, unknown>;
 
