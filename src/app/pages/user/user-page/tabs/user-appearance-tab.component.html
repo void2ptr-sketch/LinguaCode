@@ -17,12 +17,9 @@
         Классический макет
       </button>
 
-      <button mat-stroked-button type="button" [disabled]="!isRailAvailable()">
+      <button mat-stroked-button type="button" (click)="switchLayout('rail')">
         <mat-icon>view_sidebar</mat-icon>
         Двухпанельный макет
-        @if (!isRailAvailable()) {
-          <span class="page-card__badge">Скоро</span>
-        }
       </button>
     </div>
   </section>

@@ -1,0 +1,212 @@
+<!--
+  Rail Layout Shell
+  =================
+  Три области: rail | panel | main. Header и footer отсутствуют.
+-->
+
+<!-- Skip-link для a11y -->
+<a class="skip-link" href="#main-content">Перейти к основному контенту</a>
+
+<!-- Глобальный обработчик клавиш -->
+<div
+  class="rail-layout"
+  [class.rail-layout--focus-mode]="isFocusMode()"
+  [style.--rail-width]="railWidthPx()"
+  [style.--panel-width]="panelWidthPx()"
+  [style.--panel-tab-left]="panelTabLeft()"
+  (keydown)="onKeydown($event)"
+  tabindex="-1"
+>
+  <!-- ════════════════════════════════════════════════════════════ -->
+  <!-- PRIMARY RAIL                                                -->
+  <!-- ════════════════════════════════════════════════════════════ -->
+  <nav class="rail" aria-label="Режимы приложения">
+    <!-- 1. Логотип -->
+    <a
+      class="rail__logo"
+      [class.rail__logo--collapsed]="showRailIcons()"
+      [attr.aria-label]="'LinguaCode — главная'"
+      [routerLink]="['/home']"
+    >
+      <img
+        class="rail__logo-icon"
+        src="favicon-32.png"
+        width="32"
+        height="32"
+        alt=""
+        aria-hidden="true"
+      />
+      <span class="rail__logo-text">LinguaCode</span>
+    </a>
+
+    <!-- Разделитель -->
+    <hr class="rail__divider" />
+
+    <!-- 2. Продуктовые режимы (top group) -->
+    <div class="rail__modes rail__modes--top">
+      @for (mode of topModes(); track mode.code) {
+        <button
+          class="rail__mode"
+          [class.rail__mode--active]="isActiveMode(mode)"
+          [class.rail__mode--collapsed]="showRailIcons()"
+          [attr.aria-current]="isActiveMode(mode) ? 'page' : null"
+          [attr.aria-label]="mode.label"
+          [matTooltip]="showRailIcons() ? mode.label : null"
+          [matTooltipPosition]="'right'"
+          (click)="navigateToModeDefault(mode)"
+        >
+          <mat-icon
+            class="rail__mode-icon"
+            [attr.aria-hidden]="true"
+            [fontIcon]="mode.icon"
+            [class.rail__mode-icon--filled]="isActiveMode(mode)"
+          ></mat-icon>
+          @if (showRailContent()) {
+            <span class="rail__mode-label">{{ mode.label }}</span>
+          }
+        </button>
+      }
+    </div>
+
+    <!-- Разделитель -->
+    <hr class="rail__divider" />
+
+    <!-- 3. Нижняя группа (bottom modes) -->
+    <div class="rail__modes rail__modes--bottom">
+      @for (mode of bottomModes(); track mode.code) {
+        <button
+          class="rail__mode"
+          [class.rail__mode--active]="isActiveMode(mode)"
+          [class.rail__mode--collapsed]="showRailIcons()"
+          [attr.aria-current]="isActiveMode(mode) ? 'page' : null"
+          [attr.aria-label]="mode.label"
+          [matTooltip]="showRailIcons() ? mode.label : null"
+          [matTooltipPosition]="'right'"
+          (click)="navigateToModeDefault(mode)"
+        >
+          <mat-icon
+            class="rail__mode-icon"
+            [attr.aria-hidden]="true"
+            [fontIcon]="mode.icon"
+            [class.rail__mode-icon--filled]="isActiveMode(mode)"
+          ></mat-icon>
+          @if (showRailContent()) {
+            <span class="rail__mode-label">{{ mode.label }}</span>
+          }
+        </button>
+      }
+    </div>
+
+    <!-- 4. Профиль -->
+    <div class="rail__profile" aria-label="Профиль">
+      <button
+        class="rail__profile-btn"
+        [class.rail__profile-btn--collapsed]="showRailIcons()"
+        aria-label="Профиль"
+        aria-haspopup="menu"
+      >
+        <mat-icon
+          class="rail__profile-avatar"
+          [attr.aria-hidden]="true"
+          fontIcon="person"
+          [style.width.px]="32"
+          [style.height.px]="32"
+        ></mat-icon>
+        @if (showRailContent()) {
+          <span class="rail__profile-name">Профиль</span>
+        }
+      </button>
+    </div>
+
+    <!-- 5. Кнопка сворачивания rail -->
+    <button
+      class="rail__collapse-btn"
+      aria-label="{{ showRailIcons() ? 'Развернуть меню режимов' : 'Свернуть меню режимов' }}"
+      [attr.aria-expanded]="!showRailIcons()"
+      (click)="store.toggleRail()"
+    >
+      <mat-icon
+        [attr.aria-hidden]="true"
+        [fontIcon]="showRailIcons() ? 'chevron_right' : 'chevron_left'"
+      ></mat-icon>
+    </button>
+  </nav>
+
+  <!-- ════════════════════════════════════════════════════════════ -->
+  <!-- CONTEXT PANEL                                               -->
+  <!-- ════════════════════════════════════════════════════════════ -->
+  @if (!isFocusMode()) {
+    <nav
+      class="context-panel"
+      [class.context-panel--collapsed]="showPanelTab()"
+      aria-label="{{ (activeMode() ? 'Раздел: ' : '') + (activeMode()?.label ?? '') }}"
+    >
+      <!-- Шапка панели -->
+      <div class="context-panel__header">
+        <span class="context-panel__title">
+          {{ activeMode()?.panelTitle ?? 'Навигация' }}
+        </span>
+        <!-- Переключатель языковой пары (заглушка — бэклог) -->
+        <span class="context-panel__pair" aria-label="Активная языковая пара"> ru → zh </span>
+      </div>
+
+      <!-- Разделитель -->
+      <hr class="context-panel__divider" />
+
+      <!-- Пункты режима -->
+      <div class="context-panel__items" role="list">
+        @if (activeMode(); as mode) {
+          @for (item of mode.items; track item.id) {
+            <button
+              class="context-panel__item"
+              [class.context-panel__item--active]="isActiveItem(item)"
+              [attr.aria-current]="isActiveItem(item) ? 'page' : null"
+              role="listitem"
+              (click)="navigateToItem(item)"
+            >
+              <mat-icon
+                class="context-panel__item-icon"
+                [attr.aria-hidden]="true"
+                [fontIcon]="item.icon"
+                [class.context-panel__item-icon--filled]="isActiveItem(item)"
+              ></mat-icon>
+              <span class="context-panel__item-label">{{ item.label }}</span>
+            </button>
+          }
+        }
+      </div>
+
+      <!-- Футер: кнопка сворачивания -->
+      <div class="context-panel__footer">
+        <button
+          class="context-panel__collapse-btn"
+          aria-label="Свернуть контекстную панель"
+          [attr.aria-expanded]="!store.panelCollapsed()"
+          (click)="togglePanel()"
+        >
+          <mat-icon [attr.aria-hidden]="true" fontIcon="chevron_left"></mat-icon>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Язычок разворачивания панели -->
+    @if (showPanelTab()) {
+      <button
+        class="panel-tab"
+        aria-label="Развернуть контекстную панель"
+        aria-expanded="false"
+        aria-controls="context-panel"
+        (click)="togglePanel()"
+      >
+        <mat-icon [attr.aria-hidden]="true" fontIcon="chevron_right"></mat-icon>
+      </button>
+    }
+  }
+
+  <!-- ════════════════════════════════════════════════════════════ -->
+  <!-- MAIN CONTENT                                                -->
+  <!-- ════════════════════════════════════════════════════════════ -->
+  <main id="main-content" class="main-content" tabindex="-1">
+    <router-outlet />
+  </main>
+</div>

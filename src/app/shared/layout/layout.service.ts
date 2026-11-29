@@ -1,13 +1,13 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, computed } from '@angular/core';
 
 /** Available layout types for the application. */
 export type LayoutType = 'classic' | 'rail';
 
 /** Layouts that are currently implemented. */
-const IMPLEMENTED_LAYOUTS: ReadonlySet<LayoutType> = new Set(['classic']);
+const IMPLEMENTED_LAYOUTS: ReadonlySet<LayoutType> = new Set(['classic', 'rail']);
 
 /** Default layout when no preference is stored. */
-const DEFAULT_LAYOUT: LayoutType = 'classic';
+const DEFAULT_LAYOUT: LayoutType = 'rail';
 
 /** LocalStorage key for layout preference. */
 const LAYOUT_STORAGE_KEY = 'app_layout';
@@ -28,13 +28,13 @@ export class LayoutService {
   readonly currentLayout = this._currentLayout.asReadonly();
 
   /** Whether the classic layout (header + sidebar + footer) is active. */
-  readonly isClassic = signal(false);
+  readonly isClassic = computed(() => this._currentLayout() === 'classic');
 
   /** Whether the rail layout (dual sidebar) is active. */
-  readonly isRail = signal(false);
+  readonly isRail = computed(() => this._currentLayout() === 'rail');
 
   constructor() {
-    this._updateFlags();
+    // No manual update needed — computed signals derive from _currentLayout
   }
 
   /**
@@ -53,7 +53,6 @@ export class LayoutService {
 
     this._currentLayout.set(layout);
     this._saveLayout(layout);
-    this._updateFlags();
     return true;
   }
 
@@ -127,11 +126,5 @@ export class LayoutService {
     } catch {
       // localStorage unavailable — silent fail
     }
-  }
-
-  private _updateFlags(): void {
-    const layout = this._currentLayout();
-    this.isClassic.set(layout === 'classic');
-    this.isRail.set(layout === 'rail');
   }
 }
