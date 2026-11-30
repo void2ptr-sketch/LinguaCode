@@ -118,7 +118,7 @@
     </mat-card-content>
   }
 
-  <mat-card-actions >
+  <mat-card-actions class="quiz-card__button-actions">
     @if (feedback() !== null) {
       <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
     }
