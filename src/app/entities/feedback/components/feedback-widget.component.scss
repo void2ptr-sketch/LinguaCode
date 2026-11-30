@@ -1,0 +1,47 @@
+.feedback-widget {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  &__trigger {
+    opacity: 0.6;
+    transition: opacity 0.2s;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+
+  &__refine {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.875rem;
+    padding: 0 12px;
+    height: 32px;
+  }
+
+  &__menu {
+    min-width: 280px;
+    padding: 16px;
+  }
+
+  &__label {
+    margin: 0 0 8px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &__description {
+    width: 100%;
+    margin-top: 8px;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+  }
+}

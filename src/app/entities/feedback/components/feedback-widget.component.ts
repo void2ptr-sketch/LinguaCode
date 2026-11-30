@@ -1,0 +1,197 @@
+/**
+ * Inline feedback widget for quiz cards.
+ *
+ * @remarks
+ * Appears after answer check (correct/incorrect). Opens a MatMenu with
+ * feedback type selection and optional description. Uses FeedbackStore
+ * for deduplication (checks if user already submitted feedback for this
+ * entity).
+ *
+ * Generic — accepts entityType + entityId as signal inputs. Does not
+ * import entities/card.
+ *
+ * @example
+ * ```html
+ * @if (feedback() === 'correct' || feedback() === 'incorrect') {
+ *   <app-feedback-widget
+ *     [entityType]="'CARD'"
+ *     [entityId]="card().id"
+ *   />
+ * }
+ * ```
+ */
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
+import { FormsModule } from '@angular/forms';
+
+import { FeedbackStore } from '../../models/feedback.store';
+import type { FeedbackType, FeedbackSeverity } from '../../models/feedback.types';
+
+/** Maximum length for the description field. */
+const DESCRIPTION_MAX_LENGTH = 500;
+
+/** Labels for feedback types (Russian). */
+const TYPE_LABELS: Record<string, string> = {
+  WRONG_TEXT: 'Неправильный текст',
+  TOO_DIFFICULT: 'Слишком сложно',
+  NEEDS_EXAMPLE: 'Нужен пример',
+  NEEDS_CODE: 'Нужен пиньинь/код',
+  OTHER: 'Другое',
+};
+
+/** Labels for severity levels (Russian). */
+const SEVERITY_LABELS: Record<string, string> = {
+  LOW: 'Низкий',
+  MEDIUM: 'Средний',
+  HIGH: 'Высокий',
+  CRITICAL: 'Критический',
+};
+
+/**
+ * Draft state for the feedback form.
+ */
+interface FeedbackDraft {
+  type: FeedbackType | null;
+  severity: FeedbackSeverity | null;
+  description: string;
+}
+
+@Component({
+  selector: 'app-feedback-widget',
+  standalone: true,
+  imports: [
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatCardModule,
+    MatIconModule,
+    MatInputModule,
+    MatMenuModule,
+    FormsModule,
+  ],
+  templateUrl: './feedback-widget.component.html',
+  styleUrl: './feedback-widget.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class FeedbackWidgetComponent {
+  private readonly store = inject(FeedbackStore);
+
+  // ── Signal inputs ──
+
+  readonly entityType = input.required<'CARD' | 'SCENARIO' | 'LESSON' | 'COURSE' | 'PROGRAM'>();
+  readonly entityId = input.required<number | null>();
+
+  // ── UI state ──
+
+  readonly menuOpened = signal(false);
+  readonly submitting = signal(false);
+
+  readonly draft = signal<FeedbackDraft>({
+    type: null,
+    severity: null,
+    description: '',
+  });
+
+  readonly descriptionLength = computed(() => this.draft().description.length);
+  readonly isDirty = computed(() => {
+    const d = this.draft();
+    return d.type !== null || d.severity !== null || d.description.length > 0;
+  });
+
+  /** Whether the user already submitted feedback for this entity. */
+  readonly hasExistingFeedback = computed(() => {
+    const existing = this.store.myFeedbackForEntity()(this.entityType(), this.entityId());
+    return existing.length > 0;
+  });
+
+  /** Last submitted feedback for this entity (for "refine" mode). */
+  readonly lastFeedback = computed(() => {
+    const existing = this.store.myFeedbackForEntity()(this.entityType(), this.entityId());
+    return existing[0] ?? null;
+  });
+
+  /** Labels for feedback types. */
+  readonly typeLabels = TYPE_LABELS;
+
+  /** Labels for severity levels. */
+  readonly sevLabels = SEVERITY_LABELS;
+
+  // ── Menu ref ──
+
+  readonly menu = viewChild(MatMenu);
+
+  // ── Actions ──
+
+  /** Opens the feedback menu and pre-fills from existing feedback. */
+  openMenu(): void {
+    if (this.hasExistingFeedback()) {
+      // Pre-fill from last feedback for "refine" mode
+      const last = this.lastFeedback()!;
+      this.draft.set({
+        type: last.feedbackType,
+        severity: last.severity,
+        description: last.description ?? '',
+      });
+    } else {
+      this.draft.set({ type: null, severity: null, description: '' });
+    }
+    this.menuOpened.set(true);
+  }
+
+  /** Closes the menu without submitting. */
+  closeMenu(): void {
+    this.menuOpened.set(false);
+  }
+
+  /** Submits the feedback form. */
+  async submitFeedback(): Promise<void> {
+    const draft = this.draft();
+    if (draft.type === null) {
+      return;
+    }
+
+    this.submitting.set(true);
+
+    try {
+      await this.store.createFeedback({
+        entityType: this.entityType(),
+        entityId: this.entityId(),
+        feedbackType: draft.type,
+        severity: draft.severity ?? undefined,
+        description: draft.description || undefined,
+        suggestedFix: undefined,
+      });
+      this.closeMenu();
+    } catch {
+      // Error is handled by the store (error signal + toast)
+    } finally {
+      this.submitting.set(false);
+    }
+  }
+
+  /** Updates the draft type. */
+  updateType(type: FeedbackType): void {
+    this.draft.update((d) => ({ ...d, type }));
+  }
+
+  /** Updates the draft severity. */
+  updateSeverity(severity: FeedbackSeverity): void {
+    this.draft.update((d) => ({ ...d, severity }));
+  }
+
+  /** Updates the draft description. */
+  updateDescription(description: string): void {
+    this.draft.update((d) => ({ ...d, description }));
+  }
+}

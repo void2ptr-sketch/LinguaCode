@@ -1,0 +1,83 @@
+<!-- Feedback widget — appears after answer check -->
+<div class="feedback-widget">
+  @if (hasExistingFeedback()) {
+    <!-- Already submitted — show "Refine" button with last feedback info -->
+    <button mat-stroked-button type="button" class="feedback-widget__refine" (click)="openMenu()">
+      <mat-icon>edit</mat-icon>
+      Уточнить отзыв
+    </button>
+  } @else {
+    <!-- Not yet submitted — show bug_report button -->
+    <button
+      mat-icon-button
+      type="button"
+      class="feedback-widget__trigger"
+      [matMenuTriggerFor]="feedbackMenu"
+      aria-label="Отправить отзыв"
+      (menuOpened)="openMenu()"
+    >
+      <mat-icon>bug_report</mat-icon>
+    </button>
+  }
+
+  <!-- Feedback menu -->
+  <mat-menu #feedbackMenu="matMenu" yPosition="below" xPosition="before">
+    <div class="feedback-widget__menu" (click)="$event.stopPropagation()">
+      <!-- Type selection -->
+      <p class="feedback-widget__label">Тип проблемы</p>
+      <mat-button-toggle-group
+        name="feedbackType"
+        [value]="draft().type"
+        (change)="updateType($event.value)"
+        aria-label="Тип проблемы"
+      >
+        @for (type of store.types(); track type) {
+          <mat-button-toggle [value]="type">{{ typeLabels[type] }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+
+      <!-- Severity selection -->
+      <p class="feedback-widget__label">Серьёзность</p>
+      <mat-button-toggle-group
+        name="feedbackSeverity"
+        [value]="draft().severity"
+        (change)="updateSeverity($event.value)"
+        aria-label="Серьёзность"
+      >
+        @for (sev of store.severities(); track sev) {
+          <mat-button-toggle [value]="sev">{{ sevLabels[sev] }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+
+      <!-- Description -->
+      <mat-form-field appearance="outline" class="feedback-widget__description">
+        <mat-label>Комментарий (опционально)</mat-label>
+        <textarea
+          matInput
+          [ngModel]="draft().description"
+          (ngModelChange)="updateDescription($event)"
+          [maxlength]="DESCRIPTION_MAX_LENGTH"
+          rows="3"
+        ></textarea>
+        <mat-hint> {{ descriptionLength() }} / {{ DESCRIPTION_MAX_LENGTH }} </mat-hint>
+      </mat-form-field>
+
+      <!-- Actions -->
+      <div class="feedback-widget__actions">
+        <button mat-stroked-button type="button" (click)="closeMenu()">Отмена</button>
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="draft().type === null || submitting()"
+          (click)="submitFeedback()"
+        >
+          @if (submitting()) {
+            Отправка…
+          } @else {
+            Отправить
+          }
+        </button>
+      </div>
+    </div>
+  </mat-menu>
+</div>

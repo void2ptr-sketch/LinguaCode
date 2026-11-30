@@ -1172,6 +1172,89 @@ Definition of Done:
   - [ ] **M1e** — Этап 4: Релиз и валидация — staging, мониторинг, информирование
   - [x] **M1f** — Этап 5: Финализация — удаление `card-index-meta.json` (опционально), обновление CI/CD и документации
 
+## 17. Обратная связь (Feedback)
+
+**Контекст:** Orval-модели сгенерированы, бэкенд реализован (`GET /feedback`, `PATCH /feedback/{id}`, `GET /feedback/count`, справочники types/statuses/severities, колонки `content_author_id`, `author_reply`, `entity_name`). Фронтенд: API-сервис, port, mock, store, UI.
+
+**P0 — Базовая инфраструктура**
+
+- [✓] `entities/feedback/models/feedback.types.ts` — типы из Orval (`Feedback`, `FeedbackCreateRequest`, `FeedbackList`, `FeedbackResponse`, `FeedbackType`, `FeedbackSeverity`, `FeedbackStatus`)
+- [✓] `entities/feedback/models/feedback.store.ts` — signal-based store (singleton, `providedIn: 'root'`): загрузка справочников (types/statuses/severities), создание фидбэка, мои фидбэки, дедупликация (клиентская фильтрация последних 50 записей)
+- [✓] `entities/feedback/api/feedback.port.ts` — port interface
+- [✓] `entities/feedback/api/feedback.service.ts` — API-сервис (обёртка над Orval `FeedbackService`)
+- [✓] `entities/feedback/api/mock/feedback.mock.interceptor.ts` — mock-данные (5-10 записей с разными status/severity)
+- [✓] `entities/feedback/lib/entity-route.mapper.ts` — `EntityRouteMapper.buildRoute(entityType, entityId)` → целевой роут
+- [✓] `entities/feedback/index.ts` — barrel export
+- [✓] `entities/feedback/models/index.ts` — barrel export
+- [✓] `entities/feedback/api/feedback-port.conformance.spec.ts` — conformance: port contract
+- [✓] `src/environments/environment.types.ts` — `useFeedbackApiMock: boolean`
+- [✓] `src/environments/environment.ts` — `useFeedbackApiMock: true`
+- [✓] `src/environments/environment.production.ts` — `useFeedbackApiMock: false`
+- [✓] `src/app/app/api/provide-api.http.ts` — регистрация `feedbackApiMockInterceptor`
+
+**P1 — Фидбэк в карточке**
+
+- [✓] `entities/feedback/components/feedback-widget.component.ts/.html/.scss` — inline-виджет: `bug_report` → MatMenu → форма отправки (generic, принимает `entityType` + `entityId`, без `entities/card`)
+- [✓] `entities/feedback/components/index.ts` — barrel export
+- [→] Интеграция в quiz-card (после проверки ответа — кнопка в правом верхнем углу)
+- [✓] Отправка фидбэка через store
+- [✓] Дедупликация: кэш последних 50 записей из `GET /feedback/my`, клиентская фильтрация, инвалидация при навигации
+- [ ] Discard confirmation (если форма dirty — показать discard-dialog)
+- [ ] `entities/feedback/components/feedback-widget.component.spec.ts` — unit-тесты
+
+**P2 — Страница `/help/feedback`**
+
+- [ ] `pages/help-feedback-page/help-feedback-page.component.ts/.html/.scss` — страница общего фидбэка по приложению
+- [ ] Роут: `/help/feedback` (lazy `loadComponent`)
+- [ ] Форма: тип, описание, экран (без entityType/entityId)
+- [ ] `pages/help-feedback-page/help-feedback-page.smoke.spec.ts` — smoke-тест
+
+**P3 — История своих фидбэков (`/home/feedback`)**
+
+- [ ] `pages/home-feedback-page/home-feedback-page.component.ts/.html/.scss` — вкладка «Обратная связь» на `/home`
+- [ ] Список фидбэков: сущность, тип, текст, статус, дата, ответ автора
+- [ ] Статус-бар: счётчики по статусам (NEW, UNDER_REVIEW, RESOLVED)
+- [ ] Ссылки на сущности через `EntityRouteMapper`
+- [ ] `pages/home-feedback-page/home-feedback-page.smoke.spec.ts` — smoke-тест
+
+**P4 — Панель отзывов (author + admin)**
+
+- [ ] `widgets/feedback-panel/feedback-panel.component.ts/.html/.scss` — фильтры + feedback-list для `/tools` и `/admin`
+- [ ] Роут `/tools/feedback` → `loadComponent: feedback-panel + canMatch: [authorGuard]`
+- [ ] Роут `/admin/feedback` → `loadComponent: feedback-panel + canMatch: [adminGuard]`
+- [ ] Store — singleton, без role-состояния; фильтрация по `contentAuthorId` на сервере
+- [ ] `widgets/feedback-panel/index.ts` — barrel export
+- [ ] `pages/feedback-panel/feedback-panel.smoke.spec.ts` — smoke-тест (оба роута)
+
+**P4.5 — Вкладки Feedback в билдерах**
+
+- [ ] `course-form.component.html` — добавить `<mat-tab label="Feedback">` с `<app-feedback-list [entityType]="'COURSE'" [entityId]="entityId()" />`
+- [ ] `course-form.component.ts` — добавить `FeedbackListComponent` в `imports`
+- [ ] `scenario-editor-form.component.html` — аналогично, `entityType: 'SCENARIO'`
+- [ ] `scenario-editor-form.component.ts` — добавить `FeedbackListComponent` в `imports`
+- [ ] `lesson-form.component.html` — аналогично, `entityType: 'LESSON'`
+- [ ] `lesson-form.component.ts` — добавить `FeedbackListComponent` в `imports`
+- [ ] `program-form.component.html` — аналогично, `entityType: 'PROGRAM'`
+- [ ] `program-form.component.ts` — добавить `FeedbackListComponent` в `imports`
+
+**P5 — AI-промпт**
+
+- [ ] Кнопка «Сформировать промпт» в `/tools/feedback` — генерация текста + копирование в буфер
+- [ ] MatDialog с промптом и кнопкой «📋 Копировать»
+
+**P6 — Уведомления (badge в header)**
+
+- [ ] Badge в header: счётчик NEW + UNDER_REVIEW на контент автора
+- [ ] Зависит от B1 (`GET /feedback/count`)
+
+### Связанные документы
+
+- `docs/FEATURES/FEEDBACK.md` — создать при реализации
+- `docs/API/API-CONTRACT.md` — обновить при изменении эндпоинтов
+- `docs/PRODUCT/DOMAIN.md` — обновить доменную модель
+
+---
+
 ## 16. Валидация и санитизация
 
 - **Информация** - настройка проверки должна ввестись на строне ввода (в форме), каждое поле может иметь несколько типов проверок.
@@ -1229,6 +1312,10 @@ Definition of Done:
 | `shared/export/formats/pdf/`                                    | Экспорт/импорт | `ARCHITECTURE.export.md`           | ✓      |
 | `entities/card/export.adapter.ts`                               | Экспорт/импорт | `ARCHITECTURE.export.md`           | ✓      |
 | `app/app.routes.ts`                                             | G14f           | `ARCHITECTURE.md`                  | ✓      |
+| `entities/feedback/models/feedback.store.ts`                   | G19a           | `FEATURES/FEEDBACK.md`             | ✓      |
+| `entities/feedback/api/feedback.service.ts`                    | G19a           | `FEATURES/FEEDBACK.md`             | ✓      |
+| `entities/feedback/api/feedback-port.conformance.spec.ts`      | G19a           | `FEATURES/FEEDBACK.md`             | ✓      |
+| `entities/feedback/components/feedback-widget.component.ts`    | G19b           | `FEATURES/FEEDBACK.md`             | ✓      |
 | `app/app.config.ts`                                             | G15            | `ARCHITECTURE.md`                  | ✓      |
 | `widgets/sidebar-navigation-left/`                              | G8             | —                                  | ✓      |
 | `widgets/main-header/`                                          | —              | —                                  | ✓      |
@@ -1241,3 +1328,10 @@ Definition of Done:
 | `pages/course-catalog/`                                         | G11f           | `COURSE-CATALOG.md`                | ✓      |
 | `pages/scenario-builder/`                                       | G?             | `SCENARIO-BUILDER.md`              | ✓      |
 | `pages/card-editor/`                                            | G?             | `ARCHITECTURE.card-editor.md`      | ✓      |
+| `entities/feedback/models/feedback.store.ts`                   | G19a           | `FEATURES/FEEDBACK.md`             | ⏳      |
+| `entities/feedback/api/feedback.service.ts`                    | G19a           | `FEATURES/FEEDBACK.md`             | ⏳      |
+| `entities/feedback/components/feedback-widget.component.ts`    | G19b           | `FEATURES/FEEDBACK.md`             | ⏳      |
+| `entities/feedback/components/feedback-list.component.ts`      | G19a           | `FEATURES/FEEDBACK.md`             | ⏳      |
+| `widgets/feedback-panel/feedback-panel.component.ts`           | G19d           | `FEATURES/FEEDBACK.md`             | ⏳      |
+| `pages/help-feedback-page/`                                    | G19c           | `FEATURES/FEEDBACK.md`             | ⏳      |
+| `pages/home-feedback-page/`                                    | G19d           | `FEATURES/FEEDBACK.md`             | ⏳      |

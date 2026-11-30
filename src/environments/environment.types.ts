@@ -19,6 +19,8 @@ export type Environment = {
   useAuthApiMock: boolean;
   /** Включает mock для reference settings API. */
   useReferenceSettingsApiMock: boolean;
+  /** Включает mock для feedback API. */
+  useFeedbackApiMock: boolean;
   /** Включает реальный auth-поток (токен/refresh). */
   authEnabled: boolean;
 };

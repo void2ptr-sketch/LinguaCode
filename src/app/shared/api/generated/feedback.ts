@@ -23,10 +23,14 @@ import type {
 } from 'rxjs';
 
 import type {
+  FeedbackCountPendingParams,
   FeedbackCreateRequest,
   FeedbackList,
+  FeedbackListAllParams,
   FeedbackMyFeedbackParams,
   FeedbackResponse,
+  FeedbackStatusUpdateRequest,
+  LongResponse,
   ReferenceOptionDtoList
 } from './models';
 
@@ -228,6 +232,42 @@ function filterParams(
 export class FeedbackService {
   private readonly http = inject(HttpClient);
 /**
+ * Returns a paginated list of all feedbacks with optional filters
+ * @summary List all feedbacks
+ */
+ feedbackListAll<TData = FeedbackList>(params: FeedbackListAllParams, options?: HttpClientBodyOptions): Observable<TData>;
+ feedbackListAll<TData = FeedbackList>(params: FeedbackListAllParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ feedbackListAll<TData = FeedbackList>(params: FeedbackListAllParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  feedbackListAll<TData = FeedbackList>(
+    params: FeedbackListAllParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]), false, new Set<string>([]), {"pageable":"flatten"} as const);
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/feedback`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/feedback`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/feedback`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
  * Creates a new feedback report for a content entity
  * @summary Report an issue
  */
@@ -293,6 +333,47 @@ export class FeedbackService {
 
     return this.http.get<TData>(
       `/api/v1/feedback/${id}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Updates the status of a feedback report
+ * @summary Update feedback status
+ */
+ feedbackUpdateStatus<TData = FeedbackResponse>(id: number,
+    feedbackStatusUpdateRequest: FeedbackStatusUpdateRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ feedbackUpdateStatus<TData = FeedbackResponse>(id: number,
+    feedbackStatusUpdateRequest: FeedbackStatusUpdateRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ feedbackUpdateStatus<TData = FeedbackResponse>(id: number,
+    feedbackStatusUpdateRequest: FeedbackStatusUpdateRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  feedbackUpdateStatus<TData = FeedbackResponse>(
+    id: number,
+    feedbackStatusUpdateRequest: FeedbackStatusUpdateRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.patch<TData>(
+      `/api/v1/feedback/${id}`,
+      feedbackStatusUpdateRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.patch<TData>(
+      `/api/v1/feedback/${id}`,
+      feedbackStatusUpdateRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.patch<TData>(
+      `/api/v1/feedback/${id}`,
+      feedbackStatusUpdateRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -436,11 +517,50 @@ export class FeedbackService {
         params: filteredParams,}
     );
   }
+/**
+ * Returns count of NEW + UNDER_REVIEW feedbacks for badge display
+ * @summary Count pending feedbacks
+ */
+ feedbackCountPending<TData = LongResponse>(params: FeedbackCountPendingParams, options?: HttpClientBodyOptions): Observable<TData>;
+ feedbackCountPending<TData = LongResponse>(params: FeedbackCountPendingParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ feedbackCountPending<TData = LongResponse>(params: FeedbackCountPendingParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  feedbackCountPending<TData = LongResponse>(
+    params: FeedbackCountPendingParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/feedback/count`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/feedback/count`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/feedback/count`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
 };
 
+export type FeedbackListAllClientResult = NonNullable<FeedbackList>
 export type FeedbackCreateClientResult = NonNullable<FeedbackResponse>
 export type FeedbackGetByIdClientResult = NonNullable<FeedbackResponse>
+export type FeedbackUpdateStatusClientResult = NonNullable<FeedbackResponse>
 export type ListAll3ClientResult = NonNullable<ReferenceOptionDtoList>
 export type ListAll4ClientResult = NonNullable<ReferenceOptionDtoList>
 export type ListAll5ClientResult = NonNullable<ReferenceOptionDtoList>
 export type FeedbackMyFeedbackClientResult = NonNullable<FeedbackList>
+export type FeedbackCountPendingClientResult = NonNullable<LongResponse>
