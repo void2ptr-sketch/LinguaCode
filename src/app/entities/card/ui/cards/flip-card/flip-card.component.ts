@@ -16,6 +16,7 @@ import { CardFeedback } from '../../../model/card-interaction.types';
 import { playLearningAudio } from '../../../utils/card-learning-audio.utils';
 import { LexemeDisplayComponent } from '../../../../chinese/ui/lexeme-display/lexeme-display.component';
 import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
+import { FeedbackWidgetComponent } from '../../../../feedback/components/feedback-widget.component';
 
 /**
  * Flip card: a classic two-sided flashcard.
@@ -47,6 +48,7 @@ import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/qu
     MatIconModule,
     LexemeDisplayComponent,
     QuizCardQuestionHeaderComponent,
+    FeedbackWidgetComponent,
   ],
   templateUrl: './flip-card.component.html',
   styleUrl: './flip-card.component.scss',

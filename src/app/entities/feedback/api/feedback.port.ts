@@ -3,7 +3,6 @@ import type {
   FeedbackCreateRequest,
   FeedbackListResponse,
   FeedbackStatus,
-  FeedbackStatusUpdateRequest,
   Pageable,
   ReferenceOptionDto,
 } from '../models/feedback.types';

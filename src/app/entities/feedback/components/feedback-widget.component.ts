@@ -25,7 +25,9 @@ import {
   Component,
   computed,
   inject,
+  input,
   signal,
+  type Signal,
   viewChild,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -34,10 +36,11 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatMenu } from '@angular/material/menu';
 import { FormsModule } from '@angular/forms';
 
-import { FeedbackStore } from '../../models/feedback.store';
-import type { FeedbackType, FeedbackSeverity } from '../../models/feedback.types';
+import { FeedbackStore } from '../models/feedback.store';
+import type { FeedbackType, FeedbackSeverity } from '../models/feedback.types';
 
 /** Maximum length for the description field. */
 const DESCRIPTION_MAX_LENGTH = 500;
@@ -59,14 +62,12 @@ const SEVERITY_LABELS: Record<string, string> = {
   CRITICAL: 'Критический',
 };
 
-/**
- * Draft state for the feedback form.
- */
-interface FeedbackDraft {
+/** Draft state for the feedback form. */
+type FeedbackDraft = {
   type: FeedbackType | null;
   severity: FeedbackSeverity | null;
   description: string;
-}
+};
 
 @Component({
   selector: 'app-feedback-widget',
@@ -90,7 +91,7 @@ export class FeedbackWidgetComponent {
   // ── Signal inputs ──
 
   readonly entityType = input.required<'CARD' | 'SCENARIO' | 'LESSON' | 'COURSE' | 'PROGRAM'>();
-  readonly entityId = input.required<number | null>();
+  readonly entityId = input.required<string | null>();
 
   // ── UI state ──
 
@@ -126,6 +127,15 @@ export class FeedbackWidgetComponent {
 
   /** Labels for severity levels. */
   readonly sevLabels = SEVERITY_LABELS;
+
+  /** Max description length. */
+  readonly descriptionMaxLength = DESCRIPTION_MAX_LENGTH;
+
+  /** Exposed for template: available feedback types. */
+  readonly types: Signal<readonly FeedbackType[]> = this.store.types;
+
+  /** Exposed for template: available severities. */
+  readonly severities: Signal<readonly FeedbackSeverity[]> = this.store.severities;
 
   // ── Menu ref ──
 

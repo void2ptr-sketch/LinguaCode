@@ -12,6 +12,7 @@ import { LexemeDisplayComponent } from '../../../../chinese/ui/lexeme-display/le
 import { CardFeedback } from '../../../model/card-interaction.types';
 import { buildOptionClass } from '../../../lib/utils/option-card.util';
 import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
+import { FeedbackWidgetComponent } from '../../../../feedback/components/feedback-widget.component';
 
 /**
  * Sound card component. Displays an audio-based exercise where the user selects
@@ -27,6 +28,7 @@ import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/qu
     MatIconModule,
     LexemeDisplayComponent,
     QuizCardQuestionHeaderComponent,
+    FeedbackWidgetComponent,
   ],
   templateUrl: './sound-card.component.html',
   styleUrl: './sound-card.component.scss',

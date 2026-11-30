@@ -9,6 +9,7 @@ import { LexemeDisplayComponent } from '../../../../chinese/ui/lexeme-display/le
 import { CardFeedback } from '../../../model/card-interaction.types';
 import { buildOptionClass } from '../../../lib/utils/option-card.util';
 import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
+import { FeedbackWidgetComponent } from '../../../../feedback/components/feedback-widget.component';
 
 /**
  * Reading card component. Displays a reading passage exercise with multiple-choice options.
@@ -23,6 +24,7 @@ import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/qu
     MatIconModule,
     LexemeDisplayComponent,
     QuizCardQuestionHeaderComponent,
+    FeedbackWidgetComponent,
   ],
   templateUrl: './reading-card.component.html',
   styleUrl: './reading-card.component.scss',

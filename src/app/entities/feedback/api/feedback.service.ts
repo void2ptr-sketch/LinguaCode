@@ -13,6 +13,29 @@ import type {
   ReferenceOptionDto,
 } from '../models/feedback.types';
 
+/** Converts Orval feedback (numeric entityId) to frontend Feedback (string entityId). */
+function toFrontendFeedback(fb: Record<string, unknown>): Feedback {
+  const rawEntityId = fb['entityId'];
+  return {
+    id: fb['id'] as number,
+    userId: fb['userId'] as number,
+    entityType: fb['entityType'] as string,
+    entityId: rawEntityId !== undefined && rawEntityId !== null ? String(rawEntityId) : null,
+    feedbackType: fb['feedbackType'] as Feedback['feedbackType'],
+    severity: fb['severity'] as Feedback['severity'],
+    description: fb['description'] as string | undefined,
+    suggestedFix: fb['suggestedFix'] as string | undefined,
+    status: fb['status'] as Feedback['status'],
+    resolvedBy: fb['resolvedBy'] as number | undefined,
+    resolvedAt: fb['resolvedAt'] as string | undefined,
+    contentAuthorId: fb['contentAuthorId'] as number | undefined,
+    authorReply: fb['authorReply'] as string | undefined,
+    entityName: fb['entityName'] as string | undefined,
+    createdAt: fb['createdAt'] as string,
+    updatedAt: fb['updatedAt'] as string,
+  };
+}
+
 /**
  * HTTP API service for feedback operations.
  *
@@ -34,17 +57,18 @@ export class FeedbackApiService implements FeedbackPort {
    * @returns Promise resolving to the created feedback.
    */
   async create(request: FeedbackCreateRequest): Promise<Feedback> {
-    // Convert entityId: number | null → number for Orval (null → 0 for app-level feedback)
+    // Convert entityId: string | null → number for Orval (null → 0 for app-level feedback)
+    const orvalEntityId = request.entityId !== null ? parseInt(request.entityId, 10) || 0 : 0;
     const orvalRequest: Parameters<typeof this.orval.feedbackCreate>[0] = {
       entityType: request.entityType,
-      entityId: request.entityId ?? 0,
+      entityId: orvalEntityId,
       feedbackType: request.feedbackType,
       severity: request.severity,
       description: request.description,
       suggestedFix: request.suggestedFix,
     };
-    return firstValueFrom(this.orval.feedbackCreate(orvalRequest)).then(
-      (res) => res.data as Feedback,
+    return firstValueFrom(this.orval.feedbackCreate(orvalRequest)).then((res) =>
+      toFrontendFeedback(res.data as Record<string, unknown>),
     );
   }
 
@@ -55,7 +79,9 @@ export class FeedbackApiService implements FeedbackPort {
    * @returns Promise resolving to the feedback.
    */
   async getById(id: number): Promise<Feedback> {
-    return firstValueFrom(this.orval.feedbackGetById(id)).then((res) => res.data as Feedback);
+    return firstValueFrom(this.orval.feedbackGetById(id)).then((res) =>
+      toFrontendFeedback(res.data as Record<string, unknown>),
+    );
   }
 
   /**
@@ -92,8 +118,8 @@ export class FeedbackApiService implements FeedbackPort {
    */
   async updateStatus(id: number, status: FeedbackStatus, authorReply?: string): Promise<Feedback> {
     const request: FeedbackStatusUpdateRequest = { status, authorReply };
-    return firstValueFrom(this.orval.feedbackUpdateStatus(id, request)).then(
-      (res) => res.data as Feedback,
+    return firstValueFrom(this.orval.feedbackUpdateStatus(id, request)).then((res) =>
+      toFrontendFeedback(res.data as Record<string, unknown>),
     );
   }
 

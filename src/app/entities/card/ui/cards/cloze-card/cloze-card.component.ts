@@ -9,6 +9,7 @@ import { ClozeCard } from '../../../model';
 import { CardFeedback } from '../../../model/card-interaction.types';
 import { buildOptionClass } from '../../../lib/utils/option-card.util';
 import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
+import { FeedbackWidgetComponent } from '../../../../feedback/components/feedback-widget.component';
 import { hashSeed, shuffleArray } from '../../../utils/card-shuffle.util';
 
 /** Segment of the cloze prompt: static text or the blank placeholder. */
@@ -45,9 +46,10 @@ export type ClozePromptSegment = { text: string; blank: boolean };
     MatCardModule,
     MatButtonModule,
     MatFormFieldModule,
-    MatInputModule,
     MatIconModule,
+    MatInputModule,
     QuizCardQuestionHeaderComponent,
+    FeedbackWidgetComponent,
   ],
   templateUrl: './cloze-card.component.html',
   styleUrl: './cloze-card.component.scss',

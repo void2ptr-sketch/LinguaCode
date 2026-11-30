@@ -14,6 +14,7 @@ import { PinyinKeyboardComponent } from '../../../../chinese/ui/pinyin-keyboard/
 import { CardFeedback } from '../../../model/card-interaction.types';
 import { getCorrectAnswerLabel } from '../../../lib/utils/card-answer.util';
 import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
+import { FeedbackWidgetComponent } from '../../../../feedback/components/feedback-widget.component';
 
 /**
  * UI component for keyboard card exercises (typed answer).
@@ -48,6 +49,7 @@ import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/qu
     LexemeDisplayComponent,
     PinyinKeyboardComponent,
     QuizCardQuestionHeaderComponent,
+    FeedbackWidgetComponent,
   ],
   templateUrl: './keyboard-card.component.html',
   styleUrl: './keyboard-card.component.scss',

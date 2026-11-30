@@ -1200,7 +1200,7 @@ Definition of Done:
 - [✓] Отправка фидбэка через store
 - [✓] Дедупликация: кэш последних 50 записей из `GET /feedback/my`, клиентская фильтрация, инвалидация при навигации
 - [ ] Discard confirmation (если форма dirty — показать discard-dialog)
-- [ ] `entities/feedback/components/feedback-widget.component.spec.ts` — unit-тесты
+- [✓] `entities/feedback/components/feedback-widget.component.spec.ts` — unit-тесты (35 tests)
 
 **P2 — Страница `/help/feedback`**
 
@@ -1312,10 +1312,10 @@ Definition of Done:
 | `shared/export/formats/pdf/`                                    | Экспорт/импорт | `ARCHITECTURE.export.md`           | ✓      |
 | `entities/card/export.adapter.ts`                               | Экспорт/импорт | `ARCHITECTURE.export.md`           | ✓      |
 | `app/app.routes.ts`                                             | G14f           | `ARCHITECTURE.md`                  | ✓      |
-| `entities/feedback/models/feedback.store.ts`                   | G19a           | `FEATURES/FEEDBACK.md`             | ✓      |
-| `entities/feedback/api/feedback.service.ts`                    | G19a           | `FEATURES/FEEDBACK.md`             | ✓      |
-| `entities/feedback/api/feedback-port.conformance.spec.ts`      | G19a           | `FEATURES/FEEDBACK.md`             | ✓      |
-| `entities/feedback/components/feedback-widget.component.ts`    | G19b           | `FEATURES/FEEDBACK.md`             | ✓      |
+| `entities/feedback/models/feedback.store.ts`                    | G19a           | `FEATURES/FEEDBACK.md`             | ✓      |
+| `entities/feedback/api/feedback.service.ts`                     | G19a           | `FEATURES/FEEDBACK.md`             | ✓      |
+| `entities/feedback/api/feedback-port.conformance.spec.ts`       | G19a           | `FEATURES/FEEDBACK.md`             | ✓      |
+| `entities/feedback/components/feedback-widget.component.ts`     | G19b           | `FEATURES/FEEDBACK.md`             | ✓      |
 | `app/app.config.ts`                                             | G15            | `ARCHITECTURE.md`                  | ✓      |
 | `widgets/sidebar-navigation-left/`                              | G8             | —                                  | ✓      |
 | `widgets/main-header/`                                          | —              | —                                  | ✓      |
@@ -1328,10 +1328,10 @@ Definition of Done:
 | `pages/course-catalog/`                                         | G11f           | `COURSE-CATALOG.md`                | ✓      |
 | `pages/scenario-builder/`                                       | G?             | `SCENARIO-BUILDER.md`              | ✓      |
 | `pages/card-editor/`                                            | G?             | `ARCHITECTURE.card-editor.md`      | ✓      |
-| `entities/feedback/models/feedback.store.ts`                   | G19a           | `FEATURES/FEEDBACK.md`             | ⏳      |
-| `entities/feedback/api/feedback.service.ts`                    | G19a           | `FEATURES/FEEDBACK.md`             | ⏳      |
-| `entities/feedback/components/feedback-widget.component.ts`    | G19b           | `FEATURES/FEEDBACK.md`             | ⏳      |
-| `entities/feedback/components/feedback-list.component.ts`      | G19a           | `FEATURES/FEEDBACK.md`             | ⏳      |
-| `widgets/feedback-panel/feedback-panel.component.ts`           | G19d           | `FEATURES/FEEDBACK.md`             | ⏳      |
-| `pages/help-feedback-page/`                                    | G19c           | `FEATURES/FEEDBACK.md`             | ⏳      |
-| `pages/home-feedback-page/`                                    | G19d           | `FEATURES/FEEDBACK.md`             | ⏳      |
+| `entities/feedback/models/feedback.store.ts`                    | G19a           | `FEATURES/FEEDBACK.md`             | ⏳     |
+| `entities/feedback/api/feedback.service.ts`                     | G19a           | `FEATURES/FEEDBACK.md`             | ⏳     |
+| `entities/feedback/components/feedback-widget.component.ts`     | G19b           | `FEATURES/FEEDBACK.md`             | ⏳     |
+| `entities/feedback/components/feedback-list.component.ts`       | G19a           | `FEATURES/FEEDBACK.md`             | ⏳     |
+| `widgets/feedback-panel/feedback-panel.component.ts`            | G19d           | `FEATURES/FEEDBACK.md`             | ⏳     |
+| `pages/help-feedback-page/`                                     | G19c           | `FEATURES/FEEDBACK.md`             | ⏳     |
+| `pages/home-feedback-page/`                                     | G19d           | `FEATURES/FEEDBACK.md`             | ⏳     |

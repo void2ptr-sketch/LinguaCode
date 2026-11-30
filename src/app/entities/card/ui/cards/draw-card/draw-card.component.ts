@@ -44,6 +44,7 @@ import { DrawCanvasComponent } from '../draw-canvas/draw-canvas.component';
 import { LexemeDisplayComponent } from '../../../../chinese/ui/lexeme-display/lexeme-display.component';
 import { ToneColoredTextComponent } from '../../../../chinese/ui/tone-colored-text/tone-colored-text.component';
 import { CardFeedback } from '../../../model/card-interaction.types';
+import { FeedbackWidgetComponent } from '../../../../feedback/components/feedback-widget.component';
 import type { DrawAnswerPayload } from '../../../../chinese/model/draw-answer.types';
 
 /**
@@ -78,6 +79,7 @@ import type { DrawAnswerPayload } from '../../../../chinese/model/draw-answer.ty
     DrawCanvasComponent,
     LexemeDisplayComponent,
     ToneColoredTextComponent,
+    FeedbackWidgetComponent,
   ],
   templateUrl: './draw-card.component.html',
   styleUrl: './draw-card.component.scss',

@@ -38,13 +38,13 @@ export { OrvalFeedbackStatus };
  * @remarks
  * Maps directly to the backend `learning_feedbacks` row.
  * `id` is numeric on the backend; frontend keeps it as number for consistency.
- * `entityId` is `number | null` — `null` for app-level feedback (entityType: 'APP').
+ * `entityId` is `string | null` — `null` for app-level feedback (entityType: 'APP').
  */
 export type Feedback = {
   id: number;
   userId: number;
   entityType: string;
-  entityId: number | null;
+  entityId: string | null;
   feedbackType: FeedbackType;
   severity: FeedbackSeverity;
   description?: string;
@@ -63,10 +63,10 @@ export type Feedback = {
  * Feedback creation request.
  *
  * @remarks
- * `entityId` is `number | null` — `null` for app-level feedback (entityType: 'APP').
+ * `entityId` is `string | null` — `null` for app-level feedback (entityType: 'APP').
  */
 export type FeedbackCreateRequest = Omit<OrvalFeedbackCreateRequest, 'entityId'> & {
-  entityId: number | null;
+  entityId: string | null;
 };
 
 // ── API wrappers ──

@@ -53,7 +53,7 @@ export class FeedbackStore {
 
   /** Feedbacks for a specific entity (entityType + entityId). */
   readonly myFeedbackForEntity = computed(() => {
-    return (entityType: string, entityId: number | null) =>
+    return (entityType: string, entityId: string | null) =>
       this.myFeedbacks().filter((fb) => fb.entityType === entityType && fb.entityId === entityId);
   });
 
@@ -103,7 +103,10 @@ export class FeedbackStore {
 
     try {
       const response = await this.api.myFeedbacks({ pageable: { page, size: pageSize } });
-      const feedbacks = (response.data ?? []) as Feedback[];
+      const feedbacks = (response.data ?? []).map((fb) => ({
+        ...fb,
+        entityId: fb.entityId !== undefined && fb.entityId !== null ? String(fb.entityId) : null,
+      })) as Feedback[];
       this.myFeedbacksState.set(feedbacks);
     } catch {
       this.errorState.set('Не удалось загрузить отзывы');
