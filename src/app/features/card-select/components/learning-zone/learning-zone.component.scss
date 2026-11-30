@@ -1,36 +1,65 @@
-// Styles for learning zone component
 .card-select-page__learning-shell {
-  // Learning shell styles
+  display: grid;
+  gap: 1rem;
 }
 
 .card-select-page__learning-toolbar {
-  // Toolbar styles
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .card-select-page__context {
-  // Context chips styles
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
 }
 
 .card-select-page__card-progress {
-  // Progress bar styles
+  display: grid;
+  gap: 0.25rem;
 }
 
 .card-select-page__warning {
-  // Warning message styles
+  background: color-mix(in srgb, var(--mat-sys-warning) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mat-sys-warning) 30%, transparent);
+  border-radius: 0.75rem;
+  color: var(--mat-sys-on-warning);
+  margin: 0;
+  padding: 0.75rem 1rem;
 }
 
 .card-select-page__state {
-  // Loading state styles
+  align-items: center;
+  background: var(--mat-sys-surface-container-low);
+  border-radius: 1rem;
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  padding: 3rem 1.5rem;
+  text-align: center;
 }
 
 .card-select-page__message {
-  // Message card styles
+  border-radius: 1rem;
 }
 
 .card-select-page__certificate {
-  // Certificate chip styles
+  align-items: center;
+  display: inline-flex;
+  gap: 0.5rem;
+
+  mat-icon {
+    font-size: 1.1rem;
+    width: 1.1rem;
+    height: 1.1rem;
+  }
 }
 
 .card-select-page__card-zone {
-  // Card zone styles
+  display: grid;
+  gap: 0;
+  justify-items: center;
+  width: 100%;
 }

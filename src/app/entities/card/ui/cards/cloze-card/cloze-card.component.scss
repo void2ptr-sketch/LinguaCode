@@ -16,13 +16,3 @@
   color: var(--mat-form-field-outline-color, currentColor);
   font-weight: 600;
 }
-
-.mat-card-button {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    box-sizing: border-box;
-    min-height: 52px;
-    padding: 8px;
-    justify-content: space-between;
-}

@@ -1,97 +1,189 @@
-// Styles for card select page component
 .card-select-page {
-  // Main container styles
+  display: grid;
+  gap: 1.5rem;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+  width: 100%;
 }
 
 .card-select-page__header {
-  // Header styles
+  display: grid;
+  gap: 0.5rem;
 }
 
 .card-select-page__header-copy {
-  // Header copy styles
+  display: grid;
+  gap: 0.25rem;
 }
 
 .card-select-page__back {
-  // Back link styles
+  align-items: center;
+  border: none;
+  background: transparent;
+  color: var(--mat-sys-primary);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.9rem;
+  font-weight: 500;
+  gap: 0.35rem;
+  padding: 0;
+  text-decoration: none;
+
+  mat-icon {
+    font-size: 1.1rem;
+    width: 1.1rem;
+    height: 1.1rem;
+  }
 }
 
 .card-select-page__title {
-  // Title styles
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0;
 }
 
 .card-select-page__subtitle {
-  // Subtitle styles
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.9rem;
+  margin: 0;
 }
 
 .card-select-page__tabs {
-  // Tabs container styles
+  border-radius: 1rem;
+  overflow: hidden;
 }
 
 .card-select-page__tab {
-  // Tab content styles
-}
-
-.card-select-page__tab--lessons {
-  // Lessons tab specific styles
+  display: grid;
+  gap: 1rem;
 }
 
 .card-select-page__tab--learning {
-  // Learning tab specific styles
+  display: grid;
+  gap: 1rem;
 }
 
 .card-select-page__empty-state {
-  // Empty state styles
-}
+  align-items: center;
+  background: var(--mat-sys-surface-container-low);
+  border-radius: 1rem;
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  padding: 3rem 1.5rem;
+  text-align: center;
 
-.card-select-page__tab-note {
-  // Note text styles
-}
-
-.card-select-page__difficulty {
-  // Difficulty filter styles
-}
-
-.card-select-page__learning-shell {
-  // Learning shell styles
-}
-
-.card-select-page__learning-toolbar {
-  // Toolbar styles
-}
-
-.card-select-page__context {
-  // Context chips styles
-}
-
-.card-select-page__card-progress {
-  position: relative;
-  z-index: 2001;
-}
-
-.card-select-page__warning {
-  // Warning message styles
-}
-
-.card-select-page__state {
-  // Loading state styles
-}
-
-.card-select-page__message {
-  // Message card styles
-}
-
-.card-select-page__certificate {
-  // Certificate chip styles
-}
-
-.card-select-page__card-zone {
-  // Card zone styles
-}
-
-.card-select-page__tab-footer {
-  // Footer styles
+  mat-icon {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 3rem;
+    height: 3rem;
+    width: 3rem;
+  }
 }
 
 .card-select-page__tab-hint {
-  // Hint text styles
+  color: var(--mat-sys-on-surface-variant);
+  margin: 0;
+}
+
+.card-select-page__learning-shell {
+  display: grid;
+  gap: 1rem;
+}
+
+.card-select-page__learning-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.card-select-page__direction {
+  flex: 1 1 100%;
+}
+
+@media (min-width: 48rem) {
+  .card-select-page__direction {
+    flex: 1 1 auto;
+  }
+}
+
+.card-select-page__context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.card-select-page__card-progress {
+  display: grid;
+  gap: 0.35rem;
+
+  &-label {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+}
+
+.card-select-page__warning {
+  background: color-mix(in srgb, var(--mat-sys-warning) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mat-sys-warning) 30%, transparent);
+  border-radius: 0.75rem;
+  color: var(--mat-sys-on-warning);
+  margin: 0;
+  padding: 0.75rem 1rem;
+}
+
+.card-select-page__state {
+  align-items: center;
+  background: var(--mat-sys-surface-container-low);
+  border-radius: 1rem;
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.card-select-page__message {
+  border-radius: 1rem;
+}
+
+.card-select-page__certificate {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.5rem;
+
+  mat-icon {
+    font-size: 1.1rem;
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+}
+
+.card-select-page__card-zone {
+  display: grid;
+  gap: 0;
+}
+
+.card-select-page__tab-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.card-select-page__tab-note {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.85rem;
+  font-style: italic;
+  margin: 0;
+}
+
+.card-select-page__difficulty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }

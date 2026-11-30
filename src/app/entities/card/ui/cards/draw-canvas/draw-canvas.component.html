@@ -4,7 +4,6 @@
       <svg
         class="draw-canvas__ghost"
         [attr.viewBox]="svgViewBox()"
-        preserveAspectRatio="none"
         aria-hidden="true"
       >
         <g [attr.transform]="hanziSvgTransform()">
@@ -24,7 +23,6 @@
       <svg
         class="draw-canvas__radicals"
         [attr.viewBox]="svgViewBox()"
-        preserveAspectRatio="none"
         aria-hidden="true"
       >
         @for (hint of radicalHints(); track hint.character; let index = $index) {
@@ -59,7 +57,6 @@
       <svg
         class="draw-canvas__guides"
         [attr.viewBox]="svgViewBox()"
-        preserveAspectRatio="none"
         aria-hidden="true"
       >
         <g [attr.transform]="hanziSvgTransform()">

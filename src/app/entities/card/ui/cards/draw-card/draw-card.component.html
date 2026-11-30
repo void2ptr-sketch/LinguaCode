@@ -14,10 +14,6 @@
           </button>
         }
         <p class="draw-card__meaning">{{ questionLabel() }}</p>
-        <!-- Feedback trigger — right side of header (plan §2.1) -->
-        @if (feedback() !== null) {
-          <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
-        }
       </div>
 
       @if (promptLexeme(); as lexeme) {
@@ -108,7 +104,6 @@
     }
   </section>
 
-  <!-- Feedback result -->
   @if (feedback() === 'correct') {
     <mat-card-content class="quiz-card__feedback quiz-card__feedback--correct">
       <mat-icon>check_circle</mat-icon>
@@ -123,7 +118,10 @@
     </mat-card-content>
   }
 
-  <mat-card-actions class="mat-card-button">
+  <mat-card-actions >
+    @if (feedback() !== null) {
+      <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
+    }
     @if (feedback() === null) {
       @if (hasMultipleSyllables() && !allCharsDone()) {
         <!-- Несколько иероглифов: промежуточный шаг -->
@@ -149,21 +147,17 @@
           >
             Проверить
           </button>
-        } @else {
+        } @else {          
           <button mat-flat-button type="button" (click)="checkAnswer.emit()">Проверить</button>
         }
-      } @else {
-        <div class="draw-card__actions">
-          @if (feedback() !== null) {
-            <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
-          }
-          <button mat-flat-button type="button" (click)="nextCard.emit()">Далее</button>
-        </div>
+      } @else {        
+        <!-- Один иероглиф: сразу проверка -->
+        <button mat-flat-button type="button" [disabled]="!hasStrokes()" (click)="submitAndCheck()">
+          Проверить
+        </button>
       }
     } @else {
-      <button mat-flat-button type="button" [disabled]="!hasStrokes()" (click)="submitAndCheck()">
-        Проверить
-      </button>
+      <button mat-flat-button type="button" (click)="nextCard.emit()">Далее</button>
     }
   </mat-card-actions>
 </mat-card>
