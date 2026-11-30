@@ -31,8 +31,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
@@ -54,12 +52,29 @@ const TYPE_LABELS: Record<string, string> = {
   OTHER: 'Другое',
 };
 
+/** Material icons for feedback types (plan §2.1). */
+const TYPE_ICONS: Record<string, string> = {
+  WRONG_TEXT: 'edit',
+  TOO_DIFFICULT: 'warning',
+  NEEDS_EXAMPLE: 'lightbulb',
+  NEEDS_CODE: 'code',
+  OTHER: 'help',
+};
+
 /** Labels for severity levels (Russian). */
 const SEVERITY_LABELS: Record<string, string> = {
   LOW: 'Низкий',
   MEDIUM: 'Средний',
   HIGH: 'Высокий',
   CRITICAL: 'Критический',
+};
+
+/** Material icons for severity levels. */
+const SEV_ICONS: Record<string, string> = {
+  LOW: 'check_circle',
+  MEDIUM: 'info',
+  HIGH: 'warning',
+  CRITICAL: 'error',
 };
 
 /** Draft state for the feedback form. */
@@ -72,15 +87,7 @@ type FeedbackDraft = {
 @Component({
   selector: 'app-feedback-widget',
   standalone: true,
-  imports: [
-    MatButtonModule,
-    MatButtonToggleModule,
-    MatCardModule,
-    MatIconModule,
-    MatInputModule,
-    MatMenuModule,
-    FormsModule,
-  ],
+  imports: [MatButtonModule, MatIconModule, MatInputModule, MatMenuModule, FormsModule],
   templateUrl: './feedback-widget.component.html',
   styleUrl: './feedback-widget.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -125,8 +132,14 @@ export class FeedbackWidgetComponent {
   /** Labels for feedback types. */
   readonly typeLabels = TYPE_LABELS;
 
+  /** Icons for feedback types. */
+  readonly typeIcons = TYPE_ICONS;
+
   /** Labels for severity levels. */
   readonly sevLabels = SEVERITY_LABELS;
+
+  /** Icons for severity levels. */
+  readonly sevIcons = SEV_ICONS;
 
   /** Max description length. */
   readonly descriptionMaxLength = DESCRIPTION_MAX_LENGTH;

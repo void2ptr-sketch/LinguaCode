@@ -30,33 +30,46 @@
       role="menu"
       aria-label="Отправить отзыв"
     >
-      <!-- Type selection -->
+      <!-- Title -->
+      <p class="feedback-widget__title">Отправить отзыв</p>
+
+      <!-- Type selection — icon list (plan §2.1) -->
       <p class="feedback-widget__label">Тип проблемы</p>
-      <mat-button-toggle-group
-        name="feedbackType"
-        [value]="draft().type"
-        (change)="updateType($event.value)"
-        aria-label="Тип проблемы"
-      >
+      <div class="feedback-widget__options">
         @for (type of types(); track type) {
-          <mat-button-toggle [value]="type">{{ typeLabels[type] }}</mat-button-toggle>
+          <button
+            mat-button
+            type="button"
+            class="feedback-widget__option"
+            [class.feedback-widget__option--active]="draft().type === type"
+            (click)="updateType(type)"
+            role="menuitem"
+          >
+            <mat-icon class="feedback-widget__option-icon">{{ typeIcons[type] }}</mat-icon>
+            <span>{{ typeLabels[type] }}</span>
+          </button>
         }
-      </mat-button-toggle-group>
+      </div>
 
-      <!-- Severity selection -->
+      <!-- Severity selection — icon list (kept, not in plan) -->
       <p class="feedback-widget__label">Серьёзность</p>
-      <mat-button-toggle-group
-        name="feedbackSeverity"
-        [value]="draft().severity"
-        (change)="updateSeverity($event.value)"
-        aria-label="Серьёзность"
-      >
+      <div class="feedback-widget__options">
         @for (sev of severities(); track sev) {
-          <mat-button-toggle [value]="sev">{{ sevLabels[sev] }}</mat-button-toggle>
+          <button
+            mat-button
+            type="button"
+            class="feedback-widget__option"
+            [class.feedback-widget__option--active]="draft().severity === sev"
+            (click)="updateSeverity(sev)"
+            role="menuitem"
+          >
+            <mat-icon class="feedback-widget__option-icon">{{ sevIcons[sev] }}</mat-icon>
+            <span>{{ sevLabels[sev] }}</span>
+          </button>
         }
-      </mat-button-toggle-group>
+      </div>
 
-      <!-- Description -->
+      <!-- Description (shown after widget opens) -->
       <mat-form-field appearance="outline" class="feedback-widget__description">
         <mat-label>Комментарий (опционально)</mat-label>
         <textarea
@@ -66,7 +79,7 @@
           [maxlength]="descriptionMaxLength"
           rows="3"
         ></textarea>
-        <mat-hint> {{ descriptionLength() }} / {{ descriptionMaxLength }} </mat-hint>
+        <mat-hint>{{ descriptionLength() }} / {{ descriptionMaxLength }}</mat-hint>
       </mat-form-field>
 
       <!-- Actions -->

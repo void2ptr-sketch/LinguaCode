@@ -232,7 +232,7 @@ export const feedbackApiMockInterceptor: HttpInterceptorFn = (req, next) => {
       { code: 'NEEDS_CODE', label: 'Нужен пиньинь/код' },
       { code: 'OTHER', label: 'Другое' },
     ];
-    return defer(() => Promise.resolve(types)).pipe(map((data) => makeResponse({ data })));
+    return defer(() => Promise.resolve(types)).pipe(map((data) => makeResponse(data)));
   }
 
   // ── GET /feedback/statuses ──
@@ -243,7 +243,7 @@ export const feedbackApiMockInterceptor: HttpInterceptorFn = (req, next) => {
       { code: 'RESOLVED', label: 'Решён' },
       { code: 'REJECTED', label: 'Отклонён' },
     ];
-    return defer(() => Promise.resolve(statuses)).pipe(map((data) => makeResponse({ data })));
+    return defer(() => Promise.resolve(statuses)).pipe(map((data) => makeResponse(data)));
   }
 
   // ── GET /feedback/severities ──
@@ -254,7 +254,7 @@ export const feedbackApiMockInterceptor: HttpInterceptorFn = (req, next) => {
       { code: 'HIGH', label: 'Высокий' },
       { code: 'CRITICAL', label: 'Критический' },
     ];
-    return defer(() => Promise.resolve(severities)).pipe(map((data) => makeResponse({ data })));
+    return defer(() => Promise.resolve(severities)).pipe(map((data) => makeResponse(data)));
   }
 
   // ── GET /feedback/count — count pending ──

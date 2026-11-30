@@ -26,6 +26,13 @@
     padding: 16px;
   }
 
+  &__title {
+    margin: 0 0 12px;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--mat-sys-on-surface);
+  }
+
   &__label {
     margin: 0 0 8px;
     font-size: 0.8125rem;
@@ -33,9 +40,50 @@
     color: var(--mat-sys-on-surface-variant);
   }
 
+  // ── Icon-based option buttons ──
+
+  &__options {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+
+  &__option {
+    justify-content: flex-start;
+    gap: 8px;
+    height: auto;
+    padding: 8px 12px;
+    margin: 0;
+    border-radius: 4px;
+    text-align: start;
+    color: var(--mat-sys-on-surface-variant);
+
+    &:hover {
+      background-color: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+    }
+
+    &--active {
+      color: var(--mat-sys-primary);
+      background-color: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+
+      .feedback-widget__option-icon {
+        color: var(--mat-sys-primary);
+      }
+    }
+  }
+
+  &__option-icon {
+    font-size: 1.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
   &__description {
     width: 100%;
-    margin-top: 8px;
+    margin-top: 12px;
   }
 
   &__actions {
