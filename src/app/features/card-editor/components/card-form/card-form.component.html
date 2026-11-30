@@ -22,6 +22,21 @@
             (draftChange)="updateDraft($event)"
           />
         }
+        @case ('idea') {
+          <div class="card-form__idea">
+            <p class="card-form__hint card-form__hint--tab">
+              Опишите замысел карточки в Markdown: что проверяем, какие подсказки и ответы важны.
+            </p>
+            <app-markdown-field
+              class="card-form__idea-field"
+              label="Идея карточки"
+              [rows]="14"
+              [value]="draft().authoringIdea ?? ''"
+              hint="Markdown: заголовки (#), списки, **жирный**, `код`, ссылки"
+              (valueChange)="updateAuthoringIdea($event)"
+            />
+          </div>
+        }
         @case ('appearance') {
           <app-card-form-appearance-tab [draft]="draft()" (draftChange)="updateDraft($event)" />
         }
@@ -34,6 +49,9 @@
         }
         @case ('publishing') {
           <app-card-form-publishing-tab [meta]="meta()" (metaChange)="metaChange.emit($event)" />
+        }
+        @case ('export') {
+          <app-card-form-export-tab />
         }
       }
     </div>

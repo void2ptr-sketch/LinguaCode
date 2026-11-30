@@ -13,6 +13,17 @@
   padding-top: 0.75rem;
 }
 
+/* ── Idea tab ── */
+
+.scenario-editor-form__idea-hint {
+  color: var(--mat-sys-on-surface-variant);
+  margin: 0 0 1rem;
+}
+
+.scenario-editor-form__idea-field {
+  width: 100%;
+}
+
 .scenario-editor-form__cards h2,
 .scenario-editor-form__order h2 {
   font-size: 1rem;
@@ -69,4 +80,70 @@
   color: var(--mat-sys-error);
   margin: 0;
   font-size: 0.875rem;
+}
+
+/* ── Export tab ── */
+
+.scenario-editor-form__export-hint,
+.scenario-editor-form__import-hint {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.scenario-editor-form__export-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.scenario-editor-form__export-actions button {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  gap: 0.75rem;
+  justify-content: flex-start;
+  padding-inline-start: 1rem;
+  padding-inline-end: 1rem;
+  text-align: start;
+  width: 100%;
+}
+
+.scenario-editor-form__export-actions button mat-icon {
+  flex-shrink: 0;
+  font-size: 1.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.scenario-editor-form__export-actions button span {
+  line-height: 1.5;
+  white-space: normal;
+}
+
+/* ── Import section ── */
+
+.scenario-editor-form__import-section {
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+
+.scenario-editor-form__import-actions {
+  margin-top: 0.5rem;
+}
+
+.scenario-editor-form__import-label {
+  cursor: pointer;
+  display: inline-block;
+
+  &:hover {
+    opacity: 0.85;
+  }
+}
+
+.scenario-editor-form__file-input {
+  display: none;
 }

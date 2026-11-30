@@ -207,6 +207,7 @@ describe('ScenarioBuilderDialogComponent', () => {
       editorLoading: vi.fn().mockReturnValue(false),
       error: vi.fn().mockReturnValue(null),
       courses: vi.fn().mockReturnValue([]),
+      editingScenario: vi.fn().mockReturnValue(null),
     };
 
     beforeEach(async () => {
@@ -397,7 +398,13 @@ describe('ScenarioBuilderDialogComponent', () => {
 
       expect(createSpy).toHaveBeenCalledTimes(1);
       expect(mockDialogRef.close).toHaveBeenCalledTimes(1);
-      expect(mockDialogRef.close).toHaveBeenCalledWith({ saved: true, scenarioId: 's-new' });
+      expect(mockDialogRef.close).toHaveBeenCalledWith(
+        expect.objectContaining({
+          saved: true,
+          scenarioId: 's-new',
+          placement: expect.any(Object),
+        }),
+      );
     });
 
     it('should keep the dialog open when the create fails (store returns null)', async () => {
@@ -484,7 +491,13 @@ describe('ScenarioBuilderDialogComponent', () => {
 
       expect(mockEditStore.updateScenario).toHaveBeenCalledWith('s-edit', expect.anything());
       expect(mockDialogRef.close).toHaveBeenCalledTimes(1);
-      expect(mockDialogRef.close).toHaveBeenCalledWith({ saved: true, scenarioId: 's-edit' });
+      expect(mockDialogRef.close).toHaveBeenCalledWith(
+        expect.objectContaining({
+          saved: true,
+          scenarioId: 's-edit',
+          placement: expect.any(Object),
+        }),
+      );
     });
 
     it('should keep the dialog open when the update fails', async () => {

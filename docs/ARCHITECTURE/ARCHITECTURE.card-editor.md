@@ -64,7 +64,7 @@ stateDiagram-v2
 ## Вкладки и стабильный `TabId`
 
 - `card-form-tabs` экспортирует union `TabId`:
-  `'content' | 'answers' | 'appearance' | 'placement' | 'publishing'`.
+  `'content' | 'answers' | 'idea' | 'appearance' | 'placement' | 'publishing' | 'export'`.
 - `CardFormTabsComponent` эмитит `TabId`, а не индекс: выбранный индекс
   сопоставляется с `visibleTabs()[index]`.
 - `CardFormComponent.tabs` объявляет видимость каждой вкладки по её `id`.
@@ -73,8 +73,11 @@ stateDiagram-v2
 - Если активная вкладка становится скрытой (смена kind или режима), форма
   сбрасывается на `content`.
 - `content` содержит название и prompt-поля, `answers` — kind-specific редактор
-  ответов и поведение, `appearance` — тему/шрифт, `placement` — иерархию,
-  `publishing` — публикацию и read-only технические метаданные.
+  ответов и поведение, `idea` — Markdown-идею карточки (`authoringIdea`),
+  `appearance` — тему/шрифт, `placement` — иерархию, `publishing` — публикацию
+  и read-only технические метаданные.
+- `idea` переносится через `cardToDraft` и `normalizeCardDraft`; `ideaUpdatedAt`
+  остаётся серверным полем и в write-payload не отправляется.
 - Бейджи ошибок вычисляет `cardDraftTabIssues` (utils/validation) на основе тех же
   правил, что и `normalizeCardDraft`.
 - `CardFormTabsComponent` использует `mat-stretch-tabs="false"` и scoped SCSS:
@@ -123,4 +126,4 @@ stateDiagram-v2
 
 ## Связанные документы
 
-- [CARD-CATALOG.md](./COMMON/CARD-CATALOG.md) · [EDITOR-UX.md](./FEATURES/EDITOR-UX.md) · [CJK-CONTENT.md](./CONTENT/CJK-CONTENT.md)
+- [CARD-CATALOG.md](../COMMON/CARD-CATALOG.md) · [EDITOR-UX.md](../FEATURES/EDITOR-UX.md) · [CJK-CONTENT.md](../CONTENT/CJK-CONTENT.md)

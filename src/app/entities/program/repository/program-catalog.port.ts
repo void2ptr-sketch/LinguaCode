@@ -29,6 +29,8 @@ export type ProgramWritePayload = {
   languagePairId?: number;
   /** Whether the program is published (update-only, optional on create). */
   published?: boolean;
+  /** Author's idea text for program generation (Markdown). */
+  authoringIdea?: string;
 };
 
 /**
@@ -80,6 +82,15 @@ export type ProgramCatalogPort = {
    * @returns The updated program.
    */
   update(programId: string, payload: ProgramWritePayload): Promise<Program>;
+
+  /**
+   * Moves a program to another course.
+   *
+   * @param programId - The program ID.
+   * @param courseId - The target course ID.
+   * @returns The moved program with lessons resolved.
+   */
+  moveProgram(programId: string, courseId: string): Promise<ProgramWithLessons>;
 
   /**
    * Deletes a program by ID.

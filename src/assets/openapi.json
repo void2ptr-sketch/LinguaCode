@@ -3,6 +3,7 @@
   "info": { "title": "OpenAPI definition", "version": "v0" },
   "servers": [{ "url": "http://localhost:8080", "description": "Generated server url" }],
   "tags": [
+    { "name": "Content ACL", "description": "Управление правами доступа к контенту" },
     { "name": "Learning", "description": "Трекинг обучения и прогресса" },
     { "name": "Learning Behavior", "description": "Анализ поведения пользователя" },
     { "name": "Users", "description": "Операции с пользователями" },
@@ -12,14 +13,15 @@
     { "name": "Languages", "description": "Справочник поддерживаемых языков контента" },
     { "name": "User Preferences", "description": "Настройки пользователя" },
     { "name": "Password Recovery", "description": "Восстановление пароля по email" },
+    { "name": "Content Import", "description": "Атомарный импорт иерархии контента из bundle v4" },
     { "name": "Subscription", "description": "Subscription management" },
     { "name": "Scenario Cards", "description": "Привязка карточек к сценарию" },
     { "name": "Card Kinds", "description": "Справочник типов карточек" },
     { "name": "Feedback", "description": "Справочник статусов обратной связи" },
     { "name": "Card Batch", "description": "Пакетные операции с карточками" },
+    { "name": "Content Access", "description": "Доступный контент пользователя" },
     { "name": "Subscription", "description": "Справочник уровней подписки" },
     { "name": "Admin Tier Management", "description": "Override content tier settings" },
-    { "name": "Reference Settings", "description": "Application settings managed in database" },
     { "name": "Scenarios", "description": "Операции с сценариями обучения" },
     { "name": "Feedback", "description": "Справочник типов обратной связи" },
     { "name": "Programs", "description": "Операции с учебными программами" },
@@ -31,10 +33,16 @@
     { "name": "Feedback", "description": "Обратная связь по контенту" },
     { "name": "Learning", "description": "Справочник статусов уроков" },
     { "name": "SCORM", "description": "Работа с курсами в SCORM/xAPI формате" },
+    { "name": "Content Visibility", "description": "Управление видимостью контента" },
+    {
+      "name": "Educational Sharing",
+      "description": "Импорт и Экспорт Курсов, Программ, Уроков, Сценариев, Карточек"
+    },
     { "name": "Card Difficulties", "description": "Справочник уровней сложности карточек" },
     { "name": "Scenario Batch", "description": "Пакетные операции с сценариями" },
     { "name": "Lessons", "description": "Операции с уроками" },
-    { "name": "Auth", "description": "Операции аутентификации" }
+    { "name": "Auth", "description": "Операции аутентификации" },
+    { "name": "Content Settings", "description": "Application settings managed in database" }
   ],
   "paths": {
     "/api/v1/users/me": {
@@ -131,7 +139,9 @@
         "operationId": "userPreferences.put",
         "requestBody": {
           "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/UserPreferences" } }
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UserPreferencesUpdateRequest" }
+            }
           },
           "required": true
         },
@@ -188,7 +198,9 @@
         "operationId": "userPreferences.patch",
         "requestBody": {
           "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/UserPreferences" } }
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UserPreferencesUpdateRequest" }
+            }
           },
           "required": true
         },
@@ -584,6 +596,37 @@
         }
       }
     },
+    "/api/v1/content/{entityType}/{entityId}/visibility": {
+      "put": {
+        "tags": ["Content Visibility"],
+        "summary": "Update content visibility",
+        "description": "Changes the visibility of a content node and records the change",
+        "operationId": "contentVisibility.update",
+        "parameters": [
+          { "name": "entityType", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "entityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ContentPermissionVisibilityUpdateRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": { "description": "Visibility updated" },
+          "400": { "description": "Unknown entity type or visibility value" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Content node not found" }
+        }
+      }
+    },
     "/api/v1/cards/{id}": {
       "get": {
         "tags": ["Cards"],
@@ -733,14 +776,15 @@
       "post": {
         "tags": ["SCORM"],
         "summary": "Import course from SCORM package",
-        "description": "Imports a course from a SCORM ZIP package. Creates Course → Program → Lesson → Scenario → Card hierarchy.",
+        "description": "Imports a course from a SCORM ZIP package. Creates Course → Program → Lesson → Scenario → Card hierarchy. The author defaults to the authenticated user; overriding authorId requires ADMIN.",
         "operationId": "importScorm",
         "parameters": [
           {
             "name": "authorId",
             "in": "query",
-            "description": "Author user ID",
-            "required": true,
+            "description": "Optional author user ID. Defaults to the authenticated user; setting another user's ID requires ADMIN.",
+            "required": false,
+            "deprecated": true,
             "schema": { "type": "integer", "format": "int64" }
           },
           {
@@ -769,15 +813,31 @@
             "description": "Course imported successfully",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ScormImportResultResponse" }
+                "schema": { "$ref": "#/components/schemas/ContentScormImportResponse" }
               }
             }
           },
           "400": {
-            "description": "Invalid SCORM package or author not found",
+            "description": "Invalid SCORM package",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ScormImportResultResponse" }
+                "schema": { "$ref": "#/components/schemas/ContentScormImportResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "authorId override is not permitted",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentScormImportResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Author not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentScormImportResponse" }
               }
             }
           }
@@ -810,7 +870,7 @@
       "post": {
         "tags": ["Scenarios"],
         "summary": "Create scenario",
-        "description": "Creates a new scenario",
+        "description": "Creates a new scenario. slug is optional; when omitted it is generated from title.",
         "operationId": "scenarios.create",
         "requestBody": {
           "content": {
@@ -884,6 +944,69 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/scenarios/{id}/import": {
+      "post": {
+        "tags": ["Educational Sharing"],
+        "summary": "Импорт сценария",
+        "description": "Загрузить сценарий с иерархией: Сценарий → Карточки. Версия формата определяется автоматически: legacy-представление без formatVersion или документ v5 (scope=scenario).",
+        "operationId": "share.importScenario",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": { "application/json": { "schema": { "type": "string" } } },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Сценарий создан",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Невалидный запрос",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ запрещён",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Родитель не найден",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
       }
     },
     "/api/v1/scenarios/batch/retrieve": {
@@ -960,7 +1083,7 @@
       "post": {
         "tags": ["Programs"],
         "summary": "Create program",
-        "description": "Creates a new program",
+        "description": "Creates a new program. slug is optional; when omitted it is generated from title.",
         "operationId": "programs.create",
         "requestBody": {
           "content": {
@@ -992,11 +1115,74 @@
         }
       }
     },
+    "/api/v1/programs/{id}/import": {
+      "post": {
+        "tags": ["Educational Sharing"],
+        "summary": "Импорт программы",
+        "description": "Загрузить программу с иерархией: Программа → Уроки → Сценарии → Карточки. Версия формата определяется автоматически: legacy-представление без formatVersion или документ v5 (scope=program).",
+        "operationId": "share.importProgram",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": { "application/json": { "schema": { "type": "string" } } },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Программа создана",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Невалидный запрос",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ запрещён",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Родитель не найден",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
     "/api/v1/lessons": {
       "post": {
         "tags": ["Lessons"],
         "summary": "Create lesson",
-        "description": "Creates a new lesson",
+        "description": "Creates a new lesson. slug is optional; when omitted it is generated from title.",
         "operationId": "lessons.create",
         "requestBody": {
           "content": {
@@ -1024,6 +1210,69 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/lessons/{id}/import": {
+      "post": {
+        "tags": ["Educational Sharing"],
+        "summary": "Импорт урока",
+        "description": "Загрузить урок с иерархией: Урок → Сценарии → Карточки. Версия формата определяется автоматически: legacy-представление без formatVersion или документ v5 (scope=lesson).",
+        "operationId": "share.importLesson",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": { "application/json": { "schema": { "type": "string" } } },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Урок создан",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Невалидный запрос",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ запрещён",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Родитель не найден",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
       }
     },
     "/api/v1/learning/results": {
@@ -1294,6 +1543,271 @@
         }
       }
     },
+    "/api/v1/courses/{id}/import": {
+      "post": {
+        "tags": ["Educational Sharing"],
+        "summary": "Импорт курса",
+        "description": "Загрузить полный курс с иерархией: Курс → Программы → Уроки → Сценарии → Карточки. Версия формата определяется автоматически: тело без formatVersion трактуется как legacy-представление (ContentSharingCourseView), тело с formatVersion=5 — как канонический документ v5 (scope=course). Другая версия → 400 UNSUPPORTED_FORMAT_VERSION.",
+        "operationId": "share.importCourse",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": { "application/json": { "schema": { "type": "string" } } },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Курс создан",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Невалидный запрос",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ запрещён",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Родитель не найден",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/content/{entityType}/{entityId}/permissions": {
+      "get": {
+        "tags": ["Content ACL"],
+        "summary": "List content ACL entries",
+        "description": "Returns all explicit permission entries attached to a content node",
+        "operationId": "contentAcl.list",
+        "parameters": [
+          {
+            "name": "entityType",
+            "in": "path",
+            "description": "Content entity type",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["COURSE", "PROGRAM", "LESSON", "SCENARIO", "CARD"]
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ACL entries returned",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ContentAclDtoList" } }
+            }
+          },
+          "400": {
+            "description": "Unknown entity type",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ContentAclDtoList" } }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ContentAclDtoList" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Content ACL"],
+        "summary": "Grant content permission",
+        "description": "Creates an ACL entry granting or denying a permission on a content node",
+        "operationId": "contentAcl.grant",
+        "parameters": [
+          {
+            "name": "entityType",
+            "in": "path",
+            "description": "Content entity type",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["COURSE", "PROGRAM", "LESSON", "SCENARIO", "CARD"]
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ContentPermissionGrantRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "ACL entry created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentAclDtoResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request body or unknown enum value",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentAclDtoResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentAclDtoResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Content entity or subject not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentAclDtoResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "Identical ACL entry already exists",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentAclDtoResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/content/import": {
+      "post": {
+        "tags": ["Content Import"],
+        "summary": "Import content bundle",
+        "description": "Atomically imports a course/program/lesson/scenario/card hierarchy from a bundle v4. The author and owner are taken from the JWT. dryRun validates and plans without writing.",
+        "operationId": "content.import",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/contentImportRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Content imported",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentLoaderResponse" }
+              }
+            }
+          },
+          "200": {
+            "description": "Dry-run or detached bundle",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentLoaderResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bundle",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentLoaderResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentLoaderResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentLoaderResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Target or user not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentLoaderResponse" }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentLoaderResponse" }
+              }
+            }
+          },
+          "422": {
+            "description": "Criteria policy rejected",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentLoaderResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/cards": {
       "get": {
         "tags": ["Cards"],
@@ -1451,6 +1965,69 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/cards/{id}/import": {
+      "post": {
+        "tags": ["Educational Sharing"],
+        "summary": "Импорт карточки",
+        "description": "Загрузить одну карточку. Версия формата определяется автоматически: legacy-представление без formatVersion или документ v5 (scope=card).",
+        "operationId": "share.importCard",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": { "application/json": { "schema": { "type": "string" } } },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Карточка создана",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Невалидный запрос",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ запрещён",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Родитель не найден",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingImportResponse" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
       }
     },
     "/api/v1/cards/batch": {
@@ -1773,6 +2350,132 @@
         }
       }
     },
+    "/api/v1/programs/{programId}/move": {
+      "patch": {
+        "tags": ["Programs"],
+        "summary": "Move program to another course",
+        "description": "Moves an existing program to another course within the same language pair. The program ID, lessons, scenarios, cards and learning results are preserved. Moving content between different language pairs is rejected with 409 Conflict.",
+        "operationId": "programs.move",
+        "parameters": [
+          {
+            "name": "programId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ProgramMoveRequest" } }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Program moved",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProgramWithLessonsResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request body",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProgramWithLessonsResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProgramWithLessonsResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to the program or the target course",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProgramWithLessonsResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Program or target course not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProgramWithLessonsResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "Target course belongs to a different language pair",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProgramWithLessonsResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lessons/{lessonId}/move": {
+      "patch": {
+        "tags": ["Lessons"],
+        "summary": "Move lesson to another program",
+        "description": "Moves an existing lesson to another program. The lesson ID, scenarios and prerequisites are preserved; course and language pair are derived from the target program.",
+        "operationId": "lessons.move",
+        "parameters": [
+          {
+            "name": "lessonId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/LessonMoveRequest" } }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Lesson moved",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LessonResponse" } }
+            }
+          },
+          "400": {
+            "description": "Invalid request body",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LessonResponse" } }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LessonResponse" } }
+            }
+          },
+          "403": {
+            "description": "No access to the lesson or the target program",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LessonResponse" } }
+            }
+          },
+          "404": {
+            "description": "Lesson or target program not found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LessonResponse" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/languages/{id}": {
       "get": {
         "tags": ["Languages"],
@@ -2016,7 +2719,7 @@
         ],
         "requestBody": {
           "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/AdminSetTierRequest" } }
+            "application/json": { "schema": { "$ref": "#/components/schemas/TierAdminSetRequest" } }
           },
           "required": true
         },
@@ -2052,7 +2755,7 @@
         ],
         "requestBody": {
           "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/AdminSetTierRequest" } }
+            "application/json": { "schema": { "$ref": "#/components/schemas/TierAdminSetRequest" } }
           },
           "required": true
         },
@@ -2088,7 +2791,7 @@
         ],
         "requestBody": {
           "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/AdminSetTierRequest" } }
+            "application/json": { "schema": { "$ref": "#/components/schemas/TierAdminSetRequest" } }
           },
           "required": true
         },
@@ -2124,7 +2827,7 @@
         ],
         "requestBody": {
           "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/AdminSetTierRequest" } }
+            "application/json": { "schema": { "$ref": "#/components/schemas/TierAdminSetRequest" } }
           },
           "required": true
         },
@@ -2257,7 +2960,7 @@
             "description": "SCORM export generated",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ScormExportBundleResponse" }
+                "schema": { "$ref": "#/components/schemas/ContentScormExportResponse" }
               }
             }
           },
@@ -2265,7 +2968,7 @@
             "description": "Course not found",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ScormExportBundleResponse" }
+                "schema": { "$ref": "#/components/schemas/ContentScormExportResponse" }
               }
             }
           },
@@ -2273,11 +2976,61 @@
             "description": "Access denied",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ScormExportBundleResponse" }
+                "schema": { "$ref": "#/components/schemas/ContentScormExportResponse" }
               }
             }
           }
         }
+      }
+    },
+    "/api/v1/scenarios/{id}/export": {
+      "get": {
+        "tags": ["Educational Sharing"],
+        "summary": "Экспорт сценария",
+        "description": "Скачать сценарий с иерархией: Сценарий → Карточки. Формат ответа задаётся query-параметром format: legacy (по умолчанию) или v5.",
+        "operationId": "share.exportScenario",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "Формат экспорта: legacy (по умолчанию) или v5",
+            "required": false,
+            "schema": { "type": "string", "default": "legacy" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Сценарий найден",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          },
+          "400": {
+            "description": "Неподдерживаемый формат экспорта",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          },
+          "404": {
+            "description": "Сценарий не найден",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
       }
     },
     "/api/v1/scenarios/search": {
@@ -2300,6 +3053,37 @@
             "description": "Search results found",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/ScenarioList" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scenarios/by-slug/{slug}": {
+      "get": {
+        "tags": ["Scenarios"],
+        "summary": "Get scenario by slug",
+        "description": "Returns scenario details by content identifier (slug)",
+        "operationId": "scenarios.getBySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Content identifier (slug)",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scenario found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ScenarioResponse" } }
+            }
+          },
+          "404": {
+            "description": "Scenario not found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ScenarioResponse" } }
             }
           }
         }
@@ -2355,7 +3139,7 @@
     },
     "/api/v1/reference/settings/validation": {
       "get": {
-        "tags": ["Reference Settings"],
+        "tags": ["Content Settings"],
         "summary": "Get validation rules",
         "description": "Returns validation rules settings",
         "operationId": "getValidationRules",
@@ -2381,7 +3165,7 @@
     },
     "/api/v1/reference/settings/sync": {
       "get": {
-        "tags": ["Reference Settings"],
+        "tags": ["Content Settings"],
         "summary": "Get sync settings",
         "description": "Returns synchronization settings",
         "operationId": "getSyncSettings",
@@ -2407,7 +3191,7 @@
     },
     "/api/v1/reference/settings/pagination": {
       "get": {
-        "tags": ["Reference Settings"],
+        "tags": ["Content Settings"],
         "summary": "Get pagination settings",
         "description": "Returns pagination settings",
         "operationId": "getPaginationSettings",
@@ -2433,7 +3217,7 @@
     },
     "/api/v1/reference/settings/chinese": {
       "get": {
-        "tags": ["Reference Settings"],
+        "tags": ["Content Settings"],
         "summary": "Get Chinese settings",
         "description": "Returns Chinese content display settings",
         "operationId": "getChineseSettings",
@@ -2487,6 +3271,56 @@
         }
       }
     },
+    "/api/v1/programs/{id}/export": {
+      "get": {
+        "tags": ["Educational Sharing"],
+        "summary": "Экспорт программы",
+        "description": "Скачать программу с иерархией: Программа → Уроки → Сценарии → Карточки. Формат ответа задаётся query-параметром format: legacy (по умолчанию) или v5.",
+        "operationId": "share.exportProgram",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "Формат экспорта: legacy (по умолчанию) или v5",
+            "required": false,
+            "schema": { "type": "string", "default": "legacy" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Программа найдена",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          },
+          "400": {
+            "description": "Неподдерживаемый формат экспорта",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          },
+          "404": {
+            "description": "Программа не найдена",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
     "/api/v1/programs/search": {
       "get": {
         "tags": ["Programs"],
@@ -2507,6 +3341,37 @@
             "description": "Search results found",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/ProgramList" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/programs/by-slug/{slug}": {
+      "get": {
+        "tags": ["Programs"],
+        "summary": "Get program by slug",
+        "description": "Returns program details by content identifier (slug)",
+        "operationId": "programs.getBySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Content identifier (slug)",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Program found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProgramResponse" } }
+            }
+          },
+          "404": {
+            "description": "Program not found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProgramResponse" } }
             }
           }
         }
@@ -2571,6 +3436,87 @@
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ProgramWithLessonsList" }
               }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lessons/{id}/export": {
+      "get": {
+        "tags": ["Educational Sharing"],
+        "summary": "Экспорт урока",
+        "description": "Скачать урок с иерархией: Урок → Сценарии → Карточки. Формат ответа задаётся query-параметром format: legacy (по умолчанию) или v5.",
+        "operationId": "share.exportLesson",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "Формат экспорта: legacy (по умолчанию) или v5",
+            "required": false,
+            "schema": { "type": "string", "default": "legacy" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Урок найден",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          },
+          "400": {
+            "description": "Неподдерживаемый формат экспорта",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          },
+          "404": {
+            "description": "Урок не найден",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/lessons/by-slug/{slug}": {
+      "get": {
+        "tags": ["Lessons"],
+        "summary": "Get lesson by slug",
+        "description": "Returns lesson details by content identifier (slug)",
+        "operationId": "lessons.getBySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "description": "Content identifier (slug)",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lesson found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LessonResponse" } }
+            }
+          },
+          "404": {
+            "description": "Lesson not found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LessonResponse" } }
             }
           }
         }
@@ -2707,7 +3653,7 @@
         "tags": ["Learning"],
         "summary": "Get user learning results",
         "description": "Returns paginated learning results for the authenticated user (JWT only)",
-        "operationId": "learning.getUserResults",
+        "operationId": "learning.listUserResults",
         "parameters": [
           {
             "name": "userId",
@@ -3235,38 +4181,54 @@
         }
       }
     },
-    "/api/v1/courses/{id}/bundle": {
+    "/api/v1/courses/{id}/export": {
       "get": {
-        "tags": ["Courses"],
-        "summary": "Get course export bundle",
-        "description": "Returns a complete export package for a course including all nested entities",
-        "operationId": "courses.getBundle",
+        "tags": ["Educational Sharing"],
+        "summary": "Экспорт курса",
+        "description": "Скачать полный курс с иерархией: Курс → Программы → Уроки → Сценарии → Карточки. Формат ответа задаётся query-параметром format: legacy (по умолчанию, id + dataJson) или v5 (канонический nested-документ, ref вместо id).",
+        "operationId": "share.exportCourse",
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
             "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "Формат экспорта: legacy (по умолчанию) или v5",
+            "required": false,
+            "schema": { "type": "string", "default": "legacy" }
           }
         ],
         "responses": {
           "200": {
-            "description": "Bundle exported",
+            "description": "Курс найден",
             "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/CourseExportBundleResponse" }
-              }
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          },
+          "400": {
+            "description": "Неподдерживаемый формат экспорта",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
             }
           },
           "404": {
-            "description": "Course not found",
+            "description": "Курс не найден",
             "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/CourseExportBundleResponse" }
-              }
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
             }
           }
-        }
+        },
+        "security": [{ "bearerAuth": [] }]
       }
     },
     "/api/v1/courses/search": {
@@ -3359,6 +4321,69 @@
         }
       }
     },
+    "/api/v1/content/{entityType}/accessible": {
+      "get": {
+        "tags": ["Content Access"],
+        "summary": "List accessible content IDs",
+        "description": "Returns the IDs of content nodes the authenticated user may access with the given permission. Detail endpoints can then be used to load the content.",
+        "operationId": "contentAccess.accessible",
+        "parameters": [
+          { "name": "entityType", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "permission",
+            "in": "query",
+            "description": "Permission to exercise",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "VIEW",
+                "CREATE_CHILD",
+                "UPDATE",
+                "DELETE",
+                "PUBLISH",
+                "MANAGE_ACL",
+                "REVIEW",
+                "TRANSFER_OWNER",
+                "MANAGE"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32" }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accessible content IDs returned",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LongList" } }
+            }
+          },
+          "400": {
+            "description": "Unknown entity type or permission",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LongList" } }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LongList" } }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/content-languages": {
       "get": {
         "tags": ["Content Languages"],
@@ -3383,6 +4408,56 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/cards/{id}/export": {
+      "get": {
+        "tags": ["Educational Sharing"],
+        "summary": "Экспорт карточки",
+        "description": "Скачать одну карточку. Формат ответа задаётся query-параметром format: legacy (по умолчанию) или v5.",
+        "operationId": "share.exportCard",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "Формат экспорта: legacy (по умолчанию) или v5",
+            "required": false,
+            "schema": { "type": "string", "default": "legacy" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Карточка найдена",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          },
+          "400": {
+            "description": "Неподдерживаемый формат экспорта",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          },
+          "404": {
+            "description": "Карточка не найдена",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ObjectResponse" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
       }
     },
     "/api/v1/cards/tags": {
@@ -3747,6 +4822,43 @@
           }
         }
       }
+    },
+    "/api/v1/content/{entityType}/{entityId}/permissions/{aclId}": {
+      "delete": {
+        "tags": ["Content ACL"],
+        "summary": "Revoke content permission",
+        "description": "Deletes an ACL entry from a content node",
+        "operationId": "contentAcl.revoke",
+        "parameters": [
+          {
+            "name": "entityType",
+            "in": "path",
+            "description": "Content entity type",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["COURSE", "PROGRAM", "LESSON", "SCENARIO", "CARD"]
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "aclId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "204": { "description": "ACL entry revoked" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "ACL entry not found for the content node" }
+        }
+      }
     }
   },
   "components": {
@@ -3833,7 +4945,7 @@
           "darkMode": { "type": "boolean" },
           "showPinyin": { "type": "boolean" },
           "showTranscription": { "type": "boolean" },
-          "cardsPerDay": { "type": "integer", "format": "int32", "maximum": 500, "minimum": 1 },
+          "cardsPerDay": { "type": "integer", "format": "int32" },
           "theme": { "type": "string" },
           "colorScheme": { "type": "string" },
           "cardFocusFullscreen": { "type": "boolean" },
@@ -3850,6 +4962,33 @@
         "description": "Single resource API response wrapper",
         "properties": {
           "data": { "$ref": "#/components/schemas/UserPreferences", "description": "Response data" }
+        }
+      },
+      "UserPreferencesUpdateRequest": {
+        "type": "object",
+        "description": "Partial or full update of user preferences",
+        "properties": {
+          "interfaceLanguage": { "type": "string" },
+          "learningPairs": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/LanguagePairEntry" }
+          },
+          "selectedCourseId": { "type": "integer", "format": "int64" },
+          "selectedProgramId": { "type": "integer", "format": "int64" },
+          "cardFontSize": { "type": "string", "enum": ["SMALL", "MEDIUM", "LARGE"] },
+          "darkMode": { "type": "boolean" },
+          "showPinyin": { "type": "boolean" },
+          "showTranscription": { "type": "boolean" },
+          "cardsPerDay": { "type": "integer", "format": "int32", "maximum": 500, "minimum": 1 },
+          "theme": { "type": "string" },
+          "colorScheme": { "type": "string" },
+          "cardFocusFullscreen": { "type": "boolean" },
+          "learningProficiencyLevel": { "type": "string" },
+          "activeLanguagePairId": { "type": "string" },
+          "activeByMirrorGroup": {
+            "type": "object",
+            "additionalProperties": { "$ref": "#/components/schemas/LanguagePair" }
+          }
         }
       },
       "UserRegisterRequest": {
@@ -3944,6 +5083,7 @@
       },
       "LanguagePairEntry": {
         "type": "object",
+        "description": "Language pair entry in user preferences",
         "properties": {
           "id": { "type": "string" },
           "known": { "type": "string" },
@@ -3979,6 +5119,22 @@
           "answerModes": {
             "type": "array",
             "items": { "type": "string", "enum": ["ORTHOGRAPHY", "IPA", "AUDIO"] }
+          }
+        }
+      },
+      "LanguagePairRef": {
+        "type": "object",
+        "description": "Resolved language pair codes (known → learning)",
+        "properties": {
+          "known": {
+            "type": "string",
+            "description": "Code of the known language",
+            "example": "ru"
+          },
+          "learning": {
+            "type": "string",
+            "description": "Code of the learning language",
+            "example": "cpp"
           }
         }
       },
@@ -4035,6 +5191,10 @@
           "courseDescription": { "type": "string" },
           "authorId": { "type": "integer", "format": "int64" },
           "languagePairId": { "type": "integer", "format": "int64" },
+          "languagePair": {
+            "$ref": "#/components/schemas/LanguagePairRef",
+            "description": "Resolved language pair codes (known → learning); null when the course has no pair"
+          },
           "published": { "type": "boolean" },
           "requiredTier": { "type": "string", "enum": ["FREE", "STARTER", "GROWTH", "PREMIUM"] },
           "practiceSettings": { "type": "string", "description": "Настройки практики (JSONB)" },
@@ -4059,6 +5219,10 @@
           "slug": {
             "type": "string",
             "description": "Уникальный строковый идентификатор курса (content ID)"
+          },
+          "author": {
+            "$ref": "#/components/schemas/AuthorRef",
+            "description": "Стабильный автор; заполняется только в export bundle"
           }
         }
       },
@@ -4090,7 +5254,12 @@
         "properties": {
           "title": { "type": "string", "maxLength": 200, "minLength": 1 },
           "courseDescription": { "type": "string" },
-          "authorId": { "type": "integer", "format": "int64" },
+          "authorId": {
+            "type": "integer",
+            "format": "int64",
+            "deprecated": true,
+            "description": "Ignored; author and owner are derived from the authenticated user"
+          },
           "languagePairId": { "type": "integer", "format": "int64" },
           "practiceSettings": { "type": "string", "description": "Настройки практики (JSONB)" },
           "authoringStatus": {
@@ -4124,34 +5293,7 @@
             "items": { "$ref": "#/components/schemas/ProgramNestedDto" }
           }
         },
-        "required": ["authorId", "title"]
-      },
-      "CourseExportBundle": {
-        "type": "object",
-        "description": "Course export bundle for authoring tools",
-        "properties": {
-          "courses": { "type": "array", "items": { "$ref": "#/components/schemas/Course" } },
-          "programs": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/ProgramExport" }
-          },
-          "lessons": { "type": "array", "items": { "$ref": "#/components/schemas/LessonExport" } },
-          "scenarios": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/ScenarioExport" }
-          },
-          "cards": { "type": "array", "items": { "$ref": "#/components/schemas/CardExport" } }
-        }
-      },
-      "CourseExportBundleResponse": {
-        "type": "object",
-        "description": "Single resource API response wrapper",
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/CourseExportBundle",
-            "description": "Response data"
-          }
-        }
+        "required": ["title"]
       },
       "CourseJourney": {
         "type": "object",
@@ -4264,10 +5406,7 @@
             "type": "string",
             "description": "Уникальный строковый идентификатор (опционально)"
           },
-          "programs": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/ProgramNestedDto" }
-          }
+          "programs": { "type": "array", "items": { "$ref": "#/components/schemas/ProgramNested" } }
         }
       },
       "Program": {
@@ -4276,6 +5415,10 @@
         "properties": {
           "id": { "type": "integer", "format": "int64" },
           "title": { "type": "string" },
+          "slug": {
+            "type": "string",
+            "description": "Уникальный строковый идентификатор (content ID)"
+          },
           "programDescription": { "type": "string" },
           "courseId": { "type": "integer", "format": "int64" },
           "authorId": { "type": "integer", "format": "int64" },
@@ -4286,7 +5429,9 @@
           "lessonIds": { "type": "array", "items": { "type": "integer", "format": "int64" } },
           "ownerId": { "type": "integer", "format": "int64" },
           "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "ProgramCreateRequest": {
@@ -4302,16 +5447,24 @@
             "type": "integer",
             "format": "int32",
             "description": "Порядок в курсе (по умолчанию 0)"
+          },
+          "authoringIdea": { "type": "string", "description": "Идея автора (опционально)" },
+          "slug": {
+            "type": "string",
+            "description": "Уникальный строковый идентификатор (автогенерируется из title если не указан)",
+            "maxLength": 255,
+            "minLength": 0
           }
         },
         "required": ["courseId", "requiredTier", "title"]
       },
       "ProgramExport": {
         "type": "object",
-        "description": "Program export DTO",
+        "description": "Program export view",
         "properties": {
           "id": { "type": "integer", "format": "int64" },
           "title": { "type": "string" },
+          "slug": { "type": "string" },
           "description": { "type": "string" },
           "courseId": { "type": "integer", "format": "int64" },
           "authorId": { "type": "integer", "format": "int64" },
@@ -4332,6 +5485,40 @@
           "lessons": { "type": "array", "items": { "$ref": "#/components/schemas/LessonJourney" } }
         }
       },
+      "ProgramLesson": {
+        "type": "object",
+        "description": "Lesson inside a program-with-lessons response",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "title": { "type": "string" },
+          "slug": {
+            "type": "string",
+            "description": "Уникальный строковый идентификатор (content ID)"
+          },
+          "lessonDescription": { "type": "string" },
+          "programId": { "type": "integer", "format": "int64" },
+          "lessonOrder": { "type": "integer", "format": "int32" },
+          "prerequisiteLessonIds": { "type": "string" },
+          "scenarioIds": {
+            "type": "array",
+            "description": "IDs сценариев, привязанных к уроку",
+            "items": { "type": "integer", "format": "int64" }
+          },
+          "courseId": { "type": "integer", "format": "int64" },
+          "languagePairId": { "type": "integer", "format": "int64" },
+          "published": { "type": "boolean" },
+          "requiredTier": { "type": "string", "enum": ["FREE", "STARTER", "GROWTH", "PREMIUM"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string", "format": "date-time" },
+          "ownerId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ID владельца контента"
+          }
+        }
+      },
       "ProgramList": {
         "type": "object",
         "description": "Paginated list API response wrapper",
@@ -4344,7 +5531,15 @@
           "total": { "type": "integer", "format": "int64", "description": "Total item count" }
         }
       },
-      "ProgramNestedDto": {
+      "ProgramMoveRequest": {
+        "type": "object",
+        "description": "Move program to another course request",
+        "properties": {
+          "courseId": { "type": "integer", "format": "int64", "description": "ID целевого курса" }
+        },
+        "required": ["courseId"]
+      },
+      "ProgramNested": {
         "type": "object",
         "description": "Nested program for course update",
         "properties": {
@@ -4355,6 +5550,16 @@
             "items": { "$ref": "#/components/schemas/LessonNestedDto" }
           },
           "deleteExisting": { "type": "boolean" }
+        },
+        "required": ["title"]
+      },
+      "ProgramNestedDto": {
+        "type": "object",
+        "description": "Nested program for course creation",
+        "properties": {
+          "title": { "type": "string", "maxLength": 200, "minLength": 1 },
+          "programDescription": { "type": "string" },
+          "lessons": { "type": "array", "items": { "$ref": "#/components/schemas/LessonNested" } }
         },
         "required": ["title"]
       },
@@ -4378,7 +5583,19 @@
             "description": "Минимальный уровень подписки для доступа (опционально)",
             "enum": ["FREE", "STARTER", "GROWTH", "PREMIUM"]
           },
-          "order": { "type": "integer", "format": "int32", "description": "Порядок в курсе" }
+          "order": { "type": "integer", "format": "int32", "description": "Порядок в курсе" },
+          "authoringIdea": { "type": "string", "description": "Идея автора (опционально)" },
+          "ideaUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Дата обновления идеи (опционально)"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Уникальный строковый идентификатор (blank сохраняет текущее значение)",
+            "maxLength": 255,
+            "minLength": 0
+          }
         }
       },
       "ProgramWithLessons": {
@@ -4387,6 +5604,10 @@
         "properties": {
           "id": { "type": "integer", "format": "int64" },
           "title": { "type": "string" },
+          "slug": {
+            "type": "string",
+            "description": "Уникальный строковый идентификатор (content ID)"
+          },
           "programDescription": { "type": "string" },
           "courseId": { "type": "integer", "format": "int64" },
           "authorId": { "type": "integer", "format": "int64" },
@@ -4399,9 +5620,11 @@
             "description": "ID уроков программы",
             "items": { "type": "integer", "format": "int64" }
           },
-          "lessons": { "type": "array", "items": { "$ref": "#/components/schemas/Lesson" } },
+          "lessons": { "type": "array", "items": { "$ref": "#/components/schemas/ProgramLesson" } },
           "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "ProgramWithLessonsList": {
@@ -4416,12 +5639,26 @@
           "total": { "type": "integer", "format": "int64", "description": "Total item count" }
         }
       },
+      "ProgramWithLessonsResponse": {
+        "type": "object",
+        "description": "Single resource API response wrapper",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ProgramWithLessons",
+            "description": "Response data"
+          }
+        }
+      },
       "Lesson": {
         "type": "object",
         "description": "Educational lesson entity",
         "properties": {
           "id": { "type": "integer", "format": "int64" },
           "title": { "type": "string" },
+          "slug": {
+            "type": "string",
+            "description": "Уникальный строковый идентификатор (content ID)"
+          },
           "lessonDescription": { "type": "string" },
           "programId": { "type": "integer", "format": "int64" },
           "lessonOrder": { "type": "integer", "format": "int32" },
@@ -4436,7 +5673,14 @@
           "published": { "type": "boolean" },
           "requiredTier": { "type": "string", "enum": ["FREE", "STARTER", "GROWTH", "PREMIUM"] },
           "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string", "format": "date-time" },
+          "ownerId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ID владельца контента"
+          }
         }
       },
       "LessonAvailability": {
@@ -4445,11 +5689,7 @@
         "properties": {
           "lessonId": { "type": "integer", "format": "int64" },
           "title": { "type": "string" },
-          "status": {
-            "type": "string",
-            "description": "Lesson availability status",
-            "enum": ["LOCKED", "IN_PROGRESS", "COMPLETED"]
-          },
+          "status": { "type": "string", "enum": ["LOCKED", "IN_PROGRESS", "COMPLETED"] },
           "progress": { "$ref": "#/components/schemas/LessonProgress" }
         }
       },
@@ -4463,23 +5703,38 @@
           "lessonOrder": { "type": "integer", "format": "int32", "minimum": 1 },
           "prerequisiteLessonIds": { "type": "string" },
           "published": { "type": "boolean" },
-          "requiredTier": { "type": "string", "enum": ["FREE", "STARTER", "GROWTH", "PREMIUM"] }
+          "requiredTier": { "type": "string", "enum": ["FREE", "STARTER", "GROWTH", "PREMIUM"] },
+          "authoringIdea": { "type": "string", "description": "Идея автора (опционально)" },
+          "slug": {
+            "type": "string",
+            "description": "Уникальный строковый идентификатор (автогенерируется из title если не указан)",
+            "maxLength": 255,
+            "minLength": 0
+          }
         },
         "required": ["lessonOrder", "programId", "requiredTier", "title"]
       },
       "LessonExport": {
         "type": "object",
-        "description": "Lesson export DTO",
+        "description": "Lesson export view",
         "properties": {
           "id": { "type": "integer", "format": "int64" },
           "title": { "type": "string" },
+          "slug": { "type": "string" },
           "description": { "type": "string" },
           "programId": { "type": "integer", "format": "int64" },
+          "languagePairId": { "type": "integer", "format": "int64" },
           "order": { "type": "integer", "format": "int32" },
           "prerequisiteLessonIds": { "type": "string" },
           "scenarioIds": { "type": "array", "items": { "type": "integer", "format": "int64" } },
+          "scenarios": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ScenarioExport" }
+          },
           "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "LessonJourney": {
@@ -4502,6 +5757,25 @@
           },
           "total": { "type": "integer", "format": "int64", "description": "Total item count" }
         }
+      },
+      "LessonMoveRequest": {
+        "type": "object",
+        "description": "Move lesson to another program request",
+        "properties": {
+          "programId": { "type": "integer", "format": "int64", "description": "ID целевого трека" }
+        },
+        "required": ["programId"]
+      },
+      "LessonNested": {
+        "type": "object",
+        "description": "Nested lesson for course creation",
+        "properties": {
+          "title": { "type": "string", "maxLength": 200, "minLength": 1 },
+          "lessonDescription": { "type": "string" },
+          "lessonOrder": { "type": "integer", "format": "int32" },
+          "prerequisiteLessonIds": { "type": "string" }
+        },
+        "required": ["lessonOrder", "title"]
       },
       "LessonNestedDto": {
         "type": "object",
@@ -4538,7 +5812,19 @@
           "lessonOrder": { "type": "integer", "format": "int32" },
           "prerequisiteLessonIds": { "type": "string" },
           "published": { "type": "boolean" },
-          "requiredTier": { "type": "string", "enum": ["FREE", "STARTER", "GROWTH", "PREMIUM"] }
+          "requiredTier": { "type": "string", "enum": ["FREE", "STARTER", "GROWTH", "PREMIUM"] },
+          "authoringIdea": { "type": "string", "description": "Идея автора (опционально)" },
+          "ideaUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Дата обновления идеи (опционально)"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Уникальный строковый идентификатор (blank сохраняет текущее значение)",
+            "maxLength": 255,
+            "minLength": 0
+          }
         }
       },
       "Scenario": {
@@ -4547,6 +5833,10 @@
         "properties": {
           "id": { "type": "integer", "format": "int64" },
           "title": { "type": "string" },
+          "slug": {
+            "type": "string",
+            "description": "Уникальный строковый идентификатор (content ID)"
+          },
           "scenarioDescription": { "type": "string" },
           "cardSource": { "type": "string" },
           "programId": { "type": "integer", "format": "int64" },
@@ -4569,7 +5859,9 @@
             "type": "array",
             "description": "Числовые ID карточек, восстановленные из cardSource.cardIds в порядке следования",
             "items": { "type": "integer", "format": "int64" }
-          }
+          },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "ScenarioBatchRetrieveRequest": {
@@ -4624,23 +5916,34 @@
             "type": "integer",
             "format": "int32",
             "description": "Порядок в уроке (по умолчанию 0)"
+          },
+          "authoringIdea": { "type": "string", "description": "Идея автора (опционально)" },
+          "slug": {
+            "type": "string",
+            "description": "Уникальный строковый идентификатор (автогенерируется из title если не указан)",
+            "maxLength": 255,
+            "minLength": 0
           }
         },
         "required": ["requiredTier", "title"]
       },
       "ScenarioExport": {
         "type": "object",
-        "description": "Scenario export DTO",
+        "description": "Scenario export view",
         "properties": {
           "id": { "type": "integer", "format": "int64" },
           "title": { "type": "string" },
+          "slug": { "type": "string" },
           "description": { "type": "string" },
           "cardSource": { "type": "string" },
           "published": { "type": "boolean" },
           "languagePairId": { "type": "integer", "format": "int64" },
           "authorId": { "type": "integer", "format": "int64" },
           "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string", "format": "date-time" },
+          "cards": { "type": "array", "items": { "$ref": "#/components/schemas/CardExport" } }
         }
       },
       "ScenarioList": {
@@ -4676,7 +5979,19 @@
           "languagePairId": { "type": "integer", "format": "int64" },
           "published": { "type": "boolean" },
           "requiredTier": { "type": "string", "enum": ["FREE", "STARTER", "GROWTH", "PREMIUM"] },
-          "order": { "type": "integer", "format": "int32", "description": "Порядок в уроке" }
+          "order": { "type": "integer", "format": "int32", "description": "Порядок в уроке" },
+          "authoringIdea": { "type": "string", "description": "Идея автора (опционально)" },
+          "ideaUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Дата обновления идеи (опционально)"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Уникальный строковый идентификатор (blank сохраняет текущее значение)",
+            "maxLength": 255,
+            "minLength": 0
+          }
         },
         "required": ["requiredTier"]
       },
@@ -4721,7 +6036,14 @@
           "order": { "type": "integer", "format": "int32" },
           "published": { "type": "boolean" },
           "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string", "format": "date-time" },
+          "ownerId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ID владельца контента"
+          }
         }
       },
       "CardBatchRetrieveRequest": {
@@ -4786,45 +6108,30 @@
           "scenarioId": { "type": "integer", "format": "int64" },
           "order": { "type": "integer", "format": "int32" },
           "published": { "type": "boolean" },
-          "slug": { "type": "string", "maxLength": 255, "minLength": 0 }
+          "slug": { "type": "string", "maxLength": 255, "minLength": 0 },
+          "authoringIdea": { "type": "string", "description": "Идея автора (опционально)" }
         },
         "required": ["kind", "title"]
       },
       "CardExport": {
         "type": "object",
-        "description": "Card export DTO",
+        "description": "Card export view",
         "properties": {
           "id": { "type": "integer", "format": "int64" },
           "title": { "type": "string" },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "SELECT",
-              "CODE_SELECT",
-              "MEMORY",
-              "SYMBOL",
-              "SOUND",
-              "TIMED",
-              "KEYBOARD",
-              "DRAW",
-              "TONE",
-              "READING",
-              "FLIP",
-              "CLOZE",
-              "CODE_TRACE"
-            ]
-          },
+          "slug": { "type": "string" },
+          "kind": { "type": "string" },
           "content": { "type": "string" },
           "tags": { "type": "string" },
-          "difficulty": {
-            "type": "string",
-            "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT"]
-          },
+          "difficulty": { "type": "string" },
           "programId": { "type": "integer", "format": "int64" },
           "lessonId": { "type": "integer", "format": "int64" },
           "scenarioId": { "type": "integer", "format": "int64" },
+          "languagePairId": { "type": "integer", "format": "int64" },
           "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "CardFacets": {
@@ -4912,7 +6219,13 @@
           "scenarioId": { "type": "integer", "format": "int64" },
           "order": { "type": "integer", "format": "int32" },
           "published": { "type": "boolean" },
-          "slug": { "type": "string", "maxLength": 255, "minLength": 0 }
+          "slug": { "type": "string", "maxLength": 255, "minLength": 0 },
+          "authoringIdea": { "type": "string", "description": "Идея автора (опционально)" },
+          "ideaUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Дата обновления идеи (опционально)"
+          }
         }
       },
       "LearningCardAccuracy": {
@@ -4959,8 +6272,8 @@
         "type": "object",
         "description": "Learning home dashboard response",
         "properties": {
-          "activeLanguagePair": { "$ref": "#/components/schemas/LanguagePair" },
-          "activeProgram": { "$ref": "#/components/schemas/Program" },
+          "activeLanguagePair": { "$ref": "#/components/schemas/LanguagePairRef" },
+          "activeProgram": { "$ref": "#/components/schemas/LearningProgramRef" },
           "nextLesson": { "$ref": "#/components/schemas/LessonAvailability" },
           "nextScenario": { "$ref": "#/components/schemas/LearningResume" },
           "streak": { "$ref": "#/components/schemas/LearningStreak" }
@@ -4988,6 +6301,26 @@
         "description": "Single resource API response wrapper",
         "properties": {
           "data": { "$ref": "#/components/schemas/LearningPace", "description": "Response data" }
+        }
+      },
+      "LearningProgramRef": {
+        "type": "object",
+        "description": "Program selected on the learning dashboard",
+        "properties": {
+          "id": { "type": "integer", "format": "int64", "description": "Program ID" },
+          "title": { "type": "string", "description": "Program title" },
+          "programOrder": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Order within the course"
+          },
+          "courseId": { "type": "integer", "format": "int64", "description": "Parent course ID" },
+          "languagePairId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Language pair ID"
+          },
+          "slug": { "type": "string", "description": "Program slug" }
         }
       },
       "LearningProgress": {
@@ -5046,7 +6379,7 @@
         "type": "object",
         "description": "Learning result recording request",
         "properties": {
-          "userId": { "type": "integer", "format": "int64", "deprecated": true },
+          "userId": { "type": "integer", "format": "int64" },
           "cardId": { "type": "integer", "format": "int64" },
           "scenarioId": { "type": "integer", "format": "int64" },
           "correct": { "type": "boolean" }
@@ -5209,62 +6542,7 @@
           }
         }
       },
-      "ScormExportBundle": {
-        "type": "object",
-        "description": "SCORM export bundle for a course",
-        "properties": {
-          "manifest": { "$ref": "#/components/schemas/ScormManifest" },
-          "courses": { "type": "array", "items": { "$ref": "#/components/schemas/Course" } },
-          "programs": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/ProgramExport" }
-          },
-          "lessons": { "type": "array", "items": { "$ref": "#/components/schemas/LessonExport" } },
-          "scenarios": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/ScenarioExport" }
-          },
-          "cards": { "type": "array", "items": { "$ref": "#/components/schemas/CardExport" } },
-          "xapiStatements": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/XapiStatement" }
-          },
-          "exportedAt": { "type": "string", "format": "date-time" }
-        }
-      },
-      "ScormExportBundleResponse": {
-        "type": "object",
-        "description": "Single resource API response wrapper",
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/ScormExportBundle",
-            "description": "Response data"
-          }
-        }
-      },
-      "ScormImportResult": {
-        "type": "object",
-        "description": "SCORM package import result",
-        "properties": {
-          "courseId": { "type": "integer", "format": "int64" },
-          "courseTitle": { "type": "string" },
-          "programCount": { "type": "integer", "format": "int32" },
-          "lessonCount": { "type": "integer", "format": "int32" },
-          "cardCount": { "type": "integer", "format": "int32" },
-          "importedAt": { "type": "string", "format": "date-time" }
-        }
-      },
-      "ScormImportResultResponse": {
-        "type": "object",
-        "description": "Single resource API response wrapper",
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/ScormImportResult",
-            "description": "Response data"
-          }
-        }
-      },
-      "ScormManifest": {
+      "ScormManifestDto": {
         "type": "object",
         "description": "SCORM manifest with course organization",
         "properties": {
@@ -5272,11 +6550,11 @@
           "title": { "type": "string" },
           "organizations": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/ScormOrganization" }
+            "items": { "$ref": "#/components/schemas/ScormOrganizationDto" }
           }
         }
       },
-      "ScormOrganization": {
+      "ScormOrganizationDto": {
         "type": "object",
         "description": "SCORM organization container",
         "properties": {
@@ -5285,24 +6563,11 @@
           "isDefault": { "type": "boolean" },
           "items": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/ScormOrganizationItem" }
+            "items": { "$ref": "#/components/schemas/ContentScormOrganizationItemDto" }
           }
         }
       },
-      "ScormOrganizationItem": {
-        "type": "object",
-        "description": "SCORM organization item (program or lesson)",
-        "properties": {
-          "identifier": { "type": "string" },
-          "title": { "type": "string" },
-          "order": { "type": "integer", "format": "int32" },
-          "resources": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/ScormResource" }
-          }
-        }
-      },
-      "ScormResource": {
+      "ScormResourceDto": {
         "type": "object",
         "description": "SCORM resource reference",
         "properties": {
@@ -5333,10 +6598,497 @@
           }
         }
       },
+      "AuthorRef": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "login": { "type": "string" }
+        }
+      },
+      "ContentPermissionVisibilityUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "visibility": {
+            "type": "string",
+            "default": "PUBLIC",
+            "description": "Content visibility",
+            "enum": ["PUBLIC", "UNLISTED", "PRIVATE"],
+            "example": "PUBLIC"
+          }
+        },
+        "required": ["visibility"]
+      },
       "StringResponse": {
         "type": "object",
         "description": "Single resource API response wrapper",
         "properties": { "data": { "type": "string", "description": "Response data" } }
+      },
+      "ContentScormImportResponse": {
+        "type": "object",
+        "description": "SCORM package import result",
+        "properties": {
+          "courseId": { "type": "integer", "format": "int64" },
+          "courseTitle": { "type": "string" },
+          "programCount": { "type": "integer", "format": "int32" },
+          "lessonCount": { "type": "integer", "format": "int32" },
+          "scenarioCount": { "type": "integer", "format": "int32" },
+          "cardCount": { "type": "integer", "format": "int32" },
+          "importedAt": { "type": "string", "format": "date-time" },
+          "nodes": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ContentScormImportedNodeDto" }
+          }
+        }
+      },
+      "ContentScormImportedNodeDto": {
+        "type": "object",
+        "description": "A node created during SCORM import",
+        "properties": {
+          "type": { "type": "string" },
+          "id": { "type": "integer", "format": "int64" },
+          "slug": { "type": "string" },
+          "parentId": { "type": "integer", "format": "int64" },
+          "order": { "type": "integer", "format": "int32" }
+        }
+      },
+      "ContentSharingImportResponse": {
+        "type": "object",
+        "description": "Результат импорта",
+        "properties": {
+          "rootId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ID созданного корневого узла (null для dry-run)"
+          },
+          "rootType": { "type": "string", "description": "Тип корневого узла" },
+          "warnings": {
+            "type": "array",
+            "description": "Предупреждения импорта",
+            "items": { "$ref": "#/components/schemas/ContentSharingImportWarning" }
+          }
+        }
+      },
+      "ContentSharingImportWarning": {
+        "type": "object",
+        "description": "Предупреждение импорта",
+        "properties": {
+          "code": { "type": "string", "description": "Код предупреждения" },
+          "message": { "type": "string", "description": "Сообщение" },
+          "path": { "type": "string", "description": "JSON-путь к проблемному полю" },
+          "nodeId": { "type": "integer", "format": "int64", "description": "ID связанного узла" }
+        }
+      },
+      "ContentPermissionGrantRequest": {
+        "type": "object",
+        "properties": {
+          "subjectType": {
+            "type": "string",
+            "description": "ACL subject type",
+            "enum": ["USER", "ROLE"],
+            "example": "USER"
+          },
+          "subjectId": { "type": "integer", "format": "int64" },
+          "permission": {
+            "type": "string",
+            "description": "Content permission",
+            "enum": [
+              "VIEW",
+              "CREATE_CHILD",
+              "UPDATE",
+              "DELETE",
+              "PUBLISH",
+              "MANAGE_ACL",
+              "REVIEW",
+              "TRANSFER_OWNER",
+              "MANAGE"
+            ],
+            "example": "VIEW"
+          },
+          "effect": {
+            "type": "string",
+            "default": "ALLOW",
+            "description": "ACL effect",
+            "enum": ["ALLOW", "DENY"]
+          },
+          "inherit": { "type": "boolean" },
+          "expiresAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["permission", "subjectId", "subjectType"]
+      },
+      "ContentAclDtoResponse": {
+        "type": "object",
+        "description": "Single resource API response wrapper",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/ContentAclDto", "description": "Response data" }
+        }
+      },
+      "ContentAclDto": {
+        "type": "object",
+        "description": "Content ACL entry",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "entityType": {
+            "type": "string",
+            "description": "Content entity type",
+            "enum": ["COURSE", "PROGRAM", "LESSON", "SCENARIO", "CARD"],
+            "example": "COURSE"
+          },
+          "entityId": { "type": "integer", "format": "int64" },
+          "subjectType": {
+            "type": "string",
+            "description": "ACL subject type",
+            "enum": ["USER", "ROLE"],
+            "example": "USER"
+          },
+          "subjectId": { "type": "integer", "format": "int64" },
+          "permission": {
+            "type": "string",
+            "description": "Content permission",
+            "enum": [
+              "VIEW",
+              "CREATE_CHILD",
+              "UPDATE",
+              "DELETE",
+              "PUBLISH",
+              "MANAGE_ACL",
+              "REVIEW",
+              "TRANSFER_OWNER",
+              "MANAGE"
+            ],
+            "example": "VIEW"
+          },
+          "effect": {
+            "type": "string",
+            "description": "ACL effect",
+            "enum": ["ALLOW", "DENY"],
+            "example": "ALLOW"
+          },
+          "inherit": { "type": "boolean" },
+          "grantedBy": { "type": "integer", "format": "int64" },
+          "expiresAt": { "type": "string", "format": "date-time" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ContentLoaderAuthor": {
+        "type": "object",
+        "description": "Author descriptor. The login is never resolved to a user; it is only compared with the authenticated user to produce an AUTHOR_UNRESOLVED warning.",
+        "properties": { "login": { "type": "string", "description": "Author login" } }
+      },
+      "ContentLoaderCardNode": {
+        "type": "object",
+        "description": "Card node from a bundle v4",
+        "properties": {
+          "key": { "type": "string" },
+          "parentKey": { "type": "string" },
+          "parentId": { "type": "integer", "format": "int64" },
+          "parentType": { "type": "string" },
+          "title": { "type": "string" },
+          "slug": { "type": "string" },
+          "order": { "type": "integer", "format": "int32" },
+          "requiredTier": { "type": "string" },
+          "published": { "type": "boolean" },
+          "visibility": { "type": "string" },
+          "createdAt": { "type": "string" },
+          "updatedAt": { "type": "string" },
+          "languagePairId": { "type": "integer", "format": "int64" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string" },
+          "kind": { "type": "string" },
+          "dataJson": { "$ref": "#/components/schemas/JsonNode" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "difficulty": { "type": "string" },
+          "scenarioKey": { "type": "string" }
+        }
+      },
+      "ContentLoaderCourseNode": {
+        "type": "object",
+        "description": "Course node from a bundle v4",
+        "properties": {
+          "key": { "type": "string" },
+          "parentKey": { "type": "string" },
+          "parentId": { "type": "integer", "format": "int64" },
+          "parentType": { "type": "string" },
+          "title": { "type": "string" },
+          "slug": { "type": "string" },
+          "order": { "type": "integer", "format": "int32" },
+          "requiredTier": { "type": "string" },
+          "published": { "type": "boolean" },
+          "visibility": { "type": "string" },
+          "createdAt": { "type": "string" },
+          "updatedAt": { "type": "string" },
+          "languagePairId": { "type": "integer", "format": "int64" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string" },
+          "description": { "type": "string" },
+          "languagePair": {
+            "$ref": "#/components/schemas/LanguagePairRef",
+            "description": "Resolved language pair codes (known → learning); optional"
+          },
+          "practiceSettings": {
+            "type": "string",
+            "description": "Practice settings (JSONB) as a JSON string; optional"
+          }
+        }
+      },
+      "ContentLoaderLessonNode": {
+        "type": "object",
+        "description": "Lesson node from a bundle v4",
+        "properties": {
+          "key": { "type": "string" },
+          "parentKey": { "type": "string" },
+          "parentId": { "type": "integer", "format": "int64" },
+          "parentType": { "type": "string" },
+          "title": { "type": "string" },
+          "slug": { "type": "string" },
+          "order": { "type": "integer", "format": "int32" },
+          "requiredTier": { "type": "string" },
+          "published": { "type": "boolean" },
+          "visibility": { "type": "string" },
+          "createdAt": { "type": "string" },
+          "updatedAt": { "type": "string" },
+          "languagePairId": { "type": "integer", "format": "int64" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      },
+      "ContentLoaderProgramNode": {
+        "type": "object",
+        "description": "Program node from a bundle v4",
+        "properties": {
+          "key": { "type": "string" },
+          "parentKey": { "type": "string" },
+          "parentId": { "type": "integer", "format": "int64" },
+          "parentType": { "type": "string" },
+          "title": { "type": "string" },
+          "slug": { "type": "string" },
+          "order": { "type": "integer", "format": "int32" },
+          "requiredTier": { "type": "string" },
+          "published": { "type": "boolean" },
+          "visibility": { "type": "string" },
+          "createdAt": { "type": "string" },
+          "updatedAt": { "type": "string" },
+          "languagePairId": { "type": "integer", "format": "int64" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      },
+      "ContentLoaderRoot": {
+        "type": "object",
+        "description": "Root node descriptor of a bundle v4",
+        "properties": {
+          "type": { "type": "string", "description": "Root node type" },
+          "key": {
+            "type": "string",
+            "description": "Root node key; may be absent when `detached` is true"
+          },
+          "detached": { "type": "boolean", "description": "When true the whole import is skipped" }
+        }
+      },
+      "ContentLoaderScenarioNode": {
+        "type": "object",
+        "description": "Scenario node from a bundle v4",
+        "properties": {
+          "key": { "type": "string" },
+          "parentKey": { "type": "string" },
+          "parentId": { "type": "integer", "format": "int64" },
+          "parentType": { "type": "string" },
+          "title": { "type": "string" },
+          "slug": { "type": "string" },
+          "order": { "type": "integer", "format": "int32" },
+          "requiredTier": { "type": "string" },
+          "published": { "type": "boolean" },
+          "visibility": { "type": "string" },
+          "createdAt": { "type": "string" },
+          "updatedAt": { "type": "string" },
+          "languagePairId": { "type": "integer", "format": "int64" },
+          "authoringIdea": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string" },
+          "description": { "type": "string" },
+          "cardSource": { "$ref": "#/components/schemas/JsonNode" },
+          "cardKeys": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "ContentLoaderTarget": {
+        "type": "object",
+        "description": "Attach target. Two equivalent shapes are accepted: {type,id} (plan shape) and {kind,courseId,programId,lessonId,scenarioId} (contract shape). The CARD kind is not allowed as a target.",
+        "properties": {
+          "type": { "type": "string", "description": "Target content type (plan shape)" },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Target content ID (plan shape)"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Target content kind (contract shape); CARD is not allowed"
+          },
+          "mode": { "type": "string", "description": "Attach mode, expected to be `attach`" },
+          "courseId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Target course ID (contract shape)"
+          },
+          "programId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Target program ID (contract shape)"
+          },
+          "lessonId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Target lesson ID (contract shape)"
+          },
+          "scenarioId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Target scenario ID (contract shape)"
+          }
+        }
+      },
+      "JsonNode": {},
+      "contentImportRequest": {
+        "type": "object",
+        "description": "Atomic bundle v4 import. The canonical body is flat: envelope fields sit at the top level. The legacy wrapper {\"bundle\": {...}} is also accepted by the parser but is not part of this schema. formatVersion and root are required by the parser, but OpenAPI required markers are documentation only: the body is validated manually.",
+        "properties": {
+          "formatVersion": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Bundle format version, must be 4"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "When true the bundle is validated and planned without writing"
+          },
+          "mode": {
+            "type": "string",
+            "description": "Attach mode; the only supported value is `attach`"
+          },
+          "criteriaPolicy": {
+            "type": "string",
+            "description": "Policy for criteria scenarios with imported cards; the alias `cardSourcePolicy` is also accepted"
+          },
+          "target": {
+            "$ref": "#/components/schemas/ContentLoaderTarget",
+            "description": "Optional attach target"
+          },
+          "root": {
+            "$ref": "#/components/schemas/ContentLoaderRoot",
+            "description": "Root node descriptor"
+          },
+          "author": {
+            "$ref": "#/components/schemas/ContentLoaderAuthor",
+            "description": "Optional author descriptor"
+          },
+          "courses": {
+            "type": "array",
+            "description": "Course nodes (at most one)",
+            "items": { "$ref": "#/components/schemas/ContentLoaderCourseNode" }
+          },
+          "programs": {
+            "type": "array",
+            "description": "Program nodes",
+            "items": { "$ref": "#/components/schemas/ContentLoaderProgramNode" }
+          },
+          "lessons": {
+            "type": "array",
+            "description": "Lesson nodes",
+            "items": { "$ref": "#/components/schemas/ContentLoaderLessonNode" }
+          },
+          "scenarios": {
+            "type": "array",
+            "description": "Scenario nodes",
+            "items": { "$ref": "#/components/schemas/ContentLoaderScenarioNode" }
+          },
+          "cards": {
+            "type": "array",
+            "description": "Card nodes",
+            "items": { "$ref": "#/components/schemas/ContentLoaderCardNode" }
+          },
+          "detachedCards": {
+            "type": "array",
+            "description": "Arbitrary detached card payloads; never imported",
+            "items": { "$ref": "#/components/schemas/JsonNode" }
+          }
+        },
+        "required": ["formatVersion", "root"]
+      },
+      "ContentLoaderResponse": {
+        "type": "object",
+        "description": "Content import result",
+        "properties": {
+          "rootId": { "type": "integer", "format": "int64" },
+          "rootType": { "type": "string" },
+          "version": { "type": "integer", "format": "int32" },
+          "dryRun": { "type": "boolean" },
+          "created": { "$ref": "#/components/schemas/ImportCreated" },
+          "warnings": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ContentLoaderWarning" }
+          },
+          "stats": { "$ref": "#/components/schemas/ContentLoaderStats" }
+        }
+      },
+      "ContentLoaderCreatedNodeEntry": {
+        "type": "object",
+        "description": "Description of a single created node",
+        "properties": {
+          "key": { "type": "string" },
+          "type": { "type": "string" },
+          "id": { "type": "integer", "format": "int64" },
+          "slug": { "type": "string" },
+          "parentId": { "type": "integer", "format": "int64" },
+          "order": { "type": "integer", "format": "int32" }
+        }
+      },
+      "ContentLoaderStats": {
+        "type": "object",
+        "description": "Import statistics",
+        "properties": {
+          "courses": { "type": "integer", "format": "int32" },
+          "programs": { "type": "integer", "format": "int32" },
+          "lessons": { "type": "integer", "format": "int32" },
+          "scenarios": { "type": "integer", "format": "int32" },
+          "cards": { "type": "integer", "format": "int32" },
+          "totalNodes": { "type": "integer", "format": "int32" },
+          "detachedSkipped": { "type": "integer", "format": "int32" },
+          "detachedCardsSkipped": { "type": "integer", "format": "int32" },
+          "warningsCount": { "type": "integer", "format": "int32" }
+        }
+      },
+      "ContentLoaderWarning": {
+        "type": "object",
+        "description": "Non-fatal import warning",
+        "properties": {
+          "code": { "type": "string" },
+          "path": { "type": "string" },
+          "message": { "type": "string" },
+          "nodeKey": { "type": "string" }
+        }
+      },
+      "ImportCreated": {
+        "type": "object",
+        "description": "Created nodes grouped by type",
+        "properties": {
+          "course": { "$ref": "#/components/schemas/ContentLoaderCreatedNodeEntry" },
+          "programs": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ContentLoaderCreatedNodeEntry" }
+          },
+          "lessons": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ContentLoaderCreatedNodeEntry" }
+          },
+          "scenarios": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ContentLoaderCreatedNodeEntry" }
+          },
+          "cards": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ContentLoaderCreatedNodeEntry" }
+          }
+        }
       },
       "PasswordVerifyCodeRequest": {
         "type": "object",
@@ -5362,7 +7114,7 @@
         "properties": { "email": { "type": "string", "minLength": 1 } },
         "required": ["email"]
       },
-      "AdminSetTierRequest": {
+      "TierAdminSetRequest": {
         "type": "object",
         "description": "Admin request to set subscription tier for content",
         "properties": {
@@ -5384,46 +7136,88 @@
       },
       "ReferenceOptionDto": {
         "type": "object",
+        "description": "Reference dictionary option",
         "properties": { "code": { "type": "string" }, "label": { "type": "string" } }
       },
-      "XapiActor": {
+      "ContentScormExportResponse": {
+        "type": "object",
+        "description": "SCORM export bundle for a course",
+        "properties": {
+          "manifest": { "$ref": "#/components/schemas/ScormManifestDto" },
+          "courses": { "type": "array", "items": { "$ref": "#/components/schemas/Course" } },
+          "programs": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ProgramExport" }
+          },
+          "lessons": { "type": "array", "items": { "$ref": "#/components/schemas/LessonExport" } },
+          "scenarios": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ScenarioExport" }
+          },
+          "cards": { "type": "array", "items": { "$ref": "#/components/schemas/CardExport" } },
+          "xapiStatements": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/XapiStatementDto" }
+          },
+          "exportedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ContentScormOrganizationItemDto": {
+        "type": "object",
+        "description": "SCORM organization item (program or lesson)",
+        "properties": {
+          "identifier": { "type": "string" },
+          "title": { "type": "string" },
+          "order": { "type": "integer", "format": "int32" },
+          "resources": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ScormResourceDto" }
+          }
+        }
+      },
+      "ContentScormXapiContextActivitiesDto": {
+        "type": "object",
+        "description": "xAPI contextual activities",
+        "properties": {
+          "category": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/XapiObjectDto" }
+          },
+          "grouping": { "type": "array", "items": { "$ref": "#/components/schemas/XapiObjectDto" } }
+        }
+      },
+      "XapiActorDto": {
         "type": "object",
         "description": "xAPI actor (who performed the action)",
         "properties": { "name": { "type": "string" }, "mbox": { "type": "string" } }
       },
-      "XapiContext": {
+      "XapiContextDto": {
         "type": "object",
         "description": "xAPI statement context",
         "properties": {
-          "contextActivities": { "$ref": "#/components/schemas/XapiContextActivities" }
+          "contextActivities": {
+            "$ref": "#/components/schemas/ContentScormXapiContextActivitiesDto"
+          }
         }
       },
-      "XapiContextActivities": {
-        "type": "object",
-        "description": "xAPI contextual activities",
-        "properties": {
-          "category": { "type": "array", "items": { "$ref": "#/components/schemas/XapiObject" } },
-          "grouping": { "type": "array", "items": { "$ref": "#/components/schemas/XapiObject" } }
-        }
-      },
-      "XapiObject": {
+      "XapiObjectDto": {
         "type": "object",
         "description": "xAPI object (target of the action)",
         "properties": { "id": { "type": "string" }, "objectType": { "type": "string" } }
       },
-      "XapiStatement": {
+      "XapiStatementDto": {
         "type": "object",
         "description": "xAPI statement for LRS",
         "properties": {
           "id": { "type": "string" },
-          "actor": { "$ref": "#/components/schemas/XapiActor" },
-          "verb": { "$ref": "#/components/schemas/XapiVerb" },
-          "object": { "$ref": "#/components/schemas/XapiObject" },
+          "actor": { "$ref": "#/components/schemas/XapiActorDto" },
+          "verb": { "$ref": "#/components/schemas/XapiVerbDto" },
+          "object": { "$ref": "#/components/schemas/XapiObjectDto" },
           "timestamp": { "type": "string", "format": "date-time" },
-          "context": { "$ref": "#/components/schemas/XapiContext" }
+          "context": { "$ref": "#/components/schemas/XapiContextDto" }
         }
       },
-      "XapiVerb": {
+      "XapiVerbDto": {
         "type": "object",
         "description": "xAPI verb (action type)",
         "properties": { "id": { "type": "string" }, "display": { "type": "string" } }
@@ -5435,6 +7229,11 @@
           "size": { "type": "integer", "format": "int32", "minimum": 1 },
           "sort": { "type": "array", "items": { "type": "string" } }
         }
+      },
+      "ObjectResponse": {
+        "type": "object",
+        "description": "Single resource API response wrapper",
+        "properties": { "data": { "description": "Response data" } }
       },
       "ValidationRulesResponse": {
         "type": "object",
@@ -5548,6 +7347,30 @@
             "description": "Response data",
             "items": { "$ref": "#/components/schemas/Course" }
           }
+        }
+      },
+      "ContentAclDtoList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/ContentAclDto" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "LongList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "type": "integer", "format": "int64" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
         }
       }
     }

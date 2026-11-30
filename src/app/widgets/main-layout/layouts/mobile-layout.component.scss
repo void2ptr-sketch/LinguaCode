@@ -1,0 +1,363 @@
+/*
+ * Mobile Layout
+ * =============
+ * Top bar: logo + mode icons + profile
+ * Main content: router-outlet
+ * Bottom nav: active mode items
+ *
+ * Tokens: Material 3 (app-color-schemes.scss)
+ */
+
+/* ── Skip link ──────────────────────────────────────────────── */
+
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: 0;
+  z-index: 10000;
+  padding: 0.5rem 1rem;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:focus {
+    top: 0;
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* ── Root shell ─────────────────────────────────────────────── */
+
+.mobile-shell {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100dvh;
+  background: var(--mat-sys-background);
+
+  &--focus-mode {
+    .top-bar,
+    .bottom-nav {
+      display: none;
+    }
+
+    .main-content {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+  }
+}
+
+/* ── Top Bar ────────────────────────────────────────────────── */
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 3.5rem;
+  padding: 0 0.75rem;
+  background: var(--mat-sys-surface-container-low);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* ── Logo ────────────────────────────────────────────────── */
+
+  &__logo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+    text-decoration: none;
+    color: var(--mat-sys-on-surface);
+    cursor: pointer;
+    height: 100%;
+
+    &-icon {
+      flex-shrink: 0;
+      border-radius: 4px;
+      object-fit: contain;
+    }
+
+    &-text {
+      font-size: 1.125rem;
+      line-height: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  /* ── Modes ───────────────────────────────────────────────── */
+
+  &__modes {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  /* ── Mode button ─────────────────────────────────────────── */
+
+  &__mode {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: none;
+    border-radius: 0.75rem;
+    background: transparent;
+    color: var(--mat-sys-on-surface-variant);
+    cursor: pointer;
+    transition:
+      background 120ms ease-out,
+      color 120ms ease-out;
+
+    &--active {
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+
+      .top-bar__mode-icon--filled {
+        font-variation-settings:
+          'FILL' 1,
+          'wght' 700;
+      }
+    }
+
+    &:hover {
+      background: var(--mat-sys-surface-container-high);
+      color: var(--mat-sys-on-surface);
+    }
+
+    &:focus-visible {
+      background: var(--mat-sys-surface-container-high);
+      color: var(--mat-sys-on-surface);
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
+    }
+
+    &:active {
+      background: var(--mat-sys-surface-container-highest);
+    }
+
+    &-icon {
+      flex-shrink: 0;
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+
+      &--filled {
+        font-variation-settings:
+          'FILL' 1,
+          'wght' 700;
+      }
+    }
+  }
+
+  /* ── Profile ─────────────────────────────────────────────── */
+
+  &__profile {
+    flex-shrink: 0;
+  }
+
+  &__profile-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--mat-sys-on-surface);
+    cursor: pointer;
+    text-decoration: none;
+    transition:
+      background 120ms ease-out,
+      color 120ms ease-out;
+
+    &--login {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    &:hover {
+      background: var(--mat-sys-surface-container-high);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
+    }
+
+    &-avatar {
+      flex-shrink: 0;
+      font-size: 24px;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+
+  /* ── Menu ────────────────────────────────────────────────── */
+
+  &__menu-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+/* ── Main Content ───────────────────────────────────────────── */
+
+.main-content {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: clamp(1rem, 2vw, 2rem);
+  padding-bottom: 5rem;
+  background: var(--mat-sys-background);
+  min-height: 0;
+}
+
+/* ── Bottom Nav ─────────────────────────────────────────────── */
+
+.bottom-nav {
+  display: flex;
+  align-items: stretch;
+  height: 4rem;
+  background: var(--mat-sys-surface-container-low);
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  flex-shrink: 0;
+  transition: transform 150ms ease-out;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+
+  &--hidden {
+    transform: translateY(100%);
+  }
+
+  /* ── Item ────────────────────────────────────────────────── */
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    min-width: 4rem;
+    height: 100%;
+    padding: 0.25rem;
+    border: none;
+    background: transparent;
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.6875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background 120ms ease-out,
+      color 120ms ease-out;
+    gap: 0.25rem;
+
+    &--active {
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+
+      .bottom-nav__item-icon--filled {
+        font-variation-settings:
+          'FILL' 1,
+          'wght' 700;
+      }
+    }
+
+    &:hover {
+      background: var(--mat-sys-surface-container-high);
+      color: var(--mat-sys-on-surface);
+    }
+
+    &:focus-visible {
+      background: var(--mat-sys-surface-container-high);
+      color: var(--mat-sys-on-surface);
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: -2px;
+    }
+
+    &:active {
+      background: var(--mat-sys-surface-container-highest);
+    }
+
+    &-icon {
+      flex-shrink: 0;
+      font-size: 24px;
+      width: 24px;
+      height: 24px;
+
+      &--filled {
+        font-variation-settings:
+          'FILL' 1,
+          'wght' 700;
+      }
+    }
+
+    &-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: center;
+      width: 100%;
+    }
+  }
+}
+
+/* ── Reduced motion ─────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── Forced colors ──────────────────────────────────────────── */
+
+@media (forced-colors: active) {
+  .bottom-nav__item--active {
+    border: 2px solid ButtonText;
+  }
+}

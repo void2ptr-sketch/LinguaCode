@@ -2,6 +2,7 @@ import type { LanguagePair } from '../../language-pair/model/language-pair.types
 import type { Scenario } from '../model';
 
 import { getScenarioSeedCache } from '../../content-seed/content-seed.cache';
+import { LEGACY_SEED_ID_MAP } from '../../content-seed/legacy-seed-id-map';
 import { isObsoleteRadicalsCatalogItem } from '../../chinese/lib/tones/radicals-course.defaults';
 import { migrateUserContentOverlayIfNeeded } from '../../user/overlay/user-content-overlay.migration';
 import { resolveScenarios } from '../../user/overlay/user-content-overlay.resolver';
@@ -42,8 +43,9 @@ export function mergeScenariosWithDefaults(
       continue;
     }
 
-    const defaultScenario = byId.get(scenario.id);
-    byId.set(scenario.id, mergeStoredScenario(scenario, defaultScenario));
+    const id = LEGACY_SEED_ID_MAP[scenario.id] ?? scenario.id;
+    const defaultScenario = byId.get(id);
+    byId.set(id, mergeStoredScenario({ ...scenario, id }, defaultScenario));
   }
 
   return [...byId.values()];

@@ -1,0 +1,159 @@
+@if (mode() === 'tab') {
+  <!-- ── Tab mode: full tab with headers and sections ── -->
+  <div class="export-import-panel__tab">
+    <p class="export-import-panel__hint">
+      Выгрузите {{ entityKindLabel() }} в одном из форматов для передачи maintainer'у или печати.
+    </p>
+
+    <div class="export-import-panel__actions">
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="!canExport()"
+        (click)="onExportAction('pdf-without-hints')"
+      >
+        <mat-icon>picture_as_pdf</mat-icon>
+        <span>PDF без подсказок</span>
+      </button>
+
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="!canExport()"
+        (click)="onExportAction('pdf-with-hints')"
+      >
+        <mat-icon>picture_as_pdf</mat-icon>
+        <span>PDF с ответами</span>
+      </button>
+
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="!canExport()"
+        (click)="onExportAction('json')"
+        matTooltip="CourseBundle для передачи maintainer'у"
+      >
+        <mat-icon>file_download</mat-icon>
+        <span>JSON (CourseBundle)</span>
+      </button>
+
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="!canExport()"
+        (click)="onExportAction('scorm')"
+        matTooltip="SCORM/xAPI-пакет"
+      >
+        <mat-icon>cloud_download</mat-icon>
+        <span>SCORM / xAPI</span>
+      </button>
+    </div>
+
+    @if (showImport()) {
+      <div class="export-import-panel__import-section">
+        <p class="export-import-panel__import-hint">
+          Загрузите ранее выгруженный JSON-пакет для импорта в локальный каталог.
+        </p>
+        <div class="export-import-panel__import-actions">
+          <input
+            #tabImportFileInput
+            type="file"
+            accept=".json,application/json"
+            class="export-import-panel__file-input"
+            (change)="onImportFile($event)"
+            hidden
+          />
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="!canImport()"
+            (click)="tabImportFileInput.click()"
+          >
+            <mat-icon>file_upload</mat-icon>
+            <span>Импорт JSON (CourseBundle)</span>
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+} @else if (mode() === 'dialog') {
+  <!-- ── Dialog mode: single button opening export dialog ── -->
+  <button
+    mat-stroked-button
+    type="button"
+    [disabled]="disabled()"
+    (click)="onExportAction('scorm')"
+  >
+    <mat-icon>cloud_download</mat-icon>
+    <span>Экспорт</span>
+  </button>
+} @else {
+  <!-- ── Inline mode: compact icon buttons in a row ── -->
+  <div class="export-import-panel__inline" role="group" aria-label="Экспорт и импорт">
+    <button
+      mat-icon-button
+      type="button"
+      [disabled]="!canExport()"
+      (click)="onExportAction('pdf-without-hints')"
+      matTooltip="PDF без подсказок"
+      aria-label="Экспорт PDF без подсказок"
+    >
+      <mat-icon>picture_as_pdf</mat-icon>
+    </button>
+
+    <button
+      mat-icon-button
+      type="button"
+      class="export-import-panel__pdf-hints"
+      [disabled]="!canExport()"
+      (click)="onExportAction('pdf-with-hints')"
+      matTooltip="PDF с ответами"
+      aria-label="Экспорт PDF с ответами"
+    >
+      <mat-icon>picture_as_pdf</mat-icon>
+    </button>
+
+    <button
+      mat-icon-button
+      type="button"
+      [disabled]="!canExport()"
+      (click)="onExportAction('json')"
+      matTooltip="Экспортировать JSON-пакет (CourseBundle)"
+      aria-label="Экспорт JSON CourseBundle"
+    >
+      <mat-icon>file_download</mat-icon>
+    </button>
+
+    <button
+      mat-icon-button
+      type="button"
+      [disabled]="!canExport()"
+      (click)="onExportAction('scorm')"
+      matTooltip="Экспортировать SCORM/xAPI-пакет"
+      aria-label="Экспорт SCORM"
+    >
+      <mat-icon>cloud_download</mat-icon>
+    </button>
+
+    @if (showImport()) {
+      <input
+        #importFileInput
+        type="file"
+        accept=".json,application/json"
+        class="export-import-panel__file-input"
+        (change)="onImportFile($event)"
+        hidden
+      />
+      <button
+        mat-icon-button
+        type="button"
+        [disabled]="!canImport()"
+        (click)="importFileInput.click()"
+        matTooltip="Импортировать JSON-пакет в каталог"
+        aria-label="Импорт JSON"
+      >
+        <mat-icon>file_upload</mat-icon>
+      </button>
+    }
+  </div>
+}

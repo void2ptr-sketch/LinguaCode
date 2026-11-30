@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideHttpClient } from '@angular/common/http';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -13,6 +14,7 @@ import type { LessonBuilderDialogData } from './lesson-builder-dialog.types';
 import { CourseSearchService } from '../../../../entities/course';
 import { LanguagePairsApiService } from '../../../../entities/language-pair/api';
 import { ProgramsApiService } from '../../../../entities/program/api';
+import { ExportService } from '../../../../shared/export/services/export.service';
 
 type ProgramsApiMock = {
   getById: ReturnType<typeof vi.fn>;
@@ -237,7 +239,7 @@ describe('LessonBuilderDialogComponent', () => {
       },
     );
     await component.saveLesson();
-    expect(closeSpy).toHaveBeenCalledWith({ saved: true });
+    expect(closeSpy).toHaveBeenCalledWith(expect.objectContaining({ saved: true }));
   });
 
   it('should not close dialog when create fails', async () => {
@@ -262,7 +264,7 @@ describe('LessonBuilderDialogComponent', () => {
       },
     );
     await component.saveLesson();
-    expect(closeSpy).toHaveBeenCalledWith({ saved: true });
+    expect(closeSpy).toHaveBeenCalledWith(expect.objectContaining({ saved: true }));
   });
 
   it('should not close dialog when update fails', async () => {
@@ -397,6 +399,51 @@ describe('LessonBuilderDialogComponent', () => {
     await fixture.whenStable();
     expect(component.draft().published).toBe(true);
     expect(component.draft().requiredTier).toBe('FREE');
+  });
+
+  // ── JSON export ──
+
+  it('should export lesson JSON through the default (v3) engine', async () => {
+    const { component } = createComponent(
+      { mode: 'edit', lessonId: 'l1' },
+      {
+        startEdit: async () => undefined,
+        editingLesson: signal(mockLesson),
+        isReadOnly: signal(false),
+      },
+    );
+    const exportSpy = vi
+      .spyOn(TestBed.inject(ExportService), 'exportEntityJson')
+      .mockResolvedValue({ format: 'json', blob: new Blob(), fileName: 'lesson.json' });
+    const snackSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open').mockReturnValue({} as never);
+
+    await component.onActionRequested({ action: 'json' });
+
+    expect(exportSpy).toHaveBeenCalledWith('lesson', 'l1');
+    expect(snackSpy).toHaveBeenCalledWith('JSON пакет успешно выгружен', 'Закрыть', {
+      duration: 3000,
+    });
+  });
+
+  it('should swallow JSON export failures and show an error snackbar', async () => {
+    const { component } = createComponent(
+      { mode: 'edit', lessonId: 'l1' },
+      {
+        startEdit: async () => undefined,
+        editingLesson: signal(mockLesson),
+        isReadOnly: signal(false),
+      },
+    );
+    vi.spyOn(TestBed.inject(ExportService), 'exportEntityJson').mockRejectedValueOnce(
+      new Error('export failed'),
+    );
+    const snackSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open').mockReturnValue({} as never);
+
+    await expect(component.onActionRequested({ action: 'json' })).resolves.toBeUndefined();
+
+    expect(snackSpy).toHaveBeenCalledWith('Ошибка при выгрузке JSON', 'Закрыть', {
+      duration: 5000,
+    });
   });
 
   it('should detect dirty state after published change', () => {

@@ -57,17 +57,17 @@
 
 ### Дополнительные маршруты
 
-| Маршрут                 | Компонент                      | Описание                                                                                                                            |
-| ----------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `/tools/content`        | `ContentExplorerPageComponent` | Проводник контента: дерево Course → Program → Lesson → Scenario → Card (см. [content-explorer](./ARCHITECTURE.content-explorer.md)) |
-| `/tools/cards`          | `CardEditorPageComponent`      | CRUD карточек, каталог                                                                                                              |
-| `/tools/courses`        | `CourseBuilderPageComponent`   | Конструктор курсов и программ                                                                                                       |
-| `/tools/language-pairs` | `PairRegistryComponent`        | CRUD реестра языковых пар (`/language-pairs`)                                                                                       |
-| `/courses`              | `CourseCatalogPageComponent`   | Каталог программ                                                                                                                    |
+| Маршрут                 | Компонент                       | Описание                                                                                                                            |
+| ----------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/tools/content`        | `ContentExplorerPageComponent`  | Проводник контента: дерево Course → Program → Lesson → Scenario → Card (см. [content-explorer](./ARCHITECTURE.content-explorer.md)) |
+| `/tools/cards`          | `CardEditorPageComponent`       | CRUD карточек, каталог                                                                                                              |
+| `/tools/courses`        | — (redirect → `/tools/content`) | Legacy-маршрут конструктора курсов; CRUD курсов/программ — в Проводнике контента                                                    |
+| `/tools/language-pairs` | `LanguagePairRegistryComponent` | CRUD реестра языковых пар (`/language-pairs`)                                                                                       |
+| `/courses`              | `CourseCatalogPageComponent`    | Каталог программ                                                                                                                    |
 
 ### Дополнительные виджеты
 
-- `menu-tools` — инструменты автора (карточки, конструктор сценариев)
+- `menu-tools` — инструменты автора: Проводник контента, языковые пары, карточки (пункт «Конструктор курсов» ведёт на `/tools/courses` → редирект `/tools/content`)
 
 ### Права
 
@@ -83,9 +83,9 @@
 
 ### Дополнительные маршруты
 
-| Маршрут  | Компонент            | Описание                                                                                                                                                                               |
-| -------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/admin` | `AdminPageComponent` | Панель администратора: вкладка «Справочник языков» ([LanguageRegistryComponent](../../src/app/features/language-registry/components/language-registry/language-registry.component.ts)) |
+| Маршрут  | Компонент            | Описание                                                                                                                                                                                   |
+| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/admin` | `AdminPageComponent` | Панель администратора: вкладка «Справочник языков» ([LanguageRegistryComponent](../../src/app/features/language-registry/components/language-dictionary/language-dictionary.component.ts)) |
 
 > CRUD **реестра пар** (`/language-pairs`) принадлежит author-зоне `/tools/language-pairs` — доступен и админу (`canCreateContent`). `/language-pairs` (legacy) редиректит на `/tools/language-pairs`.
 
@@ -200,7 +200,7 @@ export const adminGuard: CanMatchFn = () => {
 
 ## Связанные документы
 
-- [DOMAIN.md](../DOMAIN.md) — доменная модель
+- [DOMAIN.md](../PRODUCT/DOMAIN.md) — доменная модель
 - [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) — обзор архитектуры
 - [ARCHITECTURE.roles-ui.md](./ARCHITECTURE.roles-ui.md) — UI по ролям (меню, виджеты, шаблоны)
 - [ARCHITECTURE.subscription.md](./ARCHITECTURE.subscription.md) — подписка и монетизация

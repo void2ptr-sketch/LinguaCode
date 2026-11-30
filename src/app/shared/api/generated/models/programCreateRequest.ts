@@ -21,4 +21,12 @@ export interface ProgramCreateRequest {
   requiredTier: ProgramCreateRequestRequiredTier;
   /** Порядок в курсе (по умолчанию 0) */
   order?: number;
+  /** Идея автора (опционально) */
+  authoringIdea?: string;
+  /**
+     * Уникальный строковый идентификатор (автогенерируется из title если не указан)
+     * @minLength 0
+     * @maxLength 255
+     */
+  slug?: string;
 }

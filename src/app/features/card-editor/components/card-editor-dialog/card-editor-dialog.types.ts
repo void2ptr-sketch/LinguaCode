@@ -31,10 +31,14 @@ export type CardEditorDialogData =
  *
  * @remarks
  * `saved: true` indicates the card was successfully saved; `false` means the user discarded changes.
- * `cardId` and `scenarioId` are returned so the caller can refresh the tree and bind the card.
+ * `cardId` and the hierarchy IDs are returned so the caller can re-parent the
+ * card node in the Content Explorer without an extra request.
  */
 export type CardEditorDialogResult = {
   saved: boolean;
   cardId?: string;
+  courseId?: string;
+  programId?: string;
+  lessonId?: string;
   scenarioId?: string;
 };

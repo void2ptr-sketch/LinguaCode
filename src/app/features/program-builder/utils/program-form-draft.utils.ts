@@ -26,6 +26,7 @@ export function programToFormDraft(program: Program): ProgramFormDraft {
     requiredTier: (raw['requiredTier'] as ProgramRequiredTier | undefined) ?? 'FREE',
     languagePairId: raw['languagePairId'] as number | undefined,
     published: raw['published'] as boolean | undefined,
+    authoringIdea: raw['authoringIdea'] as string | undefined,
   };
 }
 
@@ -46,6 +47,7 @@ export function serializeProgramFormDraft(draft: ProgramFormDraft): string {
     requiredTier: draft.requiredTier,
     languagePairId: draft.languagePairId,
     published: draft.published,
+    authoringIdea: draft.authoringIdea,
   });
 }
 
@@ -94,6 +96,7 @@ export function formDraftToProgramCreatePayload(
     requiredTier: draft.requiredTier,
     languagePairId: draft.languagePairId,
     published: draft.published,
+    authoringIdea: draft.authoringIdea,
   };
 }
 
@@ -120,5 +123,6 @@ export function formDraftToProgramUpdatePayload(
     requiredTier: draft.requiredTier,
     languagePairId: draft.languagePairId,
     published: draft.published,
+    authoringIdea: draft.authoringIdea,
   };
 }

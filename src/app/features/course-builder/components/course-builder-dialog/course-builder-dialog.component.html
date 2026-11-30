@@ -12,11 +12,11 @@
 
     <app-course-form
       [draft]="draft()"
+      [entityId]="store.editingCourse()?.id ?? ''"
       [readOnly]="!isEditable()"
       [languagePairs]="languagePairs()"
       (draftChange)="updateDraft($event)"
-      (exportRequested)="onExportRequested($event)"
-      (importRequested)="onImportRequested($event)"
+      (actionRequested)="onActionRequested($event)"
     />
   }
 </mat-dialog-content>

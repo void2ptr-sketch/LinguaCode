@@ -231,9 +231,27 @@ export class ProgramBuilderStore {
     this.saving.set(true);
     this.error.set(null);
 
+    const previousCourseId = this.editingProgram()?.courseId;
+
     try {
       const lessonIds = [...(this.editingProgram()?.lessonIds ?? [])];
-      await this.programsApi.update(programId, formDraftToProgramUpdatePayload(draft, lessonIds));
+      let effectiveDraft = draft;
+
+      // Placement changes are persisted through the dedicated move endpoint:
+      // the regular update payload does not carry `courseId`. Move first so the
+      // update payload's `languagePairId` matches the target course.
+      if (previousCourseId && draft.courseId && draft.courseId !== previousCourseId) {
+        const moved = await this.programsApi.moveProgram(programId, draft.courseId);
+        effectiveDraft =
+          moved.languagePairId !== undefined
+            ? { ...draft, languagePairId: moved.languagePairId }
+            : draft;
+      }
+
+      await this.programsApi.update(
+        programId,
+        formDraftToProgramUpdatePayload(effectiveDraft, lessonIds),
+      );
       // Clear the course getById cache so the content explorer tree refreshes
       // with the updated program data.
       this.courseSearch.clearGetByIdCache();

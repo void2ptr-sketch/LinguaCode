@@ -108,6 +108,11 @@ describe('card-draft.utils', () => {
       }) as import('../../types').SelectCardDraft;
       expect(draft.appearance).toEqual(defaultAppearance);
     });
+
+    it('should default authoringIdea to an empty string', () => {
+      const draft = emptyCardDraft('select', { ...defaultAppearance });
+      expect(draft.authoringIdea).toBe('');
+    });
   });
 
   // ── cardToDraft ──
@@ -140,6 +145,23 @@ describe('card-draft.utils', () => {
       expect(draft.kind).toBe('select');
       expect(draft.title).toBe('Test Card');
       expect(draft.promptKnown).toBe('Prompt');
+    });
+
+    it('should copy authoringIdea into the draft', () => {
+      const card: Card = {
+        id: 'c1',
+        kind: 'flip',
+        title: 'Idea card',
+        front: 'A',
+        back: 'B',
+        audioUrl: '',
+        appearance: { theme: 'azure-blue', fontSize: 'md' },
+        authoringIdea: '# Card idea',
+        ideaUpdatedAt: '2026-03-01T00:00:00.000Z',
+      };
+      const draft = cardToDraft(card);
+
+      expect(draft.authoringIdea).toBe('# Card idea');
     });
 
     it('should convert code-select card to draft', () => {

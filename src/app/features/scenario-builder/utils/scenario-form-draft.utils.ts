@@ -25,6 +25,8 @@ export type ScenarioFormDraft = {
   criteriaSort: ScenarioCardSort;
   criteriaSeed: string;
   snapshotFrozenAt: string | null;
+  /** Author's idea text for scenario generation (Markdown). */
+  authoringIdea?: string;
 };
 
 export function emptyScenarioFormDraft(initialOrder = 1): ScenarioFormDraft {
@@ -41,6 +43,7 @@ export function emptyScenarioFormDraft(initialOrder = 1): ScenarioFormDraft {
     criteriaSort: 'updatedAt',
     criteriaSeed: '',
     snapshotFrozenAt: null,
+    authoringIdea: '',
   };
 }
 
@@ -56,6 +59,7 @@ export function scenarioToFormDraft(scenario: Scenario): ScenarioFormDraft {
     lessonId: scenario.lessonId,
     requiredTier: scenario.requiredTier ?? 'FREE',
     scenarioOrder: scenario.order ?? 0,
+    authoringIdea: scenario.authoringIdea ?? '',
   };
 }
 
@@ -71,6 +75,7 @@ export function formDraftToScenarioDraft(form: ScenarioFormDraft): ScenarioDraft
     lessonId: form.lessonId,
     requiredTier: form.requiredTier,
     order: form.scenarioOrder,
+    authoringIdea: form.authoringIdea,
   };
 }
 

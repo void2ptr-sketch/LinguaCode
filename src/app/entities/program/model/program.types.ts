@@ -18,6 +18,8 @@ export type ProgramRequiredTier = 'FREE' | 'STARTER' | 'GROWTH' | 'PREMIUM';
 export type Program = {
   /** Unique program identifier. */
   id: string;
+  /** Stable human-readable slug for API resolution / lossless export. */
+  slug?: string;
   /** ID of the parent Course this program belongs to. */
   courseId: string;
   /** Display title of the program. */
@@ -34,12 +36,20 @@ export type Program = {
   languagePairId?: number;
   /** Whether the program is published. */
   published?: boolean;
+  /** ISO 8601 creation timestamp (informational; used by lossless export). */
+  createdAt?: string;
   /** ISO 8601 timestamp of the last update. */
   updatedAt: string;
+  /** Content visibility (`PUBLIC` / `UNLISTED` / `PRIVATE`). */
+  visibility?: 'PUBLIC' | 'UNLISTED' | 'PRIVATE';
   /** IDs of prerequisite programs that must be completed first. */
   prerequisiteProgramIds?: readonly string[];
   /** ID of the program author. */
   authorId?: string;
+  /** Author's idea text for program generation (Markdown). */
+  authoringIdea?: string;
+  /** ISO 8601 timestamp of the last idea modification. */
+  ideaUpdatedAt?: string;
 };
 
 /**

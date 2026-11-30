@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -16,6 +17,11 @@ import type { ProgramWithLessons } from '../../../../entities/program/model';
 import type { Lesson } from '../../../../entities/course/model/lesson.types';
 import type { LanguagePairDto } from '../../../../entities/language-pair/api';
 import type { ScenarioFormDraft } from '../../utils/scenario-form-draft.utils';
+import { MarkdownFieldComponent } from '../../../../shared/utils/markdown-field';
+import {
+  ExportImportPanelComponent,
+  type ExportImportRequestedEvent,
+} from '../../../../shared/export/ui/export-import-panel';
 
 /** Payment tier labels in Russian. */
 const TIER_LABELS: Record<string, string> = {
@@ -34,12 +40,15 @@ const TIER_LABELS: Record<string, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
+    MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
     MatTabsModule,
     ContentHierarchySelectorComponent,
+    MarkdownFieldComponent,
+    ExportImportPanelComponent,
   ],
   templateUrl: './scenario-editor-form.component.html',
   styleUrl: './scenario-editor-form.component.scss',
@@ -47,6 +56,8 @@ const TIER_LABELS: Record<string, string> = {
 export class ScenarioEditorFormComponent {
   /** Required scenario form draft being edited. */
   readonly draft = input.required<ScenarioFormDraft>();
+  /** Entity ID (empty for new/uncreated entities). */
+  readonly entityId = input<string>('');
   /** Whether the form is in read-only mode. */
   readonly readOnly = input(false);
   /** Available courses for the current language pair. */
@@ -60,6 +71,11 @@ export class ScenarioEditorFormComponent {
 
   /** Emits the updated scenario form draft when the user makes changes. */
   readonly draftChange = output<ScenarioFormDraft>();
+
+  /**
+   * Emits when the user requests an export or import action via ExportImportPanel.
+   */
+  readonly actionRequested = output<ExportImportRequestedEvent>();
 
   /** Levels rendered on the scenario «Размещение» tab. */
   readonly hierarchyLevels: readonly HierarchyLevel[] = [
@@ -144,11 +160,25 @@ export class ScenarioEditorFormComponent {
     this.draftChange.emit({ ...this.draft(), published });
   }
 
+  /** Emits the draft with an updated authoring idea. */
+  updateAuthoringIdea(authoringIdea: string): void {
+    this.draftChange.emit({ ...this.draft(), authoringIdea });
+  }
+
   updateScenarioOrder(order: string): void {
     this.draftChange.emit({ ...this.draft(), scenarioOrder: Number(order) });
   }
 
   scenarioOrderInvalid(): boolean {
     return (this.draft().scenarioOrder ?? 0) <= 0;
+  }
+
+  /**
+   * Delegates export/import actions to the parent component.
+   *
+   * @param event — The action requested via ExportImportPanel.
+   */
+  onActionRequested(event: ExportImportRequestedEvent): void {
+    this.actionRequested.emit(event);
   }
 }

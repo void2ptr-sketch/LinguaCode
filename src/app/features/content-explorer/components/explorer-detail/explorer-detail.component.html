@@ -84,49 +84,40 @@
         </button>
       }
 
+      @if (store.selectedNode()!.kind === 'course' && canManageCourse()) {
+        <app-export-import-panel
+          [entityKind]="'course'"
+          [entityId]="store.selectedNode()!.id"
+          mode="inline"
+          [showImport]="true"
+          [disabled]="acting()"
+          (actionRequested)="onExportImportAction($event)"
+        />
+      }
+
+      @if (store.selectedNode()!.kind === 'program' && canEdit()) {
+        <app-export-import-panel
+          [entityKind]="'program'"
+          [entityId]="store.selectedNode()!.id"
+          mode="inline"
+          [showImport]="true"
+          [disabled]="acting()"
+          (actionRequested)="onExportImportAction($event)"
+        />
+      }
+
+      @if (store.selectedNode()!.kind === 'lesson' && canEdit()) {
+        <app-export-import-panel
+          [entityKind]="'lesson'"
+          [entityId]="store.selectedNode()!.id"
+          mode="inline"
+          [showImport]="true"
+          [disabled]="acting()"
+          (actionRequested)="onExportImportAction($event)"
+        />
+      }
+
       @if (isCourse() && canManageCourse()) {
-        <button
-          mat-stroked-button
-          type="button"
-          [disabled]="acting()"
-          [matMenuTriggerFor]="pdfExportMenu"
-        >
-          <mat-icon>picture_as_pdf</mat-icon>
-          Скачать PDF
-        </button>
-        <mat-menu #pdfExportMenu="matMenu">
-          <button mat-menu-item type="button" (click)="onExportPdf()">
-            <mat-icon>picture_as_pdf</mat-icon>
-            <span>Без подсказок</span>
-          </button>
-          <button mat-menu-item type="button" (click)="onExportPdfWithHints()">
-            <mat-icon>picture_as_pdf</mat-icon>
-            <span>С подсказками</span>
-          </button>
-        </mat-menu>
-
-        <button
-          mat-stroked-button
-          type="button"
-          [disabled]="acting()"
-          matTooltip="CourseBundle для передачи maintainer'у"
-          (click)="onExportJson()"
-        >
-          <mat-icon>file_download</mat-icon>
-          Экспорт JSON
-        </button>
-
-        <button
-          mat-stroked-button
-          type="button"
-          [disabled]="acting()"
-          matTooltip="SCORM/xAPI-пакет"
-          (click)="onExportScorm()"
-        >
-          <mat-icon>cloud_download</mat-icon>
-          Экспорт SCORM
-        </button>
-
         <button
           mat-stroked-button
           type="button"
@@ -156,6 +147,15 @@
             </button>
           }
         </mat-menu>
+
+        <app-export-import-panel
+          [entityKind]="'scenario'"
+          [entityId]="store.selectedNode()!.id"
+          mode="inline"
+          [showImport]="true"
+          [disabled]="acting()"
+          (actionRequested)="onExportImportAction($event)"
+        />
       }
 
       @if (store.selectedNode()!.kind === 'scenario' && canEditOwnScenario()) {
@@ -214,6 +214,17 @@
             </button>
           }
         </mat-menu>
+
+        @if (canEdit()) {
+          <app-export-import-panel
+            [entityKind]="'card'"
+            [entityId]="store.selectedNode()!.id"
+            mode="inline"
+            [showImport]="true"
+            [disabled]="acting()"
+            (actionRequested)="onExportImportAction($event)"
+          />
+        }
 
         <button
           mat-stroked-button

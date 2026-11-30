@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -16,6 +17,11 @@ import type { LanguagePairDto } from '../../../../entities/language-pair/api';
 import type { ProgramRequiredTier } from '../../../../entities/program/model';
 import type { ProgramFormDraft } from '../../types';
 import { AppSettingsService } from '../../../../shared/api/app-settings.service';
+import { MarkdownFieldComponent } from '../../../../shared/utils/markdown-field';
+import {
+  ExportImportPanelComponent,
+  type ExportImportRequestedEvent,
+} from '../../../../shared/export/ui/export-import-panel';
 
 /** Labels for program access tiers (RU). */
 const TIER_LABELS: Record<ProgramRequiredTier, string> = {
@@ -42,12 +48,15 @@ const TIER_LABELS: Record<ProgramRequiredTier, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
+    MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
     MatTabsModule,
     ContentHierarchySelectorComponent,
+    MarkdownFieldComponent,
+    ExportImportPanelComponent,
   ],
   templateUrl: './program-form.component.html',
   styleUrl: './program-form.component.scss',
@@ -62,6 +71,14 @@ export class ProgramFormComponent {
    * Immutable from the component's perspective — use `draftChange` to emit updates.
    */
   readonly draft = input.required<ProgramFormDraft>();
+
+  /**
+   * Entity ID (empty for new/uncreated entities).
+   *
+   * @remarks
+   * Used by ExportImportPanel to determine if export is available.
+   */
+  readonly entityId = input<string>('');
 
   /**
    * Whether the form is in read-only mode.
@@ -95,6 +112,11 @@ export class ProgramFormComponent {
    * with the new draft value.
    */
   readonly draftChange = output<ProgramFormDraft>();
+
+  /**
+   * Emits when the user requests an export or import action via ExportImportPanel.
+   */
+  readonly actionRequested = output<ExportImportRequestedEvent>();
 
   /** Levels rendered on the program «Размещение» tab. */
   readonly hierarchyLevels: readonly HierarchyLevel[] = ['languagePair', 'course'];
@@ -168,5 +190,19 @@ export class ProgramFormComponent {
       languagePairId: value.languagePairId,
       courseId: value.courseId ?? '',
     });
+  }
+
+  /** Emits the draft with an updated authoring idea. */
+  updateAuthoringIdea(authoringIdea: string): void {
+    this.draftChange.emit({ ...this.draft(), authoringIdea });
+  }
+
+  /**
+   * Delegates export/import actions to the parent component.
+   *
+   * @param event — The action requested via ExportImportPanel.
+   */
+  onActionRequested(event: ExportImportRequestedEvent): void {
+    this.actionRequested.emit(event);
   }
 }

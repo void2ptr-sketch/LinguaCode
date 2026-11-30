@@ -26,4 +26,14 @@ export interface ScenarioUpdateRequest {
   requiredTier: ScenarioUpdateRequestRequiredTier;
   /** Порядок в уроке */
   order?: number;
+  /** Идея автора (опционально) */
+  authoringIdea?: string;
+  /** Дата обновления идеи (опционально) */
+  ideaUpdatedAt?: string;
+  /**
+     * Уникальный строковый идентификатор (blank сохраняет текущее значение)
+     * @minLength 0
+     * @maxLength 255
+     */
+  slug?: string;
 }

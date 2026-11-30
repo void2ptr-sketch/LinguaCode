@@ -7,6 +7,7 @@ import { MatMenuModule } from '@angular/material/menu';
 
 import { UserStore } from '../../entities/user/model/user.store';
 import { AuthStore } from '../../entities/auth/services/auth.store';
+import { LastVisitedUrlService } from '../../entities/auth/services/last-visited-url.service';
 
 /**
  * Navigation menu component for the user section.
@@ -23,6 +24,7 @@ import { AuthStore } from '../../entities/auth/services/auth.store';
 export class MenuUserComponent {
   private readonly userStore = inject(UserStore);
   private readonly authStore = inject(AuthStore);
+  private readonly lastVisitedUrl = inject(LastVisitedUrlService);
   private readonly router = inject(Router);
 
   readonly displayName = computed(
@@ -31,6 +33,8 @@ export class MenuUserComponent {
   readonly isAuthenticated = this.authStore.isAuthenticated;
 
   async logout(): Promise<void> {
+    // Фиксируем URL до очистки сессии, чтобы после логина вернуться сюда же.
+    this.lastVisitedUrl.remember(this.router.url);
     await this.authStore.logout();
     void this.router.navigate(['/login']);
   }

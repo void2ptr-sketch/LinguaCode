@@ -1,17 +1,22 @@
 import { CanMatchFn, Router } from '@angular/router';
 import { AuthStore } from '../services/auth.store';
+import { LastVisitedUrlService } from '../services/last-visited-url.service';
 import { inject } from '@angular/core';
 
 /**
- * Redirects authenticated users away from `/login` to `/journey`.
+ * Redirects authenticated users away from `/login` to their last visited URL.
+ *
+ * @remarks
+ * Если сохранённого URL нет, используется `/journey`.
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export const notAuthGuard: CanMatchFn = (_route, _segments) => {
+export const notAuthGuard: CanMatchFn = () => {
   const authStore = inject(AuthStore);
   const router = inject(Router);
+  const lastVisitedUrl = inject(LastVisitedUrlService);
 
   if (authStore.isAuthenticated()) {
-    void router.navigate(['/journey']);
+    const target = lastVisitedUrl.resolveForUser(authStore.user()?.id ?? null) ?? '/journey';
+    void router.navigateByUrl(target);
     return false;
   }
 

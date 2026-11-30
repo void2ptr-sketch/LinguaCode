@@ -12,10 +12,12 @@
 
     <app-program-form
       [draft]="draft()"
+      [entityId]="store.editingProgram()?.id ?? ''"
       [readOnly]="store.isReadOnly()"
       [languagePairs]="languagePairs()"
       [courses]="courses()"
       (draftChange)="updateDraft($event)"
+      (actionRequested)="onActionRequested($event)"
     />
   }
 </mat-dialog-content>

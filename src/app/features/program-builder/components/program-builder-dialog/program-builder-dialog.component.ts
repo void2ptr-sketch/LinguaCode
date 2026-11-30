@@ -14,8 +14,10 @@ import {
   MatDialogRef,
 } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
 
+import { AppLoggerService } from '../../../../shared/logger/app-logger.service';
 import { CardEditorDiscardDialogComponent } from '../../../../shared/ui/dialogs';
 import { ContentHierarchyService } from '../../../../entities/content-hierarchy';
 import { LanguagePairsApiService } from '../../../../entities/language-pair/api';
@@ -34,6 +36,7 @@ import type {
   ProgramBuilderDialogResult,
 } from './program-builder-dialog.types';
 import type { ProgramFormDraft } from '../../types';
+import type { ExportImportRequestedEvent } from '../../../../shared/export/ui/export-import-panel';
 
 /**
  * Modal dialog component for creating and editing programs.
@@ -61,6 +64,8 @@ export class ProgramBuilderDialogComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   readonly data = inject<ProgramBuilderDialogData>(MAT_DIALOG_DATA);
   readonly store = inject(ProgramBuilderStore);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly logger = inject(AppLoggerService);
   private readonly languagePairsApi = inject(LanguagePairsApiService);
   private readonly courseSearch = inject(CourseSearchService);
 
@@ -169,13 +174,14 @@ export class ProgramBuilderDialogComponent implements OnInit {
    * Closes the dialog with `{ saved: true }` on success.
    */
   async saveProgram(): Promise<void> {
+    const draft = this.draft();
     const saved =
       this.data.mode === 'create'
-        ? await this.store.createProgram(this.draft())
-        : await this.store.updateProgram(this.data.programId ?? '', this.draft());
+        ? await this.store.createProgram(draft)
+        : await this.store.updateProgram(this.data.programId ?? '', draft);
 
     if (saved) {
-      this.dialogRef.close({ saved: true });
+      this.dialogRef.close({ saved: true, courseId: draft.courseId });
     }
   }
 
@@ -205,5 +211,41 @@ export class ProgramBuilderDialogComponent implements OnInit {
     });
 
     return (await firstValueFrom(ref.afterClosed())) === true;
+  }
+
+  /**
+   * Handles export/import requests from the program form's ExportImportPanel.
+   *
+   * @param event — The action requested via ExportImportPanel.
+   */
+  async onActionRequested(event: ExportImportRequestedEvent): Promise<void> {
+    const program = this.store.editingProgram();
+    if (!program) {
+      this.snackBar.open('Программа не загружена', 'Закрыть', { duration: 3000 });
+      return;
+    }
+
+    switch (event.action) {
+      case 'pdf-without-hints':
+      case 'pdf-with-hints': {
+        this.snackBar.open('PDF-экспорт — в разработке', 'Закрыть', { duration: 3000 });
+        return;
+      }
+
+      case 'json': {
+        this.snackBar.open('JSON-экспорт — в разработке', 'Закрыть', { duration: 3000 });
+        return;
+      }
+
+      case 'scorm': {
+        this.snackBar.open('SCORM / xAPI — в разработке', 'Закрыть', { duration: 3000 });
+        return;
+      }
+
+      case 'import': {
+        this.snackBar.open('Импорт JSON — в разработке', 'Закрыть', { duration: 3000 });
+        return;
+      }
+    }
   }
 }

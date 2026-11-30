@@ -29,7 +29,10 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
-const dataDir = join(root, 'public/data');
+// Позволяет тестам читать/писать seed во временную директорию.
+const dataDir = process.env.LINGUACODE_DATA_DIR
+  ? resolve(process.env.LINGUACODE_DATA_DIR)
+  : join(root, 'public/data');
 
 // ─── Парсинг аргументов ───────────────────────────────────────────────────────
 

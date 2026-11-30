@@ -35,6 +35,7 @@ describe('lesson-form-draft.utils', () => {
         order: 0,
         prerequisiteLessonIds: [],
         published: false,
+        authoringIdea: '',
       });
     });
 
@@ -59,6 +60,7 @@ describe('lesson-form-draft.utils', () => {
         prerequisiteLessonIds: ['lesson-2', 'lesson-3'],
         published: true,
         requiredTier: 'FREE',
+        authoringIdea: '',
       });
     });
 
@@ -88,6 +90,17 @@ describe('lesson-form-draft.utils', () => {
       expect(draft.published).toBe(undefined);
       expect(draft.requiredTier).toBe(undefined);
     });
+
+    it('should map authoringIdea and keep ideaUpdatedAt out of the draft', () => {
+      const draft = lessonToFormDraft({
+        ...mockLesson,
+        authoringIdea: '# Lesson idea',
+        ideaUpdatedAt: '2026-02-01T00:00:00.000Z',
+      });
+
+      expect(draft.authoringIdea).toBe('# Lesson idea');
+      expect('ideaUpdatedAt' in draft).toBe(false);
+    });
   });
 
   describe('serializeLessonFormDraft', () => {
@@ -115,6 +128,7 @@ describe('lesson-form-draft.utils', () => {
         prerequisiteLessonIds: [],
         published: false,
         requiredTier: undefined,
+        authoringIdea: '',
       });
     });
 
@@ -133,6 +147,12 @@ describe('lesson-form-draft.utils', () => {
     it('should include requiredTier in serialization', () => {
       const a = emptyLessonFormDraft();
       const b = { ...a, requiredTier: 'STARTER' as const };
+      expect(serializeLessonFormDraft(a)).not.toBe(serializeLessonFormDraft(b));
+    });
+
+    it('should include authoringIdea in serialization', () => {
+      const a = emptyLessonFormDraft();
+      const b = { ...a, authoringIdea: '# Idea' };
       expect(serializeLessonFormDraft(a)).not.toBe(serializeLessonFormDraft(b));
     });
   });
@@ -236,6 +256,16 @@ describe('lesson-form-draft.utils', () => {
       expect(payload.published).toBe(true);
       expect(payload.requiredTier).toBe('STARTER');
     });
+
+    it('should include authoringIdea in the create payload', () => {
+      const payload = formDraftToLessonCreatePayload({
+        ...emptyLessonFormDraft('program-1'),
+        title: 'New Lesson',
+        authoringIdea: '# Lesson idea',
+      });
+
+      expect(payload.authoringIdea).toBe('# Lesson idea');
+    });
   });
 
   describe('formDraftToLessonUpdatePayload', () => {
@@ -274,6 +304,17 @@ describe('lesson-form-draft.utils', () => {
       const payload = formDraftToLessonUpdatePayload(draft);
       expect(payload.published).toBe(false);
       expect(payload.requiredTier).toBe('GROWTH');
+    });
+
+    it('should include authoringIdea in the update payload and never send ideaUpdatedAt', () => {
+      const payload = formDraftToLessonUpdatePayload({
+        ...emptyLessonFormDraft('program-1'),
+        title: 'Updated',
+        authoringIdea: '# Updated idea',
+      });
+
+      expect(payload.authoringIdea).toBe('# Updated idea');
+      expect('ideaUpdatedAt' in payload).toBe(false);
     });
   });
 });

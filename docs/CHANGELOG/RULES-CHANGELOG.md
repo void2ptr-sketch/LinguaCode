@@ -18,7 +18,7 @@
 
 ## 2026-10-18
 
-- **CHANGELOG** — журнал перенесён из `.continue/rules/CHANGELOG.md` в `docs/SYSTEM/RULES-CHANGELOG.md` (в `.continue/rules/` все `.md` автозагружаются как правила Continue и попадают в контекст каждой сессии).
+- **CHANGELOG** — журнал перенесён из `.continue/rules/CHANGELOG.md` в `docs/CHANGELOG/RULES-CHANGELOG.md` (в `.continue/rules/` все `.md` автозагружаются как правила Continue и попадают в контекст каждой сессии).
 - **`01.meta.13.rules-lifecycle.rule.md`** — добавлено: жизненный цикл правил (триггеры обновления, ревью-цикл, changelog, архивирование).
   Связано с внедрением аудита правил `scripts/audit-rules.mjs` (добавлен в `npm run verify`).
 - **`CONTINUE.md`** — добавлен раздел «Obsolete rules» (архив заменённых правил с указанием замены) в конце §8.

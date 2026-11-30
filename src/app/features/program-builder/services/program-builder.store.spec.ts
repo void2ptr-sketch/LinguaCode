@@ -40,7 +40,11 @@ const baseDraft: ProgramFormDraft = {
 
 describe('ProgramBuilderStore', () => {
   let store: ProgramBuilderStore;
-  let programsApiMock: { create: ReturnType<typeof vi.fn> };
+  let programsApiMock: {
+    create: ReturnType<typeof vi.fn>;
+    update: ReturnType<typeof vi.fn>;
+    moveProgram: ReturnType<typeof vi.fn>;
+  };
   let courseSearchMock: {
     getById: ReturnType<typeof vi.fn>;
     resolveCourseIdForWrite: ReturnType<typeof vi.fn>;
@@ -49,7 +53,11 @@ describe('ProgramBuilderStore', () => {
   let languagePairsApiMock: { listAll: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
-    programsApiMock = { create: vi.fn() };
+    programsApiMock = {
+      create: vi.fn(),
+      update: vi.fn(() => Promise.resolve({} as Program)),
+      moveProgram: vi.fn(),
+    };
     courseSearchMock = {
       getById: vi.fn(),
       resolveCourseIdForWrite: vi.fn((id: string) => Promise.resolve(id)),
@@ -195,6 +203,79 @@ describe('ProgramBuilderStore', () => {
 
       expect(result).toBe(false);
       expect(store.error()).not.toBeNull();
+    });
+  });
+
+  describe('updateProgram', () => {
+    const existingProgram: Program = {
+      id: 'program-1',
+      courseId: 'course-1',
+      languagePairId: 1,
+      title: 'Old title',
+      description: '',
+      order: 1,
+      lessonIds: ['lesson-1'],
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+
+    it('should update without moving when courseId is unchanged', async () => {
+      store.editingProgram.set(existingProgram);
+      programsApiMock.update.mockResolvedValue({} as Program);
+
+      const result = await store.updateProgram('program-1', {
+        ...baseDraft,
+        courseId: 'course-1',
+        title: 'New title',
+      });
+
+      expect(result).toBe(true);
+      expect(programsApiMock.moveProgram).not.toHaveBeenCalled();
+      expect(programsApiMock.update).toHaveBeenCalledWith(
+        'program-1',
+        expect.objectContaining({ title: 'New title' }),
+      );
+      expect(courseSearchMock.clearGetByIdCache).toHaveBeenCalledTimes(1);
+    });
+
+    it('should move before update when courseId changes and use the moved languagePairId', async () => {
+      store.editingProgram.set(existingProgram);
+      programsApiMock.moveProgram.mockResolvedValue({
+        ...existingProgram,
+        courseId: 'course-2',
+        languagePairId: 2,
+        lessons: [],
+      });
+      programsApiMock.update.mockResolvedValue({} as Program);
+
+      const result = await store.updateProgram('program-1', {
+        ...baseDraft,
+        courseId: 'course-2',
+        title: 'New title',
+      });
+
+      expect(result).toBe(true);
+      expect(programsApiMock.moveProgram).toHaveBeenCalledWith('program-1', 'course-2');
+      expect(programsApiMock.update).toHaveBeenCalledWith(
+        'program-1',
+        expect.objectContaining({
+          courseId: 'course-2',
+          languagePairId: 2,
+        }),
+      );
+    });
+
+    it('should return false and not update when move fails', async () => {
+      store.editingProgram.set(existingProgram);
+      programsApiMock.moveProgram.mockRejectedValue(new Error('409 Conflict'));
+
+      const result = await store.updateProgram('program-1', {
+        ...baseDraft,
+        courseId: 'course-2',
+      });
+
+      expect(result).toBe(false);
+      expect(store.error()).toBe('Не удалось сохранить программу');
+      expect(programsApiMock.update).not.toHaveBeenCalled();
     });
   });
 });

@@ -19,7 +19,15 @@ export const RU_PERL_LANGUAGE_PAIR: LanguagePair = {
   learning: 'perl',
 };
 
-/** Ключ localStorage для флага завершения ремонта оверлея. */
+/**
+ * Ключ localStorage для флага завершения ремонта оверлея.
+ *
+ * @remarks
+ * Это **ремонт уже испорченных локальных данных** (оверлей хранил `ru→en`
+ * вместо реальной пары), а не замена исправлению экспорта. Источник проблемы
+ * закрыт в `CoursesApiService.getBundle()` (пара из бандла) и в
+ * `transformToV4` (запрет дефолта `ru/en`); новые данные в ремонте не нуждаются.
+ */
 export const USER_CONTENT_OVERLAY_REPAIR_KEY = 'lingua-code.user-content.repair-v1';
 
 /** Версия ремонта: при изменении логики — инкрементировать для принудительного повторного запуска. */

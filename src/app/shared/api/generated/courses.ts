@@ -24,7 +24,6 @@ import type {
 
 import type {
   CourseCreateRequest,
-  CourseExportBundleResponse,
   CourseJourneyResponse,
   CourseList,
   CourseResponse,
@@ -449,40 +448,6 @@ export class CoursesService {
     );
   }
 /**
- * Returns a complete export package for a course including all nested entities
- * @summary Get course export bundle
- */
- coursesGetBundle<TData = CourseExportBundleResponse>(id: number, options?: HttpClientBodyOptions): Observable<TData>;
- coursesGetBundle<TData = CourseExportBundleResponse>(id: number, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- coursesGetBundle<TData = CourseExportBundleResponse>(id: number, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  coursesGetBundle<TData = CourseExportBundleResponse>(
-    id: number, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
-    if (options?.observe === 'events') {
-      return this.http.get<TData>(
-      `/api/v1/courses/${id}/bundle`,{
-        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
-        observe: 'events',
-      }
-    );
-    }
-
-    if (options?.observe === 'response') {
-      return this.http.get<TData>(
-      `/api/v1/courses/${id}/bundle`,{
-        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
-        observe: 'response',
-      }
-    );
-    }
-
-    return this.http.get<TData>(
-      `/api/v1/courses/${id}/bundle`,{
-        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
-        observe: 'body',
-      }
-    );
-  }
-/**
  * Searches courses by title or description with optional author, language pair filters and program counts
  * @summary Search courses
  */
@@ -560,6 +525,5 @@ export type CoursesDeleteClientResult = NonNullable<void>
 export type CoursesListClientResult = NonNullable<CourseList>
 export type CoursesCreateClientResult = NonNullable<CourseResponse>
 export type CoursesGetJourneyClientResult = NonNullable<CourseJourneyResponse>
-export type CoursesGetBundleClientResult = NonNullable<CourseExportBundleResponse>
 export type CoursesSearchClientResult = NonNullable<CourseSearchList>
 export type CoursesFindByScenarioClientResult = NonNullable<ListCourseResponse>

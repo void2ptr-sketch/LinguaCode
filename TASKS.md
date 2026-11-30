@@ -1,6 +1,6 @@
 # `LinguaCode` — приложение для исследования и изучения языков
 
-Чеклист MVP и бэклога. Оглавление: [docs/INDEX.md](./docs/INDEX.md) · бизнес: [docs/BUSINESS.md](./docs/BUSINESS.md) · домен: [docs/PRODUCT/DOMAIN.md](./docs/PRODUCT/DOMAIN.md) · архитектура: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
+Чеклист MVP и бэклога. Оглавление: [docs/INDEX.md](./docs/INDEX.md) · бизнес: [BUSINESS.md](./docs/PRODUCT/BUSINESS.md) · домен: [DOMAIN.md](./docs/PRODUCT/DOMAIN.md) · архитектура: [ARCHITECTURE.md](./docs/PRODUCT/ARCHITECTURE.md).
 
 ## Статусы задач
 
@@ -92,7 +92,7 @@
 - [x] Написать smoke-тесты для критичных сценариев
 - [x] Проверить сборку production (`ng build`; скрипт `npm run build:prod`)
 - [x] Обновить `README.md` (описание, запуск, стек, структура)
-- [x] Заполнить / обновить `docs/ARCHITECTURE.md`
+- [x] Заполнить / обновить `docs/PRODUCT/ARCHITECTURE.md`
 - [x] Синхронизировать `README.md` с layout (`menu-cards`, `menu-tools`)
 - [x] Настроить CI (сборка + тесты на push; `npm run verify`)
 
@@ -149,7 +149,7 @@
 - [x] `hanzi-stroke-match.utils` — grading (distance, direction, Fréchet, length)
 - [x] `scripts/sync-hanzi-assets.mjs` + `npm run sync:hanzi`
 - [x] Unit tests: positioner, data service, quiz session
-- [x] Экспорт API в `docs/ARCHITECTURE.md` (раздел Hanzi Engine)
+- [x] Экспорт API в `docs/PRODUCT/ARCHITECTURE.md` (раздел Hanzi Engine)
 
 **H15b — Sprint 2: render (draw-canvas integration)** ✅
 
@@ -204,7 +204,7 @@ session.summary(): { character, totalMistakes, strokeCount }
 
 #### Ca3. Режим фокуса (полный экран)
 
-Контекст: [BUSINESS.md](./docs/BUSINESS.md#объект-изучения-и-карточка) — обучение без отвлечений; shell приложения скрывается.
+Контекст: [BUSINESS.md](./docs/PRODUCT/BUSINESS.md#объект-изучения-и-карточка) — обучение без отвлечений; shell приложения скрывается.
 
 - [x] **Ca3a** — `app-card-focus-shell`: overlay на весь viewport, блокировка scroll (`body.card-focus-shell-open`); при входе в fullscreen host **reparent в `document.body`** (portal), при выходе — возврат в исходный DOM
 - [x] **Ca3b** — обёртка в `CardHostComponent` — все `CardKind` (практика, try dialog, preview)
@@ -242,7 +242,7 @@ session.summary(): { character, totalMistakes, strokeCount }
 
 ### Каталог карточек (масштаб)
 
-Документация: [docs/SYSTEM/CARD-CATALOG.md](./docs/SYSTEM/CARD-CATALOG.md)
+Документация: [CARD-CATALOG.md](./docs/COMMON/CARD-CATALOG.md)
 
 - [x] `shared/pagination/` — `PageRequest`, `PageResponse`, утилиты, UI
 - [x] Типы `CardIndexEntry`, `CardSearchCriteria`, `ScenarioCardSource` в `core/models/`
@@ -313,7 +313,7 @@ session.summary(): { character, totalMistakes, strokeCount }
 
 ### Новый сценарий — dialog UI
 
-План: по образцу [card-editor-dialog](../src/app/features/card-editor/components/card-editor-dialog/) — каталог на странице, create/edit/view в `MatDialog`.
+План: по образцу [card-editor-dialog](src/app/features/card-editor/components/card-editor-dialog/) — каталог на странице, create/edit/view в `MatDialog`.
 
 - [x] `ScenarioEditorFormComponent` — title, description, published, `cardSource` (fixed / criteria / snapshot)
 - [x] `ScenarioBuilderDialogComponent` — MatDialog shell + form + save/cancel
@@ -381,7 +381,7 @@ session.summary(): { character, totalMistakes, strokeCount }
 - [x] `LearningResultsStore` — статистика с учётом пары
 - [x] Фильтр сценариев на `/cards/select` по паре пользователя
 
-**G5.1 — исправление toggle «Известный ↔ Новый»** (контекст: [BUSINESS.md](./docs/BUSINESS.md))
+**G5.1 — исправление toggle «Известный ↔ Новый»** (контекст: [BUSINESS.md](./docs/PRODUCT/BUSINESS.md))
 
 - [x] **G5.1a** — `effectiveCardDirection`: в сессии побеждает `sessionDirection`; `card.direction` — только default при загрузке сценария
 - [x] **G5.1b** — `resolveOptionCard` / keyboard: полный swap prompt ↔ options для `learning-to-known`
@@ -876,6 +876,187 @@ Definition of Done:
 - [✓] `LANGUAGE-PAIR.md`: согласовать термины (Курс vs Course vs Program)
 - [✓] `PROGRAM-BUILDER.md`
 
+### Экспорт/импорт
+
+План: [.gigacode_vsc/plans/1795092181351-kind-river.md](.gigacode_vsc/plans/1795092181351-kind-river.md). Подсистема единого экспорта/импорта для всех сущностей (Card / Scenario / Lesson / Program / Course) в форматах PDF и JSON (CourseBundle).
+
+> **Статус:** Этап 3 частично готов · **Docs:** [ARCHITECTURE.export.md] (в разработке)
+
+**Этап 1: Core (базовые абстракции)** ✅
+
+- [✓] `shared/export/types/export.types.ts` — ExportFormat, ExportOptions, ExportResult, EntityKind, ExportProgress
+- [✓] `shared/export/types/import.types.ts` — ImportResult, ImportPreview, ImportFormat, ImportConflict
+- [✓] `shared/export/types/index.ts` — barrel export
+- [✓] `shared/export/core/export-context.ts` — ExportContext
+- [✓] `shared/export/core/import-context.ts` — ImportContext
+- [✓] `shared/export/core/entity-adapter.ts` — EntityAdapter<T> интерфейс
+- [✓] `shared/export/core/format-adapter.ts` — FormatAdapter<T> интерфейс
+- [✓] `shared/export/core/export-pipeline.ts` — Orchestrator: extract → normalize → enrich → serialize
+- [✓] `shared/export/core/import-pipeline.ts` — Orchestrator: parse → validate → normalize → persist
+- [✓] `shared/export/core/export-registry.ts` — ExportRegistry: adapters + format steps
+- [✓] `shared/export/core/import-registry.ts` — ImportRegistry
+- [✓] `shared/export/core/index.ts` — barrel export
+
+**Этап 2: Entity Adapters** ✅
+
+- [✓] `entities/card/export.adapter.ts` — CardAdapter
+- [✓] `entities/scenario/export.adapter.ts` — ScenarioAdapter
+- [✓] `entities/lesson/export.adapter.ts` — LessonAdapter
+- [✓] `entities/program/export.adapter.ts` — ProgramAdapter
+- [✓] `entities/course/export.adapter.ts` — CourseAdapter
+- [✓] Barrel export в `entities/*/index.ts`
+
+**Этап 3: PDF Format** ✅
+
+- [✓] `shared/export/formats/pdf/jspdf.types.ts` — jsPDFInstance, jsPDFConstructor
+- [✓] `shared/export/formats/pdf/pdf-enricher.ts` — parseIdeaStages, generateDefaultStages, buildLessonPageMap, константы
+- [✓] `shared/export/formats/pdf/card-renderers.ts` — 9 функций рендеринга: renderSelectCard, renderCodeSelectCard, renderMemoryCard, renderSymbolCard, renderOptionCard, renderKeyboardCard, renderDrawCard, renderToneCard
+- [✓] `shared/export/formats/pdf/pdf-serializers.ts` — describeCardForPdf, generatePdf, renderTitlePage, renderCard, renderFooter, CardEntry
+- [✓] `shared/export/formats/pdf/pdf-adapter.ts` — PdfFormatAdapter с методами enrich() и serialize()
+- [✓] `shared/export/formats/pdf/pdf-registration.ts` — registerPdfFormat(), initPdfFormat()
+- [✓] `shared/export/formats/pdf/index.ts` — barrel export
+- [✓] DEPRECATED комментарий в CoursePdfExportService
+- [✓] eslint.config.js — исключение shared/export/formats/ для импорта из entities/
+- [✓] scripts/audit-fsd.mjs — аналогичное исключение для FSD-аудита
+
+**Этап 4: JSON Format** ✅
+
+- [✓] `shared/export/formats/json/coursebundle-v2.ts` — Transformer normalized → CourseBundle v2
+- [✓] `shared/export/formats/json/coursebundle-v1.ts` — Transformer normalized → CourseBundle v1
+- [✓] `shared/export/formats/json/json-serializers.ts` — JSON.stringify + Blob
+- [✓] `shared/export/formats/json/json-parsers.ts` — Парсеры: parseCourseBundle, parseScormExport
+- [✓] `shared/export/formats/json/json-adapter.ts` — JsonFormatAdapter
+- [✓] `shared/export/formats/json/index.ts` — barrel export
+
+**Этап 5: Services** ✅
+
+- [✓] `shared/export/services/export.service.ts` — ExportService (pipeline orchestration, download, signal state)
+- [✓] `shared/export/services/import.service.ts` — ImportService (parse, preview, confirm, rollback)
+- [✓] `shared/export/services/index.ts` — barrel export
+- [✓] eslint.config.js — исключение shared/export/services/ для импорта из entities/
+- [✓] scripts/audit-fsd.mjs — аналогичное исключение для FSD-аудита
+
+**Этап 6: GUI** ✅
+
+- [✓] `shared/export/ui/export-tab/export-tab.component.ts` — ExportTabComponent (в shared/export/ui — FSD compliant)
+- [✓] `widgets/export-ui/import-dialog/` — ImportDialogComponent + ImportDialogService
+- [✓] `widgets/export-ui/export-dialog/` — ExportDialogComponent + ExportDialogService + types
+- [✓] `widgets/export-ui/export-button/` — ExportButtonComponent
+- [✓] `widgets/export-ui/index.ts` — barrel export
+- [✓] `shared/export/ui/export-tab/index.ts` — barrel export
+- [✓] Обновлён `ExplorerDetailComponent` — кнопки экспорта заменены на `<app-export-tab>`
+- [✓] Обновлён `content-explorer-page.component.ts` — удалены onExport* методы и подписки
+- [✓] eslint.config.js — исключение shared/export/ui/ для импортов из shared/export/services/
+- [✓] scripts/audit-fsd.mjs — аналогичное исключение для FSD-аудита
+- [✓] Обновлены тесты `explorer-detail.component.spec.ts`
+
+**Этап 7: Интеграция и деprecation** ✅
+
+- [✓] Удаление CoursePdfExportService
+- [✓] Обновление barrel exports
+
+**Этап 8: Документация** ✅
+
+- [✓] `docs/ARCHITECTURE/ARCHITECTURE.export.md` — архитектура подсистемы
+- [✓] `docs/FEATURES/EXPORT-IMPORT.md` — feature spec GUI
+- [✓] Обновление `docs/INDEX.md`
+
+**Матрица: файл ↔ задача ↔ документ (экспорт/импорт)**
+
+| Файл (путь)                                                     | Задача | Документ                    | Статус |
+| --------------------------------------------------------------- | ------ | --------------------------- | ------ |
+| `shared/export/core/export-context.ts`                          | Этап 1 | `ARCHITECTURE.export.md`    | ✓      |
+| `shared/export/core/export-registry.ts`                         | Этап 1 | `ARCHITECTURE.export.md`    | ✓      |
+| `shared/export/types/export.types.ts`                           | Этап 1 | `ARCHITECTURE.export.md`    | ✓      |
+| `entities/card/export.adapter.ts`                               | Этап 2 | `ARCHITECTURE.export.md`    | ✓      |
+| `shared/export/formats/pdf/pdf-enricher.ts`                     | Этап 3 | `ARCHITECTURE.export.md`    | ✓      |
+| `shared/export/formats/pdf/card-renderers.ts`                   | Этап 3 | `ARCHITECTURE.export.md`    | ✓      |
+| `shared/export/formats/pdf/pdf-serializers.ts`                  | Этап 3 | `ARCHITECTURE.export.md`    | ✓      |
+| `shared/export/formats/pdf/pdf-adapter.ts`                      | Этап 3 | `ARCHITECTURE.export.md`    | ✓      |
+| `features/course-builder/services/course-pdf-export.service.ts` | Этап 3 | `ARCHITECTURE.export.md`    | →      |
+| `shared/export/formats/json/coursebundle-v2.ts`                 | Этап 4 | `ARCHITECTURE.export.md`    | ✓      |
+| `shared/export/formats/json/coursebundle-v1.ts`                 | Этап 4 | `ARCHITECTURE.export.md`    | ✓      |
+| `shared/export/formats/json/json-serializers.ts`                | Этап 4 | `ARCHITECTURE.export.md`    | ✓      |
+| `shared/export/formats/json/json-parsers.ts`                    | Этап 4 | `ARCHITECTURE.export.md`    | ✓      |
+| `shared/export/formats/json/json-adapter.ts`                    | Этап 4 | `ARCHITECTURE.export.md`    | ✓      |
+| `shared/export/services/export.service.ts`                      | Этап 5 | `ARCHITECTURE.export.md`    | ✓      |
+| `shared/export/services/import.service.ts`                      | Этап 5 | `ARCHITECTURE.export.md`    | ✓      |
+| `shared/export/ui/export-tab/export-tab.component.ts`           | Этап 6 | `FEATURES/EXPORT-IMPORT.md` | ✓      |
+| `widgets/export-ui/import-dialog/import-dialog.component.ts`    | Этап 6 | `FEATURES/EXPORT-IMPORT.md` | ✓      |
+| `widgets/export-ui/export-dialog/export-dialog.component.ts`    | Этап 6 | `FEATURES/EXPORT-IMPORT.md` | ✓      |
+| `widgets/export-ui/export-button/export-button.component.ts`    | Этап 6 | `FEATURES/EXPORT-IMPORT.md` | ✓      |
+| `features/content-explorer/components/explorer-detail/`         | Этап 6 | `FEATURES/EXPORT-IMPORT.md` | ✓      |
+| `pages/content-explorer/content-explorer-page.component.ts`     | Этап 6 | `FEATURES/EXPORT-IMPORT.md` | ✓      |
+
+### G18. Единая система импорта/экспорта (ExportImportPanel)
+
+**Контекст:** Подсистема экспорта/импорта (Этапы 1–8) завершена. GUI-компоненты разрознены: `ExportTabComponent` выбивается из дизайна Content Explorer, `CourseImportDialog` дублирует `ImportDialogComponent`, `ScormExportButton` — свой компонент с собственной логикой, `CardFormExportTab` — stub. Цель: единый GUI для импорта/экспорта, встраиваемый на местах.
+
+План: [1795139580770-nimble-mountain.md](.gigacode_vsc/plans/1795139580770-nimble-mountain.md)
+
+**G18a — Удалить дублирующий `CourseImportDialog`**
+
+- [✓] Заменить `CourseImportDialogService` → `ImportDialogService` в `course-builder-dialog.component.ts`
+- [✓] Удалить `features/course-builder/components/course-import-dialog/` (7 файлов)
+- [✓] Обновить `course-builder-dialog.component.spec.ts`
+- [✓] Обновить `docs/FEATURES/EXPORT-IMPORT.md` — секция «Что изменено»
+
+**G18b — Добавить `mode="compact"` в `ExportTabComponent`**
+
+- [⊘] Отменено — вместо этого `ExportTabComponent` оставлен как есть, экспорт в Content Explorer решён через `ExportImportPanel mode="tab"` (не требовался compact-режим)
+
+**G18c — Создать `ExportImportPanel` — универсальный компонент**
+
+- [✓] Создать `shared/export/ui/export-import-panel/export-import-panel.types.ts`
+- [✓] Создать `shared/export/ui/export-import-panel/export-import-panel.component.ts`
+- [✓] Создать `shared/export/ui/export-import-panel/export-import-panel.component.html` (3 режима)
+- [✓] Создать `shared/export/ui/export-import-panel/export-import-panel.component.scss`
+- [✓] Создать `shared/export/ui/export-import-panel/index.ts`
+- [✓] Обновить `widgets/export-ui/index.ts` — добавить экспорт
+- [✓] Переместить `import-dialog` и `export-dialog` из `widgets/export-ui/` в `shared/export/ui/` (FSD compliance)
+- [✓] Обновить `docs/FEATURES/EXPORT-IMPORT.md` — секция «ExportImportPanel»
+
+**G18d — Подключить импорт в `ExportImportPanel`**
+
+- [✓] Кнопка импорта встроена в `ExportImportPanel` (показывается при `showImport=true`)
+- [✓] Обновить `docs/FEATURES/EXPORT-IMPORT.md` — таблицу кнопок
+
+**G18e — Заменить старые компоненты на `ExportImportPanel`**
+
+- [✓] Course Builder: вкладка «Экспорт» → `<app-export-import-panel mode="tab">` (сохранён full-tab UI)
+- [✓] Program Builder: вкладка «Экспорт» → `<app-export-import-panel mode="tab">`
+- [✓] Lesson Builder: вкладка «Экспорт» → `<app-export-import-panel mode="tab">` + добавлены обработчики экспорта/импорта (ранее были dead code)
+- [✓] Scenario Builder: вкладка «Экспорт» → `<app-export-import-panel mode="tab">`
+- [✓] Обновить `docs/FEATURES/EXPORT-IMPORT.md` — таблицу «Что изменено»
+
+**G18f — Тесты**
+
+- [✓] Обновить тесты изменённых компонентов (`course-builder-dialog.component.spec.ts`, `scenario-builder-dialog.component.spec.ts`)
+- [✓] `npm run verify` — build + tests green (5012 passed)
+
+**G18g — Документация**
+
+- [✓] Обновить `docs/FEATURES/COURSE-BUILDER.md` — заменить описание вкладки на ExportImportPanel
+- [✓] Обновить `docs/FEATURES/EXPORT-IMPORT.md` — добавить секцию ExportImportPanel, обновить таблицы
+
+- [ ] `docs/FEATURES/EXPORT-IMPORT.md` — секция ExportImportPanel, примеры, таблицы
+- [ ] `docs/ARCHITECTURE/ARCHITECTURE.export.md` — структура, GUI-компоненты, deprecated
+- [ ] `docs/INDEX.md` — проверить ссылки
+- [ ] `TASKS.md` — матрица файл ↔ задача ↔ документ
+
+**Матрица: файл ↔ задача ↔ документ (G18)**
+
+| Файл (путь)                                                  | Задача | Документ                    | Статус |
+| ------------------------------------------------------------ | ------ | --------------------------- | ------ |
+| `shared/export/ui/export-import-panel/`                      | G18c   | `FEATURES/EXPORT-IMPORT.md` | ✓      |
+| `shared/export/ui/import-dialog/` (перемещён из widgets/)    | G18c   | —                           | ✓      |
+| `shared/export/ui/export-dialog/` (перемещён из widgets/)    | G18c   | —                           | ✓      |
+| `features/course-builder/components/course-builder-dialog/`  | G18a   | `FEATURES/EXPORT-IMPORT.md` | ✓      |
+| `features/course-builder/components/course-form/`            | G18e   | `FEATURES/EXPORT-IMPORT.md` | ✓      |
+| `features/program-builder/components/program-form/`          | G18e   | `FEATURES/EXPORT-IMPORT.md` | ✓      |
+| `features/lesson-builder/components/lesson-form/`            | G18e   | `FEATURES/EXPORT-IMPORT.md` | ✓      |
+| `features/scenario-builder/components/scenario-editor-form/` | G18e   | `FEATURES/EXPORT-IMPORT.md` | ✓      |
+
 **G12 — Editor UX (упрощение редактора карточек)**
 
 Контекст: `card-form` (~650 строк TS + ~350 HTML) + `card-validation` (~490 строк) обслуживают **10** `CardKind`; дублируются блоки вариантов (select / timed / reading / sound / symbol); на каждый вариант — **строка + полная лексема** (pinyin, zhuyin, palladius, ipa). Цель: **≤ 8 полей** в базовом режиме для типовой select-карточки; новый kind — **один файл формы**, не правка god-component.
@@ -964,7 +1145,7 @@ Definition of Done:
   - Структурный дизайн каждой подсистемы
   - Сводная информация об особенностях
   - UML-диаграммы (Mermaid) в каждом файле
-- [x] Файл `/docs/BUSINESS.md` содержит бизнес-идеи и use case проекта
+- [x] Файл `docs/PRODUCT/BUSINESS.md` содержит бизнес-идеи и use case проекта
 - [x] Файл `/docs/PRODUCT/DOMAIN.md` содержит модели проекта (таблица сущностей + схемы типов)
 - [x] Документацию вести на русском языке
 - [x] Формат документации UTF-8 (см. [INDEX.md § Формат](./docs/INDEX.md))
@@ -1011,49 +1192,52 @@ Definition of Done:
 > Связь кода, задач и документации. Обновляется при реализации подзадачи.
 > Статус: `✓` = verified, `→` = в работе, `⏳` = запланировано, `—` = не применимо.
 
-| Файл (путь)                                                     | Задача      | Документ                           | Статус |
-| --------------------------------------------------------------- | ----------- | ---------------------------------- | ------ |
-| `entities/program/model/program.types.ts`                       | G17a        | `ARCHITECTURE.program.md`          | ✓      |
-| `entities/program/repository/program.repository.ts`             | G17b        | `ARCHITECTURE.program.md`          | ✓      |
-| `features/program-builder/components/`                          | G17e        | `ARCHITECTURE.program.md`          | ✓      |
-| `features/content-explorer/components/content-explorer-page/`   | G?          | `CONTENT-EXPLORER.md`              | ✓      |
-| `features/content-explorer/components/explorer-detail/`         | G?          | `CONTENT-EXPLORER.md`              | ✓      |
-| `features/scenario-builder/components/scenario-builder-dialog/` | G?          | `SCENARIO-BUILDER.md`              | ✓      |
-| `features/scenario-builder/services/scenario-builder.store.ts`  | G?          | `SCENARIO-BUILDER.md`              | ✓      |
-| `features/card-editor/components/card-editor-dialog/`           | G?          | `ARCHITECTURE.card-editor.md`      | ✓      |
-| `features/card-editor/components/card-form/`                    | G12b        | `EDITOR-UX.md`                     | ✓      |
-| `features/card-select/components/card-focus-shell/`             | Ca3         | `ARCHITECTURE.card-select.md`      | ✓      |
-| `features/card-select/components/card-select-page/`             | G14         | `ARCHITECTURE.card-select.md`      | ✓      |
-| `entities/chinese/lib/quiz/hanzi-quiz-session.ts`               | H15         | `CJK-CONTENT.md`                   | ✓      |
-| `entities/chinese/lib/tone-marks/`                              | G9f         | `CJK-CONTENT.md`                   | ✓      |
-| `entities/chinese/ui/pinyin-keyboard/`                          | G9f         | `CJK-CONTENT.md`                   | ✓      |
-| `shared/pagination/`                                            | —           | `CARD-CATALOG.md`                  | ✓      |
-| `entities/auth/services/auth.store.ts`                          | G7          | `LANGUAGE-PAIR.md`                 | ✓      |
-| `entities/user/`                                                | G1, G5      | `ARCHITECTURE.user.md`             | ✓      |
-| `features/learning-results/`                                    | G5          | `ARCHITECTURE.learning-results.md` | ✓      |
-| `features/home/`                                                | G13         | `ARCHITECTURE.home.md`             | ✓      |
-| `features/course-builder/`                                      | G11         | `ARCHITECTURE.course.md`           | ✓      |
-| `features/course-catalog/`                                      | G11f        | `COURSE-CATALOG.md`                | ✓      |
-| `features/journey/`                                             | —           | `ARCHITECTURE.journey.md`          | ✓      |
-| `shared/ui/error-toast/`                                        | G7          | —                                  | ✓      |
-| `shared/storage/`                                               | G15         | `ARCHITECTURE.md`                  | ✓      |
-| `shared/sync/`                                                  | G15         | `ARCHITECTURE.md`                  | ✓      |
-| `entities/content-seed/`                                        | G15         | `ARCHITECTURE.md`                  | ✓      |
-| `entities/course/`                                              | G11, G16    | `ARCHITECTURE.course.md`           | ✓      |
-| `entities/phonetic/`                                            | G10         | `PHONETIC-CONTENT.md`              | ✓      |
-| `shared/utils/markdown-field/`                                  | —           | —                                  | ✓      |
-| `shared/utils/pagination/`                                      | —           | `CARD-CATALOG.md`                  | ✓      |
-| `shared/utils/cards/`                                           | —           | —                                  | ✓      |
-| `app/app.routes.ts`                                             | G14f        | `ARCHITECTURE.md`                  | ✓      |
-| `app/app.config.ts`                                             | G15         | `ARCHITECTURE.md`                  | ✓      |
-| `widgets/sidebar-navigation-left/`                              | G8          | —                                  | ✓      |
-| `widgets/main-header/`                                          | —           | —                                  | ✓      |
-| `widgets/main-layout/`                                          | —           | —                                  | ✓      |
-| `pages/home/`                                                   | G13         | `ARCHITECTURE.home.md`             | ✓      |
-| `pages/card-select/`                                            | G14         | `ARCHITECTURE.card-select.md`      | ✓      |
-| `pages/content-explorer/`                                       | G?          | `CONTENT-EXPLORER.md`              | ✓      |
-| `pages/user/`                                                   | G1, G5, G9g | `ARCHITECTURE.user.md`             | ✓      |
-| `pages/journey/`                                                | —           | `ARCHITECTURE.journey.md`          | ✓      |
-| `pages/course-catalog/`                                         | G11f        | `COURSE-CATALOG.md`                | ✓      |
-| `pages/scenario-builder/`                                       | G?          | `SCENARIO-BUILDER.md`              | ✓      |
-| `pages/card-editor/`                                            | G?          | `ARCHITECTURE.card-editor.md`      | ✓      |
+| Файл (путь)                                                     | Задача         | Документ                           | Статус |
+| --------------------------------------------------------------- | -------------- | ---------------------------------- | ------ |
+| `entities/program/model/program.types.ts`                       | G17a           | `ARCHITECTURE.program.md`          | ✓      |
+| `entities/program/repository/program.repository.ts`             | G17b           | `ARCHITECTURE.program.md`          | ✓      |
+| `features/program-builder/components/`                          | G17e           | `ARCHITECTURE.program.md`          | ✓      |
+| `features/content-explorer/components/content-explorer-page/`   | G?             | `CONTENT-EXPLORER.md`              | ✓      |
+| `features/content-explorer/components/explorer-detail/`         | G?             | `CONTENT-EXPLORER.md`              | ✓      |
+| `features/scenario-builder/components/scenario-builder-dialog/` | G?             | `SCENARIO-BUILDER.md`              | ✓      |
+| `features/scenario-builder/services/scenario-builder.store.ts`  | G?             | `SCENARIO-BUILDER.md`              | ✓      |
+| `features/card-editor/components/card-editor-dialog/`           | G?             | `ARCHITECTURE.card-editor.md`      | ✓      |
+| `features/card-editor/components/card-form/`                    | G12b           | `EDITOR-UX.md`                     | ✓      |
+| `features/card-select/components/card-focus-shell/`             | Ca3            | `ARCHITECTURE.card-select.md`      | ✓      |
+| `features/card-select/components/card-select-page/`             | G14            | `ARCHITECTURE.card-select.md`      | ✓      |
+| `entities/chinese/lib/quiz/hanzi-quiz-session.ts`               | H15            | `CJK-CONTENT.md`                   | ✓      |
+| `entities/chinese/lib/tone-marks/`                              | G9f            | `CJK-CONTENT.md`                   | ✓      |
+| `entities/chinese/ui/pinyin-keyboard/`                          | G9f            | `CJK-CONTENT.md`                   | ✓      |
+| `shared/pagination/`                                            | —              | `CARD-CATALOG.md`                  | ✓      |
+| `entities/auth/services/auth.store.ts`                          | G7             | `LANGUAGE-PAIR.md`                 | ✓      |
+| `entities/user/`                                                | G1, G5         | `ARCHITECTURE.user.md`             | ✓      |
+| `features/learning-results/`                                    | G5             | `ARCHITECTURE.learning-results.md` | ✓      |
+| `features/home/`                                                | G13            | `ARCHITECTURE.home.md`             | ✓      |
+| `features/course-builder/`                                      | G11            | `ARCHITECTURE.course.md`           | ✓      |
+| `features/course-catalog/`                                      | G11f           | `COURSE-CATALOG.md`                | ✓      |
+| `features/journey/`                                             | —              | `ARCHITECTURE.journey.md`          | ✓      |
+| `shared/ui/error-toast/`                                        | G7             | —                                  | ✓      |
+| `shared/storage/`                                               | G15            | `ARCHITECTURE.md`                  | ✓      |
+| `shared/sync/`                                                  | G15            | `ARCHITECTURE.md`                  | ✓      |
+| `entities/content-seed/`                                        | G15            | `ARCHITECTURE.md`                  | ✓      |
+| `entities/course/`                                              | G11, G16       | `ARCHITECTURE.course.md`           | ✓      |
+| `entities/phonetic/`                                            | G10            | `PHONETIC-CONTENT.md`              | ✓      |
+| `shared/utils/markdown-field/`                                  | —              | —                                  | ✓      |
+| `shared/utils/pagination/`                                      | —              | `CARD-CATALOG.md`                  | ✓      |
+| `shared/utils/cards/`                                           | —              | —                                  | ✓      |
+| `shared/export/core/`                                           | Экспорт/импорт | `ARCHITECTURE.export.md`           | ✓      |
+| `shared/export/formats/pdf/`                                    | Экспорт/импорт | `ARCHITECTURE.export.md`           | ✓      |
+| `entities/card/export.adapter.ts`                               | Экспорт/импорт | `ARCHITECTURE.export.md`           | ✓      |
+| `app/app.routes.ts`                                             | G14f           | `ARCHITECTURE.md`                  | ✓      |
+| `app/app.config.ts`                                             | G15            | `ARCHITECTURE.md`                  | ✓      |
+| `widgets/sidebar-navigation-left/`                              | G8             | —                                  | ✓      |
+| `widgets/main-header/`                                          | —              | —                                  | ✓      |
+| `widgets/main-layout/`                                          | —              | —                                  | ✓      |
+| `pages/home/`                                                   | G13            | `ARCHITECTURE.home.md`             | ✓      |
+| `pages/card-select/`                                            | G14            | `ARCHITECTURE.card-select.md`      | ✓      |
+| `pages/content-explorer/`                                       | G?             | `CONTENT-EXPLORER.md`              | ✓      |
+| `pages/user/`                                                   | G1, G5, G9g    | `ARCHITECTURE.user.md`             | ✓      |
+| `pages/journey/`                                                | —              | `ARCHITECTURE.journey.md`          | ✓      |
+| `pages/course-catalog/`                                         | G11f           | `COURSE-CATALOG.md`                | ✓      |
+| `pages/scenario-builder/`                                       | G?             | `SCENARIO-BUILDER.md`              | ✓      |
+| `pages/card-editor/`                                            | G?             | `ARCHITECTURE.card-editor.md`      | ✓      |

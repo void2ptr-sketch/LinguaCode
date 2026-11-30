@@ -109,15 +109,7 @@ export class CoursesCatalogMockHandler {
   async getById(courseId: string): Promise<CourseWithPrograms> {
     await this.ensureData();
 
-    // 1. Прямой поиск по ID (numeric или string seed ID)
-    let course = this.catalog!.courses.find((item) => item.id === courseId);
-
-    // 2. Fallback: courseId — это seed string ID (например 'course-cpp-complete'),
-    //    а в каталоге ID может отличаться от title — ищем по title
-    if (!course) {
-      course = this.catalog!.courses.find((item) => item.title === courseId);
-    }
-
+    const course = this.findCourse(courseId);
     if (!course) {
       throw notFound('Курс не найден');
     }
@@ -183,10 +175,11 @@ export class CoursesCatalogMockHandler {
   async update(courseId: string, payload: CourseWritePayload): Promise<CourseWithPrograms> {
     await this.ensureData();
 
-    const current = this.catalog!.courses.find((item) => item.id === courseId);
+    const current = this.findCourse(courseId);
     if (!current) {
       throw notFound('Курс не найден');
     }
+    const resolvedId = current.id;
 
     this.assertCanEdit(current);
     const languagePairId = payload.languagePairId ?? current.languagePairId;
@@ -206,7 +199,7 @@ export class CoursesCatalogMockHandler {
       const programs = await this.programsWithLessonsForCourse(updated);
 
       this.catalog = {
-        courses: this.catalog!.courses.map((item) => (item.id === courseId ? updated : item)),
+        courses: this.catalog!.courses.map((item) => (item.id === resolvedId ? updated : item)),
         programs: this.catalog!.programs,
         lessons: this.catalog!.lessons,
       };
@@ -214,7 +207,7 @@ export class CoursesCatalogMockHandler {
       return { ...updated, programs };
     }
 
-    const programs = this.normalizePrograms(courseId, payload.programs);
+    const programs = this.normalizePrograms(resolvedId, payload.programs);
 
     const updated: Course = {
       ...current,
@@ -231,7 +224,7 @@ export class CoursesCatalogMockHandler {
     };
 
     this.catalog = {
-      courses: this.catalog!.courses.map((item) => (item.id === courseId ? updated : item)),
+      courses: this.catalog!.courses.map((item) => (item.id === resolvedId ? updated : item)),
       programs: programs,
       lessons: this.catalog!.lessons,
     };
@@ -250,19 +243,20 @@ export class CoursesCatalogMockHandler {
   async delete(courseId: string): Promise<void> {
     await this.ensureData();
 
-    const current = this.catalog!.courses.find((item) => item.id === courseId);
+    const current = this.findCourse(courseId);
     if (!current) {
       throw notFound('Курс не найден');
     }
+    const resolvedId = current.id;
 
     this.assertCanEdit(current);
     this.catalog = {
-      courses: this.catalog!.courses.filter((item) => item.id !== courseId),
-      programs: this.catalog!.programs?.filter((p) => p.courseId !== courseId) ?? [],
+      courses: this.catalog!.courses.filter((item) => item.id !== resolvedId),
+      programs: this.catalog!.programs?.filter((p) => p.courseId !== resolvedId) ?? [],
       lessons:
         this.catalog!.lessons?.filter((l) => {
           const program = this.catalog!.programs?.find((p) => p.id === l.programId);
-          return !program || program.courseId !== courseId;
+          return !program || program.courseId !== resolvedId;
         }) ?? [],
     };
     this.persist();
@@ -304,7 +298,7 @@ export class CoursesCatalogMockHandler {
   async getBundle(courseId: string): Promise<CourseExportBundle> {
     await this.ensureData();
 
-    if (!this.catalog!.courses.some((course) => course.id === courseId)) {
+    if (!this.findCourse(courseId)) {
       throw notFound('Курс не найден');
     }
 
@@ -328,6 +322,20 @@ export class CoursesCatalogMockHandler {
   private async ensureData(): Promise<void> {
     await this.contentSeed.preload();
     this.catalog = loadCourseCatalogFromStorage();
+  }
+
+  /**
+   * Находит курс по ID, slug или title.
+   *
+   * Seed-контент v4 использует стабильный slug как ID, но overlay и старые
+   * ссылки могут приходить по любому из трёх ключей.
+   */
+  private findCourse(courseId: string): Course | undefined {
+    return (
+      this.catalog!.courses.find((item) => item.id === courseId) ??
+      this.catalog!.courses.find((item) => item.slug === courseId) ??
+      this.catalog!.courses.find((item) => item.title === courseId)
+    );
   }
 
   private persist(): void {

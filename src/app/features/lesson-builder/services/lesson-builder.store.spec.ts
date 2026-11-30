@@ -29,6 +29,7 @@ describe('LessonBuilderStore', () => {
     getByProgramId: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
+    moveLesson: ReturnType<typeof vi.fn>;
   };
   let programsApi: { getById: ReturnType<typeof vi.fn> };
   let courseSearch: { getById: ReturnType<typeof vi.fn> };
@@ -52,6 +53,7 @@ describe('LessonBuilderStore', () => {
       getByProgramId: vi.fn(() => Promise.resolve([])),
       create: vi.fn(() => Promise.resolve({} as Lesson)),
       update: vi.fn(() => Promise.resolve({} as Lesson)),
+      moveLesson: vi.fn(() => Promise.resolve({} as Lesson)),
     };
     programsApi = {
       getById: vi.fn(() =>
@@ -177,6 +179,47 @@ describe('LessonBuilderStore', () => {
     const result = await store.updateLesson('lesson-1', draft);
     expect(result).toBe(true);
     expect(lessonsApi.update).toHaveBeenCalled();
+    expect(lessonsApi.moveLesson).not.toHaveBeenCalled();
+  });
+
+  it('should move a lesson when the target program changes', async () => {
+    store.editingLessonAuthorId.set('user-1');
+    store.editingLesson.set({
+      id: 'lesson-1',
+      programId: 'p1',
+      title: 'Lesson',
+      description: '',
+      scenarioIds: [],
+      prerequisiteLessonIds: [],
+      order: 0,
+      updatedAt: '',
+    });
+    const draft = makeValidDraft({ programId: 'p2', title: 'Updated Lesson' });
+
+    const result = await store.updateLesson('lesson-1', draft);
+
+    expect(result).toBe(true);
+    expect(lessonsApi.moveLesson).toHaveBeenCalledWith('lesson-1', 'p2');
+    expect(lessonsApi.update).toHaveBeenCalled();
+  });
+
+  it('should not move a lesson when the target program is unchanged', async () => {
+    store.editingLessonAuthorId.set('user-1');
+    store.editingLesson.set({
+      id: 'lesson-1',
+      programId: 'p1',
+      title: 'Lesson',
+      description: '',
+      scenarioIds: [],
+      prerequisiteLessonIds: [],
+      order: 0,
+      updatedAt: '',
+    });
+    const draft = makeValidDraft({ programId: 'p1' });
+
+    await store.updateLesson('lesson-1', draft);
+
+    expect(lessonsApi.moveLesson).not.toHaveBeenCalled();
   });
 
   it('should return false when read-only', async () => {

@@ -4,18 +4,24 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { ScenarioExport } from './scenarioExport';
 
 /**
- * Lesson export DTO
+ * Lesson export view
  */
 export interface LessonExport {
   id?: number;
   title?: string;
+  slug?: string;
   description?: string;
   programId?: number;
+  languagePairId?: number;
   order?: number;
   prerequisiteLessonIds?: string;
   scenarioIds?: number[];
+  scenarios?: ScenarioExport[];
   createdAt?: string;
   updatedAt?: string;
+  authoringIdea?: string;
+  ideaUpdatedAt?: string;
 }

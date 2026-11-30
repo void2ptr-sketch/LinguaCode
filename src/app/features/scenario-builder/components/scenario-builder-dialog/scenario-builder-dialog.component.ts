@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   MAT_DIALOG_DATA,
   MatDialog,
@@ -38,6 +39,7 @@ import type {
 } from './scenario-builder-dialog.types';
 import type { ProgramWithLessons } from '../../../../entities/program/model';
 import type { Lesson } from '../../../../entities/course/model/lesson.types';
+import type { ExportImportRequestedEvent } from '../../../../shared/export/ui/export-import-panel';
 
 /**
  * Scenario builder dialog component. Provides a modal interface for creating and editing scenarios,
@@ -61,6 +63,7 @@ export class ScenarioBuilderDialogComponent implements OnInit {
   private readonly dialogRef =
     inject<MatDialogRef<ScenarioBuilderDialogComponent, ScenarioBuilderDialogResult>>(MatDialogRef);
   private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
   readonly data = inject<ScenarioBuilderDialogData>(MAT_DIALOG_DATA);
   readonly store = inject(ScenarioBuilderStore);
   private readonly userStore = inject(UserStore);
@@ -214,19 +217,30 @@ export class ScenarioBuilderDialogComponent implements OnInit {
    * Closes the dialog with `{ saved: true, scenarioId }` on success.
    */
   async saveScenario(): Promise<void> {
-    const payload = formDraftToScenarioDraft(this.draft());
+    const draft = this.draft();
+    const payload = formDraftToScenarioDraft(draft);
+    const placement = {
+      languagePairId: draft.languagePairId,
+      courseId: draft.courseId,
+      programId: draft.programId,
+      lessonId: draft.lessonId,
+    };
 
     if (this.data.mode === 'create') {
       const scenario = await this.store.createScenario(payload);
       if (scenario) {
-        this.dialogRef.close({ saved: true, scenarioId: scenario.id });
+        this.dialogRef.close({ saved: true, scenarioId: scenario.id, placement });
       }
       return;
     }
 
     const saved = await this.store.updateScenario(this.data.scenarioId, payload);
     if (saved) {
-      this.dialogRef.close({ saved: true, scenarioId: this.data.scenarioId });
+      this.dialogRef.close({
+        saved: true,
+        scenarioId: this.data.scenarioId,
+        placement,
+      });
     }
   }
 
@@ -257,5 +271,24 @@ export class ScenarioBuilderDialogComponent implements OnInit {
     });
 
     return (await firstValueFrom(ref.afterClosed())) === true;
+  }
+
+  // ── Export / Import stubs ──
+
+  /**
+   * Handles export/import requests from the scenario form's ExportImportPanel.
+   *
+   * @param event — The action requested via ExportImportPanel.
+   */
+  onActionRequested(event: ExportImportRequestedEvent): void {
+    switch (event.action) {
+      case 'pdf-without-hints':
+      case 'pdf-with-hints':
+      case 'json':
+      case 'scorm':
+      case 'import':
+        this.snackBar.open('Экспорт/Импорт — в разработке', 'Закрыть', { duration: 3000 });
+        return;
+    }
   }
 }

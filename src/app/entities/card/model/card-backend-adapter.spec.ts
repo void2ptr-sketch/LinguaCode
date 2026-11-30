@@ -188,6 +188,22 @@ describe('CardBackendAdapter', () => {
       expect(field(card, 'acceptedAnswersKnown')).toEqual(['cat', 'a cat']);
     });
 
+    it('should convert KEYBOARD card with CourseBundle `acceptedAnswersKnown`', () => {
+      const dto = createBackendDto({
+        kind: 'KEYBOARD',
+        dataJson: JSON.stringify({
+          promptKnown: 'Введите перевод',
+          acceptedAnswersKnown: ['Привет', 'привет'],
+          acceptedAnswersLearning: ['Hello', 'hello'],
+        }),
+      });
+
+      const card = CardBackendAdapter.toCard(dto);
+
+      expect(card.kind).toBe('keyboard');
+      expect(field(card, 'acceptedAnswersKnown')).toEqual(['Привет', 'привет']);
+    });
+
     it('should convert DRAW card', () => {
       const dto = createBackendDto({
         kind: 'DRAW',
@@ -206,7 +222,7 @@ describe('CardBackendAdapter', () => {
       expect(field(card, 'meaningKnown')).toBe('cat');
     });
 
-    it('should convert TONE card', () => {
+    it('should convert TONE card and normalize legacy tone labels to numbers', () => {
       const dto = createBackendDto({
         kind: 'TONE',
         dataJson: JSON.stringify({
@@ -222,7 +238,24 @@ describe('CardBackendAdapter', () => {
       expect(card.kind).toBe('tone');
       expect(field(card, 'promptKnown')).toBe('ma');
       expect(field(card, 'syllableBase')).toBe('ma');
+      expect(field(card, 'toneOptions')).toEqual([1, 2, 3, 4]);
       expect(field(card, 'correctIndex')).toBe(2);
+    });
+
+    it('should keep numeric TONE toneOptions numeric', () => {
+      const dto = createBackendDto({
+        kind: 'TONE',
+        dataJson: JSON.stringify({
+          promptKnown: 'ma',
+          syllableBase: 'ma',
+          toneOptions: [1, 2, 3, 4],
+          correctIndex: 0,
+        }),
+      });
+
+      const card = CardBackendAdapter.toCard(dto);
+
+      expect(field(card, 'toneOptions')).toEqual([1, 2, 3, 4]);
     });
 
     it('should convert READING card', () => {

@@ -95,21 +95,28 @@ export class JourneyPageComponent {
     );
 
     effect(() => {
-      const requestedId = queryParams();
-      const dashboardCourse = this.dashboardService.course();
-
-      // Явный выбор курса через `?courseId=` имеет приоритет над активным курсом дашборда.
-      if (requestedId) {
-        this.courseId.set(requestedId);
-        if (requestedId !== this.lastLoadedCourseId) {
-          void this.loadCourse(requestedId);
-        }
+      // Ждём окончания загрузки данных — effect может сработать синхронно,
+      // когда dashboard и prefs ещё не загружены.
+      const dashboardLoading = this.dashboardService.loading();
+      const prefsLoading = this.prefsSync.loading();
+      if (dashboardLoading || prefsLoading) {
         return;
       }
 
-      // Без query-параметра показываем активный курс дашборда;
-      // если нет — проверяем выбранный курс из профиля пользователя.
-      const targetId = dashboardCourse?.id ?? this.prefsSync.selectedCourseId() ?? '';
+      const requestedId = queryParams();
+      const dashboardCourse = this.dashboardService.course();
+      const persistedCourseId = this.prefsSync.persistedSelectedCourseId();
+      const savedCourseId = this.userStore.learningSession().activeCourseId;
+
+      // Приоритет источников:
+      // 1. Явный `?courseId=` (переход из каталога/карточки).
+      // 2. Локально сохранённый выбор (переживает навигацию и перезагрузку).
+      // 3. Активная сессия обучения из профиля.
+      // 4. Курс дашборда — последним, потому что это может быть системный
+      //    fallback (radicals/C++), а не выбор пользователя.
+      const targetId =
+        requestedId ?? persistedCourseId ?? savedCourseId ?? dashboardCourse?.id ?? '';
+
       this.courseId.set(targetId);
       if (targetId && targetId !== this.lastLoadedCourseId) {
         void this.loadCourse(targetId);
@@ -155,6 +162,7 @@ export class JourneyPageComponent {
       const courseMatches = String(course.id) === String(courseId);
       if (this.courseId() === courseId && courseMatches) {
         await this.loadNodes(course);
+        this.persistSelectedCourse(String(course.id));
         this.lastLoadedCourseId = courseId;
       } else {
         this.logger.info(
@@ -228,6 +236,23 @@ export class JourneyPageComponent {
     );
 
     this.nodes.set(nodes);
+  }
+
+  /**
+   * Persists the course opened on the journey map as the active course.
+   *
+   * @param courseId - Course ID to remember across navigation and app reloads.
+   * @remarks
+   * Writes to the local learning session (localStorage) and mirrors the
+   * selection to backend preferences. Both writes are idempotent: the local
+   * session is updated only when the value actually changes, which keeps
+   * dependent effects from re-running.
+   */
+  private persistSelectedCourse(courseId: string): void {
+    if (this.userStore.learningSession().activeCourseId !== courseId) {
+      this.userStore.updateLearningSession({ activeCourseId: courseId });
+    }
+    void this.prefsSync.saveSelectedCourse(courseId);
   }
 
   /**

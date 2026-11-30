@@ -46,7 +46,7 @@ export class CardsCatalogMockHandler {
   async getById(cardId: string): Promise<Card> {
     await this.ensureData();
 
-    const card = this.cards!.find((item) => item.id === cardId);
+    const card = this.findCard(cardId);
     if (!card) {
       throw new Error('Карточка не найдена');
     }
@@ -71,7 +71,8 @@ export class CardsCatalogMockHandler {
    */
   async getIndexEntry(cardId: string): Promise<CardIndexEntry | null> {
     await this.ensureData();
-    return this.index!.find((item) => item.id === cardId) ?? null;
+    const card = this.findCard(cardId);
+    return card ? (this.index!.find((item) => item.id === card.id) ?? null) : null;
   }
 
   async getByIds(cardIds: readonly string[]): Promise<readonly Card[]> {
@@ -79,7 +80,7 @@ export class CardsCatalogMockHandler {
 
     const cards: Card[] = [];
     for (const cardId of cardIds) {
-      const card = this.cards!.find((item) => item.id === cardId);
+      const card = this.findCard(cardId);
       if (card) {
         cards.push(card);
       }
@@ -111,10 +112,11 @@ export class CardsCatalogMockHandler {
    */
   async update(cardId: string, card: Card): Promise<Card> {
     await this.ensureData();
-    if (!this.cards!.some((item) => item.id === cardId)) {
+    const current = this.findCard(cardId);
+    if (!current) {
       throw new Error('Карточка не найдена');
     }
-    this.cardRepository.save(this.cards!.map((item) => (item.id === cardId ? card : item)));
+    this.cardRepository.save(this.cards!.map((item) => (item.id === current.id ? card : item)));
     this.resetCache();
     return card;
   }
@@ -126,8 +128,25 @@ export class CardsCatalogMockHandler {
    */
   async delete(cardId: string): Promise<void> {
     await this.ensureData();
-    this.cardRepository.save(this.cards!.filter((item) => item.id !== cardId));
+    const current = this.findCard(cardId);
+    if (!current) return;
+    this.cardRepository.save(this.cards!.filter((item) => item.id !== current.id));
     this.resetCache();
+  }
+
+  /**
+   * Находит карточку по ID или slug.
+   *
+   * @remarks
+   * Seed v4 генерирует детерминированные ID, а `card.slug` сохраняет прежний
+   * ID карточки. Резолв по slug нужен для совместимости со старыми ссылками,
+   * overlay и тестовыми фикстурами.
+   */
+  private findCard(cardId: string): Card | undefined {
+    return (
+      this.cards!.find((item) => item.id === cardId) ??
+      this.cards!.find((item) => item.slug === cardId)
+    );
   }
 
   private async ensureData(): Promise<void> {

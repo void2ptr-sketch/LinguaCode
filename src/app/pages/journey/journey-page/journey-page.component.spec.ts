@@ -86,6 +86,7 @@ describe('JourneyPageComponent', () => {
   beforeEach(async () => {
     mockDashboardService = {
       course: signal(mockCourse),
+      loading: signal(false),
       reload: vi.fn(),
     };
 
@@ -173,6 +174,9 @@ describe('JourneyPageComponent', () => {
 
     mockPrefsSync = {
       selectedCourseId: signal<string | null>(null),
+      persistedSelectedCourseId: signal<string | null>(null),
+      loading: signal(false),
+      saveSelectedCourse: vi.fn().mockResolvedValue(undefined),
     } as unknown as UserPreferencesSyncService;
 
     await TestBed.configureTestingModule({
@@ -306,6 +310,30 @@ describe('JourneyPageComponent', () => {
     expect(mockCourseSearchService.getById).toHaveBeenCalledWith('course-1');
     expect(component.nodes().length).toBeGreaterThan(0);
     expect(component.nodes()[0]?.courseId).toBe('course-1');
+  });
+
+  it('should persist the loaded course as the selected course', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const saveSpy = (mockPrefsSync as unknown as { saveSelectedCourse: ReturnType<typeof vi.fn> })
+      .saveSelectedCourse;
+    expect(saveSpy).toHaveBeenCalledWith('course-1');
+  });
+
+  it('should prefer the persisted course over the dashboard course without a query param', async () => {
+    (
+      mockPrefsSync as unknown as {
+        persistedSelectedCourseId: { set: (value: string | null) => void };
+      }
+    ).persistedSelectedCourseId.set('course-2');
+    (mockActivatedRoute.queryParams as BehaviorSubject<Record<string, string>>).next({});
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.courseId()).toBe('course-2');
+    expect(mockCourseSearchService.getById).toHaveBeenCalledWith('course-2');
+    expect(component.nodes()[0]?.courseId).toBe('course-2');
   });
 
   it('should load the course from query params when it differs from the dashboard course', async () => {

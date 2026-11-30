@@ -109,6 +109,191 @@ describe('ScenarioEditorFormComponent', () => {
     });
   });
 
+  describe('scenarioOrderInvalid', () => {
+    it('should return true when scenarioOrder is 0', () => {
+      fixture.componentRef.setInput('draft', baseDraft);
+      expect(component.scenarioOrderInvalid()).toBe(true);
+    });
+
+    it('should return true when scenarioOrder is negative', () => {
+      fixture.componentRef.setInput('draft', { ...baseDraft, scenarioOrder: -1 });
+      expect(component.scenarioOrderInvalid()).toBe(true);
+    });
+
+    it('should return false when scenarioOrder is positive', () => {
+      fixture.componentRef.setInput('draft', { ...baseDraft, scenarioOrder: 5 });
+      expect(component.scenarioOrderInvalid()).toBe(false);
+    });
+  });
+
+  describe('onCourseIdChange', () => {
+    it('should emit draftChange with courseId and reset program/lesson', () => {
+      const spy = vi.spyOn(component.draftChange, 'emit');
+      fixture.componentRef.setInput('draft', baseDraft);
+      component.onCourseIdChange('course-1');
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          courseId: 'course-1',
+          programId: undefined,
+          lessonId: undefined,
+        }),
+      );
+    });
+
+    it('should set courseId to undefined when null', () => {
+      const spy = vi.spyOn(component.draftChange, 'emit');
+      fixture.componentRef.setInput('draft', baseDraft);
+      component.onCourseIdChange(null);
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          courseId: undefined,
+          programId: undefined,
+          lessonId: undefined,
+        }),
+      );
+    });
+  });
+
+  describe('onProgramIdChange', () => {
+    it('should emit draftChange with programId and reset lesson', () => {
+      const spy = vi.spyOn(component.draftChange, 'emit');
+      fixture.componentRef.setInput('draft', baseDraft);
+      component.onProgramIdChange('prog-1');
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          programId: 'prog-1',
+          lessonId: undefined,
+        }),
+      );
+    });
+
+    it('should set programId to undefined when null', () => {
+      const spy = vi.spyOn(component.draftChange, 'emit');
+      fixture.componentRef.setInput('draft', baseDraft);
+      component.onProgramIdChange(null);
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          programId: undefined,
+          lessonId: undefined,
+        }),
+      );
+    });
+  });
+
+  describe('onLessonIdChange', () => {
+    it('should emit draftChange with lessonId', () => {
+      const spy = vi.spyOn(component.draftChange, 'emit');
+      fixture.componentRef.setInput('draft', baseDraft);
+      component.onLessonIdChange('lesson-1');
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          lessonId: 'lesson-1',
+        }),
+      );
+    });
+
+    it('should set lessonId to undefined when null', () => {
+      const spy = vi.spyOn(component.draftChange, 'emit');
+      fixture.componentRef.setInput('draft', baseDraft);
+      component.onLessonIdChange(null);
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          lessonId: undefined,
+        }),
+      );
+    });
+  });
+
+  describe('onLanguagePairChange', () => {
+    it('should emit draftChange with languagePairId', () => {
+      const spy = vi.spyOn(component.draftChange, 'emit');
+      fixture.componentRef.setInput('draft', baseDraft);
+      component.onLanguagePairChange(42);
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          languagePairId: 42,
+        }),
+      );
+    });
+
+    it('should set languagePairId to undefined when null', () => {
+      const spy = vi.spyOn(component.draftChange, 'emit');
+      fixture.componentRef.setInput('draft', baseDraft);
+      component.onLanguagePairChange(null);
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          languagePairId: undefined,
+        }),
+      );
+    });
+  });
+
+  describe('onHierarchyChange', () => {
+    it('should emit draftChange with hierarchy values', () => {
+      const spy = vi.spyOn(component.draftChange, 'emit');
+      fixture.componentRef.setInput('draft', baseDraft);
+      component.onHierarchyChange({
+        languagePairId: 1,
+        courseId: 'c1',
+        programId: 'p1',
+        lessonId: 'l1',
+      });
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          languagePairId: 1,
+          courseId: 'c1',
+          programId: 'p1',
+          lessonId: 'l1',
+        }),
+      );
+    });
+  });
+
+  describe('onRequiredTierChange', () => {
+    it('should emit draftChange with requiredTier', () => {
+      const spy = vi.spyOn(component.draftChange, 'emit');
+      fixture.componentRef.setInput('draft', baseDraft);
+      component.onRequiredTierChange('PREMIUM');
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          requiredTier: 'PREMIUM',
+        }),
+      );
+    });
+
+    it('should set requiredTier to undefined when null', () => {
+      const spy = vi.spyOn(component.draftChange, 'emit');
+      fixture.componentRef.setInput('draft', baseDraft);
+      component.onRequiredTierChange(null);
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          requiredTier: undefined,
+        }),
+      );
+    });
+  });
+
+  describe('updateAuthoringIdea', () => {
+    it('should emit draftChange with updated authoringIdea', () => {
+      const spy = vi.spyOn(component.draftChange, 'emit');
+      fixture.componentRef.setInput('draft', baseDraft);
+      component.updateAuthoringIdea('New idea');
+      expect(spy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          authoringIdea: 'New idea',
+        }),
+      );
+    });
+  });
+
+  describe('onActionRequested', () => {
+    it('should emit actionRequested with the event', () => {
+      const spy = vi.spyOn(component.actionRequested, 'emit');
+      component.onActionRequested({ action: 'pdf-without-hints', entityKind: 'course' });
+      expect(spy).toHaveBeenCalledWith({ action: 'pdf-without-hints', entityKind: 'course' });
+    });
+  });
+
   describe('tier labels', () => {
     it('should have Russian tier labels', () => {
       expect(component.tierLabels['FREE']).toBe('Бесплатный');
@@ -128,6 +313,7 @@ describe('ScenarioEditorFormComponent', () => {
       const root = fixture.nativeElement;
       const text = root.textContent?.toLowerCase() || '';
       expect(text).toContain('основное');
+      expect(text).toContain('идея сценария');
       expect(text).toContain('размещение');
       expect(text).toContain('публикация');
     });

@@ -483,21 +483,25 @@ describe('CardFormComponent', () => {
   });
 
   describe('tabs', () => {
-    it('should expose the five semantic tabs in order', () => {
+    it('should expose the seven semantic tabs in order', () => {
       fixture.componentRef.setInput('draft', createDraft('select'));
       expect(component.tabs().map((tab) => tab.label)).toEqual([
         'Содержание',
         'Ответы',
+        'Идея карточки',
         'Оформление',
         'Размещение',
         'Публикация',
+        'Экспорт',
       ]);
       expect(component.tabs().map((tab) => tab.id)).toEqual([
         'content',
         'answers',
+        'idea',
         'appearance',
         'placement',
         'publishing',
+        'export',
       ]);
     });
 
@@ -510,7 +514,15 @@ describe('CardFormComponent', () => {
             .tabs()
             .filter((tab) => tab.visible)
             .map((tab) => tab.label),
-        ).toEqual(['Содержание', 'Ответы', 'Оформление', 'Размещение', 'Публикация']);
+        ).toEqual([
+          'Содержание',
+          'Ответы',
+          'Идея карточки',
+          'Оформление',
+          'Размещение',
+          'Публикация',
+          'Экспорт',
+        ]);
       },
     );
 
@@ -519,7 +531,7 @@ describe('CardFormComponent', () => {
       expect(component.tabs().find((tab) => tab.id === 'answers')?.visible).toBe(false);
     });
 
-    it('should show only content, answers, and placement in basic mode', () => {
+    it('should show content, answers, idea, and placement in basic mode', () => {
       fixture.componentRef.setInput('draft', createDraft('select'));
       fixture.componentRef.setInput('uxMode', 'basic');
       expect(
@@ -527,7 +539,7 @@ describe('CardFormComponent', () => {
           .tabs()
           .filter((tab) => tab.visible)
           .map((tab) => tab.id),
-      ).toEqual(['content', 'answers', 'placement']);
+      ).toEqual(['content', 'answers', 'idea', 'placement']);
     });
 
     it('should keep placement visible in basic mode without hierarchy context', () => {
@@ -536,7 +548,7 @@ describe('CardFormComponent', () => {
       expect(component.tabs().find((tab) => tab.id === 'placement')?.visible).toBe(true);
     });
 
-    it('should show all five tabs in advanced mode', () => {
+    it('should show all tabs in advanced mode', () => {
       fixture.componentRef.setInput('draft', createDraft('select'));
       fixture.componentRef.setInput('uxMode', 'advanced');
       expect(
@@ -544,7 +556,7 @@ describe('CardFormComponent', () => {
           .tabs()
           .filter((tab) => tab.visible)
           .map((tab) => tab.id),
-      ).toEqual(['content', 'answers', 'appearance', 'placement', 'publishing']);
+      ).toEqual(['content', 'answers', 'idea', 'appearance', 'placement', 'publishing', 'export']);
     });
 
     it('should badge the content tab when title and prompt are missing', () => {

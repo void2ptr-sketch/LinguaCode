@@ -1,7 +1,7 @@
 /**
  * import-course-bundle.mjs
  *
- * Импортирует CourseBundle v1/v2 (JSON) в seed-файлы репозитория.
+ * Импортирует CourseBundle v1/v2/v4 (JSON) в seed-файлы репозитория.
  *
  * Использование:
  *   node scripts/import-course-bundle.mjs --bundle ./path/to/course.linguacode-course.json --slug my-course
@@ -14,15 +14,25 @@
  * Поддерживаемые форматы:
  *   v1 — flat format (courses[], lessons[], scenarios[], cards[])
  *   v2 — nested format с обёртками (course, programs[{ program, lessons[{ lesson, scenarios[{ scenario, cards }] }] }])
+ *   v4 — ID-less nested format (course.programs[].lessons[].scenarios[].cards[]),
+ *        seed-ID генерируются детерминированно из slug/naturalKey + ref.
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..', '..');
-const dataDir = join(root, 'public/data');
+// Позволяет тестам писать seed во временную директорию.
+const dataDir = process.env.LINGUACODE_DATA_DIR
+  ? resolve(process.env.LINGUACODE_DATA_DIR)
+  : join(root, 'public/data');
+
+/** Грамматика file-local ref из контракта v4. */
+const REF_RE = /^[A-Za-z0-9][A-Za-z0-9._~-]*(\/[A-Za-z0-9][A-Za-z0-9._~-]*)*$/;
+/** Запрещённые ID-подобные ключи. */
+const ID_FIELD_RE = /^id$|Id$/;
 
 // ─── Парсинг аргументов ───────────────────────────────────────────────────────
 
@@ -43,21 +53,163 @@ function parseArgs() {
   return opts;
 }
 
+// ─── Детерминированные seed-ID для v4 ────────────────────────────────────────
+
+/** Приводит произвольную строку к безопасной части ID. */
+function idPart(value, fallback) {
+  const normalized = String(value ?? '')
+    .trim()
+    .replace(/[^A-Za-z0-9._~-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return normalized.length > 0 ? normalized : fallback;
+}
+
+/** Короткий стабильный хэш (FNV-1a) для fallback-ключей. */
+function shortHash(value) {
+  let hash = 2166136261;
+  const str = String(value ?? '');
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+/**
+ * Базовый ключ курса для v4.
+ *
+ * @remarks
+ * Приоритет: `course.slug` → `course.naturalKey` → `--slug` → хэш `exportedAt`.
+ * ID из файла не используется.
+ */
+function v4CourseBase(data, opts = {}) {
+  const course = data.course ?? {};
+  const candidate =
+    course.slug ||
+    course.naturalKey ||
+    opts.slug ||
+    `bundle-${shortHash(data.exportedAt ?? '')}`;
+  return idPart(candidate, `bundle-${shortHash(data.exportedAt ?? '')}`);
+}
+
+/** Детерминированный seed-ID узла: `<base>-<ref с '/' → '-'>`. */
+function v4RefId(base, ref) {
+  return `${base}-${idPart(ref, 'node')}`;
+}
+
+/** Возвращает ref узла или fallback, вычисленный из позиции. */
+function nodeRef(node, fallback) {
+  return typeof node?.ref === 'string' && node.ref.length > 0 ? node.ref : fallback;
+}
+
+/**
+ * Собирает все ref v4-дерева (включая `detachedCards`).
+ *
+ * @returns {{ list: { ref: string, path: string, node: object }[], map: Map<string, object> }}
+ */
+function collectV4Refs(data) {
+  const list = [];
+  const map = new Map();
+
+  const add = (node, fallback, path) => {
+    const ref = nodeRef(node, fallback);
+    list.push({ ref, path, node });
+    if (!map.has(ref)) map.set(ref, node);
+    return ref;
+  };
+
+  const course = data.course ?? {};
+  const courseRef = add(course, 'c0', 'course');
+
+  for (const [pi, program] of (course.programs ?? []).entries()) {
+    const programRef = add(program, `p${pi}`, `course.programs[${pi}]`);
+
+    for (const [li, lesson] of (program.lessons ?? []).entries()) {
+      const lessonRef = add(
+        lesson,
+        `${programRef}/l${li}`,
+        `course.programs[${pi}].lessons[${li}]`,
+      );
+
+      for (const [si, scenario] of (lesson.scenarios ?? []).entries()) {
+        const scenarioRef = add(
+          scenario,
+          `${lessonRef}/s${si}`,
+          `course.programs[${pi}].lessons[${li}].scenarios[${si}]`,
+        );
+
+        for (const [ci, card] of (scenario.cards ?? []).entries()) {
+          add(
+            card,
+            `${scenarioRef}/c${ci}`,
+            `course.programs[${pi}].lessons[${li}].scenarios[${si}].cards[${ci}]`,
+          );
+        }
+      }
+    }
+  }
+
+  const scenarioEntry = [...(data.scope?.path ?? [])]
+    .reverse()
+    .find((entry) => entry?.kind === 'scenario');
+  const detachedBase = scenarioEntry?.ref ?? data.scope?.ref ?? courseRef;
+  for (const [di, card] of (data.detachedCards ?? []).entries()) {
+    add(card, `${detachedBase}/d${di}`, `detachedCards[${di}]`);
+  }
+
+  return { list, map };
+}
+
+/** Собирает детерминированные seed-ID v4 (для проверки коллизий). */
+function collectV4SeedIds(data, opts = {}) {
+  const base = v4CourseBase(data, opts);
+  const ids = {
+    courses: new Set([base]),
+    lessons: new Set(),
+    scenarios: new Set(),
+    cards: new Set(),
+  };
+
+  const { list } = collectV4Refs(data);
+  for (const entry of list) {
+    if (entry.path === 'course') continue;
+    if (entry.path.startsWith('detachedCards')) {
+      ids.cards.add(v4RefId(base, entry.ref));
+    } else if (entry.path.includes('.lessons[') && !entry.path.includes('.scenarios[')) {
+      ids.lessons.add(v4RefId(base, entry.ref));
+    } else if (entry.path.includes('.scenarios[') && !entry.path.includes('.cards[')) {
+      ids.scenarios.add(v4RefId(base, entry.ref));
+    } else if (entry.path.includes('.cards[')) {
+      ids.cards.add(v4RefId(base, entry.ref));
+    }
+  }
+
+  return ids;
+}
+
 // ─── Валидация CourseBundle ───────────────────────────────────────────────────
 
 function validateBundle(data) {
-  const errors = [];
-
   if (!data || typeof data !== 'object') {
-    return { valid: false, errors: ['Файл не содержит JSON-объект'] };
+    return { valid: false, errors: ['Файл не содержит JSON-объект'], warnings: [] };
   }
 
   const version = data.formatVersion;
 
-  if (version !== 1 && version !== 2) {
-    errors.push(`Неподдерживаемая версия формата: ${version}. Ожидается: 1 или 2`);
-    return { valid: false, errors };
+  if (version === 4) {
+    return validateV4Bundle(data);
   }
+
+  if (version !== 1 && version !== 2) {
+    return {
+      valid: false,
+      errors: [`Неподдерживаемая версия формата: ${version}. Ожидается: 1, 2 или 4`],
+      warnings: [],
+    };
+  }
+
+  const errors = [];
+  const warnings = [];
 
   if (version === 2) {
     // v2 validation
@@ -102,10 +254,14 @@ function validateBundle(data) {
               for (let k = 0; k < lb.scenarios.length; k++) {
                 const sb = lb.scenarios[k];
                 if (!sb.scenario || typeof sb.scenario.id !== 'string') {
-                  errors.push(`programs[${i}].lessons[${j}].scenarios[${k}].scenario.id должен быть строкой`);
+                  errors.push(
+                    `programs[${i}].lessons[${j}].scenarios[${k}].scenario.id должен быть строкой`,
+                  );
                 }
                 if (!Array.isArray(sb.cards)) {
-                  errors.push(`programs[${i}].lessons[${j}].scenarios[${k}].cards должен быть массивом`);
+                  errors.push(
+                    `programs[${i}].lessons[${j}].scenarios[${k}].cards должен быть массивом`,
+                  );
                 }
               }
             }
@@ -131,21 +287,182 @@ function validateBundle(data) {
       errors.push('Отсутствует cards');
     }
 
-    // cardIndexMeta устарел — метаданные теперь в карточках (card.meta)
-    // (если есть — используем как fallback при импорте, но не храним отдельно)
-
     if (data.course?.courses?.length !== 1) {
-      errors.push(`Пакет должен содержать ровно 1 курс, найдено: ${data.course?.courses?.length ?? 0}`);
+      errors.push(
+        `Пакет должен содержать ровно 1 курс, найдено: ${data.course?.courses?.length ?? 0}`,
+      );
     }
   }
 
-  return { valid: errors.length === 0, errors };
+  return { valid: errors.length === 0, errors, warnings };
+}
+
+/** Рекурсивно ищет ID-подобные ключи (контракт v4). */
+function collectIdFields(value, path, errors) {
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => collectIdFields(item, `${path}[${index}]`, errors));
+    return;
+  }
+  if (!value || typeof value !== 'object') return;
+
+  for (const [key, child] of Object.entries(value)) {
+    const childPath = path.length > 0 ? `${path}.${key}` : key;
+    if (ID_FIELD_RE.test(key)) {
+      errors.push(`V4_ID_FIELD: ${childPath}`);
+      continue;
+    }
+    collectIdFields(child, childPath, errors);
+  }
+}
+
+/** Валидирует ID-less CourseBundle v4. */
+function validateV4Bundle(data) {
+  const errors = [];
+  const warnings = [];
+
+  if (!data.exportedAt) {
+    errors.push('Отсутствует дата экспорта (exportedAt)');
+  }
+
+  if (!data.course || typeof data.course !== 'object') {
+    errors.push('Отсутствует course');
+    return { valid: false, errors, warnings };
+  }
+
+  if (!data.scope || typeof data.scope !== 'object') {
+    errors.push('Отсутствует scope');
+  }
+  if (!data.root || typeof data.root !== 'object') {
+    errors.push('Отсутствует root');
+  }
+
+  collectIdFields(data, '', errors);
+
+  const { list, map } = collectV4Refs(data);
+
+  for (const entry of list) {
+    if (!REF_RE.test(entry.ref) || entry.ref.length > 256) {
+      errors.push(`V4_INVALID_REF: ${entry.path} → «${entry.ref}»`);
+    }
+  }
+
+  const seenRefs = new Map();
+  for (const entry of list) {
+    if (seenRefs.has(entry.ref)) {
+      errors.push(
+        `V4_DUPLICATE_REF: «${entry.ref}» (${seenRefs.get(entry.ref)} и ${entry.path})`,
+      );
+    } else {
+      seenRefs.set(entry.ref, entry.path);
+    }
+  }
+
+  const externalPrereqs = new Set(
+    (data.externalReferences ?? [])
+      .filter(
+        (ref) =>
+          ref?.relation === 'prerequisiteProgram' || ref?.relation === 'prerequisiteLesson',
+      )
+      .map((ref) => `${ref.relation}:${ref.fromRef}`),
+  );
+
+  const checkPrerequisites = (nodes, relation, pathPrefix) => {
+    nodes.forEach((node, index) => {
+      const refs = Array.isArray(node?.prerequisiteRefs) ? node.prerequisiteRefs : [];
+      const nodeRefValue = nodeRef(node, `${pathPrefix}/${index}`);
+      for (const prerequisiteRef of refs) {
+        if (map.has(prerequisiteRef)) continue;
+        if (externalPrereqs.has(`${relation}:${nodeRefValue}`)) continue;
+        errors.push(
+          `V4_DANGLING_REF: «${prerequisiteRef}» из ${pathPrefix}[${index}] (${nodeRefValue})`,
+        );
+      }
+    });
+  };
+
+  for (const [pi, program] of (data.course.programs ?? []).entries()) {
+    checkPrerequisites([program], 'prerequisiteProgram', `course.programs`);
+    for (const [li, lesson] of (program.lessons ?? []).entries()) {
+      checkPrerequisites(
+        [lesson],
+        'prerequisiteLesson',
+        `course.programs[${pi}].lessons`,
+      );
+
+      for (const [si, scenario] of (lesson.scenarios ?? []).entries()) {
+        const source = scenario?.cardSource;
+        const scenarioPath = `course.programs[${pi}].lessons[${li}].scenarios[${si}]`;
+        if (!source || typeof source !== 'object') {
+          errors.push(`V4_INVALID_CRITERIA: ${scenarioPath} — отсутствует cardSource`);
+          continue;
+        }
+        if (source.mode === 'snapshot' && !source.frozenAt) {
+          errors.push(`V4_INVALID_SNAPSHOT: ${scenarioPath} — snapshot без frozenAt`);
+        }
+        if (source.mode === 'criteria' && source.resolvable !== false) {
+          errors.push(`V4_INVALID_CRITERIA: ${scenarioPath} — criteria.resolvable !== false`);
+        }
+        if (!['fixed', 'snapshot', 'criteria'].includes(source.mode)) {
+          errors.push(`V4_INVALID_CRITERIA: ${scenarioPath} — неизвестный mode «${source.mode}»`);
+        }
+      }
+    }
+  }
+
+  if (data.scope && data.root) {
+    if (data.scope.kind !== data.root.kind || data.scope.ref !== data.root.ref) {
+      errors.push(
+        `V4_SCOPE_MISMATCH: scope ${data.scope.kind}:${data.scope.ref} ≠ root ${data.root.kind}:${data.root.ref}`,
+      );
+    }
+    const path = data.scope.path;
+    if (!Array.isArray(path) || path.length === 0) {
+      errors.push('V4_SCOPE_MISMATCH: scope.path должен быть непустым массивом');
+    } else {
+      const last = path[path.length - 1];
+      if (last.kind !== data.root.kind || last.ref !== data.root.ref) {
+        errors.push('V4_SCOPE_MISMATCH: последний элемент scope.path не совпадает с root');
+      }
+      const ancestors = Array.isArray(data.scope.ancestors) ? data.scope.ancestors : [];
+      const expectedAncestors = path.slice(0, -1);
+      if (JSON.stringify(ancestors) !== JSON.stringify(expectedAncestors)) {
+        errors.push('V4_SCOPE_MISMATCH: scope.ancestors !== scope.path.slice(0, -1)');
+      }
+    }
+  }
+
+  return { valid: errors.length === 0, errors, warnings };
 }
 
 // ─── Проверка коллизий id ─────────────────────────────────────────────────────
 
-function checkCollisions(data, existingIds) {
+function checkCollisions(data, existingIds, opts = {}) {
   const collisions = [];
+
+  if (data.formatVersion === 4) {
+    const ids = collectV4SeedIds(data, opts);
+    for (const id of ids.courses) {
+      if (existingIds.courses.has(id)) {
+        collisions.push(`Курс с id «${id}» уже существует в seed`);
+      }
+    }
+    for (const id of ids.lessons) {
+      if (existingIds.lessons.has(id)) {
+        collisions.push(`Урок с id «${id}» уже существует в seed`);
+      }
+    }
+    for (const id of ids.scenarios) {
+      if (existingIds.scenarios.has(id)) {
+        collisions.push(`Сценарий с id «${id}» уже существует в seed`);
+      }
+    }
+    for (const id of ids.cards) {
+      if (existingIds.cards.has(id)) {
+        collisions.push(`Карточка с id «${id}» уже существует в seed`);
+      }
+    }
+    return collisions;
+  }
 
   if (data.formatVersion === 2) {
     // v2: extract IDs from nested structure
@@ -240,7 +557,7 @@ function loadExistingIds() {
         for (const course of fixture.courses ?? []) ids.courses.add(course.id);
         for (const lesson of fixture.lessons ?? []) ids.lessons.add(lesson.id);
 
-        // v2 nested format: { id, programs: [{ lessons: [{ scenarios: [{ cards }] }] }] }
+        // v2/v4 nested seed format: { id, programs: [{ lessons: [{ scenarios: [{ cards }] }] }] }
         if (fixture.programs && Array.isArray(fixture.programs)) {
           ids.courses.add(fixture.id);
           for (const program of fixture.programs) {
@@ -255,21 +572,27 @@ function loadExistingIds() {
             }
           }
         }
-      } catch { /* файл может отсутствовать */ }
+      } catch {
+        /* файл может отсутствовать */
+      }
     }
 
     for (const file of manifest.scenarioFiles) {
       try {
         const fixture = JSON.parse(readFileSync(join(dataDir, file.replace(/^\/$/, '')), 'utf8'));
         for (const scenario of fixture.scenarios ?? []) ids.scenarios.add(scenario.id);
-      } catch { /* файл может отсутствовать */ }
+      } catch {
+        /* файл может отсутствовать */
+      }
     }
 
     for (const file of manifest.cardFiles) {
       try {
         const fixture = JSON.parse(readFileSync(join(dataDir, file.replace(/^\/$/, '')), 'utf8'));
         for (const card of fixture.cards ?? []) ids.cards.add(card.id);
-      } catch { /* файл может отсутствовать */ }
+      } catch {
+        /* файл может отсутствовать */
+      }
     }
   } catch {
     // manifest может отсутствовать при первом запуске
@@ -280,7 +603,10 @@ function loadExistingIds() {
 
 // ─── Нормализация для seed ────────────────────────────────────────────────────
 
-function normalizeForSeed(data) {
+function normalizeForSeed(data, opts = {}) {
+  if (data.formatVersion === 4) {
+    return normalizeV4ForSeed(data, opts);
+  }
   if (data.formatVersion === 2) {
     return normalizeV2ForSeed(data);
   }
@@ -311,7 +637,6 @@ function normalizeV1ForSeed(data) {
 
   const cards = data.cards.map((card) => {
     const cardMeta = card.meta ?? {};
-    // cardIndexMeta из внешнего источника не используется
     if (data.cardIndexMeta && data.cardIndexMeta[card.id]) {
       return {
         ...card,
@@ -327,25 +652,17 @@ function normalizeV1ForSeed(data) {
 
 /**
  * Трансформирует v2 CourseBundle в flat seed-формат.
- *
- * Распаковывает вложенную структуру:
- *   programs[{ program, lessons[{ lesson, scenarios[{ scenario, cards }] }] }]
- * в flat массивы: courses[], programs[], lessons[], scenarios[], cards[]
  */
 function normalizeV2ForSeed(data) {
   const now = new Date().toISOString();
 
-  // Извлекаем course из обёртки
   const course = {
     ...data.course,
     authorId: 'system',
     published: true,
     updatedAt: now,
-    // В seed-формате v1 используется courses[] и lessons[], а не programIds
-    // Для nested seed-формата (который мы пишем) создаём CoursesNestedFixture
   };
 
-  // Формируем nested структуру для seed
   const programs = [];
   const lessons = [];
   const scenarios = [];
@@ -355,7 +672,7 @@ function normalizeV2ForSeed(data) {
     const program = {
       ...pb.program,
       order: pb.order,
-      lessons: [], // заполним ниже
+      lessons: [],
     };
     programs.push(program);
 
@@ -363,7 +680,7 @@ function normalizeV2ForSeed(data) {
       const lesson = {
         ...lb.lesson,
         order: lb.order,
-        scenarios: [], // заполним ниже
+        scenarios: [],
       };
       lessons.push(lesson);
       program.lessons.push(lesson);
@@ -372,7 +689,7 @@ function normalizeV2ForSeed(data) {
         const scenario = {
           ...sb.scenario,
           order: sb.order,
-          cards: [], // заполним ниже
+          cards: [],
           _cardIds: sb.cards.map((c) => c.card.id),
         };
         scenarios.push(scenario);
@@ -401,6 +718,280 @@ function normalizeV2ForSeed(data) {
   };
 }
 
+/** Нормализует языковую пару v4 к `{ known, learning }`. */
+function normalizeV4LanguagePair(value) {
+  const source = value && typeof value === 'object' ? value : {};
+  return {
+    known: source.known ?? source.source ?? 'ru',
+    learning: source.learning ?? source.target ?? 'en',
+  };
+}
+
+/** Санитизирует критерии v4 (переносимые фильтры). */
+function sanitizeV4Criteria(value) {
+  const source = value && typeof value === 'object' ? value : {};
+  const result = {};
+  for (const key of [
+    'query',
+    'knownLanguage',
+    'learningLanguage',
+    'difficulty',
+    'kinds',
+    'tags',
+    'published',
+  ]) {
+    if (source[key] !== undefined) result[key] = source[key];
+  }
+  return result;
+}
+
+/** Строит seed-совместимый `cardSource` из v4-определения и ID контекста. */
+function buildV4CardSource(source, cardIds, context) {
+  const mode = source?.mode;
+
+  if (mode === 'criteria') {
+    return {
+      mode: 'criteria',
+      criteria: { ...sanitizeV4Criteria(source.criteria), ...context },
+      ...(source.limit !== undefined ? { limit: source.limit } : {}),
+      ...(source.sort !== undefined ? { sort: source.sort } : {}),
+      ...(source.seed !== undefined ? { seed: source.seed } : {}),
+    };
+  }
+
+  if (mode === 'snapshot') {
+    return {
+      mode: 'snapshot',
+      cardIds,
+      criteria: { ...sanitizeV4Criteria(source.criteria), ...context },
+      ...(source.limit !== undefined ? { limit: source.limit } : {}),
+      frozenAt: source.frozenAt,
+    };
+  }
+
+  return { mode: 'fixed', cardIds };
+}
+
+/** Строит seed-карточку из v4-узла. */
+function buildV4SeedCard(node, id, parents, now) {
+  const { ref, naturalKey, placeholder, order, meta, ...rest } = node ?? {};
+  const cardMeta = { ...(meta && typeof meta === 'object' ? meta : {}) };
+  if (cardMeta.pinyin === undefined) cardMeta.pinyin = null;
+  if (cardMeta.tones === undefined) cardMeta.tones = null;
+
+  return {
+    ...rest,
+    id,
+    ...parents,
+    meta: cardMeta,
+    updatedAt: rest.updatedAt ?? now,
+  };
+}
+
+/**
+ * Трансформирует v4 CourseBundle в nested seed-формат.
+ *
+ * @remarks
+ * ID генерируются детерминированно из `<base>-<ref>`; ID из файла
+ * (`course.id`, `programId`, `cardIds`, ...) не используются. `ref` —
+ * file-local и в seed не сохраняется.
+ */
+function normalizeV4ForSeed(data, opts = {}) {
+  const now = new Date().toISOString();
+  const base = v4CourseBase(data, opts);
+  const refToId = new Map();
+
+  const courseId = base;
+  const programs = [];
+  const lessons = [];
+  const scenarios = [];
+  const cards = [];
+
+  const courseNode = data.course ?? {};
+  const languagePair = normalizeV4LanguagePair(courseNode.languagePair);
+
+  const course = {
+    id: courseId,
+    title: courseNode.title ?? 'Без названия',
+    description: courseNode.description ?? '',
+    ...(courseNode.slug !== undefined ? { slug: courseNode.slug } : {}),
+    languagePair,
+    ...(courseNode.practiceSettings !== undefined
+      ? { practiceSettings: courseNode.practiceSettings }
+      : {}),
+    published: courseNode.published ?? false,
+    ...(courseNode.order !== undefined ? { order: courseNode.order } : {}),
+    ...(courseNode.authoring !== undefined ? { authoring: courseNode.authoring } : {}),
+    authorId: 'system',
+    updatedAt: courseNode.updatedAt ?? now,
+    programIds: [],
+  };
+
+  const programEntries = [];
+  const lessonEntries = [];
+
+  for (const [pi, programNode] of (courseNode.programs ?? []).entries()) {
+    const programRef = nodeRef(programNode, `p${pi}`);
+    const programId = v4RefId(base, programRef);
+    refToId.set(programRef, programId);
+
+    const program = {
+      id: programId,
+      title: programNode.title ?? '',
+      description: programNode.description ?? '',
+      courseId,
+      order: pi,
+      published: programNode.published,
+      ...(programNode.requiredTier !== undefined
+        ? { requiredTier: programNode.requiredTier }
+        : {}),
+      ...(programNode.authoringIdea !== undefined
+        ? { authoringIdea: programNode.authoringIdea }
+        : {}),
+      ...(programNode.ideaUpdatedAt !== undefined
+        ? { ideaUpdatedAt: programNode.ideaUpdatedAt }
+        : {}),
+      updatedAt: programNode.updatedAt ?? now,
+      lessonIds: [],
+      prerequisiteProgramIds: [],
+      lessons: [],
+    };
+    programs.push(program);
+    programEntries.push({ ref: programRef, node: programNode, program });
+
+    for (const [li, lessonNode] of (programNode.lessons ?? []).entries()) {
+      const lessonRef = nodeRef(lessonNode, `${programRef}/l${li}`);
+      const lessonId = v4RefId(base, lessonRef);
+      refToId.set(lessonRef, lessonId);
+
+      const lesson = {
+        id: lessonId,
+        title: lessonNode.title ?? '',
+        description: lessonNode.description ?? '',
+        programId,
+        courseId,
+        order: li,
+        published: lessonNode.published,
+        ...(lessonNode.requiredTier !== undefined
+          ? { requiredTier: lessonNode.requiredTier }
+          : {}),
+        updatedAt: lessonNode.updatedAt ?? now,
+        scenarioIds: [],
+        prerequisiteLessonIds: [],
+        scenarios: [],
+      };
+      lessons.push(lesson);
+      lessonEntries.push({ ref: lessonRef, node: lessonNode, lesson });
+      program.lessons.push(lesson);
+      program.lessonIds.push(lessonId);
+
+      for (const [si, scenarioNode] of (lessonNode.scenarios ?? []).entries()) {
+        const scenarioRef = nodeRef(scenarioNode, `${lessonRef}/s${si}`);
+        const scenarioId = v4RefId(base, scenarioRef);
+        refToId.set(scenarioRef, scenarioId);
+
+        const cardIds = [];
+        const scenarioCards = [];
+
+        for (const [ci, cardNode] of (scenarioNode.cards ?? []).entries()) {
+          const cardRef = nodeRef(cardNode, `${scenarioRef}/c${ci}`);
+          const cardId = v4RefId(base, cardRef);
+          refToId.set(cardRef, cardId);
+
+          const card = buildV4SeedCard(
+            cardNode,
+            cardId,
+            { courseId, programId, lessonId: lessonId, scenarioId },
+            now,
+          );
+          cards.push(card);
+          scenarioCards.push(card);
+          cardIds.push(cardId);
+        }
+
+        const context = { courseId, programId, lessonId, scenarioId };
+        const scenario = {
+          id: scenarioId,
+          title: scenarioNode.title ?? '',
+          description: scenarioNode.description ?? '',
+          lessonId,
+          programId,
+          courseId,
+          order: si,
+          published: scenarioNode.published ?? false,
+          ...(scenarioNode.requiredTier !== undefined
+            ? { requiredTier: scenarioNode.requiredTier }
+            : {}),
+          updatedAt: scenarioNode.updatedAt ?? now,
+          languagePair,
+          cardSource: buildV4CardSource(scenarioNode.cardSource, cardIds, context),
+          cards: scenarioCards,
+        };
+        scenarios.push(scenario);
+        lesson.scenarios.push(scenario);
+        lesson.scenarioIds.push(scenarioId);
+      }
+    }
+  }
+
+  // Detached cards (card-root под criteria-сценарием) — вкладываются в
+  // сценарий из scope.path; criteria не получает cardIds.
+  if (Array.isArray(data.detachedCards) && data.detachedCards.length > 0) {
+    const scenarioEntry = [...(data.scope?.path ?? [])]
+      .reverse()
+      .find((entry) => entry?.kind === 'scenario');
+    const scenarioRef = scenarioEntry?.ref;
+    const scenarioId = scenarioRef ? refToId.get(scenarioRef) : undefined;
+    const scenario = scenarios.find((item) => item.id === scenarioId);
+
+    if (scenario) {
+      for (const [di, cardNode] of data.detachedCards.entries()) {
+        const cardRef = nodeRef(cardNode, `${scenarioRef}/d${di}`);
+        const cardId = v4RefId(base, cardRef);
+        refToId.set(cardRef, cardId);
+
+        const card = buildV4SeedCard(
+          cardNode,
+          cardId,
+          {
+            courseId,
+            programId: scenario.programId,
+            lessonId: scenario.lessonId,
+            scenarioId: scenario.id,
+          },
+          now,
+        );
+        cards.push(card);
+        scenario.cards.push(card);
+      }
+    }
+  }
+
+  // Проход 2: prerequisites по ref.
+  for (const { node, program } of programEntries) {
+    program.prerequisiteProgramIds = (node.prerequisiteRefs ?? [])
+      .map((ref) => refToId.get(ref))
+      .filter((id) => id !== undefined);
+  }
+
+  for (const { node, lesson } of lessonEntries) {
+    lesson.prerequisiteLessonIds = (node.prerequisiteRefs ?? [])
+      .map((ref) => refToId.get(ref))
+      .filter((id) => id !== undefined);
+  }
+
+  course.programIds = programs.map((program) => program.id);
+
+  return {
+    formatVersion: 4,
+    course: { ...course, programs },
+    programs,
+    lessons,
+    scenarios,
+    cards,
+  };
+}
+
 // ─── Запись файлов ────────────────────────────────────────────────────────────
 
 function writeJson(relativePath, payload) {
@@ -411,8 +1002,8 @@ function writeJson(relativePath, payload) {
 }
 
 function writeSeedFiles(slug, normalized) {
-  // Для v2 пишем nested format (как в seed-файлах)
-  if (normalized.formatVersion === 2) {
+  // Для v2/v4 пишем nested format (как в seed-файлах)
+  if (normalized.formatVersion === 2 || normalized.formatVersion === 4) {
     const courseFile = `courses/${slug}.json`;
     const nestedFixture = {
       id: normalized.course.id,
@@ -455,7 +1046,7 @@ function updateManifest(files) {
 
   const addUnique = (arr, item) => (arr.includes(item) ? arr : [...arr, item]);
 
-  // Для v2 (nested format) — только courseFile
+  // Для v2/v4 (nested format) — только courseFile
   if (files.courseFile) {
     manifest.courseFiles = addUnique(manifest.courseFiles, `/${files.courseFile}`);
   }
@@ -504,6 +1095,9 @@ function main() {
 
   // 3. Валидация
   const validation = validateBundle(data);
+  for (const warning of validation.warnings ?? []) {
+    console.warn(`  ⚠ ${warning}`);
+  }
   if (!validation.valid) {
     console.error('Ошибки валидации пакета:');
     for (const error of validation.errors) {
@@ -514,7 +1108,7 @@ function main() {
 
   // 4. Проверка коллизий
   const existingIds = loadExistingIds();
-  const collisions = checkCollisions(data, existingIds);
+  const collisions = checkCollisions(data, existingIds, opts);
 
   if (collisions.length > 0) {
     if (opts.replace) {
@@ -532,11 +1126,11 @@ function main() {
   }
 
   // 5. Нормализация
-  const normalized = normalizeForSeed(data);
+  const normalized = normalizeForSeed(data, opts);
 
   // 6. Запись файлов
   const courseTitle =
-    data.formatVersion === 2
+    data.formatVersion === 2 || data.formatVersion === 4
       ? normalized.course?.title ?? 'без названия'
       : normalized.courses?.[0]?.title ?? 'без названия';
   console.log(`\nИмпорт курса «${courseTitle}»:`);
@@ -546,12 +1140,14 @@ function main() {
   updateManifest(files);
 
   const courseId =
-    data.formatVersion === 2 ? normalized.course?.id : normalized.courses?.[0]?.id;
+    data.formatVersion === 2 || data.formatVersion === 4
+      ? normalized.course?.id
+      : normalized.courses?.[0]?.id;
   console.log(`\nГотово. Курс добавлен в seed.`);
   console.log(`  slug: ${opts.slug}`);
   console.log(`  course id: ${courseId}`);
   console.log(`  format: v${data.formatVersion}`);
-  console.log(`  manifest: public/data/content-manifest.json`);
+  console.log(`  manifest: ${join(dataDir, 'content-manifest.json')}`);
   console.log(`\nНе забудьте проверить изменения и сделать commit.`);
 }
 

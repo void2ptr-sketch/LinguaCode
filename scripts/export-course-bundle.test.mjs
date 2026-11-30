@@ -6,20 +6,24 @@
  *   2. Импорт v2 → seed (нормализация, коллизии)
  *   3. Round-trip: seed → v2 → seed (данные совпадают)
  *
+ * Тесты используют изолированную временную data-директорию
+ * (`LINGUACODE_DATA_DIR`), поэтому не зависят от состояния `public/data`.
+ *
  * Использование:
  *   node scripts/export-course-bundle.test.mjs
  */
 
-import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
-import { join, dirname, resolve } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, mkdtempSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const root = join(__dirname, '..');
-const dataDir = join(root, 'public/data');
 const exportScript = join(__dirname, 'export-course-bundle.mjs');
 const importScript = join(__dirname, 'import', 'import-course-bundle.mjs');
+
+const SLUG = 'course-demo-card-kinds';
 
 // ─── Утилиты ──────────────────────────────────────────────────────────────────
 
@@ -38,24 +42,99 @@ function assert(condition, message) {
   }
 }
 
-function deepEqual(a, b) {
-  return JSON.stringify(a, null, 2) === JSON.stringify(b, null, 2);
+/** Минимальный nested seed-курс для round-trip. */
+function makeSeedCourse() {
+  return {
+    id: SLUG,
+    title: 'Demo Card Kinds',
+    description: 'Seed fixture for export tests.',
+    languagePair: { known: 'ru', learning: 'zh' },
+    published: true,
+    updatedAt: '2026-11-21T00:00:00.000Z',
+    programs: [
+      {
+        id: `${SLUG}-program`,
+        title: 'Demo program',
+        description: 'Program description.',
+        order: 0,
+        published: true,
+        lessons: [
+          {
+            id: 'lesson-demo-1',
+            title: 'Demo lesson',
+            description: 'Lesson description.',
+            order: 0,
+            published: true,
+            prerequisiteLessonIds: [],
+            scenarios: [
+              {
+                id: 'scenario-demo-1',
+                title: 'Demo scenario',
+                description: 'Scenario description.',
+                order: 0,
+                published: true,
+                cardSource: { mode: 'fixed', cardIds: ['card-demo-1'] },
+                cards: [
+                  {
+                    id: 'card-demo-1',
+                    kind: 'select',
+                    title: 'Demo card',
+                    appearance: { theme: 'azure-blue', fontSize: 'md' },
+                    meta: {
+                      knownLanguage: 'ru',
+                      learningLanguage: 'zh',
+                      difficulty: 'beginner',
+                      tags: ['demo'],
+                      pinyin: null,
+                      tones: null,
+                    },
+                    direction: 'known-to-learning',
+                    promptKnown: 'Question?',
+                    optionsLearning: ['A', 'B'],
+                    correctIndex: 0,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
 }
 
-function tempDir() {
-  const p = join(root, '.test-tmp');
-  if (existsSync(p)) rmSync(p, { recursive: true, force: true });
-  mkdirSync(p, { recursive: true });
-  return p;
+/** Создаёт изолированную data-директорию с seed и manifest. */
+function makeDataDir() {
+  const dir = mkdtempSync(join(tmpdir(), 'course-bundle-export-'));
+  mkdirSync(join(dir, 'courses'), { recursive: true });
+  writeFileSync(
+    join(dir, 'content-manifest.json'),
+    JSON.stringify(
+      {
+        version: 1,
+        cardFiles: [],
+        scenarioFiles: [],
+        courseFiles: [`/courses/${SLUG}.json`],
+      },
+      null,
+      2,
+    ),
+  );
+  writeFileSync(join(dir, 'courses', `${SLUG}.json`), JSON.stringify(makeSeedCourse(), null, 2));
+  return dir;
 }
 
 /**
  * Запускает export-course-bundle.mjs с аргументами и возвращает { code, stdout, stderr }.
  */
-function runExport(slug, output) {
+function runExport(slug, output, dataDir) {
   const cmd = `node "${exportScript}" --slug ${slug} --output "${output}"`;
   try {
-    const stdout = execSync(cmd, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
+    const stdout = execSync(cmd, {
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: { ...process.env, LINGUACODE_DATA_DIR: dataDir },
+    });
     return { code: 0, stdout, stderr: '' };
   } catch (err) {
     return {
@@ -69,10 +148,14 @@ function runExport(slug, output) {
 /**
  * Запускает import-course-bundle.mjs с аргументами и возвращает { code, stdout, stderr }.
  */
-function runImport(bundlePath, slug, replace = false) {
+function runImport(bundlePath, slug, dataDir, replace = false) {
   const cmd = `node "${importScript}" --bundle "${bundlePath}" --slug ${slug}${replace ? ' --replace' : ''}`;
   try {
-    const stdout = execSync(cmd, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
+    const stdout = execSync(cmd, {
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: { ...process.env, LINGUACODE_DATA_DIR: dataDir },
+    });
     return { code: 0, stdout, stderr: '' };
   } catch (err) {
     return {
@@ -85,16 +168,15 @@ function runImport(bundlePath, slug, replace = false) {
 
 // ─── Тесты экспорта ───────────────────────────────────────────────────────────
 
-function testExportStructure() {
+function testExportStructure(dataDir) {
   console.log('\n📦 Тесты экспорта (seed → v2):');
 
-  const tmp = tempDir();
-  const output = join(tmp, 'test-export.linguacode-course.json');
+  const output = join(dataDir, 'test-export.linguacode-course.json');
 
-  // 1. Экспорт существующего курса
-  const result = runExport('course-demo-card-kinds', output);
+  // 1. Экспорт seed-курса
+  const result = runExport(SLUG, output, dataDir);
   assert(result.code === 0, 'Экспорт завершается с кодом 0');
-  assert(existsSync(output), 'Файл экспорта создан');
+  assert(readFileSync(output, 'utf8').length > 0, 'Файл экспорта создан');
 
   const v2 = JSON.parse(readFileSync(output, 'utf8'));
 
@@ -106,7 +188,7 @@ function testExportStructure() {
 
   // 3. Проверка course
   const course = v2.course;
-  assert(course.id === 'course-demo-card-kinds', 'course.id совпадает с slug');
+  assert(course.id === SLUG, 'course.id совпадает с slug');
   assert(typeof course.title === 'string' && course.title.length > 0, 'course.title — строка');
   assert(Array.isArray(course.programIds), 'course.programIds — массив');
   assert(course.programIds.length === v2.programs.length, 'course.programIds.length === programs.length');
@@ -130,14 +212,13 @@ function testExportStructure() {
   assert(Array.isArray(firstScenario.cards), 'scenario.cards — массив');
 
   // 7. Проверка card уровня
-  if (firstScenario.cards.length > 0) {
-    const firstCard = firstScenario.cards[0];
-    assert(firstCard.card && typeof firstCard.card.id === 'string', 'card.id — строка');
-    assert(typeof firstCard.order === 'number', 'card.order — число');
-    assert(firstCard.card.courseId === 'course-demo-card-kinds', 'card.courseId совпадает');
-    assert(firstCard.card.lessonId === firstLesson.lesson.id, 'card.lessonId совпадает');
-    assert(firstCard.card.scenarioId === firstScenario.scenario.id, 'card.scenarioId совпадает');
-  }
+  assert(firstScenario.cards.length > 0, 'cards не пустые');
+  const firstCard = firstScenario.cards[0];
+  assert(firstCard.card && typeof firstCard.card.id === 'string', 'card.id — строка');
+  assert(typeof firstCard.order === 'number', 'card.order — число');
+  assert(firstCard.card.courseId === SLUG, 'card.courseId совпадает');
+  assert(firstCard.card.lessonId === firstLesson.lesson.id, 'card.lessonId совпадает');
+  assert(firstCard.card.scenarioId === firstScenario.scenario.id, 'card.scenarioId совпадает');
 
   // 8. Проверка замыкания зависимостей (card.id → scenarioId, lessonId, courseId)
   let closureErrors = 0;
@@ -171,33 +252,30 @@ function testExportStructure() {
   assert(totalScenarios > 0, `Есть сценарии: ${totalScenarios}`);
   assert(totalLessons > 0, `Есть уроки: ${totalLessons}`);
 
-  // Сохраняем v2 для round-trip теста
-  return { v2, output, stats: { totalCards, totalScenarios, totalLessons } };
+  return { v2, output };
 }
 
 // ─── Тесты валидации импорта ─────────────────────────────────────────────────
 
-function testImportValidation() {
+function testImportValidation(dataDir) {
   console.log('\n📥 Тесты валидации импорта (v2):');
 
-  const tmp = tempDir();
-
   // 1. Валидация: missing fields
-  const invalidBundle = join(tmp, 'invalid.json');
+  const invalidBundle = join(dataDir, 'invalid.json');
   writeFileSync(invalidBundle, JSON.stringify({ formatVersion: 2 }));
 
-  const result1 = runImport(invalidBundle, 'invalid-test');
+  const result1 = runImport(invalidBundle, 'invalid-test', dataDir);
   assert(result1.code !== 0, 'Невалидный v2 (missing course/programs) отклоняется');
 
   // 2. Валидация: wrong version
-  const wrongVersion = join(tmp, 'wrong-version.json');
+  const wrongVersion = join(dataDir, 'wrong-version.json');
   writeFileSync(wrongVersion, JSON.stringify({ formatVersion: 99, course: {}, programs: [] }));
 
-  const result2 = runImport(wrongVersion, 'wrong-test');
+  const result2 = runImport(wrongVersion, 'wrong-test', dataDir);
   assert(result2.code !== 0, 'Неподдерживаемая версия формата отклоняется');
 
   // 3. Валидация: valid v2
-  const validBundle = join(tmp, 'valid.json');
+  const validBundle = join(dataDir, 'valid.json');
   const validV2 = {
     formatVersion: 2,
     exportedAt: new Date().toISOString(),
@@ -229,36 +307,33 @@ function testImportValidation() {
   };
   writeFileSync(validBundle, JSON.stringify(validV2));
 
-  const result3 = runImport(validBundle, 'test-import-v2-ok');
+  const result3 = runImport(validBundle, 'test-import-v2-ok', dataDir);
   assert(result3.code === 0, 'Валидный v2 импортируется успешно');
 
   // 4. Проверка коллизий (без --replace)
-  const result4 = runImport(validBundle, 'test-import-v2-ok');
+  const result4 = runImport(validBundle, 'test-import-v2-ok', dataDir);
   assert(result4.code !== 0, 'Коллизия id отклоняется без --replace');
 
   // 5. Проверка коллизий (с --replace)
-  const result5 = runImport(validBundle, 'test-import-v2-ok', true);
+  const result5 = runImport(validBundle, 'test-import-v2-ok', dataDir, true);
   assert(result5.code === 0, 'Коллизия id игнорируется с --replace');
 }
 
 // ─── Round-trip: seed → v2 → seed ────────────────────────────────────────────
 
-function testRoundTrip() {
+function testRoundTrip(dataDir) {
   console.log('\n🔄 Round-trip тест (seed → v2 → seed):');
 
-  const tmp = tempDir();
-  const v2Path = join(tmp, 'roundtrip.linguacode-course.json');
-  const seedPath = join(tmp, 'roundtrip-seed.json');
+  const v2Path = join(dataDir, 'roundtrip.linguacode-course.json');
 
   // 1. Экспорт
-  const exportResult = runExport('course-demo-card-kinds', v2Path);
+  const exportResult = runExport(SLUG, v2Path, dataDir);
   assert(exportResult.code === 0, 'Round-trip: экспорт прошёл');
 
   const v2 = JSON.parse(readFileSync(v2Path, 'utf8'));
 
-  // 2. Сохраняем оригинальный seed для сравнения
-  const originalCoursePath = join(dataDir, 'demo/courses/course-demo-card-kinds.json');
-  const originalSeed = JSON.parse(readFileSync(originalCoursePath, 'utf8'));
+  // 2. Оригинальный seed для сравнения
+  const originalSeed = JSON.parse(readFileSync(join(dataDir, 'courses', `${SLUG}.json`), 'utf8'));
 
   // 3. Проверяем, что v2 содержит все ключевые данные
   assert(v2.course.title === originalSeed.title, 'Round-trip: title совпадает');
@@ -328,14 +403,19 @@ function main() {
   console.log('🧪 Тесты export/import CourseBundle v2');
   console.log('='.repeat(50));
 
+  const dataDir = makeDataDir();
+
   try {
-    testExportStructure();
-    testImportValidation();
-    testRoundTrip();
+    testExportStructure(dataDir);
+    testImportValidation(dataDir);
+    testRoundTrip(dataDir);
   } catch (err) {
     console.error('\n❌ Ошибка выполнения тестов:', err.message);
+    rmSync(dataDir, { recursive: true, force: true });
     process.exit(1);
   }
+
+  rmSync(dataDir, { recursive: true, force: true });
 
   console.log('\n' + '='.repeat(50));
   console.log(`Результат: ${passed}/${total} пройдено, ${failed} провалено`);

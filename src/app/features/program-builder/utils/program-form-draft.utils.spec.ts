@@ -140,6 +140,7 @@ describe('program-form-draft.utils', () => {
         lessonIds: ['lesson-1'],
         order: 2,
         requiredTier: 'STARTER',
+        authoringIdea: undefined,
       });
     });
 
@@ -152,6 +153,18 @@ describe('program-form-draft.utils', () => {
       });
       expect(payload.lessonIds).toEqual([]);
       expect(payload.order).toBe(0);
+    });
+
+    it('should include authoringIdea in payload', () => {
+      const draft: import('../types').ProgramFormDraft = {
+        courseId: 'course-1',
+        title: 'New Program',
+        description: '',
+        requiredTier: 'FREE',
+        authoringIdea: '# My idea',
+      };
+      const payload = formDraftToProgramCreatePayload(draft);
+      expect(payload.authoringIdea).toBe('# My idea');
     });
   });
 

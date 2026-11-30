@@ -1,0 +1,130 @@
+<!--
+  Mobile Layout
+  =============
+  Top bar: logo + mode icons + profile
+  Main content: router-outlet
+  Bottom nav: active mode items
+
+  No header, no footer — content-first.
+-->
+
+<!-- Skip-link для a11y -->
+<a class="skip-link" href="#main-content">Перейти к основному контенту</a>
+
+<div class="mobile-shell" [class.mobile-shell--focus-mode]="isFocusMode()">
+  <!-- ════════════════════════════════════════════════════════════ -->
+  <!-- TOP BAR: Logo + Mode Icons + Profile                       -->
+  <!-- ════════════════════════════════════════════════════════════ -->
+  <header class="top-bar" aria-label="Режимы приложения">
+    <!-- Логотип -->
+    <a class="top-bar__logo" [attr.aria-label]="'LinguaCode — главная'" [routerLink]="['/home']">
+      <img
+        class="top-bar__logo-icon"
+        src="favicon-32.png"
+        width="32"
+        height="32"
+        alt=""
+        aria-hidden="true"
+      />
+      <span class="top-bar__logo-text">LinguaCode</span>
+    </a>
+
+    <!-- Режимы (горизонтальная лента) -->
+    <div class="top-bar__modes" role="tablist" aria-label="Режимы">
+      @for (mode of topModes(); track mode.code) {
+        <button
+          class="top-bar__mode"
+          [class.top-bar__mode--active]="isActiveMode(mode)"
+          [attr.aria-current]="isActiveMode(mode) ? 'page' : null"
+          [attr.aria-label]="mode.label"
+          [matTooltip]="mode.label"
+          role="tab"
+          (click)="navigateToModeDefault(mode)"
+        >
+          <mat-icon
+            class="top-bar__mode-icon"
+            [attr.aria-hidden]="true"
+            [fontIcon]="mode.icon"
+            [class.top-bar__mode-icon--filled]="isActiveMode(mode)"
+          ></mat-icon>
+        </button>
+      }
+    </div>
+
+    <!-- Профиль / Авторизация -->
+    @if (isAuthenticated()) {
+      <div class="top-bar__profile" aria-label="Профиль">
+        <button class="top-bar__profile-btn" [matMenuTriggerFor]="userMenu" aria-label="Профиль">
+          <mat-icon
+            class="top-bar__profile-avatar"
+            [attr.aria-hidden]="true"
+            fontIcon="person"
+          ></mat-icon>
+        </button>
+
+        <mat-menu #userMenu="matMenu" yPosition="below" position="end">
+          <div class="top-bar__menu-header">
+            <mat-icon>account_circle</mat-icon>
+            <span>{{ displayName() }}</span>
+          </div>
+          <button mat-menu-item routerLink="/user">
+            <mat-icon>person</mat-icon>
+            <span>Профиль</span>
+          </button>
+          <button mat-menu-item (click)="logout()">
+            <mat-icon>logout</mat-icon>
+            <span>Выйти</span>
+          </button>
+        </mat-menu>
+      </div>
+    } @else {
+      <a
+        class="top-bar__profile-btn top-bar__profile-btn--login"
+        routerLink="/login"
+        aria-label="Войти"
+      >
+        <mat-icon
+          class="top-bar__profile-avatar"
+          [attr.aria-hidden]="true"
+          fontIcon="login"
+        ></mat-icon>
+      </a>
+    }
+  </header>
+
+  <!-- ════════════════════════════════════════════════════════════ -->
+  <!-- MAIN CONTENT                                                -->
+  <!-- ════════════════════════════════════════════════════════════ -->
+  <main id="main-content" class="main-content" tabindex="-1">
+    <router-outlet />
+  </main>
+
+  <!-- ════════════════════════════════════════════════════════════ -->
+  <!-- BOTTOM NAV: Active mode items                               -->
+  <!-- ════════════════════════════════════════════════════════════ -->
+  @if (!isFocusMode()) {
+    <nav
+      class="bottom-nav"
+      [class.bottom-nav--hidden]="isBottomNavHidden"
+      aria-label="Навигация раздела"
+    >
+      @for (item of bottomNavItems(); track item.id) {
+        <button
+          class="bottom-nav__item"
+          [class.bottom-nav__item--active]="isActiveItem(item)"
+          [attr.aria-current]="isActiveItem(item) ? 'page' : null"
+          [attr.aria-label]="item.label"
+          (click)="navigateToItem(item)"
+        >
+          <mat-icon
+            class="bottom-nav__item-icon"
+            [attr.aria-hidden]="true"
+            [fontIcon]="item.icon"
+            [class.bottom-nav__item-icon--filled]="isActiveItem(item)"
+          ></mat-icon>
+          <span class="bottom-nav__item-label">{{ item.label }}</span>
+        </button>
+      }
+    </nav>
+  }
+</div>

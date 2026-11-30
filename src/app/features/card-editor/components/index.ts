@@ -11,6 +11,7 @@ export { CardFormContentTabComponent } from './card-form-content-tab/card-form-c
 export { CardFormPhoneticsPanelComponent } from './card-form-phonetics-panel/card-form-phonetics-panel.component';
 export { CardFormPlacementTabComponent } from './card-form-placement-tab/card-form-placement-tab.component';
 export { CardFormPublishingTabComponent } from './card-form-publishing-tab/card-form-publishing-tab.component';
+export { CardFormExportTabComponent } from './card-form-export-tab/card-form-export-tab.component';
 export {
   CardFormTabsComponent,
   type TabDefinition,

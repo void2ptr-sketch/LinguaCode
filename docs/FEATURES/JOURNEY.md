@@ -2,7 +2,7 @@
 
 > **Статус:** готово. Интерактивная карта контента курса: программы → уроки → сценарии с аналитикой посещений.
 
-Связанные документы: [INDEX.md](../INDEX.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [TASKS.md](../TASKS.md).
+Связанные документы: [INDEX.md](../INDEX.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [TASKS.md](../../TASKS.md).
 
 ## Маршрут и доступ
 
@@ -10,7 +10,7 @@
 | ---------- | ---------------------- | ---------------- |
 | `/journey` | `JourneyPageComponent` | Все пользователи |
 
-Пункт меню: «Путь обучения» в sidebar.
+Пункт меню: «Карта» в sidebar (`sidebar-nav-config.ts`).
 
 ## Архитектура страницы
 

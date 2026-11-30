@@ -4,7 +4,9 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { AuthorRef } from './authorRef';
 import type { CourseRequiredTier } from './courseRequiredTier';
+import type { LanguagePairRef } from './languagePairRef';
 
 /**
  * Educational course entity
@@ -15,6 +17,8 @@ export interface Course {
   courseDescription?: string;
   authorId?: number;
   languagePairId?: number;
+  /** Resolved language pair codes (known → learning); null when the course has no pair */
+  languagePair?: LanguagePairRef;
   published?: boolean;
   requiredTier?: CourseRequiredTier;
   /** Настройки практики (JSONB) */
@@ -33,4 +37,6 @@ export interface Course {
   updatedAt?: string;
   /** Уникальный строковый идентификатор курса (content ID) */
   slug?: string;
+  /** Стабильный автор; заполняется только в export bundle */
+  author?: AuthorRef;
 }

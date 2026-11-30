@@ -185,6 +185,7 @@ export const scenariosApiMockInterceptor: HttpInterceptorFn = (req, next) => {
           ? JSON.parse(raw['cardSource'] as string)
           : (raw['cardSource'] as ScenarioWritePayload['cardSource']),
       published: Boolean(raw['published'] ?? false),
+      authoringIdea: raw['authoringIdea'] as string | undefined,
     };
 
     return defer(() => handler.create(payload)).pipe(
@@ -209,6 +210,7 @@ export const scenariosApiMockInterceptor: HttpInterceptorFn = (req, next) => {
       programId: raw['programId'] != null ? Number(raw['programId']) : undefined,
       lessonId: raw['lessonId'] != null ? Number(raw['lessonId']) : undefined,
       requiredTier: (raw['requiredTier'] as ScenarioWritePayload['requiredTier']) ?? 'FREE',
+      authoringIdea: raw['authoringIdea'] as string | undefined,
     };
 
     return defer(() => handler.update(scenarioId, payload)).pipe(

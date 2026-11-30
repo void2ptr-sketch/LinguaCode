@@ -24,7 +24,7 @@ import type {
 
 import type {
   LearningCardAccuracyResponse,
-  LearningGetUserResultsParams,
+  LearningListUserResultsParams,
   LearningResultList,
   LearningResultRequest,
   LearningResultResponse,
@@ -303,15 +303,15 @@ export class LearningService {
  * Returns paginated learning results for the authenticated user (JWT only)
  * @summary Get user learning results
  */
- learningGetUserResults<TData = LearningResultList>(userId: number,
-    params: LearningGetUserResultsParams, options?: HttpClientBodyOptions): Observable<TData>;
- learningGetUserResults<TData = LearningResultList>(userId: number,
-    params: LearningGetUserResultsParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- learningGetUserResults<TData = LearningResultList>(userId: number,
-    params: LearningGetUserResultsParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  learningGetUserResults<TData = LearningResultList>(
+ learningListUserResults<TData = LearningResultList>(userId: number,
+    params: LearningListUserResultsParams, options?: HttpClientBodyOptions): Observable<TData>;
+ learningListUserResults<TData = LearningResultList>(userId: number,
+    params: LearningListUserResultsParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ learningListUserResults<TData = LearningResultList>(userId: number,
+    params: LearningListUserResultsParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  learningListUserResults<TData = LearningResultList>(
     userId: number,
-    params: LearningGetUserResultsParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    params: LearningListUserResultsParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]), false, new Set<string>([]), {"pageable":"flatten"} as const);
 
     if (options?.observe === 'events') {
@@ -381,5 +381,5 @@ export class LearningService {
 
 export type LearningRecordResultClientResult = NonNullable<LearningResultResponse>
 export type ListAll1ClientResult = NonNullable<ReferenceOptionDtoList>
-export type LearningGetUserResultsClientResult = NonNullable<LearningResultList>
+export type LearningListUserResultsClientResult = NonNullable<LearningResultList>
 export type LearningGetCardAccuracyClientResult = NonNullable<LearningCardAccuracyResponse>

@@ -99,6 +99,10 @@ export type CardBase = {
   createdAt?: string;
   /** Last update timestamp (ISO 8601). */
   updatedAt?: string;
+  /** Author's idea text for card generation (Markdown). */
+  authoringIdea?: string;
+  /** ISO 8601 timestamp of the last idea modification (server-managed, read-only). */
+  ideaUpdatedAt?: string;
 };
 
 import type { PhoneticLexeme, ToneMark } from '../../phonetic/model/phonetic-content.types';

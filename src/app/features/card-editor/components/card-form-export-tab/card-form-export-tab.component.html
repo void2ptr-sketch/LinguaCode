@@ -1,0 +1,15 @@
+<p class="card-form-export-tab__hint">
+  Экспортируйте карточку в формате для передачи maintainer'у или печати.
+</p>
+
+<div class="card-form-export-tab__actions">
+  <button mat-stroked-button type="button" (click)="onExportPdfWithoutHints()">
+    <mat-icon>picture_as_pdf</mat-icon>
+    <span>PDF без подсказок</span>
+  </button>
+
+  <button mat-stroked-button type="button" (click)="onExportPdfWithAnswers()">
+    <mat-icon>picture_as_pdf</mat-icon>
+    <span>PDF с ответами</span>
+  </button>
+</div>

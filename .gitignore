@@ -5,6 +5,7 @@
 /tmp
 /out-tsc
 /bazel-out
+tmp/
 
 # Node
 /node_modules
@@ -47,10 +48,10 @@ Thumbs.db
 !.env.example
 
 # yandex
-plans/
 docs-etalon/
 .codeassistantmodes
 .codeassistant/
+__pycache__/
 
 # gigs
 .gigacode/
@@ -61,4 +62,8 @@ docs-etalon/
 # Continue rules (.continue/) — коммитим правила проекта в репозиторий
 .continue/mcpServers/
 .continue/prompts/
+.continue/plans/
 .continue/config.json
+
+# Test artifacts
+.test-tmp/

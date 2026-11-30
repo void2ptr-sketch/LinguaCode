@@ -13,11 +13,11 @@
 | Ошибки           | HTTP status + тело `{ "message": string, "code"?: string, "details"?: unknown }`                     |
 | Аутентификация   | `Authorization: Bearer <accessToken>` (см. `authInterceptor` + `AuthTokenStorage`)                   |
 
-Типы обёрток: [`shared/api/api.types.ts`](../src/app/shared/api/api.types.ts). URL-хелпер: [`shared/api/api-url.ts`](../src/app/shared/api/api-url.ts). Версия API задаётся в `environment.apiVersion`.
+Типы обёрток: [`shared/api/api.types.ts`](../../src/app/shared/api/api.types.ts). URL-хелпер: [`shared/api/api-url.ts`](../../src/app/shared/api/api-url.ts). Версия API задаётся в `environment.apiVersion`.
 
 ## Языковые пары (`/language-pairs`)
 
-Реализация: `LanguagePairsApiService` · mock: нет (данные с бэкенда).
+Реализация: `LanguagePairsApiService` · mock: `language-pairs-api.mock.interceptor` (флаг `environment.useLanguagePairsApiMock`, по умолчанию `false`).
 
 | Метод  | Путь                  | Описание                           |
 | ------ | --------------------- | ---------------------------------- |
@@ -36,18 +36,20 @@ type LanguagePairDto = {
 };
 ```
 
-> **⚠️ Важно: `language_pairs` — справочник, НЕ настройки пользователя.**
+> **⚠️ Важно: `language_pairs` — глобальный справочник, НЕ настройки пользователя.**
 >
-> Таблица `language_pairs` (эндпоинт `/api/v1/language-pairs`) служит **только источником информации** для фронтенда — карточки "Зеркальная пара" и вложенные карточки "Языковые пары" получают из неё список **всех доступных** языковых пар.
+> Таблица `language_pairs` (эндпоинт `/api/v1/language-pairs`) — источник списка **всех доступных** языковых пар для карточек «Зеркальная пара» и вложенных карточек «Языковые пары».
+>
+> **CRUD справочника** (`POST` / `PATCH` / `DELETE /language-pairs`) выполняет только авторская зона `/tools/language-pairs` (`authorGuard`) через `LanguagePairsApiService.create/update/delete`.
 >
 > **Пользовательские настройки** (выбранные пары, активная пара) хранятся **исключительно** в таблице `users` (поле `preferences`):
 >
 > - `activeLanguagePairId` — ID активной пары
 > - `learningPairs` — массив `{ known, learning }` выбранных пар
 >
-> Фронтенд работает с настройками пользователя через `PATCH /api/v1/users/me/preferences` (`UserApiService.patchUserPreferences()`). **Никакие операции записи (POST/PUT/PATCH/DELETE) на `/api/v1/language-pairs` не выполняются.**
+> Фронтенд работает с настройками пользователя через `PATCH /api/v1/users/me/preferences` (`UserApiService.patchUserPreferences()`). Learner-профиль `/user` читает справочник read-only.
 >
-> Ошибка: попытка обновлять/удалять пары через `language-pairs` API. Это справочник, а не пользовательские данные.
+> Ошибка: записывать пользовательские настройки в `language_pairs` или выполнять CRUD справочника вне авторской зоны.
 
 ## Карточки (`/cards`)
 
@@ -107,8 +109,10 @@ type LanguagePairDto = {
 | `order`                                              | optional | optional | Позиция в сценарии (≥ 1)                                     |
 | `published`                                          | optional | optional | Публикация                                                   |
 | `slug`                                               | optional | optional | Пустой/blank не отправляется — бэкенд генерирует             |
+| `authoringIdea`                                      | optional | optional | Markdown-идея карточки; пустая строка очищает значение       |
 
-> `id`, `authorId`, `createdAt`, `updatedAt` фронтенд не отправляет.
+> `id`, `authorId`, `createdAt`, `updatedAt`, `ideaUpdatedAt` фронтенд не отправляет.
+> `ideaUpdatedAt` — серверное поле: клиент только читает его из ответа и сохраняет при экспорте/импорте.
 
 ### Справочник тегов карточек (`/cards/tags`)
 
@@ -169,7 +173,7 @@ type LanguagePairDto = {
 (`courseId` / `programId` / `lessonId`), а также нормализует `order` (1-based).
 Для сценариев с `cardSource.mode = 'criteria'` операции возвращают `409 Conflict`.
 
-Пейлоад записи: `ScenarioWritePayload` (`title`, `description`, `cardSource`, `published`, `languagePairId?`, `courseId?`, `programId?`, `lessonId?`, `requiredTier?`).
+Пейлоад записи: `ScenarioWritePayload` (`title`, `description`, `cardSource`, `published`, `languagePairId?`, `courseId?`, `programId?`, `lessonId?`, `requiredTier?`, `authoringIdea?`).
 
 > **`languagePairId`** — опционально. Numeric ID из `language_pairs.id`. Фронтенд передаёт `languagePairId`; поле `languagePair` (code pair) устарело и не передаётся. Бэкенд разрешает `languagePairId` → `languagePair` через кэш `LanguagePairsApiService`.
 
@@ -187,8 +191,10 @@ type LanguagePairDto = {
 | `languagePairId`      | optional | optional | ID языковой пары (Long)                   |
 | `requiredTier`        | required | optional | `FREE` / `STARTER` / `GROWTH` / `PREMIUM` |
 | `order`               | optional | optional | Порядок в уроке (≥ 1)                     |
+| `authoringIdea`       | optional | optional | Markdown-идея сценария                    |
 
 > **`requiredTier`** — обязательное поле при создании (по умолчанию `FREE`). На update — опционально, по умолчанию сохраняется текущее значение.
+> **`ideaUpdatedAt`** — серверное поле: клиент не отправляет его в payload, но читает из ответа и сохраняет при экспорте/импорте.
 > **`courseId`**, **`programId`**, **`lessonId`** — опциональные ссылки на иерархию обучения. Бэкенд может игнорировать `courseId` в mapper'е (обрабатывается в service layer).
 
 ### Параметры поиска сценариев (`GET /scenarios/search`)
@@ -224,21 +230,23 @@ type LanguagePairDto = {
 | GET    | `/programs/by-course/:courseId` | Программы курса                        |
 | POST   | `/programs`                     | Создание программы (201)               |
 | PUT    | `/programs/:id`                 | Обновление программы (403 на чужой)    |
+| PATCH  | `/programs/:programId/move`     | Перенос программы в другой курс        |
 | DELETE | `/programs/:id`                 | Удаление программы                     |
 
 Пейлоад записи: `ProgramWritePayload` (`courseId`, `title`, `description`, `lessonIds`, `order`, `requiredTier`, `languagePairId?`, `published?`).
+Пейлоад переноса: `ProgramMoveRequest` (`courseId`). Бэкенд сохраняет ID программы, уроки, сценарии, карточки и результаты обучения, а `languagePairId` выводит из целевого курса. Перенос в курс другой языковой пары возвращает `409 Conflict`.
 
 ### Поля `ProgramWritePayload`
 
-| Поле                 | Create   | Update   | Описание                                  |
-| -------------------- | -------- | -------- | ----------------------------------------- |
-| `title`              | required | optional | Название (1–200 символов)                 |
-| `programDescription` | optional | optional | Описание для каталога (из `description`)  |
-| `courseId`           | required | —        | ID родительского курса (BIGINT)           |
-| `requiredTier`       | required | required | `FREE` / `STARTER` / `GROWTH` / `PREMIUM` |
-| `order`              | optional | optional | Порядок в курсе (по умолчанию 0)          |
-| `languagePairId`     | optional | optional | Пара языков (извлекается из курса)        |
-| `published`          | —        | optional | Опубликовать (только update)              |
+| Поле                 | Create   | Update   | Описание                                                                                       |
+| -------------------- | -------- | -------- | ---------------------------------------------------------------------------------------------- |
+| `title`              | required | optional | Название (1–200 символов)                                                                      |
+| `programDescription` | optional | optional | Описание для каталога (из `description`)                                                       |
+| `courseId`           | required | —        | ID родительского курса (BIGINT); для смены курса используйте `PATCH /programs/:programId/move` |
+| `requiredTier`       | required | required | `FREE` / `STARTER` / `GROWTH` / `PREMIUM`                                                      |
+| `order`              | optional | optional | Порядок в курсе (по умолчанию 0)                                                               |
+| `languagePairId`     | optional | optional | Пара языков (извлекается из курса)                                                             |
+| `published`          | —        | optional | Опубликовать (только update)                                                                   |
 
 > **`requiredTier`** — обязательное поле. Без него бэкенд возвращает 400 Bad Request.
 > **`languagePairId`** — опционально. Фронтенд извлекает из `Course` при создании.
@@ -257,10 +265,12 @@ type LanguagePairDto = {
 | GET    | `/lessons/by-course/:courseId`   | Уроки курса (сортировка по `order`)        |
 | POST   | `/lessons`                       | Создание урока (201)                       |
 | PUT    | `/lessons/:id`                   | Обновление урока                           |
+| PATCH  | `/lessons/:lessonId/move`        | Перенос урока в другой трек                |
 | DELETE | `/lessons/:id`                   | Удаление урока (каскад на cards/scenarios) |
 
-Пейлоад создания: `LessonCreatePayload` (`programId`, `title`, `description`, `order`, `prerequisiteLessonIds`, `languagePairId?`, `courseId?`).
-Пейлоад обновления: `LessonUpdatePayload` (`title`, `description`, `order`, `prerequisiteLessonIds`, `languagePairId?`, `courseId?`).
+Пейлоад создания: `LessonCreatePayload` (`programId`, `title`, `description`, `order`, `prerequisiteLessonIds`, `languagePairId?`, `courseId?`, `authoringIdea?`).
+Пейлоад обновления: `LessonUpdatePayload` (`title`, `description`, `order`, `prerequisiteLessonIds`, `languagePairId?`, `courseId?`, `authoringIdea?`).
+Пейлоад переноса: `LessonMoveRequest` (`programId`). Бэкенд сохраняет ID урока, сценарии и пререквизиты, а `courseId` / `languagePairId` выводит из целевого трека.
 
 ### Поля `LessonCreatePayload`
 
@@ -273,6 +283,7 @@ type LanguagePairDto = {
 | `prerequisiteLessonIds` | string[] | JSON-массив ID пререквизитов (опционально)  |
 | `languagePairId`        | number   | ID языковой пары (извлекается из программы) |
 | `courseId`              | string   | ID курса (извлекается из программы)         |
+| `authoringIdea`         | string   | Markdown-идея урока (опционально)           |
 
 ### Поля `LessonUpdatePayload`
 
@@ -284,9 +295,11 @@ type LanguagePairDto = {
 | `prerequisiteLessonIds` | string[] | JSON-массив ID пререквизитов (опционально) |
 | `languagePairId`        | number   | ID языковой пары (опционально)             |
 | `courseId`              | string   | ID курса (опционально)                     |
+| `authoringIdea`         | string   | Markdown-идея урока (опционально)          |
 
 > **`prerequisiteLessonIds`** — строка (JSON), а не массив. Фронтенд сериализует/десериализует через `stringifyPrerequisiteLessonIds` / `parsePrerequisiteLessonIds`.
-> **`programId`** — immutable, не передаётся в update-пейлоаде.
+> **`ideaUpdatedAt`** — серверное поле: клиент не отправляет его в payload, но читает из ответа и сохраняет при экспорте/импорте.
+> **`programId`** — не передаётся в update-пейлоаде; для переноса используется `PATCH /lessons/:lessonId/move`.
 > **`scenarioIds`** — не передаётся в payload (управляется через scenario-builder).
 > **`languagePairId`** и **`courseId`** — наследуются из родительской программы при создании; на update — опционально, по умолчанию сохраняется текущее значение.
 
@@ -326,6 +339,19 @@ type LanguagePairDto = {
 `requiredTier` отправляется как есть; `slug` отправляется только если не пустая строка (бэкенд автогенерирует из `title`).
 
 > **`languagePairId`** — опционально. Numeric ID из `language_pairs.id`. Фронтенд передаёт `languagePairId` и (для обратной совместимости) `languagePair` (code pair). Бэкенд предпочитает `languagePairId`.
+
+### Экспортный бандл курса (`GET /courses/:id/bundle`)
+
+Ответ — `CourseExportResponse`: `courses[]`, `programs[]`, `lessons[]`, `scenarios[]`, `cards[]` и `warnings[]`.
+
+| Поле                       | Тип                             | Описание                                                                           |
+| -------------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
+| `courses[].languagePairId` | `number \| null`                | Numeric FK; сохраняется для обратной совместимости                                 |
+| `courses[].languagePair`   | `{ known?, learning? } \| null` | Коды языков, разрешённые из `language_pairs`; `null`/нет поля, если пара не задана |
+| `warnings[].code`          | `string`                        | Машиночитаемый код, например `COURSE_LANGUAGE_PAIR_MISSING`                        |
+| `warnings[].courseId`      | `number`                        | ID курса, к которому относится предупреждение                                      |
+
+> **`languagePair` в бандле — источник истины для v4-экспорта.** Фронтенд не подставляет дефолт `ru/en`: `CoursesApiService.getBundle()` нормализует курсы (пара из бандла → резолв по `languagePairId` через `/language-pairs` → отсутствие), а `transformToV4` при отсутствии/неполной паре прерывает экспорт с ошибкой. `warnings` пробрасываются в `CourseExportBundle` и показываются в UI экспорта.
 
 ### Настройки практики (`practiceSettings`)
 
@@ -438,6 +464,126 @@ type XapiStatement = {
 ```
 
 > **Важно:** mock-данные хранятся в `public/data/export/<courseId>-scorm.json`; флаг `useScormMock` в `environment` включает/отключает mock-интерсептор.
+
+## Контент: импорт и права (`/content`)
+
+Реализация: сгенерированные `ContentImportService`, `ContentAccessService`, `ContentAclService`, `ContentVisibilityService` (`src/app/shared/api/generated/`). Фасад импорта — `ContentImportApiService`; оркестрация — `ImportService` (`shared/export/services/`). Модели — `src/app/shared/api/generated/models/`.
+
+### Импорт CourseBundle v4 (`POST /content/import`)
+
+| Метод | Путь              | Описание                                | Успех                  |
+| ----- | ----------------- | --------------------------------------- | ---------------------- |
+| POST  | `/content/import` | Атомарный импорт пакета CourseBundle v4 | `201`, dry-run — `200` |
+
+Тело — **плоский** `ContentImportRequest`, а не вложенное v4-дерево. Клиент разворачивает дерево адаптером [`buildContentImportRequest`](../../src/app/shared/export/formats/json/content-import-adapter.ts:103).
+
+```typescript
+type ContentImportRequest = {
+  formatVersion: 4; // обязателен, поддерживается только 4
+  dryRun?: boolean; // true — валидация и план без записи
+  mode?: 'attach'; // единственный поддерживаемый режим
+  criteriaPolicy?: string; // политика criteria-сценариев с карточками
+  target?: ContentImportTargetDto; // обязателен для attach (кроме course)
+  root: { type: string; key?: string; detached?: boolean };
+  author?: { login?: string }; // не резолвится в пользователя
+  courses?: CourseImportNodeDto[]; // максимум один
+  programs?: ProgramImportNodeDto[];
+  lessons?: LessonImportNodeDto[];
+  scenarios?: ScenarioImportNodeDto[];
+  cards?: CardImportNodeDto[];
+  detachedCards?: JsonNode[]; // никогда не импортируются
+};
+```
+
+Узлы связаны file-local ключами `key` / `parentKey` (это `ref` v4-дерева), `order` — 0-based индекс внутри родителя. Для `program`/`lesson`/`scenario`/`card` предки из файла не импортируются: backend привязывает корень к `target`.
+
+**Target (`ContentImportTargetDto`)** — две эквивалентные формы:
+
+| Форма    | Поля                                                      |
+| -------- | --------------------------------------------------------- |
+| plan     | `{ type, id }`                                            |
+| contract | `{ kind, courseId?, programId?, lessonId?, scenarioId? }` |
+
+`type`/`kind` — `COURSE` / `PROGRAM` / `LESSON` / `SCENARIO`. **`CARD` как target запрещён**: карточка прикрепляется к родительскому сценарию (`{ type: 'SCENARIO', id: scenarioId }`).
+
+Правила target по кнопке `file_upload`:
+
+| Кнопка в Проводнике | `root.type` | `target`                               | `mode`                |
+| ------------------- | ----------- | -------------------------------------- | --------------------- |
+| Курс                | `COURSE`    | —                                      | создание нового курса |
+| Программа           | `PROGRAM`   | `{ type: 'COURSE', id: courseId }`     | `attach`              |
+| Урок                | `LESSON`    | `{ type: 'PROGRAM', id: programId }`   | `attach`              |
+| Сценарий            | `SCENARIO`  | `{ type: 'LESSON', id: lessonId }`     | `attach`              |
+| Карточка            | `CARD`      | `{ type: 'SCENARIO', id: scenarioId }` | `attach`              |
+
+**Ответ `ContentImportResponse`:**
+
+```typescript
+type ContentImportResponse = {
+  rootId?: number;
+  rootType?: string;
+  version?: number;
+  dryRun?: boolean;
+  created?: {
+    course?: CreatedNode;
+    programs?: CreatedNode[];
+    lessons?: CreatedNode[];
+    scenarios?: CreatedNode[];
+    cards?: CreatedNode[];
+  };
+  warnings?: { code?: string; path?: string; message?: string; nodeKey?: string }[];
+  stats?: {
+    courses?: number;
+    programs?: number;
+    lessons?: number;
+    scenarios?: number;
+    cards?: number;
+    totalNodes?: number;
+    detachedSkipped?: number;
+    detachedCardsSkipped?: number;
+    warningsCount?: number;
+  };
+};
+```
+
+`CreatedNode` = `{ key?, type?, id?, slug?, parentId?, order? }`.
+
+**HTTP-коды:**
+
+| Код   | Значение                                        |
+| ----- | ----------------------------------------------- |
+| `201` | Пакет импортирован                              |
+| `200` | dry-run или detached-пакет (ничего не записано) |
+| `400` | Невалидный bundle                               |
+| `401` | Требуется авторизация                           |
+| `403` | Нет `CREATE_CHILD` на родителе                  |
+| `404` | Target или пользователь не найден               |
+| `413` | Payload слишком большой                         |
+| `422` | `criteriaPolicy` отклонена backend              |
+
+**Транзакционность и иерархия.** Импорт выполняется одной транзакцией: узлы создаются parent-first, ID генерирует БД, связи `programIds`/`lessonIds`/`scenarioIds`/`cardSource` и записи `content_hierarchy` обновляет backend. Автор и владелец определяются по JWT; `author.login` сравнивается с текущим пользователем только для warning `AUTHOR_UNRESOLVED`.
+
+### Права доступа к контенту
+
+| Метод  | Путь                                                   | Описание                                                                                                   |
+| ------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| GET    | `/content/{entityType}/accessible`                     | ID сущностей, доступных с `permission` (query: `permission`, `page`, `size`) → `{ data: number[], total }` |
+| GET    | `/content/{entityType}/{entityId}/permissions`         | Список ACL → `{ data: ContentAclDto[], total }`                                                            |
+| POST   | `/content/{entityType}/{entityId}/permissions`         | Выдать право (`GrantPermissionRequest`)                                                                    |
+| DELETE | `/content/{entityType}/{entityId}/permissions/{aclId}` | Отозвать право                                                                                             |
+| PUT    | `/content/{entityType}/{entityId}/visibility`          | Сменить видимость (`UpdateVisibilityRequest`)                                                              |
+
+**Энумы:**
+
+- `entityType`: `COURSE` | `PROGRAM` | `LESSON` | `SCENARIO` | `CARD`
+- `permission`: `VIEW` | `CREATE_CHILD` | `UPDATE` | `DELETE` | `PUBLISH` | `MANAGE_ACL` | `REVIEW` | `TRANSFER_OWNER` | `MANAGE`
+- `effect`: `ALLOW` | `DENY`
+- `subjectType`: `USER` | `ROLE`
+- `visibility`: `PUBLIC` | `UNLISTED` | `PRIVATE`
+
+`GrantPermissionRequest` = `{ subjectType, subjectId, permission, effect?, inherit?, expiresAt? }`. `ContentAclDto` добавляет `id`, `entityType`, `entityId`, `grantedBy`, `createdAt`.
+
+> `ImportService.canImport(target)` использует `GET /content/{entityType}/accessible` с `permission=CREATE_CHILD` на родителе. Проверка fail-open: при ошибке ACL запрос всё равно отправляется, финальное решение — `403` от backend. Для создания курса ACL-проверка не выполняется.
 
 ## Пользователь (`/users`)
 
@@ -636,7 +782,7 @@ type XapiStatement = {
 
 ## Аутентификация (`/auth`)
 
-Реализация: `AuthApiService` · порт `AuthPort` · стор `AuthStore` · хранилище `AuthTokenStorage` (sessionStorage).
+Реализация: `AuthApiService` · порт `AuthPort` · стор `AuthStore` · хранилище `AuthTokenStorage` (sessionStorage) · навигация `LastVisitedUrlService` (localStorage).
 
 | Метод | Путь            | Описание                                                |
 | ----- | --------------- | ------------------------------------------------------- |
@@ -651,6 +797,10 @@ type XapiStatement = {
 - `AuthStore.restoreSession()` — при старте приложения (только при `environment.authEnabled`): валидный access-токен → сессия; истёкший → refresh.
 - `authRefreshInterceptor` — при ответе 401 (кроме `/auth/*`) выполняет single-flight refresh и повторяет запрос с новым токеном.
 - Токены хранятся в `sessionStorage` (не переживают закрытие вкладки).
+- `LastVisitedUrlService` — запоминает последний внутренний URL в `localStorage`:
+  - `lingua-code.last-visited-url.<userId>` — точка возврата конкретного пользователя;
+  - `lingua-code.last-visited-url.pending` — URL, на который пытался попасть анонимный пользователь (deep link или истёкшая сессия).
+    После успешного логина открывается `pending`, затем URL пользователя, иначе `/journey`. `/login`, `/auth/*` и внешние URL не сохраняются.
 
 ## Обучение (`/learning`)
 

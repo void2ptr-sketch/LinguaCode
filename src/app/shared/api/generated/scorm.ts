@@ -23,11 +23,11 @@ import type {
 } from 'rxjs';
 
 import type {
+  ContentScormExportResponse,
+  ContentScormImportResponse,
   ExportScormParams,
   ImportScormBody,
-  ImportScormParams,
-  ScormExportBundleResponse,
-  ScormImportResultResponse
+  ImportScormParams
 } from './models';
 
 import type {
@@ -156,18 +156,18 @@ function filterParams(
 export class ScormService {
   private readonly http = inject(HttpClient);
 /**
- * Imports a course from a SCORM ZIP package. Creates Course → Program → Lesson → Scenario → Card hierarchy.
+ * Imports a course from a SCORM ZIP package. Creates Course → Program → Lesson → Scenario → Card hierarchy. The author defaults to the authenticated user; overriding authorId requires ADMIN.
  * @summary Import course from SCORM package
  */
- importScorm<TData = ScormImportResultResponse>(params: ImportScormParams,
-    importScormBody?: ImportScormBody, options?: HttpClientBodyOptions): Observable<TData>;
- importScorm<TData = ScormImportResultResponse>(params: ImportScormParams,
-    importScormBody?: ImportScormBody, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- importScorm<TData = ScormImportResultResponse>(params: ImportScormParams,
-    importScormBody?: ImportScormBody, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  importScorm<TData = ScormImportResultResponse>(
-    params: ImportScormParams,
-    importScormBody?: ImportScormBody, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+ importScorm<TData = ContentScormImportResponse>(importScormBody?: ImportScormBody,
+    params?: ImportScormParams, options?: HttpClientBodyOptions): Observable<TData>;
+ importScorm<TData = ContentScormImportResponse>(importScormBody?: ImportScormBody,
+    params?: ImportScormParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ importScorm<TData = ContentScormImportResponse>(importScormBody?: ImportScormBody,
+    params?: ImportScormParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  importScorm<TData = ContentScormImportResponse>(
+    importScormBody?: ImportScormBody,
+    params?: ImportScormParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
 
     if (options?.observe === 'events') {
@@ -202,13 +202,13 @@ export class ScormService {
  * Returns a complete SCORM/xAPI export package for a course including manifest, all nested entities, and xAPI statements for learning analytics
  * @summary Export course to SCORM
  */
- exportScorm<TData = ScormExportBundleResponse>(courseId: number,
+ exportScorm<TData = ContentScormExportResponse>(courseId: number,
     params?: ExportScormParams, options?: HttpClientBodyOptions): Observable<TData>;
- exportScorm<TData = ScormExportBundleResponse>(courseId: number,
+ exportScorm<TData = ContentScormExportResponse>(courseId: number,
     params?: ExportScormParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- exportScorm<TData = ScormExportBundleResponse>(courseId: number,
+ exportScorm<TData = ContentScormExportResponse>(courseId: number,
     params?: ExportScormParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  exportScorm<TData = ScormExportBundleResponse>(
+  exportScorm<TData = ContentScormExportResponse>(
     courseId: number,
     params?: ExportScormParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
@@ -240,5 +240,5 @@ export class ScormService {
   }
 };
 
-export type ImportScormClientResult = NonNullable<ScormImportResultResponse>
-export type ExportScormClientResult = NonNullable<ScormExportBundleResponse>
+export type ImportScormClientResult = NonNullable<ContentScormImportResponse>
+export type ExportScormClientResult = NonNullable<ContentScormExportResponse>

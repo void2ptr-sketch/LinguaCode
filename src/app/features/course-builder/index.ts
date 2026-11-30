@@ -4,7 +4,6 @@ export { CourseFormComponent } from './components/course-form/course-form.compon
 
 // ===== Services / Stores =====
 export { CourseBuilderStore } from './services/course-builder.store';
-export { CoursePdfExportService } from './services/course-pdf-export.service';
 
 // ===== Utils / Types =====
 export type {

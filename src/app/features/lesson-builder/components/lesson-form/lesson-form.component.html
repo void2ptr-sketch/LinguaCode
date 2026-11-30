@@ -58,7 +58,27 @@
       </div>
     </mat-tab>
 
-    <!-- ── Вкладка 2: Размещение ── -->
+    <!-- ── Вкладка 2: Идея урока ── -->
+    <mat-tab label="Идея урока">
+      <div class="lesson-form__tab-panel">
+        <p class="lesson-form__idea-hint">
+          Опишите цели, аудиторию и формат урока в Markdown. На основе этой идеи можно будет
+          сгенерировать сценарии и карточки.
+        </p>
+
+        <app-markdown-field
+          class="lesson-form__idea-field"
+          label="Идея урока"
+          [rows]="14"
+          [readOnly]="readOnly()"
+          [value]="draft().authoringIdea ?? ''"
+          hint="Markdown: заголовки (#), списки, **жирный**, `код`, ссылки"
+          (valueChange)="updateAuthoringIdea($event)"
+        />
+      </div>
+    </mat-tab>
+
+    <!-- ── Вкладка 3: Размещение ── -->
     <mat-tab label="Размещение">
       <div class="lesson-form__tab-panel">
         <app-content-hierarchy-selector
@@ -70,7 +90,7 @@
       </div>
     </mat-tab>
 
-    <!-- ── Вкладка 3: Публикация ── -->
+    <!-- ── Вкладка 4: Публикация ── -->
     <mat-tab label="Публикация">
       <div class="lesson-form__tab-panel">
         @if (!readOnly()) {
@@ -94,6 +114,20 @@
             }
           </mat-select>
         </mat-form-field>
+      </div>
+    </mat-tab>
+
+    <!-- ── Вкладка 5: Экспорт/Импорт ── -->
+    <mat-tab label="Экспорт">
+      <div class="lesson-form__tab-panel">
+        <app-export-import-panel
+          [entityKind]="'lesson'"
+          [entityId]="entityId()"
+          mode="tab"
+          [showImport]="true"
+          [disabled]="readOnly()"
+          (actionRequested)="onActionRequested($event)"
+        />
       </div>
     </mat-tab>
   </mat-tab-group>

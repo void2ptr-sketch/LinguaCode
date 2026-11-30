@@ -46,4 +46,13 @@ describe('ErrorToastService', () => {
       panelClass: ['error-toast'],
     });
   });
+
+  it('should show a prepared message as is', () => {
+    service.showMessage('Приложение было обновлено');
+
+    expect(snackBarSpy.open).toHaveBeenCalledWith('Приложение было обновлено', 'Закрыть', {
+      duration: 4000,
+      panelClass: ['error-toast'],
+    });
+  });
 });

@@ -10,4 +10,87 @@
   mat-form-field {
     width: 100%;
   }
+
+  /* ── Idea tab ── */
+
+  &__idea-hint {
+    color: var(--mat-sys-on-surface-variant);
+    margin-bottom: 1rem;
+  }
+
+  &__idea-field {
+    width: 100%;
+  }
+
+  /* ── Export tab ── */
+
+  &__export-hint {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    margin: 0;
+  }
+
+  &__export-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  &__export-actions button {
+    align-items: center;
+    display: flex;
+    flex-direction: row;
+    gap: 0.75rem;
+    justify-content: flex-start;
+    padding-inline-start: 1rem;
+    padding-inline-end: 1rem;
+    text-align: start;
+    width: 100%;
+  }
+
+  &__export-actions button mat-icon {
+    flex-shrink: 0;
+    font-size: 1.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  &__export-actions button span {
+    line-height: 1.5;
+    white-space: normal;
+  }
+
+  /* ── Import section ── */
+
+  &__import-section {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+    margin-top: 1rem;
+    padding-top: 1rem;
+  }
+
+  &__import-hint {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    margin: 0;
+  }
+
+  &__import-actions {
+    margin-top: 0.5rem;
+  }
+
+  &__import-label {
+    cursor: pointer;
+    display: inline-block;
+
+    &:hover {
+      opacity: 0.85;
+    }
+  }
+
+  &__file-input {
+    display: none;
+  }
 }

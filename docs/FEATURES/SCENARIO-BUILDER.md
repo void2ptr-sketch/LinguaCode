@@ -1,6 +1,6 @@
 # Конструктор сценариев (масштабирование)
 
-> **Статус:** миграция в «Проводник контента» выполнена (см. [crisp-tiger-plan-scenario.md](../../crisp-tiger-plan-scenario.md), этапы 1–7). Отдельная страница `/tools/scenario-builder` удалена, маршрут редиректит на `/tools/content`; feature-слайс `features/scenario-builder/` сохранён (общий диалог, store и form-утилиты используются Проводником). Управление сценариями — в Проводнике контента: дерево (`/tools/content`) + «Каталог сценариев» (см. [ARCHITECTURE.content-explorer.md](../ARCHITECTURE/ARCHITECTURE.content-explorer.md)).
+> **Статус:** миграция в «Проводник контента» выполнена (см. план миграции «crisp-tiger-plan-scenario», этапы 1–7). Отдельная страница `/tools/scenario-builder` удалена, маршрут редиректит на `/tools/content`; feature-слайс `features/scenario-builder/` сохранён (общий диалог, store и form-утилиты используются Проводником). Управление сценариями — в Проводнике контента: дерево (`/tools/content`) + «Каталог сценариев» (см. [ARCHITECTURE.content-explorer.md](../ARCHITECTURE/ARCHITECTURE.content-explorer.md)).
 
 Переход от legacy `localStorage`-ключей к каталогу сценариев (seed + overlay) и точечной загрузке карточек при прохождении. Редактор — общий диалог (`features/scenario-builder/`), использующийся Проводником контента.
 

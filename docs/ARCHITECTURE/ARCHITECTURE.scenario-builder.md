@@ -1,6 +1,6 @@
 # Архитектура: сценарии (`scenario-builder`)
 
-> **Статус:** миграция в «Проводник контента» выполнена (план [crisp-tiger-plan-scenario.md](../../crisp-tiger-plan-scenario.md), этапы 1–7). Отдельная страница `pages/scenario-builder/` удалена; маршрут `/tools/scenario-builder` редиректит на `/tools/content` (`app.routes.ts`, под `authorGuard`). Feature-слайс `features/scenario-builder/` сохранён: общий диалог `scenario-builder-dialog`, `ScenarioBuilderStore` и form-утилиты используются Проводником контента — управление сценариями живёт в дереве Проводника и в «Каталоге сценариев» (см. [ARCHITECTURE.content-explorer.md](./ARCHITECTURE.content-explorer.md)).
+> **Статус:** миграция в «Проводник контента» выполнена (план миграции «crisp-tiger-plan-scenario», этапы 1–7). Отдельная страница `pages/scenario-builder/` удалена; маршрут `/tools/scenario-builder` редиректит на `/tools/content` (`app.routes.ts`, под `authorGuard`). Feature-слайс `features/scenario-builder/` сохранён: общий диалог `scenario-builder-dialog`, `ScenarioBuilderStore` и form-утилиты используются Проводником контента — управление сценариями живёт в дереве Проводника и в «Каталоге сценариев» (см. [ARCHITECTURE.content-explorer.md](./ARCHITECTURE.content-explorer.md)).
 
 CRUD сценариев, `ScenarioCardSource`, публикация.
 
@@ -58,6 +58,10 @@ classDiagram
 ## Черновик формы
 
 `ScenarioFormDraft` (`utils/scenario-form-draft.utils.ts`) содержит поля `published`, `sourceMode`, `fixedCardIds` (а также `criteria*`, `snapshotFrozenAt`), которые **не выводятся в UI**: текущая форма редактора показывает только «Название», «Описание», «Известный язык», «Новый язык». Для нового сценария `sourceMode = 'fixed'` с пустым `fixedCardIds`; при редактировании источник карточек сохраняется round-trip'ом через черновик (`scenarioToFormDraft` / `formDraftToScenarioDraft`).
+
+### Авторская идея
+
+`ScenarioFormDraft` содержит `authoringIdea`, которое round-trip'ом попадает в `ScenarioDraft` и `ScenarioWritePayload`. `ideaUpdatedAt` — серверное поле: читается из REST и сохраняется при экспорте/импорте, но не отправляется в payload. Вкладка «Идея сценария» использует `app-markdown-field`.
 
 ## Интеграция с Проводником контента
 

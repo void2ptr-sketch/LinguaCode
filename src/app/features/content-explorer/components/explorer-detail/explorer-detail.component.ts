@@ -14,6 +14,9 @@ import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
+import { ExportImportPanelComponent } from '../../../../shared/export/ui/export-import-panel';
+import type { ExportImportRequestedEvent } from '../../../../shared/export/ui/export-import-panel';
+
 import type { ScenarioIndexEntry } from '../../../../entities/scenario/model';
 import { ContentExplorerStore } from '../../services/content-explorer.store';
 import {
@@ -26,7 +29,14 @@ import {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-explorer-detail',
-  imports: [MatButtonModule, MatIconModule, MatListModule, MatMenuModule, MatTooltipModule],
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    MatListModule,
+    MatMenuModule,
+    MatTooltipModule,
+    ExportImportPanelComponent,
+  ],
   templateUrl: './explorer-detail.component.html',
   styleUrl: './explorer-detail.component.scss',
 })
@@ -61,14 +71,6 @@ export class ExplorerDetailComponent {
   readonly addScenarioRequested = output<void>();
   /** «Где используется» intent (card context). */
   readonly showUsagesRequested = output<void>();
-  /** Экспорт PDF без подсказок (course context). */
-  readonly exportPdfRequested = output<void>();
-  /** Экспорт PDF с подсказками (course context). */
-  readonly exportPdfWithHintsRequested = output<void>();
-  /** Экспорт JSON (CourseBundle) (course context). */
-  readonly exportJsonRequested = output<void>();
-  /** Экспорт SCORM (course context). */
-  readonly exportScormRequested = output<void>();
   /** Удаление курса (course context). */
   readonly deleteRequested = output<void>();
   /** Удаление сценария (scenario context, только для своего сценария). */
@@ -81,6 +83,8 @@ export class ExplorerDetailComponent {
   readonly createCardRequested = output<string>();
   /** Удаление карточки (card context). */
   readonly deleteCardRequested = output<void>();
+  /** Экспорт/импорт действие (delegated to the page for orchestration). */
+  readonly actionRequested = output<ExportImportRequestedEvent>();
 
   protected readonly kindIcon = computed(() => {
     const node = this.store.selectedNode();
@@ -177,22 +181,6 @@ export class ExplorerDetailComponent {
     this.showUsagesRequested.emit();
   }
 
-  protected onExportPdf(): void {
-    this.exportPdfRequested.emit();
-  }
-
-  protected onExportPdfWithHints(): void {
-    this.exportPdfWithHintsRequested.emit();
-  }
-
-  protected onExportJson(): void {
-    this.exportJsonRequested.emit();
-  }
-
-  protected onExportScorm(): void {
-    this.exportScormRequested.emit();
-  }
-
   protected onDeleteCourse(): void {
     this.deleteRequested.emit();
   }
@@ -227,5 +215,16 @@ export class ExplorerDetailComponent {
 
   protected onDeleteCard(): void {
     this.deleteCardRequested.emit();
+  }
+
+  /**
+   * Делегирует действие экспорта/импорта на страницу для оркестрации.
+   *
+   * @remarks
+   * FSD запрещает импортировать ExportService/ImportService в features/ —
+   * страница обрабатывает событие и вызывает нужные сервисы.
+   */
+  onExportImportAction(event: ExportImportRequestedEvent): void {
+    this.actionRequested.emit(event);
   }
 }

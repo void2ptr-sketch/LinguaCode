@@ -56,7 +56,7 @@ describe('CardRepository', () => {
   it('should load seed cards when overlay is empty', async () => {
     const cards = await repository.ensureLoaded();
 
-    expect(cards.some((card) => card.id === 'select-zh-1')).toBe(true);
+    expect(cards.some((card) => card.slug === 'select-zh-1')).toBe(true);
     expect(localStorage.getItem(USER_CONTENT_OVERLAY_KEY)).toBeNull();
   });
 
@@ -79,14 +79,14 @@ describe('CardRepository', () => {
     const cards = await repository.ensureLoaded();
 
     expect(cards.some((card) => card.id === 'custom-1')).toBe(true);
-    expect(cards.some((card) => card.id === 'select-zh-1')).toBe(true);
+    expect(cards.some((card) => card.slug === 'select-zh-1')).toBe(true);
     expect(localStorage.getItem(USER_CONTENT_OVERLAY_KEY)).toContain('custom-1');
   });
 
   it('should keep user-edited card when id matches seed', async () => {
     const seedCards = await repository.ensureLoaded();
     const edited = seedCards.map((card) =>
-      card.id === 'select-zh-1'
+      card.slug === 'select-zh-1'
         ? {
             ...card,
             title: 'Пользовательская версия',
@@ -97,7 +97,9 @@ describe('CardRepository', () => {
     repository.save(edited);
     const cards = await repository.ensureLoaded();
 
-    expect(cards.find((card) => card.id === 'select-zh-1')?.title).toBe('Пользовательская версия');
+    expect(cards.find((card) => card.slug === 'select-zh-1')?.title).toBe(
+      'Пользовательская версия',
+    );
   });
 
   it('should drop removed demo cards from overlay merge', () => {

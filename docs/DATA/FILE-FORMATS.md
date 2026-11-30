@@ -1,40 +1,62 @@
-# Форматы начальных данных: courses, scenarios, cards
+# Форматы начальных данных (content seed)
 
-Документ описывает форматы JSON-файлов начальных данных (content seed) в каталоге [`public/data/`](../../public/data/):
+Документ описывает форматы JSON-файлов начальных данных в каталоге [`public/data/`](../../public/data/).
 
-| Каталог                                                 | Содержимое    | Тип фикстуры (TypeScript)                                                              |
-| ------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------- |
-| [`public/data/courses/`](../../public/data/courses)     | Курсы и уроки | [`CoursesSeedFixture`](../../src/app/entities/content-seed/content-seed.types.ts:34)   |
-| [`public/data/scenarios/`](../../public/data/scenarios) | Сценарии      | [`ScenariosSeedFixture`](../../src/app/entities/content-seed/content-seed.types.ts:24) |
-| [`public/data/cards/`](../../public/data/cards)         | Карточки      | [`CardsSeedFixture`](../../src/app/entities/content-seed/content-seed.types.ts:47)     |
+**Актуальное состояние:** системный seed — это **CourseBundle v4** (ID-less) в [`public/data/export/v4/`](../../public/data/export/v4/), перечисленные в [`content-manifest.json`](../../public/data/content-manifest.json) (поле `courseFiles`). Отдельных каталогов `courses/`, `scenarios/`, `cards/` в текущем seed больше нет. Legacy v2-источники лежат в `scripts/fixtures/v2/` и не отдаются приложению.
+
+| Каталог / файл                                                                 | Содержимое                              |
+| ------------------------------------------------------------------------------ | --------------------------------------- |
+| [`public/data/content-manifest.json`](../../public/data/content-manifest.json) | Манифест: `version` + `courseFiles[]`   |
+| [`public/data/export/v4/`](../../public/data/export/v4/)                       | CourseBundle v4 для системных курсов    |
+| `scripts/fixtures/v2/`                                                         | Legacy v2-источники для пересборки seed |
 
 Все файлы — UTF-8, валидный JSON. Поля, помеченные «опц.», могут отсутствовать.
 
 ---
 
+## CourseBundle v4 (ID-less)
+
+Актуальный формат JSON-экспорта/импорта — **CourseBundle v4**. Полный контракт — [`COURSE-BUNDLE-V4.md`](../FORMATS/COURSE-BUNDLE-V4.md).
+
+- `formatVersion: 4`; ID базы отсутствуют: нет `id`, `courseId`/`programId`/`lessonId`/`scenarioId`, `*Ids`, `cardIds`, `languagePairId`, `authorId`.
+- Иерархия — вложенность `course.programs[].lessons[].scenarios[].cards[]`; порядок — позиция в массиве (`order` информационный).
+- `ref` — файловая ссылка (`p0`, `p0/l2`, `p0/l2/s1`, `p0/l2/s1/c0`), используется в `prerequisiteRefs`.
+- `cardSource` `fixed`/`snapshot` не содержит списка карточек (он выводится из `cards[]`); `criteria` — дескриптор с `resolvable: false`.
+- `languagePair` — `{ known, learning }`; автор — `sourceAuthor.login`.
+- Node-scoped экспорт: `scope`/`root` через `ref`, внешние связи — `externalReferences` (`{ kind, slug?, title, relation, fromRef }`).
+
+> Разделы 1–6 ниже описывают **legacy** seed-форматы `public/data/**` (CourseBundle v1/v2) и остаются валидными для существующего контента. CourseBundle v3 — legacy node-scoped с ID; новые экспорты создаются в v4.
+
+---
+
 ## 1. Как данные загружаются
 
-1. [`ContentSeedRepository`](../../src/app/entities/content-seed/content-seed.repository.ts:78) при первом запуске читает манифест [`public/data/content-manifest.json`](../../public/data/content-manifest.json):
+1. [`ContentSeedRepository`](../../src/app/entities/content-seed/content-seed.repository.ts:195) при первом запуске читает манифест [`public/data/content-manifest.json`](../../public/data/content-manifest.json):
+
    ```json
    {
-     "version": 12,
-     "cardFiles": ["/cards/demo-cards.json"],
-     "scenarioFiles": ["/scenarios/demo-scenarios.json"],
-     "courseFiles": ["/courses/demo-courses.json"]
+     "version": 43,
+     "courseFiles": ["/export/v4/course-course.cpp-complete.json"]
    }
    ```
-2. Файлы, перечисленные в манифесте, загружаются, нормализуются и кэшируются (in-memory + снапшот в IndexedDB).
+
+   Файлы v4 пересобираются из `scripts/fixtures/v2/` скриптом `npm run export:content-seed`; ID при импорте детерминированы (`course.slug` + `<slug>-<ref>`), а старые ID мигрируются в overlay и прогрессе.
+
+2. Файлы из `courseFiles` загружаются как **CourseBundle v4**, нормализуются и кэшируются (in-memory + снапшот в IndexedDB).
 3. **Версионирование:** при любом изменении контента нужно увеличивать `version` в манифесте — иначе приложение продолжит использовать старый снапшот.
 4. Файлы, которые не перечислены в манифесте, приложением не загружаются (могут использоваться скриптами импорта).
 
-Связи между сущностями:
+Связи между сущностями внутри CourseBundle v4:
 
 ```
-Course (courses/*.json)
- └── lessonIds[] → Lesson (courses/*.json)
-                    └── scenarioIds[] → Scenario (scenarios/*.json)
-                                         └── cardSource.cardIds[] → Card (cards/*.json)
+Course (programs[])
+ └── Program (lessons[])
+      └── Lesson (scenarios[])
+           └── Scenario (cards[])
+                └── Card
 ```
+
+> Разделы 2–6 ниже описывают **legacy** fixture-форматы (`courses/*.json`, `scenarios/*.json`, `cards/*.json`). Текущий `ContentSeedRepository` их не читает; они сохранены как справка для старых seed-скриптов и миграций.
 
 ---
 
@@ -102,7 +124,7 @@ Course (courses/*.json)
 | `order`                 | `number`            | да      | Порядковый номер урока в курсе (с 0).                                        |
 | `updatedAt`             | `string` (ISO 8601) | да      | Дата последнего обновления.                                                  |
 
-> См. пример: [`public/data/courses/demo-courses.json`](../../public/data/courses/demo-courses.json).
+> См. пример (legacy): `public/data/courses/demo-courses.json`.
 
 ---
 
@@ -216,7 +238,7 @@ Course (courses/*.json)
 
 Дополнительные поля в объектах сценария (например `order`, `lessonId`, `cardCount`, `authoring`, `cards`), встречающиеся в файлах, сгенерированных курсом C++, приложением **игнорируются** — они не входят в тип `Scenario`.
 
-> См. примеры: [`public/data/scenarios/demo-scenarios.json`](../../public/data/scenarios/demo-scenarios.json) (режим `fixed`), [`public/data/scenarios/cpp-basics-intro-history.json`](../../public/data/scenarios/cpp-basics-intro-history.json) (режим `snapshot`).
+> См. примеры: `public/data/scenarios/demo-scenarios.json` (режим `fixed`), `public/data/scenarios/cpp-basics-intro-history.json` (режим `snapshot`).
 
 ---
 
@@ -440,7 +462,7 @@ Course (courses/*.json)
 
 ### 4.4. Примеры
 
-`select` (см. [`public/data/cards/demo-cards.json`](../../public/data/cards/demo-cards.json)):
+`select` (см. legacy-файл `public/data/cards/demo-cards.json`):
 
 ```json
 {
@@ -491,13 +513,15 @@ Course (courses/*.json)
 
 ---
 
-## 5. Устаревшие форматы и нормализация карточек
+## 5. Устаревшие форматы и нормализация карточек (legacy)
+
+> CourseBundle v1/v2/v3 считаются legacy: они читаются парсером и импортом, но JSON-экспорт по умолчанию — v4 (см. [CourseBundle v4](#coursebundle-v4-id-less)).
 
 Карточки загружаются через [`normalizeLegacyCards`](../../src/app/entities/card/mapping/card-legacy.mapper.ts:184): неизвестные/устаревшие поля приводятся к современному виду.
 
 ### 5.1. `kind: "multiple-choice"` (генератор курса C++)
 
-Файлы курса C++ (например [`public/data/cards/cpp-basics-intro-hello-world-cards.json`](../../public/data/cards/cpp-basics-intro-hello-world-cards.json)) содержат карточки в формате генератора — они **не входят** в доменный `CardKind` и нормализуются в `select`:
+Файлы курса C++ (например `public/data/cards/cpp-basics-intro-hello-world-cards.json`) содержат карточки в формате генератора — они **не входят** в доменный `CardKind` и нормализуются в `select`:
 
 ```json
 {

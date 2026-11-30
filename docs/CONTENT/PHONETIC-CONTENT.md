@@ -2,9 +2,9 @@
 
 План поддержки **международного фонетического алфавита (IPA)** в карточках LinguaCode: точная запись произношения для любого `ContentLanguage`, в связке с аудио и (опционально) орфографическими слоями G9.
 
-Связанные документы: [INDEX.md](./INDEX.md) · [BUSINESS.md](../PRODUCT/BUSINESS.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [LANGUAGE-PAIR.md](../FEATURES/LANGUAGE-PAIR.md) · [CJK-CONTENT.md](./CJK-CONTENT.md) · [CARD-CATALOG.md](../COMMON/CARD-CATALOG.md) · [TASKS.md](../TASKS.md).
+Связанные документы: [INDEX.md](../INDEX.md) · [BUSINESS.md](../PRODUCT/BUSINESS.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [LANGUAGE-PAIR.md](../FEATURES/LANGUAGE-PAIR.md) · [CJK-CONTENT.md](./CJK-CONTENT.md) · [CARD-CATALOG.md](../COMMON/CARD-CATALOG.md) · [TASKS.md](../../TASKS.md).
 
-> **Статус:** MVP реализован · см. [TASKS.md](../TASKS.md) (G10a–G10g).
+> **Статус:** MVP реализован · см. [TASKS.md](../../TASKS.md) (G10a–G10g).
 
 ## Зачем отдельный трек (G10)
 
@@ -221,5 +221,5 @@ public/fonts/                                   # Charis SIL / Doulos SIL
 
 - [International Phonetic Alphabet (Википедия)](https://ru.wikipedia.org/wiki/Международный_фонетический_алфавит)
 - [CJK-CONTENT.md](./CJK-CONTENT.md) — G9, орфография zh
-- [LANGUAGE-PAIR.md](./FEATURES/LANGUAGE-PAIR.md) — known / learning
-- [TASKS.md](../TASKS.md) — чеклист G10
+- [LANGUAGE-PAIR.md](../FEATURES/LANGUAGE-PAIR.md) — known / learning
+- [TASKS.md](../../TASKS.md) — чеклист G10

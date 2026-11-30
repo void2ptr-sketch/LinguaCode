@@ -12,6 +12,8 @@ import type { LessonRequiredTier } from './lessonRequiredTier';
 export interface Lesson {
   id?: number;
   title?: string;
+  /** Уникальный строковый идентификатор (content ID) */
+  slug?: string;
   lessonDescription?: string;
   programId?: number;
   lessonOrder?: number;
@@ -24,4 +26,8 @@ export interface Lesson {
   requiredTier?: LessonRequiredTier;
   createdAt?: string;
   updatedAt?: string;
+  authoringIdea?: string;
+  ideaUpdatedAt?: string;
+  /** ID владельца контента */
+  ownerId?: number;
 }

@@ -1,0 +1,532 @@
+/**
+ * Спецификация сбора поддерева ExportService.fetchAllEntities().
+ *
+ * @remarks
+ * Проверяет, что для не-course корней загружается полный набор зависимостей:
+ * сценарии мержатся из `getByLessonId` и `getByIdBatch`, карточки — из
+ * `cardSource.cardIds`, а критериальные сценарии не роняют экспорт.
+ */
+
+import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ExportService } from './export.service';
+import { AppLoggerService } from '../../logger/app-logger.service';
+import { ErrorToastService } from '../../ui/error-toast/error-toast.service';
+import { CoursesApiService } from '../../../entities/course/api/courses-api.service';
+import { ProgramsApiService } from '../../../entities/program/api/programs-api.service';
+import { LessonsApiService } from '../../../entities/lesson/api/lessons-api.service';
+import { ScenariosApiService } from '../../../entities/scenario/api/scenarios-api.service';
+import { CardsApiService } from '../../../entities/card/api/cards-api.service';
+import { saveCardIndexMetaOverrides } from '../../../entities/card/storage/card-index-meta.storage';
+import type { ExportScope } from '../types';
+
+type Fetched = Record<string, readonly unknown[]>;
+type FetchAll = (
+  kind: 'card' | 'scenario' | 'lesson' | 'program' | 'course',
+  id: string,
+  scope?: ExportScope,
+) => Promise<Fetched>;
+
+/** Достаёт ID из коллекции извлечённых сущностей. */
+function ids(entities: readonly unknown[] | undefined): string[] {
+  return (entities ?? []).map((entity) => String((entity as { id: string }).id));
+}
+
+function makeService(overrides: {
+  programsApi?: Record<string, unknown>;
+  lessonsApi?: Record<string, unknown>;
+  scenariosApi?: Record<string, unknown>;
+  cardsApi?: Record<string, unknown>;
+  coursesApi?: Record<string, unknown>;
+}): { service: ExportService; mocks: Record<string, Record<string, ReturnType<typeof vi.fn>>> } {
+  const programsApi = {
+    getById: vi.fn(),
+    ...overrides.programsApi,
+  };
+  const lessonsApi = {
+    getById: vi.fn(),
+    getByProgramId: vi.fn(),
+    ...overrides.lessonsApi,
+  };
+  const scenariosApi = {
+    getById: vi.fn(),
+    getByIdBatch: vi.fn(async () => []),
+    getByLessonId: vi.fn(async () => []),
+    ...overrides.scenariosApi,
+  };
+  const cardsApi = {
+    getById: vi.fn(),
+    getByIds: vi.fn(async () => []),
+    ...overrides.cardsApi,
+  };
+  const coursesApi = {
+    getBundle: vi.fn(),
+    getById: vi.fn(),
+    ...overrides.coursesApi,
+  };
+
+  TestBed.configureTestingModule({
+    providers: [
+      ExportService,
+      { provide: AppLoggerService, useValue: { info: vi.fn(), error: vi.fn() } },
+      { provide: ErrorToastService, useValue: { show: vi.fn() } },
+      { provide: CoursesApiService, useValue: coursesApi },
+      { provide: ProgramsApiService, useValue: programsApi },
+      { provide: LessonsApiService, useValue: lessonsApi },
+      { provide: ScenariosApiService, useValue: scenariosApi },
+      { provide: CardsApiService, useValue: cardsApi },
+    ],
+  });
+
+  return {
+    service: TestBed.inject(ExportService),
+    mocks: {
+      programsApi: programsApi as unknown as Record<string, ReturnType<typeof vi.fn>>,
+      lessonsApi: lessonsApi as unknown as Record<string, ReturnType<typeof vi.fn>>,
+      scenariosApi: scenariosApi as unknown as Record<string, ReturnType<typeof vi.fn>>,
+      cardsApi: cardsApi as unknown as Record<string, ReturnType<typeof vi.fn>>,
+      coursesApi: coursesApi as unknown as Record<string, ReturnType<typeof vi.fn>>,
+    },
+  };
+}
+
+describe('ExportService.fetchAllEntities — scoped subtree', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('program: мержит getByLessonId + getByIdBatch и собирает карточки', async () => {
+    const course = { id: 'course-1', title: 'Course', programIds: ['program-1'] };
+    const program = {
+      id: 'program-1',
+      title: 'Program',
+      courseId: 'course-1',
+      lessonIds: ['lesson-1'],
+    };
+    const lesson = { id: 'lesson-1', title: 'Lesson', scenarioIds: ['scenario-1'] };
+    const scenario1 = {
+      id: 'scenario-1',
+      title: 'Scenario 1',
+      cardSource: { mode: 'fixed', cardIds: ['card-1'] },
+    };
+    const scenario2 = {
+      id: 'scenario-2',
+      title: 'Scenario 2 (GUI)',
+      cardSource: { mode: 'snapshot', cardIds: ['card-2'], criteria: {}, frozenAt: '' },
+    };
+    const card1 = { id: 'card-1', kind: 'flip', title: 'Card 1' };
+    const card2 = { id: 'card-2', kind: 'flip', title: 'Card 2' };
+
+    const { service, mocks } = makeService({
+      programsApi: { getById: vi.fn(async () => program) },
+      lessonsApi: { getByProgramId: vi.fn(async () => [lesson]) },
+      scenariosApi: {
+        getByLessonId: vi.fn(async () => [scenario1, scenario2]),
+        getByIdBatch: vi.fn(async () => [scenario1]),
+      },
+      cardsApi: { getByIds: vi.fn(async () => [card1, card2]) },
+      coursesApi: { getById: vi.fn(async () => course) },
+    });
+
+    const result = await (service as unknown as { fetchAllEntities: FetchAll }).fetchAllEntities(
+      'program',
+      'program-1',
+    );
+
+    expect(ids(result['program'])).toEqual(['program-1']);
+    expect(ids(result['lesson'])).toEqual(['lesson-1']);
+    // getByLessonId даёт GUI-сценарий, getByIdBatch — сценарий из lesson.scenarioIds.
+    expect(ids(result['scenario'])).toEqual(['scenario-1', 'scenario-2']);
+    expect(ids(result['card'])).toEqual(['card-1', 'card-2']);
+    expect(ids(result['course'])).toEqual(['course-1']);
+    expect(mocks['scenariosApi']['getByLessonId']).toHaveBeenCalledWith('lesson-1');
+    expect(mocks['scenariosApi']['getByIdBatch']).toHaveBeenCalledWith(['scenario-1']);
+    expect(mocks['cardsApi']['getByIds']).toHaveBeenCalledWith(['card-1', 'card-2']);
+    expect(mocks['coursesApi']['getById']).toHaveBeenCalledWith('course-1');
+  });
+
+  it('lesson: включает корневой урок и объединённые сценарии', async () => {
+    const lesson = {
+      id: 'lesson-1',
+      title: 'Lesson',
+      programId: 'program-1',
+      scenarioIds: ['scenario-1'],
+    };
+    const program = { id: 'program-1', title: 'Program', courseId: 'course-1' };
+    const course = { id: 'course-1', title: 'Course', programIds: ['program-1'] };
+    const scenario1 = {
+      id: 'scenario-1',
+      title: 'Scenario 1',
+      cardSource: { mode: 'fixed', cardIds: ['card-1'] },
+    };
+    const scenario2 = {
+      id: 'scenario-2',
+      title: 'Scenario 2 (GUI)',
+      cardSource: { mode: 'fixed', cardIds: ['card-2'] },
+    };
+    const card1 = { id: 'card-1', kind: 'flip', title: 'Card 1' };
+    const card2 = { id: 'card-2', kind: 'flip', title: 'Card 2' };
+
+    const { service } = makeService({
+      lessonsApi: { getById: vi.fn(async () => lesson) },
+      scenariosApi: {
+        getByLessonId: vi.fn(async () => [scenario1, scenario2]),
+        getByIdBatch: vi.fn(async () => [scenario1]),
+      },
+      cardsApi: { getByIds: vi.fn(async () => [card1, card2]) },
+      programsApi: { getById: vi.fn(async () => program) },
+      coursesApi: { getById: vi.fn(async () => course) },
+    });
+
+    const result = await (service as unknown as { fetchAllEntities: FetchAll }).fetchAllEntities(
+      'lesson',
+      'lesson-1',
+    );
+
+    expect(ids(result['lesson'])).toEqual(['lesson-1']);
+    expect(ids(result['scenario'])).toEqual(['scenario-1', 'scenario-2']);
+    expect(ids(result['card'])).toEqual(['card-1', 'card-2']);
+    expect(ids(result['program'])).toEqual(['program-1']);
+    expect(ids(result['course'])).toEqual(['course-1']);
+  });
+
+  it('scenario: criteria-сценарий не даёт карточек и не бросает', async () => {
+    const scenario = {
+      id: 'scenario-1',
+      title: 'Criteria scenario',
+      cardSource: { mode: 'criteria', criteria: {}, limit: 10 },
+    };
+
+    const { service, mocks } = makeService({
+      scenariosApi: { getById: vi.fn(async () => scenario) },
+    });
+
+    const result = await (service as unknown as { fetchAllEntities: FetchAll }).fetchAllEntities(
+      'scenario',
+      'scenario-1',
+    );
+
+    expect(ids(result['scenario'])).toEqual(['scenario-1']);
+    expect(result['card']).toEqual([]);
+    expect(mocks['cardsApi']['getByIds']).not.toHaveBeenCalled();
+  });
+
+  it('card: нормализует корневую карточку в коллекцию', async () => {
+    const card = { id: 'card-1', kind: 'flip', title: 'Card 1' };
+
+    const { service } = makeService({
+      cardsApi: { getById: vi.fn(async () => card) },
+    });
+
+    const result = await (service as unknown as { fetchAllEntities: FetchAll }).fetchAllEntities(
+      'card',
+      'card-1',
+    );
+
+    expect(ids(result['card'])).toEqual(['card-1']);
+  });
+
+  it('course: сохраняет warnings бандла для UI экспорта', async () => {
+    const bundle = {
+      courses: [{ id: 'course-1', title: 'Course', programIds: [] }],
+      programs: [],
+      lessons: [],
+      scenarios: [],
+      cards: [],
+      warnings: [{ code: 'COURSE_LANGUAGE_PAIR_MISSING', courseId: 1 }],
+    };
+
+    const { service } = makeService({
+      coursesApi: { getBundle: vi.fn(async () => bundle) },
+    });
+
+    await (service as unknown as { fetchAllEntities: FetchAll }).fetchAllEntities(
+      'course',
+      'course-1',
+    );
+
+    expect(service.warnings()).toEqual([{ code: 'COURSE_LANGUAGE_PAIR_MISSING', courseId: 1 }]);
+  });
+});
+
+describe('ExportService — ancestors, options, metadata', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('course root не загружает предков', async () => {
+    const bundle = {
+      courses: [{ id: 'course-1', title: 'Course', programIds: [] }],
+      programs: [],
+      lessons: [],
+      scenarios: [],
+      cards: [],
+      cardIndexMeta: {},
+    };
+    const { service, mocks } = makeService({
+      coursesApi: { getBundle: vi.fn(async () => bundle) },
+    });
+
+    const result = await (service as unknown as { fetchAllEntities: FetchAll }).fetchAllEntities(
+      'course',
+      'course-1',
+    );
+
+    expect(ids(result['course'])).toEqual(['course-1']);
+    expect(mocks['coursesApi']['getById']).not.toHaveBeenCalled();
+  });
+
+  it('course root: сохраняет курс с числовым backend-ID в коллекции', async () => {
+    const bundle = {
+      courses: [{ id: 4, title: 'Course', programIds: [5] }],
+      programs: [{ id: 5, title: 'Program', courseId: 4 }],
+      lessons: [],
+      scenarios: [],
+      cards: [],
+      cardIndexMeta: {},
+    };
+    const { service } = makeService({
+      coursesApi: { getBundle: vi.fn(async () => bundle) },
+    });
+
+    const result = await (service as unknown as { fetchAllEntities: FetchAll }).fetchAllEntities(
+      'course',
+      '4',
+    );
+
+    expect(ids(result['course'])).toEqual(['4']);
+    expect(ids(result['program'])).toEqual(['5']);
+  });
+
+  it('lesson: загружает program + course и убирает вложенные коллекции', async () => {
+    const lesson = {
+      id: 'lesson-1',
+      programId: 'program-1',
+      title: 'Lesson',
+      scenarioIds: [],
+    };
+    const program = {
+      id: 'program-1',
+      courseId: 'course-1',
+      title: 'Program',
+      lessons: [{ id: 'lesson-1' }],
+    };
+    const course = {
+      id: 'course-1',
+      title: 'Course',
+      programIds: ['program-1'],
+      programs: [{ id: 'program-1' }],
+    };
+    const { service, mocks } = makeService({
+      lessonsApi: { getById: vi.fn(async () => lesson) },
+      programsApi: { getById: vi.fn(async () => program) },
+      coursesApi: { getById: vi.fn(async () => course) },
+    });
+
+    const result = await (service as unknown as { fetchAllEntities: FetchAll }).fetchAllEntities(
+      'lesson',
+      'lesson-1',
+    );
+
+    expect(ids(result['program'])).toEqual(['program-1']);
+    expect(ids(result['course'])).toEqual(['course-1']);
+    expect((result['program'][0] as { lessons?: unknown }).lessons).toBeUndefined();
+    expect((result['course'][0] as { programs?: unknown }).programs).toBeUndefined();
+    expect(mocks['programsApi']['getById']).toHaveBeenCalledWith('program-1');
+    expect(mocks['coursesApi']['getById']).toHaveBeenCalledWith('course-1');
+  });
+
+  it('scenario: загружает lesson + program + course', async () => {
+    const scenario = {
+      id: 'scenario-1',
+      lessonId: 'lesson-1',
+      title: 'Scenario',
+      cardSource: { mode: 'criteria', criteria: {} },
+    };
+    const lesson = { id: 'lesson-1', programId: 'program-1', title: 'Lesson' };
+    const program = { id: 'program-1', courseId: 'course-1', title: 'Program' };
+    const course = { id: 'course-1', title: 'Course', programIds: ['program-1'] };
+    const { service } = makeService({
+      scenariosApi: { getById: vi.fn(async () => scenario) },
+      lessonsApi: { getById: vi.fn(async () => lesson) },
+      programsApi: { getById: vi.fn(async () => program) },
+      coursesApi: { getById: vi.fn(async () => course) },
+    });
+
+    const result = await (service as unknown as { fetchAllEntities: FetchAll }).fetchAllEntities(
+      'scenario',
+      'scenario-1',
+    );
+
+    expect(ids(result['lesson'])).toEqual(['lesson-1']);
+    expect(ids(result['program'])).toEqual(['program-1']);
+    expect(ids(result['course'])).toEqual(['course-1']);
+  });
+
+  it('card: загружает scenario + lesson + program + course', async () => {
+    const card = { id: 'card-1', kind: 'flip', title: 'Card', scenarioId: 'scenario-1' };
+    const scenario = { id: 'scenario-1', lessonId: 'lesson-1', title: 'Scenario' };
+    const lesson = { id: 'lesson-1', programId: 'program-1', title: 'Lesson' };
+    const program = { id: 'program-1', courseId: 'course-1', title: 'Program' };
+    const course = { id: 'course-1', title: 'Course', programIds: ['program-1'] };
+    const { service } = makeService({
+      cardsApi: { getById: vi.fn(async () => card) },
+      scenariosApi: { getById: vi.fn(async () => scenario) },
+      lessonsApi: { getById: vi.fn(async () => lesson) },
+      programsApi: { getById: vi.fn(async () => program) },
+      coursesApi: { getById: vi.fn(async () => course) },
+    });
+
+    const result = await (service as unknown as { fetchAllEntities: FetchAll }).fetchAllEntities(
+      'card',
+      'card-1',
+    );
+
+    expect(ids(result['card'])).toEqual(['card-1']);
+    expect(ids(result['scenario'])).toEqual(['scenario-1']);
+    expect(ids(result['lesson'])).toEqual(['lesson-1']);
+    expect(ids(result['program'])).toEqual(['program-1']);
+    expect(ids(result['course'])).toEqual(['course-1']);
+  });
+
+  it('использует scope.ancestors как fallback для ID предка', async () => {
+    const program = { id: 'program-1', title: 'Program', lessonIds: [] };
+    const course = { id: 'course-from-scope', title: 'Course' };
+    const { service, mocks } = makeService({
+      programsApi: { getById: vi.fn(async () => program) },
+      coursesApi: { getById: vi.fn(async () => course) },
+    });
+
+    const result = await (service as unknown as { fetchAllEntities: FetchAll }).fetchAllEntities(
+      'program',
+      'program-1',
+      {
+        kind: 'program',
+        id: 'program-1',
+        title: 'Program',
+        ancestors: { course: { id: 'course-from-scope', title: 'Course' } },
+      },
+    );
+
+    expect(mocks['coursesApi']['getById']).toHaveBeenCalledWith('course-from-scope');
+    expect(ids(result['course'])).toEqual(['course-from-scope']);
+  });
+
+  it('мержит card.meta > bundle.cardIndexMeta > локальный overlay', async () => {
+    saveCardIndexMetaOverrides({
+      'card-1': { pinyin: 'local', tones: [1], difficulty: 'beginner' },
+    });
+    const bundle = {
+      courses: [{ id: 'course-1', title: 'Course', programIds: [] }],
+      programs: [],
+      lessons: [],
+      scenarios: [],
+      cards: [{ id: 'card-1', kind: 'flip', title: 'Card', meta: { pinyin: 'card' } }],
+      cardIndexMeta: { 'card-1': { pinyin: 'bundle', tones: [2], tags: ['x'] } },
+    };
+    const { service } = makeService({
+      coursesApi: { getBundle: vi.fn(async () => bundle) },
+    });
+
+    const result = await (service as unknown as { fetchAllEntities: FetchAll }).fetchAllEntities(
+      'course',
+      'course-1',
+    );
+    const card = result['card'][0] as { meta: Record<string, unknown> };
+
+    expect(card.meta).toEqual({
+      pinyin: 'card',
+      tones: [2],
+      tags: ['x'],
+      difficulty: 'beginner',
+    });
+  });
+
+  it('нормализует отсутствующие pinyin/tones в null', async () => {
+    const bundle = {
+      courses: [{ id: 'course-1', title: 'Course', programIds: [] }],
+      programs: [],
+      lessons: [],
+      scenarios: [],
+      cards: [{ id: 'card-1', kind: 'flip', title: 'Card' }],
+      cardIndexMeta: {},
+    };
+    const { service } = makeService({
+      coursesApi: { getBundle: vi.fn(async () => bundle) },
+    });
+
+    const result = await (service as unknown as { fetchAllEntities: FetchAll }).fetchAllEntities(
+      'course',
+      'course-1',
+    );
+    const card = result['card'][0] as { meta: Record<string, unknown> };
+
+    expect(card.meta).toEqual({ pinyin: null, tones: null });
+  });
+
+  it('exportEntityJson: нормализует строковую версию и по умолчанию v5', async () => {
+    const { service } = makeService({});
+    const exportSpy = vi.spyOn(service, 'export').mockResolvedValue({
+      format: 'json',
+      blob: new Blob(),
+      fileName: 'x.json',
+    });
+
+    await service.exportEntityJson('course', 'course-1');
+    expect(exportSpy).toHaveBeenLastCalledWith('course', 'course-1', 'json', {
+      bundleVersion: 'v5',
+    });
+
+    await service.exportEntityJson('lesson', 'lesson-1', 'v2');
+    expect(exportSpy).toHaveBeenLastCalledWith('lesson', 'lesson-1', 'json', {
+      bundleVersion: 'v2',
+    });
+
+    const scope: ExportScope = { kind: 'lesson', id: 'lesson-1', title: 'Lesson' };
+    await service.exportEntityJson('lesson', 'lesson-1', { scope, sourceAuthorId: 'u1' });
+    expect(exportSpy).toHaveBeenLastCalledWith('lesson', 'lesson-1', 'json', {
+      scope,
+      sourceAuthorId: 'u1',
+      bundleVersion: 'v5',
+    });
+  });
+
+  it('exportEntityJson: явный v3 сохраняется (обратная совместимость)', async () => {
+    const { service } = makeService({});
+    const exportSpy = vi.spyOn(service, 'export').mockResolvedValue({
+      format: 'json',
+      blob: new Blob(),
+      fileName: 'x.json',
+    });
+
+    await service.exportEntityJson('course', 'course-1', 'v3');
+    expect(exportSpy).toHaveBeenLastCalledWith('course', 'course-1', 'json', {
+      bundleVersion: 'v3',
+    });
+  });
+
+  it('exportCourseJson: по умолчанию v4, явная версия сохраняется', async () => {
+    const { service } = makeService({});
+    const exportSpy = vi.spyOn(service, 'export').mockResolvedValue({
+      format: 'json',
+      blob: new Blob(),
+      fileName: 'x.json',
+    });
+
+    await service.exportCourseJson('course-1');
+    expect(exportSpy).toHaveBeenLastCalledWith('course', 'course-1', 'json', {
+      bundleVersion: 'v4',
+    });
+
+    await service.exportCourseJson('course-1', 'v1');
+    expect(exportSpy).toHaveBeenLastCalledWith('course', 'course-1', 'json', {
+      bundleVersion: 'v1',
+    });
+
+    await service.exportCourseJson('course-1', 'v3');
+    expect(exportSpy).toHaveBeenLastCalledWith('course', 'course-1', 'json', {
+      bundleVersion: 'v3',
+    });
+  });
+});

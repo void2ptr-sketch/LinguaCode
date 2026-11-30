@@ -1,5 +1,30 @@
 <div class="page-card__tab-panel">
   <section class="page-card__section">
+    <h2 class="page-card__section-title">Макет</h2>
+    <p class="page-card__hint">
+      Текущий макет: <strong>{{ currentLayoutLabel() }}</strong
+      >.
+    </p>
+
+    <div class="page-card__layout-options">
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="isClassic()"
+        (click)="switchLayout('classic')"
+      >
+        <mat-icon>view_comfy</mat-icon>
+        Классический макет
+      </button>
+
+      <button mat-stroked-button type="button" (click)="switchLayout('rail')">
+        <mat-icon>view_sidebar</mat-icon>
+        Двухпанельный макет
+      </button>
+    </div>
+  </section>
+
+  <section class="page-card__section">
     <h2 class="page-card__section-title">Интерфейс приложения</h2>
     <p class="page-card__hint">Мягкая светлая или тёмная тема оформления.</p>
 

@@ -437,24 +437,296 @@ describe('CoursesApiService', () => {
   });
 
   describe('getBundle', () => {
-    it('should retrieve a course export bundle', async () => {
-      const mockBundle = {
-        course: mockCourseWithPrograms,
-        programs: [],
-        lessons: [],
-        scenarios: [],
-        cards: [],
-        xapiStatements: [],
-      };
+    /** Сырой DTO курса в бандле (схема `Course` из OpenAPI). */
+    const bundleCourseDto = {
+      id: 42,
+      title: 'Язык C++',
+      courseDescription: 'Описание курса',
+      authorId: 7,
+      languagePairId: 1,
+      published: true,
+      practiceSettings: '{"mode":"open"}',
+      authoringStatus: 'draft',
+      authoringIdea: 'Идея курса',
+    };
 
+    it('нормализует курсы бандла из DTO в доменную форму', async () => {
       const promise = service.getBundle('course-1');
 
       const req = httpMock.expectOne(buildApiUrl('/courses/course-1/bundle'));
       expect(req.request.method).toBe('GET');
-      req.flush({ data: mockBundle });
+      req.flush({
+        data: {
+          courses: [bundleCourseDto],
+          programs: [],
+          lessons: [],
+          scenarios: [],
+          cards: [],
+          warnings: [{ code: 'COURSE_LANGUAGE_PAIR_MISSING', courseId: 42 }],
+        },
+      });
 
       const result = await promise;
-      expect(result).toEqual(mockBundle);
+      const course = result.courses[0]!;
+
+      expect(course.description).toBe('Описание курса');
+      expect(course.authorId).toBe('7');
+      expect(course.practiceSettings).toEqual({ mode: 'open' });
+      expect(course.authoring).toMatchObject({ idea: 'Идея курса', status: 'draft' });
+      // Пара резолвится из `languagePairId` через `/language-pairs`.
+      expect(course.languagePair).toEqual({ known: 'ru', learning: 'en' });
+      // Предупреждения бэкенда не теряются.
+      expect(result.warnings).toEqual([{ code: 'COURSE_LANGUAGE_PAIR_MISSING', courseId: 42 }]);
+    });
+
+    it('уважает languagePair, пришедший из бандла', async () => {
+      const promise = service.getBundle('course-cpp');
+
+      httpMock.expectOne(buildApiUrl('/courses/course-cpp/bundle')).flush({
+        data: {
+          courses: [
+            {
+              ...bundleCourseDto,
+              languagePairId: 7,
+              languagePair: { known: 'ru', learning: 'cpp' },
+            },
+          ],
+        },
+      });
+
+      const result = await promise;
+      expect(result.courses[0]!.languagePair).toEqual({ known: 'ru', learning: 'cpp' });
+    });
+
+    it('не подставляет ru/en при частичной или отсутствующей паре', async () => {
+      const promise = service.getBundle('course-no-pair');
+
+      httpMock.expectOne(buildApiUrl('/courses/course-no-pair/bundle')).flush({
+        data: {
+          courses: [
+            {
+              ...bundleCourseDto,
+              languagePairId: undefined,
+              languagePair: { known: 'ru' },
+            },
+          ],
+        },
+      });
+
+      const result = await promise;
+      expect(result.courses[0]!.languagePair).toBeUndefined();
+    });
+
+    it('нормализует flat programs/lessons/scenarios/cards и сохраняет lossless-поля', async () => {
+      const createdAt = '2026-01-01T00:00:00.000Z';
+      const ideaUpdatedAt = '2026-01-02T00:00:00.000Z';
+
+      const promise = service.getBundle('course-lossless');
+
+      httpMock.expectOne(buildApiUrl('/courses/course-lossless/bundle')).flush({
+        data: {
+          courses: [
+            {
+              ...bundleCourseDto,
+              requiredTier: 'STARTER',
+              createdAt,
+              author: { id: 7, login: 'alice' },
+            },
+          ],
+          programs: [
+            {
+              id: 10,
+              title: 'Программа',
+              description: 'Описание программы',
+              courseId: 42,
+              slug: 'program-slug',
+              createdAt,
+            },
+          ],
+          lessons: [
+            {
+              id: 20,
+              title: 'Урок',
+              description: 'Описание урока',
+              programId: 10,
+              order: 0,
+              prerequisiteLessonIds: '[21]',
+              scenarioIds: [30],
+              slug: 'lesson-slug',
+              createdAt,
+              authoringIdea: 'Идея урока',
+              ideaUpdatedAt,
+            },
+          ],
+          scenarios: [
+            {
+              id: 30,
+              title: 'Сценарий',
+              description: 'Описание сценария',
+              cardSource: '{"mode":"fixed","cardIds":[40]}',
+              published: true,
+              slug: 'scenario-slug',
+              createdAt,
+            },
+          ],
+          cards: [
+            {
+              id: 40,
+              title: 'Карточка',
+              kind: 'SELECT',
+              content: '{"promptKnown":"cat","optionsLearning":["кот","пёс"],"correctIndex":0}',
+              tags: '["hsk1"]',
+              difficulty: 'BEGINNER',
+              slug: 'card-slug',
+              createdAt,
+            },
+          ],
+          warnings: [{ code: 'COURSE_LANGUAGE_PAIR_MISSING', courseId: 42 }],
+        },
+      });
+
+      const result = await promise;
+      const course = result.courses[0]!;
+      const program = result.programs[0]!;
+      const lesson = result.lessons[0]!;
+      const scenario = result.scenarios[0]!;
+      const card = result.cards[0]!;
+
+      expect(course.requiredTier).toBe('STARTER');
+      expect(course.createdAt).toBe(createdAt);
+      expect(course.author).toEqual({ id: 7, login: 'alice' });
+      expect((course as unknown as Record<string, unknown>)['authoringIdea']).toBe('Идея курса');
+
+      expect(program.lessonIds).toEqual(['20']);
+      expect(program.slug).toBe('program-slug');
+      expect(program.createdAt).toBe(createdAt);
+
+      expect(lesson.prerequisiteLessonIds).toEqual(['21']);
+      expect(lesson.scenarioIds).toEqual(['30']);
+      expect(lesson.slug).toBe('lesson-slug');
+      expect(lesson.createdAt).toBe(createdAt);
+      expect(lesson.authoringIdea).toBe('Идея урока');
+      expect(lesson.ideaUpdatedAt).toBe(ideaUpdatedAt);
+
+      expect(scenario.lessonId).toBe('20');
+      expect(scenario.programId).toBe('10');
+      expect(scenario.cardSource).toEqual({ mode: 'fixed', cardIds: ['40'] });
+      expect(scenario.slug).toBe('scenario-slug');
+      expect(scenario.createdAt).toBe(createdAt);
+
+      expect(card.kind).toBe('select');
+      expect((card as unknown as Record<string, unknown>)['promptKnown']).toBe('cat');
+      expect(card.tags).toEqual(['hsk1']);
+      expect(card.difficulty).toBe('beginner');
+      expect(card.slug).toBe('card-slug');
+      expect(card.createdAt).toBe(createdAt);
+
+      expect(result.warnings).toEqual([{ code: 'COURSE_LANGUAGE_PAIR_MISSING', courseId: 42 }]);
+    });
+
+    it('не ломает legacy mock-бандл с доменной формой', async () => {
+      const promise = service.getBundle('course-legacy');
+
+      httpMock.expectOne(buildApiUrl('/courses/course-legacy/bundle')).flush({
+        data: {
+          courses: [
+            {
+              ...bundleCourseDto,
+              description: 'Описание курса',
+              programIds: ['program-1'],
+            },
+          ],
+          programs: [
+            {
+              id: 'program-1',
+              courseId: '42',
+              title: 'Программа',
+              description: 'Описание',
+              lessonIds: ['lesson-1'],
+              order: 0,
+              updatedAt: '2026-01-01T00:00:00.000Z',
+            },
+          ],
+          lessons: [
+            {
+              id: 'lesson-1',
+              programId: 'program-1',
+              title: 'Урок',
+              description: 'Описание',
+              scenarioIds: ['scenario-1'],
+              prerequisiteLessonIds: [],
+              order: 0,
+              updatedAt: '2026-01-01T00:00:00.000Z',
+            },
+          ],
+          scenarios: [
+            {
+              id: 'scenario-1',
+              title: 'Сценарий',
+              description: 'Описание',
+              authorId: '7',
+              cardSource: { mode: 'fixed', cardIds: ['card-1'] },
+              published: true,
+              lessonId: 'lesson-1',
+              order: 0,
+              updatedAt: '2026-01-01T00:00:00.000Z',
+            },
+          ],
+          cards: [
+            {
+              id: 'card-1',
+              scenarioId: 'scenario-1',
+              kind: 'select',
+              title: 'Карточка',
+              appearance: { theme: 'azure-blue', fontSize: 'md' },
+              meta: { pinyin: null, tones: null },
+            },
+          ],
+        },
+      });
+
+      const result = await promise;
+      expect(result.programs[0]!.lessonIds).toEqual(['lesson-1']);
+      expect(result.lessons[0]!.scenarioIds).toEqual(['scenario-1']);
+      expect(result.scenarios[0]!.lessonId).toBe('lesson-1');
+      expect(result.cards[0]!.kind).toBe('select');
+    });
+
+    it('разворачивает вложенные programs[].lessons, если flat lessons пуст', async () => {
+      const promise = service.getBundle('course-nested');
+
+      httpMock.expectOne(buildApiUrl('/courses/course-nested/bundle')).flush({
+        data: {
+          courses: [{ ...bundleCourseDto, programIds: [10] }],
+          programs: [
+            {
+              id: 10,
+              title: 'Программа',
+              description: 'Описание',
+              courseId: 42,
+              lessons: [
+                {
+                  id: 20,
+                  title: 'Урок',
+                  description: 'Описание урока',
+                  programId: 10,
+                  order: 0,
+                  scenarioIds: [],
+                  prerequisiteLessonIds: '[]',
+                },
+              ],
+            },
+          ],
+          lessons: [],
+          scenarios: [],
+          cards: [],
+        },
+      });
+
+      const result = await promise;
+      expect(result.lessons).toHaveLength(1);
+      expect(result.lessons[0]!.id).toBe('20');
+      expect(result.programs[0]!.lessonIds).toEqual(['20']);
     });
   });
 

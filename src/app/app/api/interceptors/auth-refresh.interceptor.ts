@@ -5,6 +5,7 @@ import { catchError, from, switchMap, throwError } from 'rxjs';
 import { isApiRequest } from '../../../shared/api/api-url';
 import { isHttpApiError } from '../../../shared/api/api-error.utils';
 import { AuthStore } from '../../../entities/auth/services/auth.store';
+import { extractJwtExpMs } from '../../../entities/auth/lib/jwt-exp';
 
 /**
  * HTTP-интерсептор обновления сессии.
@@ -12,7 +13,9 @@ import { AuthStore } from '../../../entities/auth/services/auth.store';
  * @remarks
  * При ответе 401 или 403 на API-запросе (кроме `/auth/*`) выполняет single-flight refresh
  * через `AuthStore` и повторяет исходный запрос с новым токеном.
- * Если refresh невозможен (нет сессии) или неудачен — пробрасывает исходную ошибку.
+ * Если refresh невозможен (нет сессии), неудачен или вернул всё ещё истёкший
+ * токен — пробрасывает исходную ошибку без повтора. Последнее важно: повтор с
+ * просроченным JWT порождал бы лавину запросов, отклоняемых бэкендом.
  *
  * @param req - Исходящий HTTP-запрос.
  * @param next - Следующий интерсептор в цепочке.
@@ -38,32 +41,32 @@ export const authRefreshInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
-      // Debug: log what we caught so we can see if refresh is triggered
-      console.warn('[authRefresh] caught', status, req.method, req.url, error.message);
-
       return from(authStore.refreshSession()).pipe(
         switchMap((refreshed) => {
-          console.log('[authRefresh] refreshed:', refreshed);
           if (!refreshed) {
-            console.warn('[authRefresh] refresh failed, re-throwing');
             return throwError(() => error);
           }
+
           const token = authStore.accessToken();
           if (!token) {
-            console.warn('[authRefresh] no token after refresh');
             return throwError(() => error);
           }
-          console.log('[authRefresh] retrying with new token');
+
+          // A "refreshed" token that is already expired means the session
+          // cannot be recovered. Retrying would only add more rejected
+          // requests, so fail fast with the original error.
+          const expMs = extractJwtExpMs(token);
+          if (expMs !== null && expMs <= Date.now()) {
+            return throwError(() => error);
+          }
+
           return next(
             req.clone({
               setHeaders: { Authorization: `Bearer ${token}` },
             }),
           );
         }),
-        catchError(() => {
-          console.warn('[authRefresh] refresh threw, re-throwing original');
-          return throwError(() => error);
-        }),
+        catchError(() => throwError(() => error)),
       );
     }),
   );

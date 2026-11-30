@@ -1,12 +1,12 @@
 # Домен приложения LinguaCode
 
-Доменная модель: сущности, типы, связи и терминология. Продуктовое видение и бизнес-идеи — в [BUSINESS.md](./BUSINESS.md). Оглавление документации — [INDEX.md](./INDEX.md).
+Доменная модель: сущности, типы, связи и терминология. Продуктовое видение и бизнес-идеи — в [BUSINESS.md](./BUSINESS.md). Оглавление документации — [INDEX.md](../INDEX.md).
 
 ## Назначение
 
 `LinguaCode` — приложение для исследования и изучения языков. Основная единица домена — **карточка** (`Card`); карточки объединяются в **сценарии** (`Scenario`), сценарии — в **уроки** (`Lesson`), уроки — в **треки** (`Program`), треки — в **каталоги программ** (`Course`).
 
-> **Статус иерархии:** `Card` → `Scenario` — **реализовано** (MVP). `Lesson` и `Course` — **реализовано** (G11). `Program` — **реализовано** (G17), см. [TASKS.md](../TASKS.md).
+> **Статус иерархии:** `Card` → `Scenario` — **реализовано** (MVP). `Lesson` и `Course` — **реализовано** (G11). `Program` — **реализовано** (G17), см. [TASKS.md](../../TASKS.md).
 
 Техническая реализация: [ARCHITECTURE.md](./ARCHITECTURE.md).
 
@@ -114,9 +114,9 @@ type LearningSessionPreferences = {
 - задать набор по критериям каталога (`cardSource.mode: 'criteria'`);
 - сохранить сценарий для прохождения в «Обучении».
 
-**Масштабирование (бэклог):** HTTP API сценариев, пагинация списка, snapshot criteria, точечная загрузка карточек — см. [SCENARIO-BUILDER.md](./FEATURES/SCENARIO-BUILDER.md).
+**Масштабирование (бэклог):** HTTP API сценариев, пагинация списка, snapshot criteria, точечная загрузка карточек — см. [SCENARIO-BUILDER.md](../FEATURES/SCENARIO-BUILDER.md).
 
-**Связь с UI:** управление сценариями — в Проводнике контента (`/tools/content`: дерево + «Каталог сценариев»); фича — `features/scenario-builder/` (общий диалог и store, страница удалена). Масштабирование: [SCENARIO-BUILDER.md](./FEATURES/SCENARIO-BUILDER.md).
+**Связь с UI:** управление сценариями — в Проводнике контента (`/tools/content`: дерево + «Каталог сценариев»); фича — `features/scenario-builder/` (общий диалог и store, страница удалена). Масштабирование: [SCENARIO-BUILDER.md](../FEATURES/SCENARIO-BUILDER.md).
 
 ## Модели
 
@@ -197,7 +197,7 @@ erDiagram
 
 Реэкспорт: barrel-файлы `src/app/entities/*/model/index.ts`.
 
-Подробнее о масштабировании каталога: [CARD-CATALOG.md](./COMMON/CARD-CATALOG.md).
+Подробнее о масштабировании каталога: [CARD-CATALOG.md](../COMMON/CARD-CATALOG.md).
 
 ### Типы карточек (`CardKind`)
 
@@ -352,7 +352,7 @@ preferences: UserPreferences; // CardAppearance + colorScheme + cardFocusFullscr
 
 ````
 
-Подробнее о паре языков: [LANGUAGE-PAIR.md](./FEATURES/LANGUAGE-PAIR.md).
+Подробнее о паре языков: [LANGUAGE-PAIR.md](../FEATURES/LANGUAGE-PAIR.md).
 
 ### Каталог карточек (масштаб)
 
@@ -402,14 +402,14 @@ type ScenarioCardSource =
 
 ## Связанные документы
 
-- [INDEX.md](./INDEX.md) — оглавление документации
+- [INDEX.md](../INDEX.md) — оглавление документации
 - [BUSINESS.md](./BUSINESS.md) — бизнес-идеи и продуктовое видение
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — слои, layout, роутинг, фичи
-- [ARCHITECTURE.core.md](./ARCHITECTURE/ARCHITECTURE.core.md) — … · полный список в [INDEX.md](./INDEX.md#техническая-документация)
-- [CARD-CATALOG.md](./COMMON/CARD-CATALOG.md) — индекс, поиск, пагинация каталога
-- [SCENARIO-BUILDER.md](./FEATURES/SCENARIO-BUILDER.md) — масштабирование конструктора сценариев
-- [LANGUAGE-PAIR.md](./FEATURES/LANGUAGE-PAIR.md) — пара языков known → learning (scope контента; не путать с `Course`)
-- [CJK-CONTENT.md](./CONTENT/CJK-CONTENT.md) — иероглифы, романизация (пиньинь, жуинь, Палладия), тоны (G9)
-- [PHONETIC-CONTENT.md](./CONTENT/PHONETIC-CONTENT.md) — IPA, фонетическая транскрипция (G10)
-- [TASKS.md](../TASKS.md) — чеклист реализации
-- [README.md](../README.md) — обзор проекта
+- [ARCHITECTURE.core.md](../ARCHITECTURE/ARCHITECTURE.core.md) — … · полный список в [INDEX.md](../INDEX.md#техническая-документация)
+- [CARD-CATALOG.md](../COMMON/CARD-CATALOG.md) — индекс, поиск, пагинация каталога
+- [SCENARIO-BUILDER.md](../FEATURES/SCENARIO-BUILDER.md) — масштабирование конструктора сценариев
+- [LANGUAGE-PAIR.md](../FEATURES/LANGUAGE-PAIR.md) — пара языков known → learning (scope контента; не путать с `Course`)
+- [CJK-CONTENT.md](../CONTENT/CJK-CONTENT.md) — иероглифы, романизация (пиньинь, жуинь, Палладия), тоны (G9)
+- [PHONETIC-CONTENT.md](../CONTENT/PHONETIC-CONTENT.md) — IPA, фонетическая транскрипция (G10)
+- [TASKS.md](../../TASKS.md) — чеклист реализации
+- [README.md](../../README.md) — обзор проекта

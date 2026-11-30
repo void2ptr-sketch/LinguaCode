@@ -23,8 +23,8 @@ import type {
 } from 'rxjs';
 
 import type {
-  AdminSetTierRequest,
-  StringResponse
+  StringResponse,
+  TierAdminSetRequest
 } from './models';
 
 import type {
@@ -86,18 +86,18 @@ export class AdminTierManagementService {
  * @summary Set scenario tier
  */
  adminTierSetScenarioTier<TData = StringResponse>(id: number,
-    adminSetTierRequest: AdminSetTierRequest, options?: HttpClientBodyOptions): Observable<TData>;
+    tierAdminSetRequest: TierAdminSetRequest, options?: HttpClientBodyOptions): Observable<TData>;
  adminTierSetScenarioTier<TData = StringResponse>(id: number,
-    adminSetTierRequest: AdminSetTierRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+    tierAdminSetRequest: TierAdminSetRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  adminTierSetScenarioTier<TData = StringResponse>(id: number,
-    adminSetTierRequest: AdminSetTierRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+    tierAdminSetRequest: TierAdminSetRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   adminTierSetScenarioTier<TData = StringResponse>(
     id: number,
-    adminSetTierRequest: AdminSetTierRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    tierAdminSetRequest: TierAdminSetRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.patch<TData>(
       `/api/v1/admin/content/scenarios/${id}/tier`,
-      adminSetTierRequest,{
+      tierAdminSetRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -107,7 +107,7 @@ export class AdminTierManagementService {
     if (options?.observe === 'response') {
       return this.http.patch<TData>(
       `/api/v1/admin/content/scenarios/${id}/tier`,
-      adminSetTierRequest,{
+      tierAdminSetRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -116,7 +116,7 @@ export class AdminTierManagementService {
 
     return this.http.patch<TData>(
       `/api/v1/admin/content/scenarios/${id}/tier`,
-      adminSetTierRequest,{
+      tierAdminSetRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -127,18 +127,18 @@ export class AdminTierManagementService {
  * @summary Set program tier
  */
  adminTierSetProgramTier<TData = StringResponse>(id: number,
-    adminSetTierRequest: AdminSetTierRequest, options?: HttpClientBodyOptions): Observable<TData>;
+    tierAdminSetRequest: TierAdminSetRequest, options?: HttpClientBodyOptions): Observable<TData>;
  adminTierSetProgramTier<TData = StringResponse>(id: number,
-    adminSetTierRequest: AdminSetTierRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+    tierAdminSetRequest: TierAdminSetRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  adminTierSetProgramTier<TData = StringResponse>(id: number,
-    adminSetTierRequest: AdminSetTierRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+    tierAdminSetRequest: TierAdminSetRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   adminTierSetProgramTier<TData = StringResponse>(
     id: number,
-    adminSetTierRequest: AdminSetTierRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    tierAdminSetRequest: TierAdminSetRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.patch<TData>(
       `/api/v1/admin/content/programs/${id}/tier`,
-      adminSetTierRequest,{
+      tierAdminSetRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -148,7 +148,7 @@ export class AdminTierManagementService {
     if (options?.observe === 'response') {
       return this.http.patch<TData>(
       `/api/v1/admin/content/programs/${id}/tier`,
-      adminSetTierRequest,{
+      tierAdminSetRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -157,7 +157,7 @@ export class AdminTierManagementService {
 
     return this.http.patch<TData>(
       `/api/v1/admin/content/programs/${id}/tier`,
-      adminSetTierRequest,{
+      tierAdminSetRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -168,18 +168,18 @@ export class AdminTierManagementService {
  * @summary Set course tier
  */
  adminTierSetCourseTier<TData = StringResponse>(id: number,
-    adminSetTierRequest: AdminSetTierRequest, options?: HttpClientBodyOptions): Observable<TData>;
+    tierAdminSetRequest: TierAdminSetRequest, options?: HttpClientBodyOptions): Observable<TData>;
  adminTierSetCourseTier<TData = StringResponse>(id: number,
-    adminSetTierRequest: AdminSetTierRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+    tierAdminSetRequest: TierAdminSetRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  adminTierSetCourseTier<TData = StringResponse>(id: number,
-    adminSetTierRequest: AdminSetTierRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+    tierAdminSetRequest: TierAdminSetRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   adminTierSetCourseTier<TData = StringResponse>(
     id: number,
-    adminSetTierRequest: AdminSetTierRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    tierAdminSetRequest: TierAdminSetRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.patch<TData>(
       `/api/v1/admin/content/courses/${id}/tier`,
-      adminSetTierRequest,{
+      tierAdminSetRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -189,7 +189,7 @@ export class AdminTierManagementService {
     if (options?.observe === 'response') {
       return this.http.patch<TData>(
       `/api/v1/admin/content/courses/${id}/tier`,
-      adminSetTierRequest,{
+      tierAdminSetRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -198,7 +198,7 @@ export class AdminTierManagementService {
 
     return this.http.patch<TData>(
       `/api/v1/admin/content/courses/${id}/tier`,
-      adminSetTierRequest,{
+      tierAdminSetRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -209,18 +209,18 @@ export class AdminTierManagementService {
  * @summary Set card tier
  */
  adminTierSetCardTier<TData = StringResponse>(id: number,
-    adminSetTierRequest: AdminSetTierRequest, options?: HttpClientBodyOptions): Observable<TData>;
+    tierAdminSetRequest: TierAdminSetRequest, options?: HttpClientBodyOptions): Observable<TData>;
  adminTierSetCardTier<TData = StringResponse>(id: number,
-    adminSetTierRequest: AdminSetTierRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+    tierAdminSetRequest: TierAdminSetRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  adminTierSetCardTier<TData = StringResponse>(id: number,
-    adminSetTierRequest: AdminSetTierRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+    tierAdminSetRequest: TierAdminSetRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   adminTierSetCardTier<TData = StringResponse>(
     id: number,
-    adminSetTierRequest: AdminSetTierRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    tierAdminSetRequest: TierAdminSetRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.patch<TData>(
       `/api/v1/admin/content/cards/${id}/tier`,
-      adminSetTierRequest,{
+      tierAdminSetRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -230,7 +230,7 @@ export class AdminTierManagementService {
     if (options?.observe === 'response') {
       return this.http.patch<TData>(
       `/api/v1/admin/content/cards/${id}/tier`,
-      adminSetTierRequest,{
+      tierAdminSetRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -239,7 +239,7 @@ export class AdminTierManagementService {
 
     return this.http.patch<TData>(
       `/api/v1/admin/content/cards/${id}/tier`,
-      adminSetTierRequest,{
+      tierAdminSetRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }

@@ -5,7 +5,7 @@
  * OpenAPI spec version: v0
  */
 import type { CourseUpdateRequestRequiredTier } from './courseUpdateRequestRequiredTier';
-import type { ProgramNestedDto } from './programNestedDto';
+import type { ProgramNested } from './programNested';
 
 /**
  * Course update request
@@ -35,5 +35,5 @@ export interface CourseUpdateRequest {
   requiredTier?: CourseUpdateRequestRequiredTier;
   /** Уникальный строковый идентификатор (опционально) */
   slug?: string;
-  programs?: ProgramNestedDto[];
+  programs?: ProgramNested[];
 }

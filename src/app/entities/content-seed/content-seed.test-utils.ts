@@ -9,18 +9,17 @@ import {
   normalizeExportCourseCatalog,
   isExportFormat,
 } from '../course/utils/course-catalog-state';
-import type { CoursesNestedFixture, ExportCourseBundle } from './content-seed.types';
+import type { CoursesNestedFixture } from './content-seed.types';
+import type { CourseBundleV4 } from '../course/utils/course-bundle.types';
 import { normalizeLegacyCards } from '../card/mapping/card-legacy.mapper';
 import { getDefaultCourseCatalog } from '../course/storage/courses-storage';
 import { getDefaultScenarios } from '../scenario/utils/scenario-catalog.defaults';
 import { USER_CONTENT_MIGRATED_KEY } from '../user/overlay/user-content-overlay.types';
 
-import courseDemoCardKinds from '../../../../public/data/export/course-demo-card-kinds.linguacode-course.json';
-import courseZhA1 from '../../../../public/data/export/course-zh-a1.linguacode-course.json';
-import courseZhConversation from '../../../../public/data/export/course-zh-conversation.linguacode-course.json';
-import courseCppComplete from '../../../../public/data/export/course-cpp-complete.linguacode-course.json';
-import courseRuPerlInterview from '../../../../public/data/export/course-ru-perl-interview.linguacode-course.json';
-import courseZhRadicals214 from '../../../../public/data/export/course-zh-radicals-214.linguacode-course.json';
+import courseDemoCardKinds from '../../../../public/data/export/course-course.demo-card-kinds.json';
+import courseCppComplete from '../../../../public/data/export/course-course.cpp-complete.json';
+import courseRuPerlInterview from '../../../../public/data/export/course-course.ru-perl-interview.json';
+import courseZhRadicals214 from '../../../../public/data/export/course-course.zh-radicals-214.json';
 
 /** Default scenarios used by tests when no scenario fixtures are available. */
 const TEST_DEFAULT_SCENARIOS = [
@@ -87,32 +86,30 @@ const TEST_DEFAULT_SCENARIOS = [
 ];
 
 export function seedTestContentCache(): void {
-  // Default scenarios for tests (no scenario fixtures in the new format)
-  setScenarioSeedCache(TEST_DEFAULT_SCENARIOS);
-
-  // Nested course fixtures (statically imported JSON)
-  const courseFiles: CoursesNestedFixture[] = [
+  // v4 seed-фикстуры (статические импорты JSON).
+  const courseFiles: (CourseBundleV4 | CoursesNestedFixture)[] = [
     courseDemoCardKinds,
-    courseZhA1,
-    courseZhConversation,
     courseCppComplete,
     courseRuPerlInterview,
     courseZhRadicals214,
-  ] as unknown as CoursesNestedFixture[];
+  ] as unknown as (CourseBundleV4 | CoursesNestedFixture)[];
 
   const allCatalogs: CourseCatalogState[] = [];
   const allCards: import('../card/model').Card[] = [];
+  const allScenarios: Scenario[] = [];
 
   for (const fixture of courseFiles) {
-    // Export format (v2) — check before nested format (has formatVersion + course wrapper)
+    // Export format (v2 или v4) — check before nested format.
     if (isExportFormat(fixture)) {
-      const result = normalizeExportCourseCatalog(fixture as unknown as ExportCourseBundle);
+      const result = normalizeExportCourseCatalog(fixture as CourseBundleV4);
       allCatalogs.push(result.catalog);
       allCards.push(...result.cards);
+      allScenarios.push(...result.scenarios);
     } else if (isNestedFormat(fixture)) {
-      const result = normalizeNestedCourseCatalog(fixture);
+      const result = normalizeNestedCourseCatalog(fixture as CoursesNestedFixture);
       allCatalogs.push(result.catalog);
       allCards.push(...result.cards);
+      allScenarios.push(...result.scenarios);
     }
   }
 
@@ -122,6 +119,7 @@ export function seedTestContentCache(): void {
     lessons: allCatalogs.flatMap((c) => c.lessons),
   };
 
+  setScenarioSeedCache(allScenarios.length > 0 ? allScenarios : TEST_DEFAULT_SCENARIOS);
   setCourseSeedCache(catalog);
   setCardSeedCache(normalizeLegacyCards(allCards));
   localStorage.setItem(USER_CONTENT_MIGRATED_KEY, '1');

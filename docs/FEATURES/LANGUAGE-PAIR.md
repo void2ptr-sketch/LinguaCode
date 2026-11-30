@@ -2,7 +2,7 @@
 
 Обучение в LinguaCode опирается на **два языка контента**: известный пользователю (known) и изучаемый (learning). Это отдельно от **UiLocale** — языка интерфейса приложения (`@angular/localize`, бэклог).
 
-Связанные документы: [INDEX.md](./INDEX.md) · [BUSINESS.md](../PRODUCT/BUSINESS.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [CARD-CATALOG.md](../COMMON/CARD-CATALOG.md) · [CJK-CONTENT.md](../CONTENT/CJK-CONTENT.md) · [PHONETIC-CONTENT.md](../CONTENT/PHONETIC-CONTENT.md) · [TASKS.md](../TASKS.md).
+Связанные документы: [INDEX.md](../INDEX.md) · [BUSINESS.md](../PRODUCT/BUSINESS.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [CARD-CATALOG.md](../COMMON/CARD-CATALOG.md) · [CJK-CONTENT.md](../CONTENT/CJK-CONTENT.md) · [PHONETIC-CONTENT.md](../CONTENT/PHONETIC-CONTENT.md) · [TASKS.md](../../TASKS.md).
 
 ## Терминология: «Курс» (scope), «Программа» (`Course`) и «Трек» (`Program`) — G11e/G17
 
@@ -11,7 +11,7 @@
 | Термин в UI                          | Домен           | Пример                                           | Где                                                                               |
 | ------------------------------------ | --------------- | ------------------------------------------------ | --------------------------------------------------------------------------------- |
 | **Курс**                             | `LanguagePair`  | Русский → 中文 (ru→zh)                           | Профиль `/user` (вкладки «Курс», «Настройка курса»), подпись на dashboard `/home` |
-| **Каталог программ** / **Программа** | `Course` (G11)  | «Демо: базовый English» — каталог из треков      | `/home`, `/courses`, `/tools/courses`, picker на `/cards/select`                  |
+| **Каталог программ** / **Программа** | `Course` (G11)  | «Демо: базовый English» — каталог из треков      | `/home`, `/courses`, `/tools/content`, picker на `/cards/select`                  |
 | **Трек** / **Модуль**                | `Program` (G17) | «Spring 2024», «Self-paced» — трек внутри Course | `/cards/select` (вкладка «Треки»), program-builder                                |
 
 - **Курс** (UI) — scope контента: какие карточки, сценарии и результаты видны в текущей сессии (G7/G8). В коде — `LanguagePair`, `activeLanguagePairId`.
@@ -61,11 +61,11 @@ type CardDirection = 'known-to-learning' | 'learning-to-known';
 
 CRUD выполняется **только в зоне соответствующей роли**; другие зоны потребляют справочники read-only:
 
-| Зона / маршрут                                                                                                                                      | Роль                                         | Сущность            | Операции                                                                                                                                    |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Профиль `/user`** — вкладки «Мои языки», «Мои пары»                                                                                               | `ROLE_USER` +                                | `users.preferences` | активация / удаление **личных** пар; поиск по каталогу реестра (`pairSearch` → `filteredGroupedPairs`); реестр и словарь языков — read-only |
-| **`/tools/language-pairs`** ([PairRegistryComponent](../../src/app/features/language-registry/components/pair-registry/pair-registry.component.ts)) | `ROLE_AUTHOR` / `ROLE_ADMIN` (`authorGuard`) | `language_pairs`    | **Единственное место CRUD реестра пар**: create / delete, mirror-группы                                                                     |
-| **`/admin`** ([LanguageRegistryComponent](../../src/app/features/language-registry/components/language-registry/language-registry.component.ts))    | `ROLE_ADMIN` (`adminGuard`)                  | `languages`         | **Единственное место CRUD справочника языков**: create / update (`activeFlag`) / delete                                                     |
+| Зона / маршрут                                                                                                                                                        | Роль                                         | Сущность            | Операции                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Профиль `/user`** — вкладки «Мои языки», «Мои пары»                                                                                                                 | `ROLE_USER` +                                | `users.preferences` | активация / удаление **личных** пар; поиск по каталогу реестра (`pairSearch` → `filteredGroupedPairs`); реестр и словарь языков — read-only |
+| **`/tools/language-pairs`** ([PairRegistryComponent](../../src/app/features/language-registry/components/language-pair-registry/language-pair-registry.component.ts)) | `ROLE_AUTHOR` / `ROLE_ADMIN` (`authorGuard`) | `language_pairs`    | **Единственное место CRUD реестра пар**: create / delete, mirror-группы                                                                     |
+| **`/admin`** ([LanguageRegistryComponent](../../src/app/features/language-registry/components/language-dictionary/language-dictionary.component.ts))                  | `ROLE_ADMIN` (`adminGuard`)                  | `languages`         | **Единственное место CRUD справочника языков**: create / update (`activeFlag`) / delete                                                     |
 
 Правила:
 
@@ -199,7 +199,7 @@ if ('languagePair' in prefs && !('languagePairs' in prefs)) {
 
 ## G8 — scope UI по активной паре
 
-> **Статус:** готово (MVP strict) · см. [TASKS.md](../TASKS.md) (G8a–G8d).
+> **Статус:** готово (MVP strict) · см. [TASKS.md](../../TASKS.md) (G8a–G8d).
 
 G7 даёт **выбор активной пары**; G8 — **enforcement**: после выбора **пары** интерфейс показывает только карточки, сценарии и pickers, соответствующие `UserStore.languagePair()`.
 
@@ -267,18 +267,29 @@ applyLanguagePair(activePair.known, activePair.learning);
 
 ## G11 — учебные курсы (Course)
 
-> **Статус:** готово (G11). См. [DOMAIN.md](../PRODUCT/DOMAIN.md#иерархия-контента) · [TASKS.md](../TASKS.md).
+> **Статус:** готово (G11). См. [DOMAIN.md](../PRODUCT/DOMAIN.md#иерархия-контента) · [TASKS.md](../../TASKS.md).
 
 `Course` — программа из уроков (`Lesson`), каждый урок ссылается на упорядоченные `scenarioIds`. Курс привязан к `Course.languagePair` и фильтруется так же, как сценарии (G8).
 
-| Область      | Поведение                                                                                   |
-| ------------ | ------------------------------------------------------------------------------------------- |
-| Конструктор  | `/tools/courses` — CRUD курса и вложенных уроков                                            |
-| Обучение     | `/cards/select` — опционально: курс → урок → сценарий                                       |
-| Прогресс     | `LearningResult.courseId?`, `lessonId?` + агрегация в `LearningResultsStore`                |
-| Терминология | Подпись scope в каталоге — **«Курс: …»**; **программа** (`Course`) — отдельная сущность G11 |
+| Область      | Поведение                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Конструктор  | `/tools/content` — CRUD курса и вложенных уроков (диалоги `course-builder` / `program-builder` / `lesson-builder`) |
+| Обучение     | `/cards/select` — опционально: курс → урок → сценарий                                                              |
+| Прогресс     | `LearningResult.courseId?`, `lessonId?` + агрегация в `LearningResultsStore`                                       |
+| Терминология | Подпись scope в каталоге — **«Курс: …»**; **программа** (`Course`) — отдельная сущность G11                        |
 
 Курс **не заменяет** `LanguagePair`: одна пара может иметь несколько курсов; без выбора курса обучение идёт напрямую по сценариям (как до G11).
+
+### Языковая пара в экспорте курса (CourseBundle v4)
+
+`course.languagePair { known, learning }` в v4 — обязательное поле, дефолта нет:
+
+- источник — `GET /courses/{id}/bundle` → `courses[].languagePair` (бэкенд разрешает `language_pair_id` через `language_pairs`);
+- если бэкенд вернул только `languagePairId`, [`CoursesApiService.getBundle()`](../../src/app/entities/course/api/courses-api.service.ts:510) резолвит пару через `LanguagePairsApiService`; приоритет — значение из бандла;
+- частичная пара (`known` без `learning` или наоборот) считается отсутствующей, а не дополняется `ru/en`;
+- при отсутствии/неполной паре [`transformToV4`](../../src/app/shared/export/formats/json/coursebundle-v4.ts:410) прерывает экспорт с ошибкой, а валидатор v4 возвращает `V4_LANGUAGE_PAIR_REQUIRED` / `V4_LANGUAGE_PAIR_INVALID`;
+- при импорте пара восстанавливается из `course.languagePair`, а в `ContentImportRequest` передаются и `languagePairId`, и `languagePair` (коды) — бэкенд может сверить их и вернуть `LANGUAGE_PAIR_MISMATCH`;
+- предупреждение бэкенда `COURSE_LANGUAGE_PAIR_MISSING` пробрасывается в `CourseExportBundle.warnings` и показывается в UI экспорта.
 
 ## Обучение (G1)
 
@@ -397,7 +408,7 @@ Legacy JSON нормализуется через `card-legacy.mapper.ts` при
 
 ### G9 — CJK content layer
 
-> Детали: [CJK-CONTENT.md](./CONTENT/CJK-CONTENT.md).
+> Детали: [CJK-CONTENT.md](../CONTENT/CJK-CONTENT.md).
 
 Для пары **ru→zh** контент карточки выходит за рамки плоских `string`: иероглифы, пиньинь, жуинь, **транскрипционная система Палладия** (кириллица), произношение, тоны. G9 добавляет `CjkLexeme` и рендер ruby без смены контракта `LanguagePair`.
 
@@ -411,7 +422,7 @@ Legacy JSON нормализуется через `card-legacy.mapper.ts` при
 
 ### G10 — IPA (phonetic layer)
 
-> Детали: [PHONETIC-CONTENT.md](./CONTENT/PHONETIC-CONTENT.md). Дополняет G9; приоритет **ru→en**.
+> Детали: [PHONETIC-CONTENT.md](../CONTENT/PHONETIC-CONTENT.md). Дополняет G9; приоритет **ru→en**.
 
 | Шаг   | Содержание                                 |
 | ----- | ------------------------------------------ |

@@ -32,6 +32,8 @@ export type ScenarioWritePayload = {
   requiredTier?: 'FREE' | 'STARTER' | 'GROWTH' | 'PREMIUM';
   /** Position of the scenario within the lesson. */
   order?: number;
+  /** Author's idea text for scenario generation (Markdown). */
+  authoringIdea?: string;
 };
 
 /**

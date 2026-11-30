@@ -13,15 +13,26 @@ import { provideApiHttp } from './api/provide-api.http';
 import { SyncQueueBootstrap } from './sync/sync-queue.bootstrap';
 import { ContentSeedRepository } from '../entities/content-seed/content-seed.repository';
 import { AuthStore } from '../entities/auth/services/auth.store';
+import { LastVisitedUrlService } from '../entities/auth/services/last-visited-url.service';
 import { CatalogService } from '../entities/card/api/catalog.service';
 import { AppSettingsService } from '../shared/api/app-settings.service';
 import { LanguageService } from '../entities/language-pair/lib';
 import { migrateUserContentOverlayIfNeeded } from '../entities/user/overlay/user-content-overlay.migration';
+import { migrateLegacySeedIdsIfNeeded } from '../entities/content-seed/legacy-seed-id-migration';
 import { repairUserContentOverlayIfNeeded } from '../entities/user/overlay/user-content-overlay.repair';
 import { AppErrorHandler } from './errors/app-error-handler';
 import { environment } from '../../environments/environment';
 
 import { routes } from './app.routes';
+import { ExportRegistry } from '../shared/export/core/export-registry';
+import { registerPdfFormat } from '../shared/export/formats/pdf/pdf-registration';
+import { registerJsonFormat } from '../shared/export/formats/json/json-adapter';
+import { initExportRegistry } from '../shared/export/services/export.service';
+import { CourseAdapter } from '../entities/course/export/export.adapter';
+import { ProgramAdapter } from '../entities/program/export/export.adapter';
+import { LessonAdapter } from '../entities/lesson/export/export.adapter';
+import { ScenarioAdapter } from '../entities/scenario/export/export.adapter';
+import { CardAdapter } from '../entities/card/export/export.adapter';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -46,11 +57,27 @@ export const appConfig: ApplicationConfig = {
           // Silently ignore — content seed is best-effort, not required for app functionality
         });
       migrateUserContentOverlayIfNeeded();
+      migrateLegacySeedIdsIfNeeded();
       repairUserContentOverlayIfNeeded();
       injector.get(SyncQueueBootstrap);
+
+      // Инициализация реестра экспорта (entity + format адаптеры)
+      const exportRegistry = new ExportRegistry();
+      // Entity adapters
+      exportRegistry.registerEntity(CourseAdapter);
+      exportRegistry.registerEntity(ProgramAdapter);
+      exportRegistry.registerEntity(LessonAdapter);
+      exportRegistry.registerEntity(ScenarioAdapter);
+      exportRegistry.registerEntity(CardAdapter);
+      // Format adapters
+      registerPdfFormat(exportRegistry);
+      registerJsonFormat(exportRegistry);
+      initExportRegistry(exportRegistry);
       if (environment.authEnabled) {
         await injector.get(AuthStore).restoreSession();
       }
+      // Трекинг навигации: запоминает последний посещённый URL для возврата после login.
+      injector.get(LastVisitedUrlService);
       // Load languages (non-blocking — UI handles loading state).
       // Only for authenticated users (or when auth is disabled): the backend
       // returns 403 for unauthenticated /languages requests, and `LanguageService`

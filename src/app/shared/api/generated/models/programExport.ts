@@ -7,11 +7,12 @@
 import type { LessonExport } from './lessonExport';
 
 /**
- * Program export DTO
+ * Program export view
  */
 export interface ProgramExport {
   id?: number;
   title?: string;
+  slug?: string;
   description?: string;
   courseId?: number;
   authorId?: number;

@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 import { AuthStore } from '../../../entities/auth/services/auth.store';
+import { LastVisitedUrlService } from '../../../entities/auth/services/last-visited-url.service';
 import type { LoginCredentials } from '../../../entities/auth/model/auth.types';
 import { LanguageService } from '../../../entities/language-pair/lib';
 
@@ -40,6 +41,7 @@ type LoginStatus = 'idle' | 'success' | 'error';
 export class LoginPageComponent {
   private readonly authStore = inject(AuthStore);
   private readonly languageService = inject(LanguageService);
+  private readonly lastVisitedUrl = inject(LastVisitedUrlService);
   private readonly router = inject(Router);
 
   readonly email = signal('');
@@ -57,11 +59,13 @@ export class LoginPageComponent {
   /** Whether to show the error indicator. */
   readonly showError = computed(() => this.status() === 'error' && (this.error() ?? false));
 
-  /** Redirects to journey after a brief success display. */
+  /** Redirects to the last visited URL (fallback — journey) after a brief success display. */
   private scheduleRedirect(): void {
     this.status.set('success');
     setTimeout(() => {
-      void this.router.navigate(['/journey']);
+      const userId = this.authStore.user()?.id ?? null;
+      const target = this.lastVisitedUrl.consumeForUser(userId) ?? '/journey';
+      void this.router.navigateByUrl(target);
     }, 800);
   }
 

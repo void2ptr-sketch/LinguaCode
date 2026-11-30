@@ -9,7 +9,7 @@ import { UserStore } from '../../../entities/user/model/user.store';
 import { AuthStore } from '../../../entities/auth/services/auth.store';
 import { AppLoggerService } from '../../../shared/logger/app-logger.service';
 import { CourseBuilderStore } from './course-builder.store';
-import { CoursePdfExportService } from './course-pdf-export.service';
+import { ExportService } from '../../../shared/export/services/export.service';
 
 const TEST_USER_ID = 'local-user';
 
@@ -30,8 +30,9 @@ describe('CourseBuilderStore', () => {
     resolveIds: vi.fn(async () => [7, 11]),
   };
 
-  const mockPdfExport = {
+  const mockExportService = {
     export: vi.fn(),
+    exportCoursePdf: vi.fn(),
   };
 
   const mockCoursesApi = {
@@ -46,7 +47,7 @@ describe('CourseBuilderStore', () => {
       providers: [
         CourseBuilderStore,
         { provide: CourseSearchService, useValue: mockCourseSearchService },
-        { provide: CoursePdfExportService, useValue: mockPdfExport },
+        { provide: ExportService, useValue: mockExportService },
         { provide: LanguagePairIdResolver, useValue: mockPairIdResolver },
         { provide: CoursesApiService, useValue: mockCoursesApi },
         {
@@ -421,12 +422,12 @@ describe('CourseBuilderStore', () => {
       },
     ]);
 
-    mockPdfExport.export.mockResolvedValue(new Blob());
+    mockExportService.exportCoursePdf.mockResolvedValue(undefined);
 
     const result = await store.exportPdf('c1', true);
 
     expect(result).toBe(true);
-    expect(mockPdfExport.export).toHaveBeenCalled();
+    expect(mockExportService.exportCoursePdf).toHaveBeenCalled();
   });
 
   it('should not export PDF for another user course', async () => {
@@ -448,7 +449,7 @@ describe('CourseBuilderStore', () => {
 
     expect(result).toBe(false);
     expect(store.exportError()).toBe('Нельзя экспортировать чужой курс');
-    expect(mockPdfExport.export).not.toHaveBeenCalled();
+    expect(mockExportService.exportCoursePdf).not.toHaveBeenCalled();
   });
 
   it('should create course successfully and reload list', async () => {
@@ -637,7 +638,7 @@ describe('CourseBuilderStore', () => {
       },
     ]);
 
-    mockCourseSearchService.getById.mockRejectedValue(new Error('Not found'));
+    mockExportService.exportCoursePdf.mockRejectedValue(new Error('Export failed'));
 
     const result = await store.exportPdf('c1', false);
 

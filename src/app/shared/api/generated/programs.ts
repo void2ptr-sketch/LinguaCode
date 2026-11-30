@@ -26,9 +26,11 @@ import type {
   LessonList,
   ProgramCreateRequest,
   ProgramList,
+  ProgramMoveRequest,
   ProgramResponse,
   ProgramUpdateRequest,
   ProgramWithLessonsList,
+  ProgramWithLessonsResponse,
   ProgramsListParams,
   ProgramsSearchParams
 } from './models';
@@ -376,7 +378,7 @@ export class ProgramsService {
     );
   }
 /**
- * Creates a new program
+ * Creates a new program. slug is optional; when omitted it is generated from title.
  * @summary Create program
  */
  programsCreate<TData = ProgramResponse>(programCreateRequest: ProgramCreateRequest, options?: HttpClientBodyOptions): Observable<TData>;
@@ -407,6 +409,47 @@ export class ProgramsService {
     return this.http.post<TData>(
       `/api/v1/programs`,
       programCreateRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Moves an existing program to another course within the same language pair. The program ID, lessons, scenarios, cards and learning results are preserved. Moving content between different language pairs is rejected with 409 Conflict.
+ * @summary Move program to another course
+ */
+ programsMove<TData = ProgramWithLessonsResponse>(programId: number,
+    programMoveRequest: ProgramMoveRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ programsMove<TData = ProgramWithLessonsResponse>(programId: number,
+    programMoveRequest: ProgramMoveRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ programsMove<TData = ProgramWithLessonsResponse>(programId: number,
+    programMoveRequest: ProgramMoveRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  programsMove<TData = ProgramWithLessonsResponse>(
+    programId: number,
+    programMoveRequest: ProgramMoveRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.patch<TData>(
+      `/api/v1/programs/${programId}/move`,
+      programMoveRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.patch<TData>(
+      `/api/v1/programs/${programId}/move`,
+      programMoveRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.patch<TData>(
+      `/api/v1/programs/${programId}/move`,
+      programMoveRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -480,6 +523,40 @@ export class ProgramsService {
     ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
         params: filteredParams,}
+    );
+  }
+/**
+ * Returns program details by content identifier (slug)
+ * @summary Get program by slug
+ */
+ programsGetBySlug<TData = ProgramResponse>(slug: string, options?: HttpClientBodyOptions): Observable<TData>;
+ programsGetBySlug<TData = ProgramResponse>(slug: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ programsGetBySlug<TData = ProgramResponse>(slug: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  programsGetBySlug<TData = ProgramResponse>(
+    slug: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/programs/by-slug/${slug}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/programs/by-slug/${slug}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/programs/by-slug/${slug}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
     );
   }
 /**
@@ -557,7 +634,9 @@ export type ProgramsUpdateClientResult = NonNullable<ProgramResponse>
 export type ProgramsDeleteClientResult = NonNullable<void>
 export type ProgramsListClientResult = NonNullable<ProgramList>
 export type ProgramsCreateClientResult = NonNullable<ProgramResponse>
+export type ProgramsMoveClientResult = NonNullable<ProgramWithLessonsResponse>
 export type ProgramsGetLessonsClientResult = NonNullable<LessonList>
 export type ProgramsSearchClientResult = NonNullable<ProgramList>
+export type ProgramsGetBySlugClientResult = NonNullable<ProgramResponse>
 export type ProgramsGetByCourseClientResult = NonNullable<ProgramList>
 export type ProgramsGetByCourseWithLessonsClientResult = NonNullable<ProgramWithLessonsList>

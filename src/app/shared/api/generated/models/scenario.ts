@@ -12,6 +12,8 @@ import type { ScenarioRequiredTier } from './scenarioRequiredTier';
 export interface Scenario {
   id?: number;
   title?: string;
+  /** Уникальный строковый идентификатор (content ID) */
+  slug?: string;
   scenarioDescription?: string;
   cardSource?: string;
   programId?: number;
@@ -30,4 +32,6 @@ export interface Scenario {
   cardCount?: number;
   /** Числовые ID карточек, восстановленные из cardSource.cardIds в порядке следования */
   resolvedCardIds?: number[];
+  authoringIdea?: string;
+  ideaUpdatedAt?: string;
 }

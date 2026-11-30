@@ -20,10 +20,6 @@ export interface UserPreferences {
   darkMode?: boolean;
   showPinyin?: boolean;
   showTranscription?: boolean;
-  /**
-     * @minimum 1
-     * @maximum 500
-     */
   cardsPerDay?: number;
   theme?: string;
   colorScheme?: string;

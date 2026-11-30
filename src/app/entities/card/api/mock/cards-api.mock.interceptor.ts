@@ -163,6 +163,11 @@ export const cardsApiMockInterceptor: HttpInterceptorFn = (req, next) => {
     if (payload['order'] !== undefined) {
       c['order'] = Number(payload['order']);
     }
+    // Author's idea — the mock backend stamps the idea timestamp only when set.
+    if (payload['authoringIdea']) {
+      c['authoringIdea'] = String(payload['authoringIdea']);
+      c['ideaUpdatedAt'] = new Date().toISOString();
+    }
 
     return defer(() => handler.create(card)).pipe(
       map((data) => new HttpResponse({ status: 201, body: { data } })),
@@ -226,6 +231,14 @@ export const cardsApiMockInterceptor: HttpInterceptorFn = (req, next) => {
         }
         if (payload['order'] !== undefined) {
           u['order'] = Number(payload['order']);
+        }
+        // Author's idea — stamp the idea timestamp only when it changed.
+        if (payload['authoringIdea'] !== undefined) {
+          const nextIdea = String(payload['authoringIdea']);
+          if (nextIdea !== current.authoringIdea) {
+            u['authoringIdea'] = nextIdea;
+            u['ideaUpdatedAt'] = new Date().toISOString();
+          }
         }
         return updated;
       }),

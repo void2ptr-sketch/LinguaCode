@@ -5,6 +5,9 @@
  * OpenAPI spec version: v0
  */
 
+/**
+ * Reference dictionary option
+ */
 export interface ReferenceOptionDto {
   code?: string;
   label?: string;

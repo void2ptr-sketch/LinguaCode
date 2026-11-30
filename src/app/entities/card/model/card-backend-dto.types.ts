@@ -14,7 +14,7 @@ import type {
   DrawPracticeMode,
   DrawStrokeGuide,
 } from '../../phonetic/model/draw-practice.types';
-import type { PhoneticLexeme } from '../../phonetic/model/phonetic-content.types';
+import type { PhoneticLexeme, ToneMark } from '../../phonetic/model/phonetic-content.types';
 
 /**
  * Card difficulty levels — matches backend `CardDifficulty` enum.
@@ -90,6 +90,10 @@ export type BackendCardDto = {
   createdAt: string;
   /** Last update timestamp (ISO 8601). */
   updatedAt: string;
+  /** Author's idea text for card generation (Markdown). */
+  authoringIdea?: string;
+  /** ISO 8601 timestamp of the last idea modification (server-managed). */
+  ideaUpdatedAt?: string;
 };
 
 /**
@@ -168,7 +172,8 @@ export type ParsedCardContent =
       kind: 'TONE';
       promptKnown: string;
       syllableBase: string;
-      toneOptions: string[];
+      /** Canonical numeric tone marks (`1–5`), never strings. */
+      toneOptions: ToneMark[];
       correctIndex: number;
       direction?: string;
     }
@@ -233,6 +238,8 @@ export type BackendCardCreatePayload = {
   order?: number;
   /** Whether the card is published and visible to learners. */
   published?: boolean;
+  /** Author's idea text for card generation (Markdown). */
+  authoringIdea?: string;
 };
 
 /**
@@ -263,4 +270,6 @@ export type BackendCardUpdatePayload = {
   order?: number;
   /** Whether the card is published and visible to learners. */
   published?: boolean;
+  /** Author's idea text for card generation (Markdown). */
+  authoringIdea?: string;
 };

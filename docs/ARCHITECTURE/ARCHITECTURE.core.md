@@ -2,7 +2,7 @@
 
 > **Статус: удалён.** Слой `src/app/core/` **полностью удалён** — shim-баррели больше не нужны, потребители импортируют напрямую из `entities/*/`, `shared/`, `widgets/`, `app/`. Этот документ описывает, куда переехала бывшая функциональность `core/`.
 
-Оглавление: [INDEX.md](./INDEX.md) · обзор: [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md).
+Оглавление: [INDEX.md](../INDEX.md) · обзор: [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md).
 
 ## Куда переехал `core/`
 
@@ -44,7 +44,7 @@
 - **Экспорт из UI**: кнопка «Экспорт файла» в Конструкторе курсов → скачивание `.linguacode-course.json`.
 - **Импорт в репозиторий**: `npm run import:course-bundle -- --bundle <file> --slug <slug>`.
 - **Модуль сбора**: `src/app/entities/course/utils/course-bundle.utils.ts` — `collectCourseBundle()` обходит граф Course → Lesson → Scenario → Card.
-- **Документация**: [COURSE-BUNDLE.md](./FEATURES/COURSE-BUNDLE.md).
+- **Документация**: [COURSE-BUNDLE.md](../FEATURES/COURSE-BUNDLE.md).
 
 ```mermaid
 flowchart LR

@@ -24,6 +24,7 @@ import { cardIndexMatchesPair } from '../../../language-pair/utils/language-pair
 import { isEditableContentAuthor, isSystemAuthor } from '../../../user/lib/system-author.constants';
 import { CardsCatalogMockHandler } from '../../../card/api/mock/cards-catalog.mock.handler';
 import { ContentSeedRepository } from '../../../content-seed/content-seed.repository';
+import { LEGACY_SEED_ID_MAP } from '../../../content-seed/legacy-seed-id-map';
 import { loadScenariosFromStorage, saveScenariosToStorage } from '../../storage/scenarios-storage';
 
 import type { ScenarioWritePayload } from '../../repository/scenario-catalog.port';
@@ -56,7 +57,7 @@ export class ScenariosCatalogMockHandler {
   async getById(scenarioId: string): Promise<Scenario> {
     await this.ensureData();
 
-    const scenario = this.scenarios!.find((item) => item.id === scenarioId);
+    const scenario = this.findScenario(scenarioId);
     if (!scenario) {
       throw notFound('Сценарий не найден');
     }
@@ -67,7 +68,7 @@ export class ScenariosCatalogMockHandler {
   async getByIdBatch(scenarioIds: readonly string[]): Promise<readonly Scenario[]> {
     await this.ensureData();
 
-    const ids = new Set(scenarioIds);
+    const ids = new Set(scenarioIds.map((id) => this.resolveScenarioId(id)));
     const results: Scenario[] = [];
 
     for (const scenario of this.scenarios!) {
@@ -107,6 +108,8 @@ export class ScenariosCatalogMockHandler {
       lessonId: payload.lessonId ? String(payload.lessonId) : undefined,
       requiredTier: payload.requiredTier ?? 'FREE',
       order: payload.order,
+      authoringIdea: payload.authoringIdea,
+      ideaUpdatedAt: payload.authoringIdea ? new Date().toISOString() : undefined,
     };
 
     this.scenarios = [...this.scenarios!, scenario];
@@ -117,7 +120,7 @@ export class ScenariosCatalogMockHandler {
   async update(scenarioId: string, payload: ScenarioWritePayload): Promise<Scenario> {
     await this.ensureData();
 
-    const current = this.scenarios!.find((item) => item.id === scenarioId);
+    const current = this.findScenario(scenarioId);
     if (!current) {
       throw notFound('Сценарий не найден');
     }
@@ -127,6 +130,13 @@ export class ScenariosCatalogMockHandler {
     const languagePair = await this.resolveLanguagePair(languagePairId);
     await this.assertValidCardSource(payload.cardSource, languagePair);
 
+    const nextAuthoringIdea =
+      payload.authoringIdea !== undefined ? payload.authoringIdea : current.authoringIdea;
+    const nextIdeaUpdatedAt =
+      payload.authoringIdea !== undefined && payload.authoringIdea !== current.authoringIdea
+        ? new Date().toISOString()
+        : current.ideaUpdatedAt;
+
     const updated: Scenario = isSystemAuthor(current.authorId)
       ? {
           ...current,
@@ -135,6 +145,8 @@ export class ScenariosCatalogMockHandler {
           published: payload.published,
           order: payload.order,
           updatedAt: new Date().toISOString(),
+          authoringIdea: nextAuthoringIdea,
+          ideaUpdatedAt: nextIdeaUpdatedAt,
         }
       : {
           ...current,
@@ -146,9 +158,11 @@ export class ScenariosCatalogMockHandler {
           updatedAt: new Date().toISOString(),
           languagePairId,
           languagePair,
+          authoringIdea: nextAuthoringIdea,
+          ideaUpdatedAt: nextIdeaUpdatedAt,
         };
 
-    this.scenarios = this.scenarios!.map((item) => (item.id === scenarioId ? updated : item));
+    this.scenarios = this.scenarios!.map((item) => (item.id === current.id ? updated : item));
     this.persist();
     return updated;
   }
@@ -163,7 +177,7 @@ export class ScenariosCatalogMockHandler {
    */
   async addCard(scenarioId: string, cardId: string, order?: number): Promise<Scenario> {
     await this.ensureData();
-    const current = this.scenarios!.find((item) => item.id === scenarioId);
+    const current = this.findScenario(scenarioId);
     if (!current) {
       throw notFound('Сценарий не найден');
     }
@@ -214,7 +228,7 @@ export class ScenariosCatalogMockHandler {
    */
   async moveCard(scenarioId: string, cardId: string, order: number): Promise<Scenario> {
     await this.ensureData();
-    const current = this.scenarios!.find((item) => item.id === scenarioId);
+    const current = this.findScenario(scenarioId);
     if (!current) {
       throw notFound('Сценарий не найден');
     }
@@ -243,7 +257,7 @@ export class ScenariosCatalogMockHandler {
       updatedAt: new Date().toISOString(),
     };
 
-    this.scenarios = this.scenarios!.map((item) => (item.id === scenarioId ? updated : item));
+    this.scenarios = this.scenarios!.map((item) => (item.id === current.id ? updated : item));
     this.persist();
     return updated;
   }
@@ -251,13 +265,13 @@ export class ScenariosCatalogMockHandler {
   async delete(scenarioId: string): Promise<void> {
     await this.ensureData();
 
-    const current = this.scenarios!.find((item) => item.id === scenarioId);
+    const current = this.findScenario(scenarioId);
     if (!current) {
       throw notFound('Сценарий не найден');
     }
 
     this.assertCanEdit(current);
-    this.scenarios = this.scenarios!.filter((item) => item.id !== scenarioId);
+    this.scenarios = this.scenarios!.filter((item) => item.id !== current.id);
     this.persist();
   }
 
@@ -283,6 +297,25 @@ export class ScenariosCatalogMockHandler {
 
   resetCache(): void {
     this.scenarios = null;
+  }
+
+  /**
+   * Резолвит legacy ID сценария в детерминированный v4 ID.
+   */
+  private resolveScenarioId(scenarioId: string): string {
+    return LEGACY_SEED_ID_MAP[scenarioId] ?? scenarioId;
+  }
+
+  /**
+   * Находит сценарий по ID, legacy ID или title.
+   */
+  private findScenario(scenarioId: string): Scenario | undefined {
+    const resolvedId = this.resolveScenarioId(scenarioId);
+    return (
+      this.scenarios!.find((item) => item.id === resolvedId) ??
+      this.scenarios!.find((item) => item.id === scenarioId) ??
+      this.scenarios!.find((item) => item.title === scenarioId)
+    );
   }
 
   /**

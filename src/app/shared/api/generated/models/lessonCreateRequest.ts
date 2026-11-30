@@ -22,4 +22,12 @@ export interface LessonCreateRequest {
   prerequisiteLessonIds?: string;
   published?: boolean;
   requiredTier: LessonCreateRequestRequiredTier;
+  /** Идея автора (опционально) */
+  authoringIdea?: string;
+  /**
+     * Уникальный строковый идентификатор (автогенерируется из title если не указан)
+     * @minLength 0
+     * @maxLength 255
+     */
+  slug?: string;
 }

@@ -29,14 +29,25 @@ export class LearningResultsStore {
   readonly results = this.resultsState.asReadonly();
 
   /**
+   * ID of the current user.
+   *
+   * @remarks
+   * Extracted into a separate computed so that result selectors only react to
+   * an actual user change. Reading `userStore.user()` directly would re-run
+   * them on every preference write (e.g. `activeCourseId`), producing new
+   * array references and triggering effect loops (notably on `/home`).
+   */
+  private readonly currentUserId = computed(() => this.userStore.user().id);
+
+  /**
    * Results filtered to the current user.
    *
    * @remarks
    * Derived from `results` by matching `userId` against the active user from `UserStore`.
-   * Re-evaluates whenever `results` or `userStore.user` changes.
+   * Re-evaluates whenever `results` or the current user ID changes.
    */
   readonly userResults = computed(() => {
-    const userId = this.userStore.user().id;
+    const userId = this.currentUserId();
     return this.results().filter((item) => item.userId === userId);
   });
 
@@ -45,7 +56,7 @@ export class LearningResultsStore {
    *
    * @remarks
    * This is the primary signal used for progress calculations.
-   * Re-evaluates whenever `userResults` or `userStore.languagePair` changes.
+   * Re-evaluates whenever `results` or `userStore.user` changes.
    */
   readonly pairResults = computed(() => {
     const pair = this.userStore.languagePair();

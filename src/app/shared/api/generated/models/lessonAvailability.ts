@@ -13,7 +13,6 @@ import type { LessonProgress } from './lessonProgress';
 export interface LessonAvailability {
   lessonId?: number;
   title?: string;
-  /** Lesson availability status */
   status?: LessonAvailabilityStatus;
   progress?: LessonProgress;
 }

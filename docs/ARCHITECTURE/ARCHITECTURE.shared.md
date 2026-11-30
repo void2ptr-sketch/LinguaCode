@@ -1,6 +1,6 @@
 # Архитектура: `shared` и доменный UI
 
-Переиспользуемые building blocks: `shared/` (доменно-агностичный код) и `entities/*/ui/` (доменный UI: рендер карточек, pickers). [INDEX.md](./INDEX.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md).
+Переиспользуемые building blocks: `shared/` (доменно-агностичный код) и `entities/*/ui/` (доменный UI: рендер карточек, pickers). [INDEX.md](../INDEX.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md).
 
 ## Назначение
 
@@ -128,4 +128,4 @@ classDiagram
 
 ## Связанные документы
 
-- [CARD-CATALOG.md](./COMMON/CARD-CATALOG.md) · [CJK-CONTENT.md](./CONTENT/CJK-CONTENT.md) · [PHONETIC-CONTENT.md](./CONTENT/PHONETIC-CONTENT.md)
+- [CARD-CATALOG.md](../COMMON/CARD-CATALOG.md) · [CJK-CONTENT.md](../CONTENT/CJK-CONTENT.md) · [PHONETIC-CONTENT.md](../CONTENT/PHONETIC-CONTENT.md)

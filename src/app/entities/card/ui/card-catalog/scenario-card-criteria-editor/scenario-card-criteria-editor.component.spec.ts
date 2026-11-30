@@ -34,7 +34,15 @@ describe('ScenarioCardCriteriaEditorComponent', () => {
 
     store = TestBed.inject(CardCatalogSearchStore);
     userStore = TestBed.inject(UserStore);
-    component = TestBed.createComponent(ScenarioCardCriteriaEditorComponent).componentInstance;
+    const ref = TestBed.createComponent(ScenarioCardCriteriaEditorComponent);
+    // Provide required input with default criteria
+    ref.componentRef.setInput('criteria', {
+      query: '',
+      knownLanguage: null,
+      learningLanguage: null,
+    });
+    component = ref.componentInstance;
+    ref.detectChanges();
   });
 
   it('should create', () => {
@@ -64,8 +72,8 @@ describe('ScenarioCardCriteriaEditorComponent', () => {
     expect(component.previewIds()).toEqual([]);
   });
 
-  it('should have initial matchingTotal as null', () => {
-    expect(component.matchingTotal()).toBeNull();
+  it('should have initial matchingTotal as zero after init', () => {
+    expect(component.matchingTotal()).toBe(0);
   });
 
   describe('criteria input', () => {

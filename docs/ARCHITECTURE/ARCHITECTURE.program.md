@@ -1,6 +1,6 @@
 # Архитектура: учебные треки (`Program`)
 
-Учебные треки (`Program`) — уровень между `Course` и `Lesson`. Маршруты `/tools/courses` (вложенный редактор программ).
+Учебные треки (`Program`) — уровень между `Course` и `Lesson`. CRUD — в Проводнике контента `/tools/content` (диалог `program-builder`); legacy-маршрут `/tools/courses` редиректит на `/tools/content`.
 
 ## Назначение
 
@@ -110,4 +110,4 @@ features/program-builder/
 
 ## Связанные документы
 
-- [DOMAIN.md](../PRODUCT/DOMAIN.md#иерархия-контента) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [TASKS.md](../TASKS.md)
+- [DOMAIN.md](../PRODUCT/DOMAIN.md#иерархия-контента) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [TASKS.md](../../TASKS.md)

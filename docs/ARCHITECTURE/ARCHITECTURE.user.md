@@ -2,7 +2,7 @@
 
 Страница настроек пользователя (learner-зона) — управление отображением, личными языками и парами, уровнем подготовки. Маршрут `/user`.
 
-> **Разделение ролей (зоны):** профиль работает **только** с `users.preferences`. CRUD глобального реестра `/language-pairs` — в author-зоне `/tools/language-pairs` ([PairRegistryComponent](../../src/app/features/language-registry/components/pair-registry/pair-registry.component.ts)); CRUD справочника `/languages` — в admin-зоне `/admin` ([LanguageRegistryComponent](../../src/app/features/language-registry/components/language-registry/language-registry.component.ts)). Профиль потребляет оба справочника **read-only**.
+> **Разделение ролей (зоны):** профиль работает **только** с `users.preferences`. CRUD глобального реестра `/language-pairs` — в author-зоне `/tools/language-pairs` ([PairRegistryComponent](../../src/app/features/language-registry/components/language-pair-registry/language-pair-registry.component.ts)); CRUD справочника `/languages` — в admin-зоне `/admin` ([LanguageRegistryComponent](../../src/app/features/language-registry/components/language-dictionary/language-dictionary.component.ts)). Профиль потребляет оба справочника **read-only**.
 
 ## Назначение
 

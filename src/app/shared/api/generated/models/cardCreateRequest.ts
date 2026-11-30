@@ -34,4 +34,6 @@ export interface CardCreateRequest {
      * @maxLength 255
      */
   slug?: string;
+  /** Идея автора (опционально) */
+  authoringIdea?: string;
 }

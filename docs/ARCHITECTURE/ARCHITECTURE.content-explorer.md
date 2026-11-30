@@ -49,6 +49,7 @@ classDiagram
     +toggleNode(node)
     +loadChildren(node)
     +refreshNode(node)
+    +relocateNode(node, placement)
     +reveal(target)
     +pathOf(node)
     +parentCourseOf(node)
@@ -98,11 +99,17 @@ classDiagram
    необходимо сбрасывать кэши (`CourseSearchService.getByIdCache`, индекс
    карточек), иначе порядок не обновится до F5.
 
-## Обновление дерева после CRUD (`refreshNode`)
+## Обновление дерева после CRUD
 
-`refreshNode(node)` — единственная точка синхронизации дерева после сохранения
-диалога. Чтобы новый/изменённый узел появлялся **сразу** (а не только после F5),
-метод:
+После сохранения диалога используются два метода:
+
+- `refreshNode(node)` — обновляет данные узла, не меняя его положение в дереве;
+- `relocateNode(node, placement)` — перемещает узел к новому родителю, если
+  вкладка «Размещение» изменила `courseId` / `programId` / `lessonId` /
+  `scenarioId`.
+
+`refreshNode(node)` обновляет узел in-place. Чтобы новый/изменённый узел
+появлялся **сразу** (а не только после F5), метод:
 
 1. сбрасывает `CourseSearchService.getById`-кеш — он хранит снимок всего поддерева
    (`programs → lessons → scenarioIds`) и иначе возвращает данные «до сохранения»;
@@ -115,6 +122,49 @@ classDiagram
 4. синхронизирует снимок родителя (`course.programs` / `program.lessons`) через
    `syncParentSnapshot()`, чтобы collapse/expand не «воскрешал» устаревшие данные;
 5. при раскрытом узле перезагружает детей (`loadChildren`).
+
+### Перемещение узла (`relocateNode`)
+
+`relocateNode(node, placement)` нужен потому, что `refreshNode()` не меняет
+`parentId` и не перекладывает узел между `children`. Метод:
+
+1. Определяет целевого родителя по типу узла:
+   `program → course`, `lesson → program`, `scenario → lesson`, `card → scenario`.
+2. Ищет родителя в `nodeIndex`, при промахе лениво догружает цепочку
+   `course → program → lesson → scenario` через существующие `loadChildren()`.
+3. Удаляет узел из `children` старого родителя (`detachNode`) и добавляет в
+   `children` нового (`attachNode`) с сортировкой `compareExplorerOrder`.
+4. Патчит снимки родителей:
+   - `lesson.scenarioIds` — для сценария;
+   - `program.lessons` / `program.lessonIds` — для урока;
+   - `course.programs` / `course.programIds` — для программы;
+   - `scenario.cardSource.cardIds` — для карточки в `fixed` / `snapshot`.
+5. Перезагружает данные узла, раскрывает целевую цепочку и выбирает узел.
+
+Защитные правила:
+
+- если целевой родитель не найден, узел остаётся на старом месте;
+- карточка не переносится в `criteria`-сценарий, потому что явного списка
+  карточек там нет;
+- `loadScenarioChildren()` игнорирует сценарии, у которых явный `lessonId`
+  указывает на другой урок — устаревший `lesson.scenarioIds` не возвращает
+  перемещённый сценарий в старую ветку.
+
+Перенос программы между курсами выполняется через
+`PATCH /programs/{programId}/move` с `ProgramMoveRequest { courseId }`.
+`ProgramBuilderStore.updateProgram()` вызывает move до обычного update, чтобы
+`languagePairId` в payload уже соответствовал целевому курсу. Бэкенд сохраняет
+ID программы, уроки, сценарии и карточки, а перенос в курс другой языковой
+пары отклоняет с `409 Conflict`. Контракт описан в
+[API-CONTRACT.md](../API/API-CONTRACT.md) и
+[BACKEND-TICKETS.program-move.md](../API/BACKEND-TICKETS.program-move.md).
+
+Перенос урока между треками выполняется через
+`PATCH /lessons/{lessonId}/move` с `LessonMoveRequest { programId }`.
+`LessonBuilderStore.updateLesson()` вызывает move до обычного update, чтобы
+`courseId` / `languagePairId` в payload уже соответствовали целевому треку.
+Контракт описан в [API-CONTRACT.md](../API/API-CONTRACT.md) и
+[BACKEND-TICKETS.lesson-move.md](../API/BACKEND-TICKETS.lesson-move.md).
 
 ## Поиск по контенту
 
@@ -174,14 +224,14 @@ Debounce — 300 мс, устаревшие ответы отбрасывают�
 | `course`   | «Редактировать в конструкторе курсов»   | `CourseBuilderDialogService.openEdit(courseId, { forceEdit: true })`                      | `refreshNode(course)`                                                   |
 | `course`   | «+ Программа»                           | `ProgramBuilderDialogService.openCreate(courseId)`                                        | `refreshNode(course)`                                                   |
 | `course`   | «Удалить» (confirm)                     | `CourseDeleteConfirmDialogComponent` + `CourseBuilderStore.deleteCourse()`                | `clearSelection()`, `loadRoots()`                                       |
-| `program`  | «Редактировать в конструкторе программ» | `ProgramBuilderDialogService.openEdit(programId)`                                         | `refreshNode(program)`                                                  |
+| `program`  | «Редактировать в конструкторе программ» | `ProgramBuilderDialogService.openEdit(programId)`                                         | `relocateNode(program, { courseId })` или `refreshNode(program)`        |
 | `program`  | «Удалить» (confirm)                     | `ProgramDeleteConfirmDialogComponent` + `programsApi.delete()`                            | `refreshNode(course)`, `clearSelection()`                               |
 | `lesson`   | «Редактировать в конструкторе курсов»   | `CourseBuilderDialogService.openEdit(parentCourseId)`                                     | `refreshNode(course)`                                                   |
 | `lesson`   | «+ Сценарий»                            | `ScenarioBuilderDialogService.openCreate`                                                 | привязка к уроку (PUT курса) + `refreshNode(lesson)`, выбор нового узла |
 | `lesson`   | «Удалить» (confirm)                     | `LessonDeleteConfirmDialogComponent` + `lessonsApi.delete()`                              | `refreshNode(program)`, `clearSelection()`                              |
-| `scenario` | «Редактировать» / «Добавить карточку»   | `ScenarioBuilderDialogService.openEdit`                                                   | `refreshNode(scenario)`                                                 |
+| `scenario` | «Редактировать» / «Добавить карточку»   | `ScenarioBuilderDialogService.openEdit`                                                   | `relocateNode(scenario, placement)` или `refreshNode(scenario)`         |
 | `scenario` | «Удалить» (только свой, confirm)        | `ScenarioDeleteConfirmDialogComponent` + `ScenarioBuilderStore.deleteScenario(id, entry)` | защитный каскад (PUT курса) + `refreshNode(lesson)`, снятие выделения   |
-| `card`     | «Редактировать карточку»                | `CardEditorDialogService.openEdit`                                                        | `refreshNode(parentScenario)`                                           |
+| `card`     | «Редактировать карточку»                | `CardEditorDialogService.openEdit`                                                        | `relocateNode(card, placement)` или `refreshNode(parentScenario)`       |
 | `card`     | «Создать карточку»                      | `CardEditorDialogService.openCreate(kind)`                                                | `refreshNode(parentScenario)`                                           |
 | `card`     | «Удалить» (confirm)                     | `CardDeleteConfirmDialogComponent` + `cardEditorStore.deleteCard()`                       | `refreshNode(parentScenario)`, `clearSelection()`                       |
 
@@ -189,9 +239,32 @@ Debounce — 300 мс, устаревшие ответы отбрасывают�
 
 Backlinks: для карточек — «Где используется» через `ScenarioSearchService.findUsingCard`.
 
+## Импорт CourseBundle из Проводника (`file_upload`)
+
+Кнопка `file_upload` в `ExportImportPanel` (inline) открывает file picker и эмитит `ExportImportRequestedEvent` с `action: 'import'`, `file`, `entityKind` и `entityId`. Страница проверяет, что узел не изменился между кликом и выбором файла, затем выполняет импорт:
+
+1. `buildImportTarget(node)` — ближайший родитель (см. таблицу).
+2. `ImportService.canImport(target)` — `CREATE_CHILD` через `GET /content/{entityType}/accessible`; для `course` не проверяется; ошибка ACL — fail-open.
+3. `ImportService.preview(file, target)` — только v4, `validateCourseBundle`, `root.kind === target.kind`, `languagePairId`, `dryRun=true`.
+4. `ImportDialogService.open()` — версия, root, режим, target, counts, warnings; detached блокирует подтверждение.
+5. `ImportService.confirmImport(preview)` — `dryRun=false`, атомарная запись на backend.
+6. `refreshAfterImport(node)`.
+
+| Узел (кнопка) | `ImportTarget`                                                | Backend target                         | Обновление после импорта                                        |
+| ------------- | ------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------- |
+| `course`      | `{ kind: 'course' }`                                          | — (новый курс)                         | `courseSearchService.clearGetByIdCache()` + `store.loadRoots()` |
+| `program`     | `{ kind: 'program', courseId }`                               | `{ type: 'COURSE', id: courseId }`     | `parent.expanded = true` + `refreshNode(course)`                |
+| `lesson`      | `{ kind: 'lesson', courseId, programId }`                     | `{ type: 'PROGRAM', id: programId }`   | `refreshNode(program)`                                          |
+| `scenario`    | `{ kind: 'scenario', courseId, programId, lessonId }`         | `{ type: 'LESSON', id: lessonId }`     | `refreshNode(lesson)`                                           |
+| `card`        | `{ kind: 'card', courseId, programId, lessonId, scenarioId }` | `{ type: 'SCENARIO', id: scenarioId }` | `refreshNode(scenario)`                                         |
+
+`CARD` не может быть target: карточка прикрепляется к родительскому сценарию. Предки из файла не импортируются — адаптер оставляет только поддерево `root`. Ошибки backend (`400/403/404/413/422`) показываются snackbar; текст — `ImportService.error()`.
+
+Права: панель для карточки рендерится только при `canEdit()`; для остальных узлов `disabled` управляется `acting()` на время импорта. Tab-режим использует скрытый `<input type="file">` + кнопку (без вложенного `<button>` в `<label>`).
+
 ## Сценарии в Проводнике (после миграции из «Конструктора сценариев»)
 
-Страница `/tools/scenario-builder` удалена; маршрут редиректит на `/tools/content` (этапы 1–7 плана [crisp-tiger-plan-scenario.md](../../crisp-tiger-plan-scenario.md)). Управление сценариями — дерево Проводника + «Каталог сценариев»; детали фичи — [ARCHITECTURE.scenario-builder.md](./ARCHITECTURE.scenario-builder.md).
+Страница `/tools/scenario-builder` удалена; маршрут редиректит на `/tools/content` (этапы 1–7 плана миграции «crisp-tiger-plan-scenario»). Управление сценариями — дерево Проводника + «Каталог сценариев»; детали фичи — [ARCHITECTURE.scenario-builder.md](./ARCHITECTURE.scenario-builder.md).
 
 ### Привязка сценария к уроку («+ Сценарий» на узле урока)
 

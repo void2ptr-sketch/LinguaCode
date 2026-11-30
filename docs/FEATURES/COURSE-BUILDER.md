@@ -1,8 +1,8 @@
 # Конструктор курсов (Course Builder)
 
-> **Статус:** готово. Dialog-based CRUD для курсов. Используется Проводником контента и standalone-страницей.
+> **Статус:** готово. Dialog-based CRUD для курсов; открывается только из Проводника контента (standalone-страница `/tools/courses` удалена и редиректит на `/tools/content`).
 
-Связанные документы: [INDEX.md](../INDEX.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [TASKS.md](../TASKS.md).
+Связанные документы: [INDEX.md](../INDEX.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [TASKS.md](../../TASKS.md).
 
 ## Контекст
 
@@ -11,19 +11,20 @@
 
 ## Маршрут
 
-| Маршрут          | Компонент                           | Статус |
-| ---------------- | ----------------------------------- | ------ |
-| `/tools/content` | CourseBuilderDialog (из Проводника) | Dialog |
+| Маршрут          | Компонент                           | Статус                      |
+| ---------------- | ----------------------------------- | --------------------------- |
+| `/tools/content` | CourseBuilderDialog (из Проводника) | Dialog                      |
+| `/tools/courses` | —                                   | Redirect → `/tools/content` |
 
-Диалог также открывается из Проводника контента при клике «Редактировать» на course-узле.
+Диалог открывается из Проводника контента при клике «Редактировать» на course-узле.
 
 ## Компоненты
 
 ### CourseBuilderDialogComponent
 
-Modal dialog для создания и редактирования курсов.
+Modal dialog для создания и редактирования курсов. Режим и `courseId` передаются через `MAT_DIALOG_DATA` и читаются через `inject()`:
 
-| Input  | Тип                       | Назначение                                                        |
+| Данные | Тип                       | Назначение                                                        |
 | ------ | ------------------------- | ----------------------------------------------------------------- |
 | `data` | `CourseBuilderDialogData` | `{ mode: 'create' }` или `{ mode: 'edit', courseId, forceEdit? }` |
 
@@ -52,31 +53,37 @@ Modal dialog для создания и редактирования курсо�
 
 ### CourseFormComponent
 
-Многовкладочная форма курса с 4 вкладками:
+Многовкладочная форма курса с 6 вкладками:
 
 | Вкладка           | Содержание                                                                                                  |
 | ----------------- | ----------------------------------------------------------------------------------------------------------- |
 | **Основное**      | Название каталога, описание, статус авторства, published                                                    |
 | **Практика**      | Режим навигации (guided/open), requireLessonForScenarios, enforceLessonPrerequisites, allowDifficultyFilter |
 | **Идея каталога** | Markdown-поле для описания идеи курса                                                                       |
-| **Экспорт**       | PDF без подсказок, PDF с ответами, JSON (CourseBundle), SCORM/xAPI                                          |
+| **Размещение**    | Селектор иерархии контента (languagePair)                                                                   |
+| **Публикация**    | Published флаг, requiredTier                                                                                |
+| **Экспорт**       | `<app-export-import-panel mode="tab">` — экспорт/импорт CourseBundle, PDF, SCORM                            |
 
-| Input      | Тип               | Назначение      |
-| ---------- | ----------------- | --------------- |
-| `draft`    | `CourseFormDraft` | Черновик формы  |
-| `readOnly` | `boolean`         | Режим просмотра |
+Все входы — signal-based (`input()` / `input.required()`), выход — `output()`:
 
-| Output            | Назначение                                                                      |
-| ----------------- | ------------------------------------------------------------------------------- |
-| `draftChange`     | Изменение черновика                                                             |
-| `exportRequested` | Запрос экспорта: `'pdf-without-hints' \| 'pdf-with-hints' \| 'json' \| 'scorm'` |
+| Input           | Тип                                 | Назначение                          |
+| --------------- | ----------------------------------- | ----------------------------------- |
+| `draft`         | `input.required<CourseFormDraft>`   | Черновик формы                      |
+| `entityId`      | `input<string>`                     | ID сущности (для ExportImportPanel) |
+| `readOnly`      | `input<boolean>`                    | Режим просмотра                     |
+| `languagePairs` | `input<readonly LanguagePairDto[]>` | Доступные языковые пары             |
+
+| Output            | Назначение                                                      |
+| ----------------- | --------------------------------------------------------------- |
+| `draftChange`     | Изменение черновика                                             |
+| `actionRequested` | Запрос действия экспорта/импорта (`ExportImportRequestedEvent`) |
 
 **Методы обновления черновика:**
 
 - `updateTitle(value)`, `updateDescription(value)`, `updatePublished(value)`
 - `updateAuthoringIdea(value)`, `updateAuthoringStatus(value)`
 - `updatePracticeMode(value)`, `updateRequireLessonForScenarios(value)`, `updateEnforceLessonPrerequisites(value)`, `updateAllowDifficultyFilter(value)`
-- `onExportPdf(withHints)` — обработка клика по кнопке экспорта PDF
+- `onActionRequested(event)` — делегирование действий ExportImportPanel
 
 ### ResetOverlayDialogComponent
 

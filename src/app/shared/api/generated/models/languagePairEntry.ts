@@ -6,6 +6,9 @@
  */
 import type { LanguagePairEntrySettings } from './languagePairEntrySettings';
 
+/**
+ * Language pair entry in user preferences
+ */
 export interface LanguagePairEntry {
   id?: string;
   known?: string;

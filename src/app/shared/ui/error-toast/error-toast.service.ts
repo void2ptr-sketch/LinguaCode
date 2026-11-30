@@ -23,7 +23,15 @@ export class ErrorToastService {
    * @param fallback - Message used when the error cannot be read.
    */
   show(error: unknown, fallback = DEFAULT_ERROR_MESSAGE): void {
-    const message = getApiErrorMessage(error, fallback);
+    this.showMessage(getApiErrorMessage(error, fallback));
+  }
+
+  /**
+   * Displays a toast with an already prepared user-facing message.
+   *
+   * @param message - Text shown to the user.
+   */
+  showMessage(message: string): void {
     this.snackBar.open(message, 'Закрыть', {
       duration: 4000,
       panelClass: ['error-toast'],

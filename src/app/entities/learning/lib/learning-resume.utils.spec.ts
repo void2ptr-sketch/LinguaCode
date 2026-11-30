@@ -115,7 +115,7 @@ describe('learning-resume.utils', () => {
       });
 
       expect(target?.kind).toBe('start');
-      expect(target?.scenarioId).toBe('scenario-demo-select');
+      expect(target?.scenarioId).toBe('course-demo-card-kinds-p0-l0-s0');
       expect(target?.lessonTitle).toContain('Часть 1');
     });
 
@@ -129,14 +129,14 @@ describe('learning-resume.utils', () => {
             id: '1',
             userId: 'u',
             cardId: 'c',
-            scenarioId: 'scenario-demo-select',
+            scenarioId: 'course-demo-card-kinds-p0-l0-s0',
             correct: true,
             answeredAt: '2026-01-02T00:00:00.000Z',
             languagePair: { known: 'ru', learning: 'en' },
             courseId: 'course-demo-card-kinds',
           },
         ],
-        hasScenarioResult: (scenarioId) => scenarioId === 'scenario-demo-select',
+        hasScenarioResult: (scenarioId) => scenarioId === 'course-demo-card-kinds-p0-l0-s0',
       });
 
       expect(target?.kind).toBe('continue');
@@ -169,7 +169,7 @@ describe('learning-resume.utils', () => {
             id: '1',
             userId: 'u',
             cardId: 'c',
-            scenarioId: 'scenario-demo-select',
+            scenarioId: 'course-demo-card-kinds-p0-l0-s0',
             correct: true,
             answeredAt: '2026-01-02T00:00:00.000Z',
             languagePair: { known: 'ru', learning: 'en' },
@@ -214,7 +214,7 @@ describe('learning-resume.utils', () => {
         program: demoCourse.programs[0],
         pairResults: [],
         hasScenarioResult: () => false,
-        scenarioTitles: { 'scenario-demo-select': 'Custom Title' },
+        scenarioTitles: { 'course-demo-card-kinds-p0-l0-s0': 'Custom Title' },
       });
 
       expect(target?.scenarioTitle).toBe('Custom Title');
@@ -270,7 +270,7 @@ describe('learning-resume.utils', () => {
       const demoCourse = getTestDemoCourseWithLessons();
       const ids = collectScenarioIds(demoCourse.programs[0]);
 
-      expect(ids).toContain('scenario-demo-select');
+      expect(ids).toContain('course-demo-card-kinds-p0-l0-s0');
       expect(ids.length).toBeGreaterThan(0);
     });
 

@@ -51,6 +51,10 @@ features/lesson-builder/
 
 Числовые ID конвертируются в `LessonsApiService` (`/^\d+$/`-проверка); slug-ID (мок-бэкенд) проходят как есть — паттерн повторяет `ProgramsApiService.create`.
 
+### Авторская идея
+
+`Lesson` и `LessonFormDraft` содержат `authoringIdea` (Markdown). `ideaUpdatedAt` приходит только из REST и сохраняется при экспорте/импорте CourseBundle; клиент его не отправляет. Вкладка «Идея урока» использует `app-markdown-field`, значение проходит через `lesson-form-draft.utils` в create/update payload.
+
 ## Read-only доступ
 
 Уроки не имеют собственного `authorId` — права наследуются от автора родительского курса: `lesson.programId → ProgramsApiService.getById → courseId → CourseSearchService.getById → authorId` + `isEditableContentAuthor`. При недоступности курса форма остаётся редактируемой (финальное решение за бэкендом).

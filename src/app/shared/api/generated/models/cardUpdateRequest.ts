@@ -34,4 +34,8 @@ export interface CardUpdateRequest {
      * @maxLength 255
      */
   slug?: string;
+  /** Идея автора (опционально) */
+  authoringIdea?: string;
+  /** Дата обновления идеи (опционально) */
+  ideaUpdatedAt?: string;
 }

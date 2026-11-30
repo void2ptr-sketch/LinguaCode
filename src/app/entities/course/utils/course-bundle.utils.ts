@@ -1,14 +1,20 @@
 import type { Card } from '../../card/model';
+import { isCardDifficulty, isCardKind } from '../../card/model/card-enums';
 import type { Lesson } from '../model';
 import type { Program } from '../../program/model';
 import type { Scenario } from '../../scenario/model';
 import type { CardIndexMetaOverride } from '../../card/model';
 import type { ToneMark } from '../../phonetic/model/phonetic-content.types';
 import type {
+  CardNodeV4,
   CourseBundle,
   CourseBundleValidation,
   CourseBundleV1,
+  CourseBundleV4,
   CourseBundleTyped,
+  LessonNodeV4,
+  ProgramNodeV4,
+  ScenarioNodeV4,
 } from './course-bundle.types';
 
 // ──────────────────────────────────────────────
@@ -32,7 +38,9 @@ import type {
  */
 export function collectCourseBundle(
   courseId: string,
-  courses: readonly import('../model').Course[],
+  // Курсы из бандла могут не иметь пары (`CourseExportCourse`) — для v2-сборки
+  // она не используется, а `Course` сюда по-прежнему подходит.
+  courses: readonly import('../repository/course-catalog.port').CourseExportCourse[],
   programs: readonly import('../../program/model').Program[],
   lessons: readonly import('../model').Lesson[],
   scenarios: readonly Scenario[],
@@ -45,6 +53,16 @@ export function collectCourseBundle(
   const course = courses.find((c) => c.id === courseId);
   if (!course) {
     errors.push(`Курс ${courseId} не найден в каталоге`);
+    return null;
+  }
+
+  // 1a. Пара курса обязательна: v2-пакет не должен молча получить `ru/en`.
+  const languagePair = course.languagePair;
+  if (!languagePair) {
+    errors.push(
+      `Курс «${course.title}» (${courseId}) не имеет языковой пары. ` +
+        'Задайте пару курса перед экспортом.',
+    );
     return null;
   }
 
@@ -114,8 +132,11 @@ export function collectCourseBundle(
   const cardIds = new Set<string>();
   for (const scenario of bundleScenarios) {
     if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
-      for (const cid of scenario.cardSource.cardIds) {
-        cardIds.add(cid);
+      const ids = scenario.cardSource.cardIds;
+      if (ids) {
+        for (const cid of ids) {
+          cardIds.add(cid);
+        }
       }
     }
   }
@@ -186,32 +207,35 @@ export function collectCourseBundle(
 
       const bundledCards: import('./course-bundle.types').CardBundle[] = [];
       if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
-        for (const cid of scenario.cardSource.cardIds) {
-          const card = cardMap.get(cid);
-          const meta = card ? bundleMeta[cid] : undefined;
-          if (card && meta) {
-            // Remove cross-entity references from card
-            /* eslint-disable @typescript-eslint/no-unused-vars */
-            const {
-              courseId: _cc,
-              lessonId: _cl,
-              scenarioId: _cs,
-              programId: _cp,
-              ...cardClean
-            } = card;
-            /* eslint-enable @typescript-eslint/no-unused-vars */
-            bundledCards.push({
-              card: {
-                ...cardClean,
-                authorId: card.authorId,
-                slug: card.slug,
-                published: card.published ?? true,
-                requiredTier: card.requiredTier,
+        const ids = scenario.cardSource.cardIds;
+        if (ids) {
+          for (const cid of ids) {
+            const card = cardMap.get(cid);
+            const meta = card ? bundleMeta[cid] : undefined;
+            if (card && meta) {
+              // Remove cross-entity references from card
+              /* eslint-disable @typescript-eslint/no-unused-vars */
+              const {
+                courseId: _cc,
+                lessonId: _cl,
+                scenarioId: _cs,
+                programId: _cp,
+                ...cardClean
+              } = card;
+              /* eslint-enable @typescript-eslint/no-unused-vars */
+              bundledCards.push({
+                card: {
+                  ...cardClean,
+                  authorId: card.authorId,
+                  slug: card.slug,
+                  published: card.published ?? true,
+                  requiredTier: card.requiredTier,
+                  order: card.order ?? bundledCards.length,
+                },
                 order: card.order ?? bundledCards.length,
-              },
-              order: card.order ?? bundledCards.length,
-              meta,
-            });
+                meta,
+              });
+            }
           }
         }
       }
@@ -277,6 +301,7 @@ export function collectCourseBundle(
       sourceAuthorId: course.authorId,
       course: {
         ...course,
+        languagePair,
         // Гарантируем presence обязательных полей v2
         authorId: course.authorId ?? course.authorId,
         slug: course.slug,
@@ -311,6 +336,7 @@ export function validateCourseBundle(bundle: CourseBundleTyped): CourseBundleVal
   // Narrow the type using a type guard
   const isV1 = (b: CourseBundleTyped): b is CourseBundleV1 => b.formatVersion === 1;
   const isV2 = (b: CourseBundleTyped): b is CourseBundle => b.formatVersion === 2;
+  const isV4 = (b: CourseBundleTyped): b is CourseBundleV4 => b.formatVersion === 4;
 
   if (isV1(bundle)) {
     return validateCourseBundleV1(bundle);
@@ -320,10 +346,322 @@ export function validateCourseBundle(bundle: CourseBundleTyped): CourseBundleVal
     return validateCourseBundleV2(bundle);
   }
 
+  if (isV4(bundle)) {
+    return validateCourseBundleV4(bundle);
+  }
+
   // At this point, bundle is CourseBundleTyped with unknown formatVersion
   const unknownVersion = (bundle as unknown as { formatVersion: number }).formatVersion;
   errors.push(`Неподдерживаемая версия формата: ${unknownVersion}`);
   return { valid: false, errors };
+}
+
+// ──────────────────────────────────────────────
+// Валидация v4 — ID-less контракт
+// ──────────────────────────────────────────────
+
+/** Грамматика file-local ref. */
+const V4_REF_RE = /^[A-Za-z0-9][A-Za-z0-9._~-]*(\/[A-Za-z0-9][A-Za-z0-9._~-]*)*$/;
+
+/** Запрещённые ID-подобные ключи на доменных уровнях. */
+const V4_ID_FIELD_RE = /^id$|Id$|Ids$/;
+
+/** ISO 8601 timestamp (допускается `Z` или числовой offset). */
+const ISO_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+/** Ошибка с путём до поля. */
+function v4Error(code: string, path: string, message?: string): string {
+  return message ? `${code}: ${path} — ${message}` : `${code}: ${path}`;
+}
+
+/** Проверяет, что timestamp — валидная ISO 8601-строка. */
+function isIsoTimestamp(value: unknown): boolean {
+  return (
+    typeof value === 'string' && ISO_TIMESTAMP_RE.test(value) && !Number.isNaN(Date.parse(value))
+  );
+}
+
+/**
+ * Валидирует CourseBundle v4 по ID-less контракту.
+ *
+ * @param bundle — v4-пакет.
+ * @returns Результат с кодами ошибок (`V4_ID_FIELD`, `V4_DUPLICATE_REF` и т.п.).
+ */
+export function validateCourseBundleV4(bundle: CourseBundleV4): CourseBundleValidation {
+  const errors: string[] = [];
+
+  if (bundle.formatVersion !== 4) {
+    errors.push(v4Error('V4_UNSUPPORTED_VERSION', 'formatVersion', 'ожидается 4'));
+  }
+
+  if (!bundle.exportedAt) {
+    errors.push('Отсутствует дата экспорта');
+  }
+
+  // 1. Запрет ID-полей только на доменных уровнях. JSONB
+  //    (`practiceSettings`, `authoring`, `cardSource.criteria`), `meta`
+  //    и kind-specific поля карточки могут содержать пользовательские
+  //    ключи вроде `defaultLessonId` — это не нарушение контракта.
+  for (const path of collectV4DomainIdFieldPaths(bundle)) {
+    errors.push(v4Error('V4_ID_FIELD', path));
+  }
+
+  // 2. Сбор и проверка ref (уникальность + грамматика), slug и timestamps.
+  const allRefs = new Set<string>();
+  const duplicateRefs = new Set<string>();
+  const slugPaths = new Map<string, string>();
+  const programNodes: { node: ProgramNodeV4; path: string; ref: string }[] = [];
+  const lessonNodes: { node: LessonNodeV4; path: string; ref: string }[] = [];
+
+  const registerRef = (explicit: string | undefined, fallback: string, path: string): string => {
+    const ref = explicit ?? fallback;
+    if (!V4_REF_RE.test(ref) || ref.length > 256) {
+      errors.push(v4Error('V4_INVALID_REF', path, ref));
+    }
+    if (allRefs.has(ref)) {
+      duplicateRefs.add(ref);
+    } else {
+      allRefs.add(ref);
+    }
+    return ref;
+  };
+
+  const registerSlug = (slug: string | undefined, path: string): void => {
+    if (!slug) return;
+    const existingPath = slugPaths.get(slug);
+    if (existingPath !== undefined) {
+      errors.push(v4Error('V4_DUPLICATE_SLUG', path, slug));
+      return;
+    }
+    slugPaths.set(slug, path);
+  };
+
+  const checkTimestamp = (value: unknown, path: string): void => {
+    if (value === undefined || value === null) return;
+    if (!isIsoTimestamp(value)) {
+      errors.push(v4Error('V4_INVALID_TIMESTAMP', path));
+    }
+  };
+
+  const collectCard = (card: CardNodeV4, fallbackRef: string, path: string): void => {
+    registerRef(card.ref, fallbackRef, path);
+    registerSlug(card.slug ?? card.naturalKey, path);
+    checkTimestamp(card.createdAt, `${path}.createdAt`);
+    checkTimestamp(card.updatedAt, `${path}.updatedAt`);
+    if (!isCardKind(card.kind)) {
+      errors.push(v4Error('V4_INVALID_CARD_KIND', `${path}.kind`, String(card.kind)));
+    }
+    if (card.difficulty !== undefined && !isCardDifficulty(card.difficulty)) {
+      errors.push(
+        v4Error('V4_INVALID_CARD_DIFFICULTY', `${path}.difficulty`, String(card.difficulty)),
+      );
+    }
+    if (card.placeholder !== true) {
+      if (!card.meta) {
+        errors.push(v4Error('V4_META_REQUIRED', `${path}.meta`));
+      } else {
+        if (!('pinyin' in card.meta)) {
+          errors.push(v4Error('V4_META_REQUIRED', `${path}.meta.pinyin`));
+        }
+        if (!('tones' in card.meta)) {
+          errors.push(v4Error('V4_META_REQUIRED', `${path}.meta.tones`));
+        }
+      }
+    }
+  };
+
+  const collectScenario = (scenario: ScenarioNodeV4, fallbackRef: string, path: string): void => {
+    const scenarioRef = registerRef(scenario.ref, fallbackRef, path);
+    registerSlug(scenario.slug ?? scenario.naturalKey, path);
+    checkTimestamp(scenario.createdAt, `${path}.createdAt`);
+    checkTimestamp(scenario.updatedAt, `${path}.updatedAt`);
+    const source = scenario.cardSource;
+    if (source.mode === 'criteria' && source.resolvable !== false) {
+      errors.push(v4Error('V4_INVALID_CRITERIA', `${path}.cardSource`));
+    }
+    if (source.mode === 'snapshot' && !source.frozenAt) {
+      errors.push(v4Error('V4_INVALID_SNAPSHOT', `${path}.cardSource`));
+    }
+    scenario.cards.forEach((card, index) => {
+      collectCard(card, `${scenarioRef}/c${index}`, `${path}.cards[${index}]`);
+    });
+  };
+
+  const courseRef = registerRef(bundle.course.ref, 'c0', 'course');
+  registerSlug(bundle.course.slug ?? bundle.course.naturalKey, 'course');
+  checkTimestamp(bundle.course.createdAt, 'course.createdAt');
+  checkTimestamp(bundle.course.updatedAt, 'course.updatedAt');
+
+  // 2a. Языковая пара курса обязательна: дефолт `ru/en` в v4 запрещён.
+  const coursePair = bundle.course.languagePair;
+  const known = typeof coursePair?.known === 'string' ? coursePair.known.trim() : '';
+  const learning = typeof coursePair?.learning === 'string' ? coursePair.learning.trim() : '';
+  if (!known || !learning) {
+    errors.push(v4Error('V4_LANGUAGE_PAIR_REQUIRED', 'course.languagePair'));
+  } else if (known === learning) {
+    errors.push(
+      v4Error('V4_LANGUAGE_PAIR_INVALID', 'course.languagePair', 'known и learning совпадают'),
+    );
+  }
+
+  bundle.course.programs.forEach((program, programIndex) => {
+    const programPath = `course.programs[${programIndex}]`;
+    const programRef = registerRef(program.ref, `p${programIndex}`, programPath);
+    registerSlug(program.slug ?? program.naturalKey, programPath);
+    checkTimestamp(program.createdAt, `${programPath}.createdAt`);
+    checkTimestamp(program.updatedAt, `${programPath}.updatedAt`);
+    programNodes.push({ node: program, path: programPath, ref: programRef });
+
+    program.lessons.forEach((lesson, lessonIndex) => {
+      const lessonPath = `course.programs[${programIndex}].lessons[${lessonIndex}]`;
+      const lessonRef = registerRef(lesson.ref, `${programRef}/l${lessonIndex}`, lessonPath);
+      registerSlug(lesson.slug ?? lesson.naturalKey, lessonPath);
+      checkTimestamp(lesson.createdAt, `${lessonPath}.createdAt`);
+      checkTimestamp(lesson.updatedAt, `${lessonPath}.updatedAt`);
+      lessonNodes.push({ node: lesson, path: lessonPath, ref: lessonRef });
+
+      lesson.scenarios.forEach((scenario, scenarioIndex) => {
+        collectScenario(
+          scenario,
+          `${lessonRef}/s${scenarioIndex}`,
+          `${lessonPath}.scenarios[${scenarioIndex}]`,
+        );
+      });
+    });
+  });
+
+  // detachedCards: ref `.../d{i}` от ref сценария-родителя.
+  const scenarioEntry = [...bundle.scope.path].reverse().find((entry) => entry.kind === 'scenario');
+  const detachedParentRef = scenarioEntry?.ref ?? bundle.scope.ref;
+  (bundle.detachedCards ?? []).forEach((card, index) => {
+    collectCard(card, `${detachedParentRef}/d${index}`, `detachedCards[${index}]`);
+  });
+
+  for (const ref of duplicateRefs) {
+    errors.push(v4Error('V4_DUPLICATE_REF', ref));
+  }
+
+  // 3. externalReferences: обязательные поля + индекс для dangling-проверки.
+  //    Ключ — `relation:slug|title`, чтобы разрешить «висячий» ref только при
+  //    наличии явной внешней записи с тем же natural key.
+  const externalKeysByFromRef = new Map<string, Set<string>>();
+  (bundle.externalReferences ?? []).forEach((externalRef, index) => {
+    const externalPath = `externalReferences[${index}]`;
+    if (!externalRef.fromRef) {
+      errors.push(v4Error('V4_INVALID_EXTERNAL_REF', `${externalPath}.fromRef`));
+    }
+    const naturalKey = externalRef.slug ?? externalRef.title;
+    if (!naturalKey) {
+      errors.push(v4Error('V4_INVALID_EXTERNAL_REF', externalPath, 'нужен slug или title'));
+    }
+    if (externalRef.fromRef && naturalKey) {
+      const keys = externalKeysByFromRef.get(externalRef.fromRef) ?? new Set<string>();
+      keys.add(`${externalRef.relation}:${naturalKey}`);
+      externalKeysByFromRef.set(externalRef.fromRef, keys);
+    }
+  });
+
+  const hasExternalKey = (fromRef: string, relation: string, ref: string): boolean =>
+    externalKeysByFromRef.get(fromRef)?.has(`${relation}:${ref}`) ?? false;
+
+  // 4. Dangling prerequisite refs: допустимы только при наличии
+  //    соответствующей записи в externalReferences.
+  for (const { node, path, ref: nodeRef } of programNodes) {
+    for (const ref of node.prerequisiteRefs ?? []) {
+      if (!allRefs.has(ref) && !hasExternalKey(nodeRef, 'prerequisiteProgram', ref)) {
+        errors.push(v4Error('V4_DANGLING_REF', `${path}.prerequisiteRefs`, ref));
+      }
+    }
+  }
+  for (const { node, path, ref: nodeRef } of lessonNodes) {
+    for (const ref of node.prerequisiteRefs ?? []) {
+      if (!allRefs.has(ref) && !hasExternalKey(nodeRef, 'prerequisiteLesson', ref)) {
+        errors.push(v4Error('V4_DANGLING_REF', `${path}.prerequisiteRefs`, ref));
+      }
+    }
+  }
+
+  // 4. scope/root согласованность.
+  if (bundle.scope.kind !== bundle.root.kind || bundle.scope.ref !== bundle.root.ref) {
+    errors.push(v4Error('V4_SCOPE_MISMATCH', 'scope/root'));
+  }
+  const pathEntries = bundle.scope.path;
+  const lastEntry = pathEntries[pathEntries.length - 1];
+  if (!lastEntry || lastEntry.kind !== bundle.root.kind || lastEntry.ref !== bundle.root.ref) {
+    errors.push(v4Error('V4_SCOPE_MISMATCH', 'scope.path'));
+  }
+  const expectedAncestors = pathEntries.slice(0, -1);
+  if (
+    expectedAncestors.length !== bundle.scope.ancestors.length ||
+    expectedAncestors.some(
+      (entry, index) =>
+        entry.kind !== bundle.scope.ancestors[index]?.kind ||
+        entry.ref !== bundle.scope.ancestors[index]?.ref,
+    )
+  ) {
+    errors.push(v4Error('V4_SCOPE_MISMATCH', 'scope.ancestors'));
+  }
+  if (!allRefs.has(bundle.root.ref) && courseRef !== bundle.root.ref) {
+    errors.push(v4Error('V4_SCOPE_MISMATCH', 'root.ref', bundle.root.ref));
+  }
+
+  return { valid: errors.length === 0, errors };
+}
+
+/**
+ * Собирает пути до ID-ключей на доменных уровнях v4.
+ *
+ * @remarks
+ * Не рекурсирует в `practiceSettings`, `authoring`, `cardSource.criteria`,
+ * `meta` и kind-specific поля карточки: там ID-подобные ключи могут быть
+ * пользовательскими данными, а не нарушением ID-less контракта.
+ */
+function collectV4DomainIdFieldPaths(bundle: CourseBundleV4): string[] {
+  const out: string[] = [];
+
+  const checkShallow = (value: unknown, path: string): void => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+    for (const key of Object.keys(value as Record<string, unknown>)) {
+      if (V4_ID_FIELD_RE.test(key)) {
+        out.push(path ? `${path}.${key}` : key);
+      }
+    }
+  };
+
+  checkShallow(bundle.course, 'course');
+  bundle.course.programs.forEach((program, programIndex) => {
+    const programPath = `course.programs[${programIndex}]`;
+    checkShallow(program, programPath);
+    program.lessons.forEach((lesson, lessonIndex) => {
+      const lessonPath = `${programPath}.lessons[${lessonIndex}]`;
+      checkShallow(lesson, lessonPath);
+      lesson.scenarios.forEach((scenario, scenarioIndex) => {
+        const scenarioPath = `${lessonPath}.scenarios[${scenarioIndex}]`;
+        checkShallow(scenario, scenarioPath);
+        scenario.cards.forEach((card, cardIndex) => {
+          checkShallow(card, `${scenarioPath}.cards[${cardIndex}]`);
+        });
+      });
+    });
+  });
+
+  (bundle.detachedCards ?? []).forEach((card, index) => {
+    checkShallow(card, `detachedCards[${index}]`);
+  });
+
+  checkShallow(bundle.scope, 'scope');
+  bundle.scope.path.forEach((entry, index) => checkShallow(entry, `scope.path[${index}]`));
+  bundle.scope.ancestors.forEach((entry, index) =>
+    checkShallow(entry, `scope.ancestors[${index}]`),
+  );
+  checkShallow(bundle.root, 'root');
+  (bundle.externalReferences ?? []).forEach((external, index) => {
+    checkShallow(external, `externalReferences[${index}]`);
+  });
+  if (bundle.stats) checkShallow(bundle.stats, 'stats');
+  if (bundle.sourceAuthor) checkShallow(bundle.sourceAuthor, 'sourceAuthor');
+
+  return out;
 }
 
 function validateCourseBundleV1(bundle: CourseBundleV1): CourseBundleValidation {
@@ -389,8 +727,11 @@ function validateCourseBundleV1(bundle: CourseBundleV1): CourseBundleValidation 
     }
 
     if (scenario.cardSource.mode === 'fixed' || scenario.cardSource.mode === 'snapshot') {
-      for (const cid of scenario.cardSource.cardIds) {
-        allCardIds.add(cid);
+      const ids = scenario.cardSource.cardIds;
+      if (ids) {
+        for (const cid of ids) {
+          allCardIds.add(cid);
+        }
       }
     }
   }
@@ -470,9 +811,12 @@ function validateCourseBundleV2(bundle: CourseBundle): CourseBundleValidation {
 
         // Проверить замкнутость ссылок в сценарии
         if (sb.scenario.cardSource.mode === 'fixed' || sb.scenario.cardSource.mode === 'snapshot') {
-          for (const cid of sb.scenario.cardSource.cardIds) {
-            if (!cardIds.has(cid)) {
-              errors.push(`Карточка ${cid} указана в сценарии, но отсутствует в пакете`);
+          const ids = sb.scenario.cardSource.cardIds;
+          if (ids) {
+            for (const cid of ids) {
+              if (!cardIds.has(cid)) {
+                errors.push(`Карточка ${cid} указана в сценарии, но отсутствует в пакете`);
+              }
             }
           }
         }

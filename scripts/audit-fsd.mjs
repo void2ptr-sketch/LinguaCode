@@ -73,10 +73,19 @@ function checkFile(file) {
     if (!LAYER_INDEX[toLayer]) return; // not a known layer
 
     // 1. Layer direction (hard FSD rule)
+    // Exception: shared/export/formats/ is a mapping layer that may import from entities/
+    // Exception: shared/export/services/ is business logic that may import from entities/ for repository ports
+    const fileRel = relative(ROOT, file);
+    const isExportFormats = fileRel.startsWith('shared/export/formats/');
+    const isExportServices = fileRel.startsWith('shared/export/services/');
     if (LAYER_INDEX[toLayer] > LAYER_INDEX[fromLayer]) {
-      violations.push(
-        `LAYER UP: ${relative(ROOT, file)}:${idx + 1} imports '${spec}' (${fromLayer} -> ${toLayer})`,
-      );
+      if ((isExportFormats || isExportServices) && toLayer === 'entities') {
+        // allowed: formats/services -> entities for export transformation / repository ports
+      } else {
+        violations.push(
+          `LAYER UP: ${fileRel}:${idx + 1} imports '${spec}' (${fromLayer} -> ${toLayer})`,
+        );
+      }
     }
 
     // 2. Cross-slice between features (project convention).

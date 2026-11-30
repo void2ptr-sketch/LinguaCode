@@ -2,7 +2,7 @@
 
 > **Статус:** готово. Страница практики с многошаговым выбором контента (Course → Lesson → Scenario) и learning zone.
 
-Связанные документы: [INDEX.md](../INDEX.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [ARCHITECTURE.card-select.md](../ARCHITECTURE/ARCHITECTURE.card-select.md) · [TASKS.md](../TASKS.md).
+Связанные документы: [INDEX.md](../INDEX.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [ARCHITECTURE.card-select.md](../ARCHITECTURE/ARCHITECTURE.card-select.md) · [TASKS.md](../../TASKS.md).
 
 ## Маршрут и доступ
 
@@ -16,19 +16,23 @@
 
 ```
 CardSelectPageComponent
-├── Tabs (MatTabGroup)
-│   ├── Learning (learning-zone)
-│   └── Scenarios (scenario-picker)
 ├── PracticeSessionBar (top bar)
-└── PracticeStepper (progress indicator)
+├── PracticeStepper (progress indicator)
+└── mat-tab-group
+    ├── «Программа» (course-picker-section)
+    ├── «Уроки» (lesson-picker-section)
+    ├── «Сценарии» (scenario-picker-section)
+    └── «Обучение» (learning-zone)
 ```
 
 ### Вкладки
 
-| Вкладка       | Содержимое                       | Состояние      |
-| ------------- | -------------------------------- | -------------- |
-| **Learning**  | Learning zone с quiz-карточками  | Сессия активна |
-| **Scenarios** | Scenario picker (выбор сценария) | Выбор контента |
+| Вкладка       | Содержимое                      | Доступность                         |
+| ------------- | ------------------------------- | ----------------------------------- |
+| **Программа** | Выбор курса (`Course`)          | всегда                              |
+| **Уроки**     | Выбор урока (`Lesson`)          | после выбора программы              |
+| **Сценарии**  | Выбор сценария + сложность      | после выбора урока (если требуется) |
+| **Обучение**  | Learning zone с quiz-карточками | после выбора сценария               |
 
 ## Компоненты
 

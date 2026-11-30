@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   MAT_DIALOG_DATA,
   MatDialog,
@@ -19,6 +20,7 @@ import { firstValueFrom } from 'rxjs';
 import { CardEditorDiscardDialogComponent } from '../../../../shared/ui/dialogs';
 import { ContentHierarchyService } from '../../../../entities/content-hierarchy';
 import { AppLoggerService } from '../../../../shared/logger/app-logger.service';
+import { ExportService } from '../../../../shared/export/services/export.service';
 import { LanguagePairsApiService } from '../../../../entities/language-pair/api';
 import type { LanguagePairDto } from '../../../../entities/language-pair/api';
 import { CourseSearchService } from '../../../../entities/course';
@@ -37,6 +39,7 @@ import type {
   LessonBuilderDialogResult,
 } from './lesson-builder-dialog.types';
 import type { LessonFormDraft } from '../../types';
+import type { ExportImportRequestedEvent } from '../../../../shared/export/ui/export-import-panel';
 
 /**
  * Modal dialog component for creating and editing lessons.
@@ -68,6 +71,8 @@ export class LessonBuilderDialogComponent implements OnInit {
   private readonly courseSearch = inject(CourseSearchService);
   private readonly programsApi = inject(ProgramsApiService);
   private readonly logger = inject(AppLoggerService);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly exportService = inject(ExportService);
 
   /**
    * Current lesson form draft being edited or created.
@@ -250,13 +255,18 @@ export class LessonBuilderDialogComponent implements OnInit {
    * Closes the dialog with `{ saved: true }` on success.
    */
   async saveLesson(): Promise<void> {
+    const draft = this.draft();
     const saved =
       this.data.mode === 'create'
-        ? await this.store.createLesson(this.draft())
-        : await this.store.updateLesson(this.data.lessonId ?? '', this.draft());
+        ? await this.store.createLesson(draft)
+        : await this.store.updateLesson(this.data.lessonId ?? '', draft);
 
     if (saved) {
-      this.dialogRef.close({ saved: true });
+      this.dialogRef.close({
+        saved: true,
+        courseId: draft.courseId,
+        programId: draft.programId,
+      });
     }
   }
 
@@ -286,5 +296,54 @@ export class LessonBuilderDialogComponent implements OnInit {
     });
 
     return (await firstValueFrom(ref.afterClosed())) === true;
+  }
+
+  /**
+   * Handles export/import requests from the lesson form's ExportImportPanel.
+   *
+   * @param event — The action requested via ExportImportPanel.
+   */
+  async onActionRequested(event: ExportImportRequestedEvent): Promise<void> {
+    const lesson = this.store.editingLesson();
+    if (!lesson) {
+      this.snackBar.open('Урок не загружен', 'Закрыть', { duration: 3000 });
+      return;
+    }
+
+    // ── PDF export ──
+    if (event.action === 'pdf-without-hints' || event.action === 'pdf-with-hints') {
+      const withHints = event.action === 'pdf-with-hints';
+      try {
+        await this.exportService.export('lesson', lesson.id, 'pdf', { includeHints: withHints });
+        this.snackBar.open('PDF успешно выгружен', 'Закрыть', { duration: 3000 });
+      } catch (err) {
+        this.logger.error('PDF export failed', err);
+        this.snackBar.open('Ошибка при выгрузке PDF', 'Закрыть', { duration: 5000 });
+      }
+      return;
+    }
+
+    // ── JSON export ──
+    if (event.action === 'json') {
+      try {
+        await this.exportService.exportEntityJson('lesson', lesson.id);
+        this.snackBar.open('JSON пакет успешно выгружен', 'Закрыть', { duration: 3000 });
+      } catch (err) {
+        this.logger.error('JSON export failed', err);
+        this.snackBar.open('Ошибка при выгрузке JSON', 'Закрыть', { duration: 5000 });
+      }
+      return;
+    }
+
+    // ── SCORM — placeholder ──
+    if (event.action === 'scorm') {
+      this.snackBar.open('SCORM / xAPI — в разработке', 'Закрыть', { duration: 3000 });
+      return;
+    }
+
+    // ── Import — placeholder ──
+    if (event.action === 'import') {
+      this.snackBar.open('Импорт JSON — в разработке', 'Закрыть', { duration: 3000 });
+    }
   }
 }

@@ -4,7 +4,7 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
-import type { Lesson } from './lesson';
+import type { ProgramLesson } from './programLesson';
 import type { ProgramWithLessonsRequiredTier } from './programWithLessonsRequiredTier';
 
 /**
@@ -13,6 +13,8 @@ import type { ProgramWithLessonsRequiredTier } from './programWithLessonsRequire
 export interface ProgramWithLessons {
   id?: number;
   title?: string;
+  /** Уникальный строковый идентификатор (content ID) */
+  slug?: string;
   programDescription?: string;
   courseId?: number;
   authorId?: number;
@@ -23,7 +25,9 @@ export interface ProgramWithLessons {
   order?: number;
   /** ID уроков программы */
   lessonIds?: number[];
-  lessons?: Lesson[];
+  lessons?: ProgramLesson[];
   createdAt?: string;
   updatedAt?: string;
+  authoringIdea?: string;
+  ideaUpdatedAt?: string;
 }

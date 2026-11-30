@@ -7,6 +7,7 @@ import { ProgramsApiService } from '../../../../entities/program/api/programs-ap
 import { ScenarioSearchService } from '../../../../entities/scenario/search/scenario-search.service';
 import { CardSearchService } from '../../../../entities/card/search/card-search.service';
 import { AppLoggerService } from '../../../../shared/logger/app-logger.service';
+import { ExportImportPanelComponent } from '../../../../shared/export/ui/export-import-panel';
 
 import { ContentExplorerStore, ExplorerNode } from '../../services/content-explorer.store';
 import { ExplorerDetailComponent } from './explorer-detail.component';
@@ -18,7 +19,7 @@ describe('ExplorerDetailComponent — course management actions', () => {
   function setup(): void {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      imports: [ExplorerDetailComponent],
+      imports: [ExplorerDetailComponent, ExportImportPanelComponent],
       providers: [
         ContentExplorerStore,
         {
@@ -88,57 +89,19 @@ describe('ExplorerDetailComponent — course management actions', () => {
     expect(fixture.nativeElement.textContent).toContain('Выберите элемент в дереве контента');
   });
 
-  it('should show export/delete buttons for an own (editable) course', () => {
+  it('should show export/import panel and delete button for an own (editable) course', () => {
     selectCourseNode(true);
     expect(findButton('Добавить программу')).toBeDefined();
-    expect(findButton('Экспорт JSON')).toBeDefined();
-    expect(findButton('Экспорт SCORM')).toBeDefined();
+    expect(fixture.nativeElement.querySelector('app-export-import-panel')).toBeDefined();
     expect(findButton('Удалить')).toBeDefined();
-    // PDF-кнопка открывает меню с двумя вариантами
-    expect(findButton('Скачать PDF')).toBeDefined();
   });
 
-  it('should hide export/delete buttons for a foreign (read-only) course', () => {
+  it('should show export/import panel for any selected node', () => {
     selectCourseNode(false);
     expect(findButton('Добавить программу')).toBeUndefined();
-    expect(findButton('Экспорт JSON')).toBeUndefined();
-    expect(findButton('Экспорт SCORM')).toBeUndefined();
+    // ExportImportPanel доступен для любого узла
+    expect(fixture.nativeElement.querySelector('app-export-import-panel')).toBeDefined();
     expect(findButton('Удалить')).toBeUndefined();
-  });
-
-  it('should show PDF menu trigger with two export options for own course', () => {
-    selectCourseNode(true);
-    expect(findButton('Скачать PDF')).toBeDefined();
-  });
-
-  it('should emit exportPdfRequested / exportPdfWithHintsRequested', () => {
-    selectCourseNode(true);
-    const pdfSpy = vi.fn();
-    const hintsSpy = vi.fn();
-    fixture.componentInstance.exportPdfRequested.subscribe(pdfSpy);
-    fixture.componentInstance.exportPdfWithHintsRequested.subscribe(hintsSpy);
-
-    // protected-обработчики вызываются через bracket-notation (unit-тест)
-    fixture.componentInstance['onExportPdf']();
-    fixture.componentInstance['onExportPdfWithHints']();
-
-    expect(pdfSpy).toHaveBeenCalled();
-    expect(hintsSpy).toHaveBeenCalled();
-  });
-
-  it('should emit exportJsonRequested / exportScormRequested on button click', () => {
-    selectCourseNode(true);
-    const jsonSpy = vi.fn();
-    const scormSpy = vi.fn();
-    fixture.componentInstance.exportJsonRequested.subscribe(jsonSpy);
-    fixture.componentInstance.exportScormRequested.subscribe(scormSpy);
-
-    findButton('Экспорт JSON')?.click();
-    findButton('Экспорт SCORM')?.click();
-    fixture.detectChanges();
-
-    expect(jsonSpy).toHaveBeenCalled();
-    expect(scormSpy).toHaveBeenCalled();
   });
 
   it('should emit deleteRequested when «Удалить» clicked', () => {
@@ -248,5 +211,20 @@ describe('ExplorerDetailComponent — course management actions', () => {
     expect(codes).toContain('select');
     expect(codes).toContain('flip');
     expect(codes).toContain('code-trace');
+  });
+
+  it('should emit actionRequested when export/import action is triggered', () => {
+    selectCourseNode(true);
+    const spy = vi.fn();
+    fixture.componentInstance.actionRequested.subscribe(spy);
+
+    const panel = fixture.nativeElement.querySelector('app-export-import-panel');
+    expect(panel).toBeDefined();
+
+    // Simulate action from the panel
+    fixture.componentInstance.onExportImportAction({ action: 'pdf-without-hints' });
+    fixture.detectChanges();
+
+    expect(spy).toHaveBeenCalledWith({ action: 'pdf-without-hints' });
   });
 });

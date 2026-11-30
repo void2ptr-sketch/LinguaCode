@@ -59,8 +59,14 @@ export class ExplorerNode {
    * create parent-chain collisions and infinite breadcrumb loops.
    */
   readonly key: string;
-  /** Parent node registry key; `null` for root (course) nodes. */
-  readonly parentId: string | null;
+  /**
+   * Parent node registry key; `null` for root (course) nodes.
+   *
+   * @remarks
+   * Mutable: {@link ContentExplorerStore.relocateNode} re-parents a node when
+   * the user changes its placement in an authoring dialog.
+   */
+  parentId: string | null;
 
   /**
    * Sort position among siblings.
@@ -128,6 +134,21 @@ export class ExplorerNode {
 
 /** Result of `reveal()` — whether the target chain was fully resolved. */
 export type ExplorerRevealResult = { found: boolean; node: ExplorerNode | null };
+
+/**
+ * Target placement of a node after an authoring dialog is saved.
+ *
+ * @remarks
+ * Mirrors the shared `HierarchyValue` but only the levels relevant for tree
+ * re-parenting. The store derives the direct parent from the node kind:
+ * program → course, lesson → program, scenario → lesson, card → scenario.
+ */
+export type ExplorerPlacement = {
+  courseId?: string;
+  programId?: string;
+  lessonId?: string;
+  scenarioId?: string;
+};
 
 @Injectable({ providedIn: 'root' })
 export class ContentExplorerStore {
@@ -1037,6 +1058,19 @@ export class ContentExplorerStore {
           node.meta.set(this.scenarioMeta(scenario));
           break;
         }
+        case 'card': {
+          // Card nodes are leaves built from the card index; without this branch
+          // `relocateNode()` (same parent) never refreshes the title/meta after
+          // the editor saves, so the tree and detail panel show stale data.
+          const card = await this.cardSearchService.getCardById(node.id);
+          if (card.title) {
+            node.title.set(card.title);
+          }
+          node.data = { kind: card.kind };
+          node.order = normalizeExplicitOrder(card.order);
+          node.meta.set(`Карточка · ${card.kind}`);
+          break;
+        }
         default:
           break;
       }
@@ -1052,6 +1086,438 @@ export class ContentExplorerStore {
     // from the entity endpoint (e.g. `program.lessons` resolved separately), so
     // the parent snapshot is patched last.
     this.syncParentSnapshot(node);
+  }
+
+  /**
+   * Re-parents a node after an authoring dialog changed its placement.
+   *
+   * @remarks
+   * `refreshNode()` only refreshes the entity data; it never changes the tree
+   * position. This method detaches the node from its old parent, refreshes its
+   * data, attaches it to the new parent and patches both parent snapshots so a
+   * later collapse/expand does not resurrect the old position.
+   *
+   * @param node - The node to relocate (must exist in the tree).
+   * @param placement - New hierarchy placement saved by the dialog.
+   * @returns The relocated node, or `null` when the target parent cannot be
+   * resolved (or a card cannot be shown inside a criteria scenario).
+   */
+  async relocateNode(
+    node: ExplorerNode,
+    placement: ExplorerPlacement,
+  ): Promise<ExplorerNode | null> {
+    if (node.virtual) {
+      return null;
+    }
+
+    const targetParent = await this.resolvePlacementParent(node, placement);
+    if (!targetParent) {
+      // Keep the node where it is: a missing target parent must never remove a
+      // node from the tree. The caller shows a warning instead.
+      await this.refreshNode(node);
+      return null;
+    }
+
+    if (node.kind === 'card' && targetParent.kind === 'scenario') {
+      const scenario = targetParent.data as Scenario | null;
+      if (scenario?.cardSource.mode === 'criteria') {
+        // A criteria scenario has no explicit card list, so the card cannot be
+        // shown there. Keep the old position and let the caller warn.
+        await this.refreshNode(node);
+        return null;
+      }
+    }
+
+    if (node.parentId === targetParent.key) {
+      await this.refreshNode(node);
+      this.expandPathTo(node);
+      this.selectNode(node);
+      return node;
+    }
+
+    this.detachNode(node);
+    await this.refreshNode(node);
+    await this.attachNode(node, targetParent);
+    this.expandPathTo(node);
+    this.selectNode(node);
+    return node;
+  }
+
+  /** Resolves the direct parent node for the new placement. */
+  private async resolvePlacementParent(
+    node: ExplorerNode,
+    placement: ExplorerPlacement,
+  ): Promise<ExplorerNode | null> {
+    switch (node.kind) {
+      case 'program':
+        return this.resolveCourseNode(placement.courseId);
+      case 'lesson':
+        return this.resolveProgramNode(placement.courseId, placement.programId);
+      case 'scenario':
+        return this.resolveLessonNode(placement.courseId, placement.programId, placement.lessonId);
+      case 'card':
+        return this.resolveScenarioNode(
+          placement.courseId,
+          placement.programId,
+          placement.lessonId,
+          placement.scenarioId,
+        );
+      default:
+        return null;
+    }
+  }
+
+  /** Finds a course root by ID, reloading the root list when necessary. */
+  private async resolveCourseNode(courseId: string | undefined): Promise<ExplorerNode | null> {
+    if (!courseId) {
+      return null;
+    }
+
+    const registered =
+      this.nodeIndex.get(`course:${courseId}`) ??
+      this.roots().find((node) => node.kind === 'course' && node.id === courseId) ??
+      null;
+    if (registered) {
+      return registered;
+    }
+
+    await this.loadRoots();
+    return this.roots().find((node) => node.kind === 'course' && node.id === courseId) ?? null;
+  }
+
+  /** Finds a program node by ID, loading the course children when necessary. */
+  private async resolveProgramNode(
+    courseId: string | undefined,
+    programId: string | undefined,
+  ): Promise<ExplorerNode | null> {
+    if (!programId) {
+      return null;
+    }
+
+    const registered = this.nodeIndex.get(`program:${programId}`);
+    if (registered) {
+      const parentCourse = this.parentCourseOf(registered);
+      if (!courseId || parentCourse?.id === courseId) {
+        return registered;
+      }
+    }
+
+    const courseNode = await this.resolveCourseNode(courseId);
+    if (!courseNode) {
+      return null;
+    }
+
+    await this.ensureChildrenLoaded(courseNode);
+    let found = this.findChild(courseNode, 'program', programId);
+    if (!found) {
+      await this.reloadChildren(courseNode);
+      found = this.findChild(courseNode, 'program', programId);
+    }
+    return found;
+  }
+
+  /** Finds a lesson node by ID, loading the program children when necessary. */
+  private async resolveLessonNode(
+    courseId: string | undefined,
+    programId: string | undefined,
+    lessonId: string | undefined,
+  ): Promise<ExplorerNode | null> {
+    if (!lessonId) {
+      return null;
+    }
+
+    const registered = this.nodeIndex.get(`lesson:${lessonId}`);
+    if (registered) {
+      const parent = registered.parentId ? this.nodeIndex.get(registered.parentId) : null;
+      if (!programId || (parent?.kind === 'program' && parent.id === programId)) {
+        return registered;
+      }
+    }
+
+    const programNode = await this.resolveProgramNode(courseId, programId);
+    if (!programNode) {
+      return null;
+    }
+
+    await this.ensureChildrenLoaded(programNode);
+    let found = this.findChild(programNode, 'lesson', lessonId);
+    if (!found) {
+      await this.reloadChildren(programNode);
+      found = this.findChild(programNode, 'lesson', lessonId);
+    }
+    return found;
+  }
+
+  /** Finds a scenario node by ID, loading the lesson children when necessary. */
+  private async resolveScenarioNode(
+    courseId: string | undefined,
+    programId: string | undefined,
+    lessonId: string | undefined,
+    scenarioId: string | undefined,
+  ): Promise<ExplorerNode | null> {
+    if (!scenarioId) {
+      return null;
+    }
+
+    const registered = this.nodeIndex.get(`scenario:${scenarioId}`);
+    if (registered) {
+      const parent = registered.parentId ? this.nodeIndex.get(registered.parentId) : null;
+      if (!lessonId || (parent?.kind === 'lesson' && parent.id === lessonId)) {
+        return registered;
+      }
+    }
+
+    const lessonNode = await this.resolveLessonNode(courseId, programId, lessonId);
+    if (!lessonNode) {
+      return null;
+    }
+
+    await this.ensureChildrenLoaded(lessonNode);
+    let found = this.findChild(lessonNode, 'scenario', scenarioId);
+    if (!found) {
+      await this.reloadChildren(lessonNode);
+      found = this.findChild(lessonNode, 'scenario', scenarioId);
+    }
+    return found;
+  }
+
+  /** Finds a loaded child of the given kind and ID. */
+  private findChild(parent: ExplorerNode, kind: ExplorerNodeKind, id: string): ExplorerNode | null {
+    return (
+      (parent.children() ?? []).find((child) => child.kind === kind && child.id === id) ?? null
+    );
+  }
+
+  /** Reloads a parent node from the backend and ensures its children are loaded. */
+  private async reloadChildren(parent: ExplorerNode): Promise<void> {
+    await this.refreshNode(parent);
+    await this.ensureChildrenLoaded(parent);
+  }
+
+  /** Removes the node from its current parent and patches the old snapshot. */
+  private detachNode(node: ExplorerNode): void {
+    const oldParent = node.parentId ? (this.nodeIndex.get(node.parentId) ?? null) : null;
+    if (!oldParent) {
+      node.parentId = null;
+      return;
+    }
+
+    const children = oldParent.children();
+    if (children) {
+      oldParent.children.set(children.filter((child) => child.key !== node.key));
+    }
+    this.patchParentSnapshotOnDetach(node, oldParent);
+    node.parentId = null;
+  }
+
+  /** Inserts the node into the target parent's children and patches its snapshot. */
+  private async attachNode(node: ExplorerNode, parent: ExplorerNode): Promise<void> {
+    if (parent.children() === null) {
+      await this.loadChildren(parent);
+    }
+
+    const children = parent.children() ?? [];
+    const withoutNode = children.filter((child) => child.key !== node.key);
+
+    node.parentId = parent.key;
+    parent.children.set([...withoutNode, node].sort(compareExplorerOrder));
+    this.nodeIndex.set(node.key, node);
+    this.patchParentSnapshotOnAttach(node, parent);
+  }
+
+  /** Expands every ancestor of the node so its new position is visible. */
+  private expandPathTo(node: ExplorerNode): void {
+    for (const ancestor of this.pathOf(node)) {
+      ancestor.expanded.set(true);
+    }
+  }
+
+  /** Patches the old parent's cached entity after a node was detached. */
+  private patchParentSnapshotOnDetach(node: ExplorerNode, parent: ExplorerNode): void {
+    if (node.kind === 'scenario' && parent.kind === 'lesson') {
+      this.patchLessonScenarioIds(parent, node.id, 'remove');
+      return;
+    }
+    if (node.kind === 'lesson' && parent.kind === 'program') {
+      this.patchProgramLessons(parent, node.id, 'remove');
+      return;
+    }
+    if (node.kind === 'program' && parent.kind === 'course') {
+      this.patchCoursePrograms(parent, node.id, 'remove');
+      return;
+    }
+    if (node.kind === 'card' && parent.kind === 'scenario') {
+      this.patchScenarioCardSource(parent, node.id, 'remove');
+    }
+  }
+
+  /** Patches the new parent's cached entity after a node was attached. */
+  private patchParentSnapshotOnAttach(node: ExplorerNode, parent: ExplorerNode): void {
+    if (node.kind === 'scenario' && parent.kind === 'lesson') {
+      this.patchLessonScenarioIds(parent, node.id, 'add');
+      return;
+    }
+    if (node.kind === 'lesson' && parent.kind === 'program') {
+      this.patchProgramLessons(parent, node.id, 'add', node.data as Lesson | undefined);
+      return;
+    }
+    if (node.kind === 'program' && parent.kind === 'course') {
+      this.patchCoursePrograms(parent, node.id, 'add', node.data as ProgramWithLessons | undefined);
+      return;
+    }
+    if (node.kind === 'card' && parent.kind === 'scenario') {
+      this.patchScenarioCardSource(parent, node.id, 'add');
+    }
+  }
+
+  /** Adds or removes a scenario ID in the cached lesson snapshot. */
+  private patchLessonScenarioIds(
+    lessonNode: ExplorerNode,
+    scenarioId: string,
+    mode: 'add' | 'remove',
+  ): void {
+    const lesson = lessonNode.data as Lesson | undefined;
+    if (!lesson || !Array.isArray(lesson.scenarioIds)) {
+      return;
+    }
+
+    const hasScenario = lesson.scenarioIds.includes(scenarioId);
+    if (mode === 'add' && hasScenario) {
+      return;
+    }
+    if (mode === 'remove' && !hasScenario) {
+      return;
+    }
+
+    lessonNode.data = {
+      ...lesson,
+      scenarioIds:
+        mode === 'add'
+          ? [...lesson.scenarioIds, scenarioId]
+          : lesson.scenarioIds.filter((id) => id !== scenarioId),
+    };
+  }
+
+  /** Adds or removes a lesson in the cached program snapshot. */
+  private patchProgramLessons(
+    programNode: ExplorerNode,
+    lessonId: string,
+    mode: 'add' | 'remove',
+    lessonData?: Lesson,
+  ): void {
+    const program = programNode.data as ProgramWithLessons | undefined;
+    if (!program) {
+      return;
+    }
+
+    const lessons = program.lessons ?? [];
+    const lessonIds = program.lessonIds ?? [];
+
+    if (mode === 'remove') {
+      const hasLesson =
+        lessons.some((lesson) => lesson.id === lessonId) || lessonIds.includes(lessonId);
+      if (!hasLesson) {
+        return;
+      }
+      programNode.data = {
+        ...program,
+        lessons: lessons.filter((lesson) => lesson.id !== lessonId),
+        lessonIds: lessonIds.filter((id) => id !== lessonId),
+      };
+      return;
+    }
+
+    if (lessons.some((lesson) => lesson.id === lessonId)) {
+      return;
+    }
+    if (!lessonData) {
+      return;
+    }
+
+    programNode.data = {
+      ...program,
+      lessons: [...lessons, lessonData],
+      lessonIds: [...lessonIds, lessonId],
+    };
+  }
+
+  /** Adds or removes a program in the cached course snapshot. */
+  private patchCoursePrograms(
+    courseNode: ExplorerNode,
+    programId: string,
+    mode: 'add' | 'remove',
+    programData?: ProgramWithLessons,
+  ): void {
+    const course = courseNode.data as CourseWithPrograms | undefined;
+    if (!course) {
+      return;
+    }
+
+    const programs = course.programs ?? [];
+    const programIds = course.programIds ?? [];
+
+    if (mode === 'remove') {
+      const hasProgram =
+        programs.some((program) => program.id === programId) || programIds.includes(programId);
+      if (!hasProgram) {
+        return;
+      }
+      courseNode.data = {
+        ...course,
+        programs: programs.filter((program) => program.id !== programId),
+        programIds: programIds.filter((id) => id !== programId),
+      };
+      return;
+    }
+
+    if (programs.some((program) => program.id === programId)) {
+      return;
+    }
+    if (!programData) {
+      return;
+    }
+
+    courseNode.data = {
+      ...course,
+      programs: [...programs, programData],
+      programIds: [...programIds, programId],
+    };
+  }
+
+  /** Adds or removes a card ID in a fixed/snapshot scenario card source. */
+  private patchScenarioCardSource(
+    scenarioNode: ExplorerNode,
+    cardId: string,
+    mode: 'add' | 'remove',
+  ): void {
+    const scenario = scenarioNode.data as Scenario | null;
+    if (!scenario) {
+      return;
+    }
+
+    const source = scenario.cardSource;
+    if (source.mode === 'criteria') {
+      return;
+    }
+
+    const hasCard = source.cardIds.includes(cardId);
+    if (mode === 'add' && hasCard) {
+      return;
+    }
+    if (mode === 'remove' && !hasCard) {
+      return;
+    }
+
+    scenarioNode.data = {
+      ...scenario,
+      cardSource: {
+        ...source,
+        cardIds:
+          mode === 'add'
+            ? [...source.cardIds, cardId]
+            : source.cardIds.filter((id) => id !== cardId),
+      },
+    };
   }
 
   /**
@@ -1393,7 +1859,15 @@ export class ContentExplorerStore {
     ]);
 
     const byId = new Map<string, Scenario>();
+    const movedToAnotherLesson = new Set<string>();
     for (const scenario of boundScenarios) {
+      // `lesson.scenarioIds` is a legacy mirror that the backend does not always
+      // update when a scenario is moved. The explicit `scenario.lessonId` is
+      // authoritative: never resurrect a moved scenario under its old lesson.
+      if (scenario.lessonId && scenario.lessonId !== lessonNode.id) {
+        movedToAnotherLesson.add(scenario.id);
+        continue;
+      }
       byId.set(scenario.id, scenario);
     }
 
@@ -1405,7 +1879,10 @@ export class ContentExplorerStore {
     // `scenarioIds` order is the stable tie-breaker for scenarios without an
     // explicit `scenario_order`; extras keep the by-lesson endpoint order.
     const orderedIds = [
-      ...new Set([...scenarioIds, ...extraScenarios.map((scenario) => scenario.id)]),
+      ...new Set([
+        ...scenarioIds.filter((id) => !movedToAnotherLesson.has(id)),
+        ...extraScenarios.map((scenario) => scenario.id),
+      ]),
     ];
 
     const missing = orderedIds.filter((id) => !byId.has(id));
@@ -1443,7 +1920,7 @@ export class ContentExplorerStore {
     }
 
     // fixed / snapshot: resolve card titles through the catalog index.
-    const cardIds = [...source.cardIds];
+    const cardIds = source.cardIds ? [...source.cardIds] : [];
     const resolved = new Map<string, CardIndexEntry>();
 
     try {
@@ -1589,6 +2066,9 @@ export class ContentExplorerStore {
   }
 
   private scenarioMeta(scenario: Scenario): string {
+    if (!scenario.cardSource) {
+      return `Сценарий · 0 карточек · ${scenario.published ? 'опубликован' : 'черновик'}`;
+    }
     const count = scenario.cardCount ?? this.cardCountOf(scenario.cardSource);
     return `Сценарий · ${count} карточек · ${scenario.published ? 'опубликован' : 'черновик'}`;
   }
@@ -1597,6 +2077,6 @@ export class ContentExplorerStore {
     if (source.mode === 'criteria') {
       return source.limit ?? 0;
     }
-    return source.cardIds.length;
+    return source.cardIds?.length ?? 0;
   }
 }

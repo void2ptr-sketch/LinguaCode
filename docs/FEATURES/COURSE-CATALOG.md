@@ -2,7 +2,7 @@
 
 > **Статус:** готово. Страница обзора опубликованных курсов с прогрессом, пагинацией и вкладками.
 
-Связанные документы: [INDEX.md](../INDEX.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [TASKS.md](../TASKS.md).
+Связанные документы: [INDEX.md](../INDEX.md) · [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) · [DOMAIN.md](../PRODUCT/DOMAIN.md) · [TASKS.md](../../TASKS.md).
 
 ## Маршрут и доступ
 
@@ -16,16 +16,16 @@
 
 ```
 CourseCatalogPageComponent
-└── MatTabGroup
-    ├── Courses (course-list)
+└── mat-tab-group
+    ├── «Курсы» (CourseCatalogCourseListComponent)
     │   ├── Пагинация
     │   ├── Прогресс по курсам
     │   └── Кнопка «Начать» → /journey
-    ├── Programs (program-list)
-    └── Settings (course-settings)
-        ├── Управление языковыми парами
-        └── Preferences
+    └── «Программы курса» (CourseCatalogProgramsComponent)
+        └── Список треков выбранного курса
 ```
+
+Настройки курса (`CourseCatalogSettingsComponent`) вынесены в профиль `/user` (вкладка «Настройка курса»), а не в каталог `/courses`.
 
 ## Компоненты
 
@@ -55,7 +55,7 @@ CourseCatalogPageComponent
 
 ### CourseSettingsComponent
 
-Настройки курса: управление языковыми парами, preferences.
+Настройки курса: управление языковыми парами и preferences. Используется во вкладке «Настройка курса» профиля `/user`; в каталоге `/courses` не отображается.
 
 ## Store: CourseCatalogStore
 
