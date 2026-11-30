@@ -1196,7 +1196,7 @@ Definition of Done:
 
 - [✓] `entities/feedback/components/feedback-widget.component.ts/.html/.scss` — inline-виджет: `bug_report` → MatMenu → форма отправки (generic, принимает `entityType` + `entityId`, без `entities/card`)
 - [✓] `entities/feedback/components/index.ts` — barrel export
-- [→] Интеграция в quiz-card (после проверки ответа — кнопка в правом верхнем углу)
+- [✓] Интеграция в quiz-card (после проверки ответа — кнопка в правом верхнем углу)
 - [✓] Отправка фидбэка через store
 - [✓] Дедупликация: кэш последних 50 записей из `GET /feedback/my`, клиентская фильтрация, инвалидация при навигации
 - [ ] Discard confirmation (если форма dirty — показать discard-dialog)
