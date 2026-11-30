@@ -59,7 +59,6 @@
     <mat-card-content class="quiz-card__feedback quiz-card__feedback--correct">
       <mat-icon>check_circle</mat-icon>
       Верно!
-      <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
     </mat-card-content>
   }
 
@@ -73,7 +72,6 @@
         [fallbackText]="back()"
         [inline]="true"
       />
-      <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
     </mat-card-content>
   }
 

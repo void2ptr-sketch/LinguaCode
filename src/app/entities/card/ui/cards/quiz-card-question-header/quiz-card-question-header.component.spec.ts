@@ -47,6 +47,6 @@ describe('QuizCardQuestionHeaderComponent', () => {
 
   it('should render the component', () => {
     const root = fixture.nativeElement;
-    expect(root.querySelector('mat-card-title')).toBeTruthy();
+    expect(root.querySelector('.quiz-card-question-header__title')).toBeTruthy();
   });
 });

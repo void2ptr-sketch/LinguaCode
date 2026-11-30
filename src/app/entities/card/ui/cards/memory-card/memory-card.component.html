@@ -4,6 +4,9 @@
       [title]="card().title"
       [prompt]="card().promptKnown"
       [promptLexeme]="card().promptLexeme"
+      [feedbackVisible]="feedback() !== null"
+      entityType="'CARD'"
+      [entityId]="card().id"
     />
   </section>
 
@@ -62,7 +65,6 @@
     <mat-card-content class="quiz-card__feedback quiz-card__feedback--correct">
       <mat-icon>check_circle</mat-icon>
       Все пары найдены!
-      <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
     </mat-card-content>
   }
 
@@ -77,6 +79,7 @@
         Проверить
       </button>
     } @else {
+      <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
       <button mat-flat-button type="button" (click)="nextCard.emit()">Далее</button>
     }
   </mat-card-actions>

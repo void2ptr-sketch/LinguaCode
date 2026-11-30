@@ -9,6 +9,18 @@
   background: var(--mat-sys-surface-container);
 }
 
+.quiz-card__question {
+  position: relative; // anchor for absolute feedback-widget
+
+  // Feedback trigger — right edge of card (plan §2.1)
+  .feedback-widget {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    z-index: 1;
+  }
+}
+
 .quiz-card--font-sm {
   font-size: 0.875rem;
 }

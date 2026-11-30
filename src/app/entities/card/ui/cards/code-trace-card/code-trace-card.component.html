@@ -3,6 +3,10 @@
     <section class="quiz-card__question" aria-label="Вопрос">
       <mat-card-header>
         <mat-card-title>{{ questionHeadline() }}</mat-card-title>
+        <!-- Feedback trigger — right side of header (plan §2.1) -->
+        @if (feedback() !== null) {
+          <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
+        }
       </mat-card-header>
 
       <mat-card-content class="code-trace-card__prompt">
@@ -27,7 +31,6 @@
       <mat-card-content class="quiz-card__feedback quiz-card__feedback--correct">
         <mat-icon>check_circle</mat-icon>
         Верно!
-        <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
       </mat-card-content>
     }
 
@@ -36,7 +39,6 @@
         <mat-icon>cancel</mat-icon>
         Неверно. Правильный ответ:
         <code>{{ resolved.options[resolved.correctIndex] }}</code>
-        <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
       </mat-card-content>
     }
   }
@@ -52,6 +54,7 @@
         Проверить
       </button>
     } @else {
+      <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
       <button mat-flat-button type="button" (click)="nextCard.emit()">Далее</button>
     }
   </mat-card-actions>

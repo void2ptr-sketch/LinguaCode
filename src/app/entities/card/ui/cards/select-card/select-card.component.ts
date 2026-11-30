@@ -8,8 +8,8 @@ import type { CardDirection } from '../../../../language-pair/model/language-pai
 import { LexemeDisplayComponent } from '../../../../chinese/ui/lexeme-display/lexeme-display.component';
 import { CardFeedback } from '../../../model/card-interaction.types';
 import { buildOptionClass } from '../../../lib/utils/option-card.util';
-import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
 import { FeedbackWidgetComponent } from '../../../../feedback/components/feedback-widget.component';
+import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
 
 /**
  * Select card: user chooses the correct translation from multiple options.
@@ -40,8 +40,8 @@ import { FeedbackWidgetComponent } from '../../../../feedback/components/feedbac
     MatButtonModule,
     MatIconModule,
     LexemeDisplayComponent,
-    QuizCardQuestionHeaderComponent,
     FeedbackWidgetComponent,
+    QuizCardQuestionHeaderComponent,
   ],
   templateUrl: './select-card.component.html',
   styleUrl: './select-card.component.scss',

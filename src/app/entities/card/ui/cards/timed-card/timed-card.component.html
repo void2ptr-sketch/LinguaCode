@@ -34,7 +34,6 @@
       <mat-card-content class="quiz-card__feedback quiz-card__feedback--correct">
         <mat-icon>check_circle</mat-icon>
         Верно!
-        <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
       </mat-card-content>
     }
 
@@ -48,7 +47,6 @@
           [fallbackText]="resolved.options[resolved.correctIndex]"
           [inline]="true"
         />
-        <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
       </mat-card-content>
     }
   }
@@ -64,6 +62,7 @@
         Проверить
       </button>
     } @else {
+      <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
       <button mat-flat-button type="button" (click)="nextCard.emit()">Далее</button>
     }
   </mat-card-actions>

@@ -17,8 +17,8 @@ import type { CardDirection } from '../../../../language-pair/model/language-pai
 import { LexemeDisplayComponent } from '../../../../chinese/ui/lexeme-display/lexeme-display.component';
 import { CardFeedback } from '../../../model/card-interaction.types';
 import { buildOptionClass } from '../../../lib/utils/option-card.util';
-import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
 import { FeedbackWidgetComponent } from '../../../../feedback/components/feedback-widget.component';
+import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
 
 /**
  * Timed card component. Displays a multiple-choice exercise with a countdown timer.
@@ -33,8 +33,8 @@ import { FeedbackWidgetComponent } from '../../../../feedback/components/feedbac
     MatButtonModule,
     MatIconModule,
     LexemeDisplayComponent,
-    QuizCardQuestionHeaderComponent,
     FeedbackWidgetComponent,
+    QuizCardQuestionHeaderComponent,
   ],
   templateUrl: './timed-card.component.html',
   styleUrl: './timed-card.component.scss',

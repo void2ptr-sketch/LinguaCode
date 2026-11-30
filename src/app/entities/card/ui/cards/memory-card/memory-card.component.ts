@@ -17,8 +17,8 @@ import type { CardDirection } from '../../../../language-pair/model/language-pai
 import type { PhoneticLexeme } from '../../../../phonetic/model';
 import { LexemeDisplayComponent } from '../../../../chinese/ui/lexeme-display/lexeme-display.component';
 import { CardFeedback } from '../../../model/card-interaction.types';
-import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
 import { FeedbackWidgetComponent } from '../../../../feedback/components/feedback-widget.component';
+import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
 
 /**
  * An item in a memory card column (left or right).
@@ -68,8 +68,8 @@ export type MemoryColumnItem = {
     MatButtonModule,
     MatIconModule,
     LexemeDisplayComponent,
-    QuizCardQuestionHeaderComponent,
     FeedbackWidgetComponent,
+    QuizCardQuestionHeaderComponent,
   ],
   templateUrl: './memory-card.component.html',
   styleUrl: './memory-card.component.scss',

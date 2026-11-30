@@ -13,8 +13,8 @@ import { LexemeDisplayComponent } from '../../../../chinese/ui/lexeme-display/le
 import { PinyinKeyboardComponent } from '../../../../chinese/ui/pinyin-keyboard/pinyin-keyboard.component';
 import { CardFeedback } from '../../../model/card-interaction.types';
 import { getCorrectAnswerLabel } from '../../../lib/utils/card-answer.util';
-import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
 import { FeedbackWidgetComponent } from '../../../../feedback/components/feedback-widget.component';
+import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
 
 /**
  * UI component for keyboard card exercises (typed answer).
@@ -48,8 +48,8 @@ import { FeedbackWidgetComponent } from '../../../../feedback/components/feedbac
     MatInputModule,
     LexemeDisplayComponent,
     PinyinKeyboardComponent,
-    QuizCardQuestionHeaderComponent,
     FeedbackWidgetComponent,
+    QuizCardQuestionHeaderComponent,
   ],
   templateUrl: './keyboard-card.component.html',
   styleUrl: './keyboard-card.component.scss',

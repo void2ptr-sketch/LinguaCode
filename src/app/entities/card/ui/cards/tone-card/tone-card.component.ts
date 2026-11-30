@@ -10,8 +10,8 @@ import type { ToneMark } from '../../../../phonetic/model';
 import { ToneColoredTextComponent } from '../../../../chinese/ui/tone-colored-text/tone-colored-text.component';
 import { CardFeedback } from '../../../model/card-interaction.types';
 import { buildOptionClass } from '../../../lib/utils/option-card.util';
-import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
 import { FeedbackWidgetComponent } from '../../../../feedback/components/feedback-widget.component';
+import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
 import { hashSeed, shuffleArray } from '../../../utils/card-shuffle.util';
 
 /**
@@ -27,8 +27,8 @@ import { hashSeed, shuffleArray } from '../../../utils/card-shuffle.util';
     MatButtonModule,
     MatIconModule,
     ToneColoredTextComponent,
-    QuizCardQuestionHeaderComponent,
     FeedbackWidgetComponent,
+    QuizCardQuestionHeaderComponent,
   ],
   templateUrl: './tone-card.component.html',
   styleUrl: './tone-card.component.scss',
