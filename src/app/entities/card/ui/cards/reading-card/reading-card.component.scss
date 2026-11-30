@@ -1,1 +1,12 @@
 @use '../select-card/select-card.component.scss';
+
+.mat-card-button {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 52px;
+    padding: 8px;
+    justify-content: space-between;
+}
+

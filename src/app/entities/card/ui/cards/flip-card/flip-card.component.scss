@@ -29,3 +29,13 @@
     background-color: rgba(244, 67, 54, 0.15);
   }
 }
+
+.mat-card-button {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 52px;
+    padding: 8px;
+    justify-content: space-between;
+}
