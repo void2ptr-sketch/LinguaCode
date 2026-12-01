@@ -125,7 +125,7 @@ export const MODES: readonly ModeDefinition[] = [
       {
         id: 'feedback',
         label: 'Обратная связь',
-        route: '/help',
+        route: '/help/feedback',
         icon: 'feedback',
         status: 'backlog',
       },

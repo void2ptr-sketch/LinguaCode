@@ -174,11 +174,8 @@ export const routes: Routes = [
       },
 
       // ── Core Pages ────────────────────────────────────────
-      {
-        path: 'help',
-        loadComponent: () =>
-          import('../pages/help/help-page/help-page.component').then((m) => m.HelpPageComponent),
-      },
+      // Порядок важен: более специфичные маршруты — раньше,
+      // иначе `/help` совпадёт с `/help/feedback` как префикс.
       {
         path: 'help/feedback',
         loadComponent: () =>
@@ -192,6 +189,11 @@ export const routes: Routes = [
           import('../pages/help-usage-scenarios/help-usage-scenarios-page/help-usage-scenarios-page.component').then(
             (m) => m.HelpUsageScenariosPageComponent,
           ),
+      },
+      {
+        path: 'help',
+        loadComponent: () =>
+          import('../pages/help/help-page/help-page.component').then((m) => m.HelpPageComponent),
       },
       {
         path: 'user',
