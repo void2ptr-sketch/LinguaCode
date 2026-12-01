@@ -23,6 +23,7 @@ import {
   ExportImportPanelComponent,
   type ExportImportRequestedEvent,
 } from '../../../../shared/export/ui/export-import-panel';
+import { FeedbackListComponent } from '../../../../entities/feedback/components/feedback-list.component';
 
 /** Tier labels for the access level selector (RU). */
 const TIER_LABELS: Record<string, string> = {
@@ -61,6 +62,7 @@ const TIER_LABELS: Record<string, string> = {
     ContentHierarchySelectorComponent,
     MarkdownFieldComponent,
     ExportImportPanelComponent,
+    FeedbackListComponent,
   ],
   templateUrl: './lesson-form.component.html',
   styleUrl: './lesson-form.component.scss',

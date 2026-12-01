@@ -1204,38 +1204,42 @@ Definition of Done:
 
 **P2 — Страница `/help/feedback`**
 
-- [ ] `pages/help-feedback-page/help-feedback-page.component.ts/.html/.scss` — страница общего фидбэка по приложению
-- [ ] Роут: `/help/feedback` (lazy `loadComponent`)
-- [ ] Форма: тип, описание, экран (без entityType/entityId)
-- [ ] `pages/help-feedback-page/help-feedback-page.smoke.spec.ts` — smoke-тест
+- [✓] `pages/help-feedback-page/help-feedback-page.component.ts/.html/.scss` — страница общего фидбэка по приложению
+- [✓] Роут: `/help/feedback` (lazy `loadComponent`)
+- [✓] Форма: тип, описание, экран (без entityType/entityId)
+- [✓] `pages/help-feedback-page/help-feedback-page.smoke.spec.ts` — smoke-тест
 
 **P3 — История своих фидбэков (`/home/feedback`)**
 
-- [ ] `pages/home-feedback-page/home-feedback-page.component.ts/.html/.scss` — вкладка «Обратная связь» на `/home`
-- [ ] Список фидбэков: сущность, тип, текст, статус, дата, ответ автора
-- [ ] Статус-бар: счётчики по статусам (NEW, UNDER_REVIEW, RESOLVED)
-- [ ] Ссылки на сущности через `EntityRouteMapper`
-- [ ] `pages/home-feedback-page/home-feedback-page.smoke.spec.ts` — smoke-тест
+- [✓] `pages/home-feedback-page/home-feedback-page.component.ts/.html/.scss` — вкладка «Обратная связь» на `/home`
+- [✓] Список фидбэков: сущность, тип, текст, статус, дата, ответ автора
+- [✓] Статус-бар: счётчики по статусам (NEW, UNDER_REVIEW, RESOLVED)
+- [✓] Ссылки на сущности через `buildRoute` / `getEntityLabel`
+- [✓] `pages/home-feedback-page/home-feedback-page.smoke.spec.ts` — smoke-тест
+- [✓] Добавлена вкладка «Обратная связь» в `home-page.component.ts`
 
 **P4 — Панель отзывов (author + admin)**
 
-- [ ] `widgets/feedback-panel/feedback-panel.component.ts/.html/.scss` — фильтры + feedback-list для `/tools` и `/admin`
-- [ ] Роут `/tools/feedback` → `loadComponent: feedback-panel + canMatch: [authorGuard]`
-- [ ] Роут `/admin/feedback` → `loadComponent: feedback-panel + canMatch: [adminGuard]`
-- [ ] Store — singleton, без role-состояния; фильтрация по `contentAuthorId` на сервере
-- [ ] `widgets/feedback-panel/index.ts` — barrel export
-- [ ] `pages/feedback-panel/feedback-panel.smoke.spec.ts` — smoke-тест (оба роута)
+- [✓] `widgets/feedback-panel/feedback-panel.component.ts/.html/.scss` — фильтры + feedback-list для `/tools` и `/admin`
+- [✓] Роут `/tools/feedback` → `loadComponent: feedback-panel + canMatch: [authorGuard]`
+- [✓] Роут `/admin/feedback` → `loadComponent: feedback-panel + canMatch: [adminGuard]`
+- [✓] Store — singleton, без role-состояния; фильтрация по `contentAuthorId` на сервере
+- [✓] `widgets/feedback-panel/index.ts` — barrel export
+- [✓] `app/feedback-panel.smoke.spec.ts` — smoke-тест (оба роута)
+- [✓] `entities/feedback/components/feedback-list.component.ts/.html/.scss` — generic список фидбэков
+- [✓] `entities/feedback/models/feedback.store.ts` — добавлен `loadAllFeedbacks()` для общего списка
 
 **P4.5 — Вкладки Feedback в билдерах**
 
-- [ ] `course-form.component.html` — добавить `<mat-tab label="Feedback">` с `<app-feedback-list [entityType]="'COURSE'" [entityId]="entityId()" />`
-- [ ] `course-form.component.ts` — добавить `FeedbackListComponent` в `imports`
-- [ ] `scenario-editor-form.component.html` — аналогично, `entityType: 'SCENARIO'`
-- [ ] `scenario-editor-form.component.ts` — добавить `FeedbackListComponent` в `imports`
-- [ ] `lesson-form.component.html` — аналогично, `entityType: 'LESSON'`
-- [ ] `lesson-form.component.ts` — добавить `FeedbackListComponent` в `imports`
-- [ ] `program-form.component.html` — аналогично, `entityType: 'PROGRAM'`
-- [ ] `program-form.component.ts` — добавить `FeedbackListComponent` в `imports`
+- [✓] `course-form.component.html` — добавлена вкладка Feedback с `<app-feedback-list [entityType]="'COURSE'" [entityId]="entityId()" />`
+- [✓] `course-form.component.ts` — добавлен `FeedbackListComponent` в `imports`
+- [✓] `scenario-editor-form.component.html` — добавлена вкладка Feedback с `entityType: 'SCENARIO'`
+- [✓] `scenario-editor-form.component.ts` — добавлен `FeedbackListComponent` в `imports`
+- [✓] `lesson-form.component.html` — добавлена вкладка Feedback с `entityType: 'LESSON'`
+- [✓] `lesson-form.component.ts` — добавлен `FeedbackListComponent` в `imports`
+- [✓] `lesson-form.component.spec.ts` — обновлён счётчик табов (5 → 6)
+- [✓] `program-form.component.html` — добавлена вкладка Feedback с `entityType: 'PROGRAM'`
+- [✓] `program-form.component.ts` — добавлен `FeedbackListComponent` в `imports`
 
 **P5 — AI-промпт**
 

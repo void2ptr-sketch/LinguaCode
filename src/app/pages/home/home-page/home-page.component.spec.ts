@@ -37,8 +37,8 @@ describe('HomePageComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should expose two tabs', () => {
-    expect(component.tabs).toHaveLength(2);
+  it('should expose three tabs', () => {
+    expect(component.tabs).toHaveLength(3);
   });
 
   it('should have "Обучение" tab with exact matching', () => {
@@ -53,6 +53,13 @@ describe('HomePageComponent', () => {
     expect(progressTab.label).toBe('Прогресс');
     expect(progressTab.path).toBe('/home/progress');
     expect(progressTab.exact).toBeUndefined();
+  });
+
+  it('should have "Обратная связь" tab', () => {
+    const feedbackTab = component.tabs[2];
+    expect(feedbackTab.label).toBe('Обратная связь');
+    expect(feedbackTab.path).toBe('/home/feedback');
+    expect(feedbackTab.exact).toBeUndefined();
   });
 
   it('should render tab navigation section', () => {

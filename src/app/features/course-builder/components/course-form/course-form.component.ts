@@ -26,6 +26,7 @@ import {
   ExportImportPanelComponent,
   type ExportImportRequestedEvent,
 } from '../../../../shared/export/ui/export-import-panel';
+import { FeedbackListComponent } from '../../../../entities/feedback/components/feedback-list.component';
 import type { CourseFormDraft } from '../../types';
 
 /**
@@ -53,6 +54,7 @@ import type { CourseFormDraft } from '../../types';
     MarkdownFieldComponent,
     ContentHierarchySelectorComponent,
     ExportImportPanelComponent,
+    FeedbackListComponent,
   ],
   templateUrl: './course-form.component.html',
   styleUrl: './course-form.component.scss',

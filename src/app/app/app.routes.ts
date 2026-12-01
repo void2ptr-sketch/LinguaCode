@@ -66,6 +66,13 @@ export const routes: Routes = [
                 (m) => m.LearningProgressComponent,
               ),
           },
+          {
+            path: 'feedback',
+            loadComponent: () =>
+              import('../pages/home-feedback-page/home-feedback-page.component').then(
+                (m) => m.HomeFeedbackPageComponent,
+              ),
+          },
           { path: '**', redirectTo: '', pathMatch: 'full' },
         ],
       },
@@ -173,6 +180,13 @@ export const routes: Routes = [
           import('../pages/help/help-page/help-page.component').then((m) => m.HelpPageComponent),
       },
       {
+        path: 'help/feedback',
+        loadComponent: () =>
+          import('../pages/help-feedback-page/help-feedback-page.component').then(
+            (m) => m.HelpFeedbackPageComponent,
+          ),
+      },
+      {
         path: 'help/scenarios',
         loadComponent: () =>
           import('../pages/help-usage-scenarios/help-usage-scenarios-page/help-usage-scenarios-page.component').then(
@@ -191,6 +205,24 @@ export const routes: Routes = [
 
       // ── Legacy redirects ──────────────────────────────────
       { path: 'language-pairs', redirectTo: 'tools/language-pairs', pathMatch: 'full' },
+
+      // ── Feedback Panel (author + admin) ───────────────────
+      {
+        path: 'tools/feedback',
+        loadComponent: () =>
+          import('../widgets/feedback-panel/feedback-panel.component').then(
+            (m) => m.FeedbackPanelComponent,
+          ),
+        canMatch: [authorGuard],
+      },
+      {
+        path: 'admin/feedback',
+        loadComponent: () =>
+          import('../widgets/feedback-panel/feedback-panel.component').then(
+            (m) => m.FeedbackPanelComponent,
+          ),
+        canMatch: [adminGuard],
+      },
 
       // ── Admin ─────────────────────────────────────────────
       // Панель администратора: справочник языков (`/languages`) —

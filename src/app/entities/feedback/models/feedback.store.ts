@@ -7,6 +7,7 @@ import type {
   FeedbackSeverity,
   FeedbackStatus,
   FeedbackType,
+  Pageable,
 } from './feedback.types';
 
 /** Maximum number of recent feedbacks to cache for deduplication. */
@@ -62,6 +63,14 @@ export class FeedbackStore {
     return this.myFeedbacks().filter((fb) => fb.status === 'NEW' || fb.status === 'UNDER_REVIEW')
       .length;
   });
+
+  // ── All feedbacks (for author/admin panel) ──
+
+  private readonly allFeedbacksState = signal<readonly Feedback[]>([]);
+  readonly allFeedbacks = this.allFeedbacksState.asReadonly();
+
+  private readonly allFeedbacksTotal = signal(0);
+  readonly allFeedbacksTotalSignal = this.allFeedbacksTotal.asReadonly();
 
   // ── Actions ──
 
@@ -179,5 +188,44 @@ export class FeedbackStore {
    */
   clearMyFeedbacks(): void {
     this.myFeedbacksState.set([]);
+  }
+
+  /**
+   * Loads all feedbacks with optional filters (for author/admin panel).
+   *
+   * @remarks
+   * Server-side filtering by contentAuthorId for authors; admins see all.
+   * Used by `/tools/feedback` and `/admin/feedback` routes.
+   */
+  async loadAllFeedbacks(params: {
+    pageable: Pageable;
+    status?: FeedbackStatus;
+    severity?: FeedbackSeverity;
+    entityType?: string;
+  }): Promise<void> {
+    this.loadingState.set(true);
+    this.errorState.set(null);
+
+    try {
+      const response = await this.api.list(params);
+      const feedbacks = (response.data ?? []).map((fb) => ({
+        ...fb,
+        entityId: fb.entityId !== undefined && fb.entityId !== null ? String(fb.entityId) : null,
+      })) as Feedback[];
+      this.allFeedbacksState.set(feedbacks);
+      this.allFeedbacksTotal.set(response.total ?? feedbacks.length);
+    } catch {
+      this.errorState.set('Не удалось загрузить отзывы');
+    } finally {
+      this.loadingState.set(false);
+    }
+  }
+
+  /**
+   * Clears the cached all feedbacks.
+   */
+  clearAllFeedbacks(): void {
+    this.allFeedbacksState.set([]);
+    this.allFeedbacksTotal.set(0);
   }
 }

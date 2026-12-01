@@ -177,5 +177,12 @@
         />
       </div>
     </mat-tab>
+
+    <!-- ── Вкладка 7: Feedback ── -->
+    <mat-tab label="Feedback">
+      <div class="course-form__tab-panel">
+        <app-feedback-list [entityType]="'COURSE'" [entityId]="entityId()" />
+      </div>
+    </mat-tab>
   </mat-tab-group>
 </div>

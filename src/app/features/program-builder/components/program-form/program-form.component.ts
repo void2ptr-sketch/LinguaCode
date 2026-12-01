@@ -22,6 +22,7 @@ import {
   ExportImportPanelComponent,
   type ExportImportRequestedEvent,
 } from '../../../../shared/export/ui/export-import-panel';
+import { FeedbackListComponent } from '../../../../entities/feedback/components/feedback-list.component';
 
 /** Labels for program access tiers (RU). */
 const TIER_LABELS: Record<ProgramRequiredTier, string> = {
@@ -57,6 +58,7 @@ const TIER_LABELS: Record<ProgramRequiredTier, string> = {
     ContentHierarchySelectorComponent,
     MarkdownFieldComponent,
     ExportImportPanelComponent,
+    FeedbackListComponent,
   ],
   templateUrl: './program-form.component.html',
   styleUrl: './program-form.component.scss',

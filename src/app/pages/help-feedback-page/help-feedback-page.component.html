@@ -1,0 +1,85 @@
+<!-- General app feedback page — plan §2.2 -->
+<div class="help-feedback-page">
+  <mat-card class="help-feedback-page__card">
+    <mat-card-header>
+      <mat-card-title>Обратная связь</mat-card-title>
+      <mat-card-subtitle>Расскажите о проблеме или предложите улучшение</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <!-- Type selection -->
+      <mat-form-field appearance="outline" class="help-feedback-page__field">
+        <mat-label>Тип проблемы</mat-label>
+        <mat-select [ngModel]="draft().type" (ngModelChange)="updateType($event)">
+          @for (type of types(); track type) {
+            <mat-option [value]="type">
+              <mat-icon class="help-feedback-page__option-icon">{{ typeIcons[type] }}</mat-icon>
+              {{ typeLabels[type] }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <!-- Severity selection -->
+      <mat-form-field appearance="outline" class="help-feedback-page__field">
+        <mat-label>Серьёзность</mat-label>
+        <mat-select [ngModel]="draft().severity" (ngModelChange)="updateSeverity($event)">
+          @for (sev of severities(); track sev) {
+            <mat-option [value]="sev">
+              <mat-icon class="help-feedback-page__option-icon">{{ sevIcons[sev] }}</mat-icon>
+              {{ sevLabels[sev] }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <!-- Screen selector -->
+      <mat-form-field appearance="outline" class="help-feedback-page__field">
+        <mat-label>Экран</mat-label>
+        <mat-select [ngModel]="draft().screen" (ngModelChange)="updateScreen($event)">
+          <mat-option value="">— не выбрано —</mat-option>
+          @for (option of screenOptions; track option.value) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <!-- Description -->
+      <mat-form-field appearance="outline" class="help-feedback-page__field">
+        <mat-label>Описание</mat-label>
+        <textarea
+          matInput
+          [ngModel]="draft().description"
+          (ngModelChange)="updateDescription($event)"
+          [maxlength]="descriptionMaxLength"
+          rows="5"
+        ></textarea>
+        <mat-hint>{{ descriptionLength() }} / {{ descriptionMaxLength }}</mat-hint>
+      </mat-form-field>
+    </mat-card-content>
+
+    <mat-card-actions align="end" class="help-feedback-page__actions">
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="submitting()"
+        (click)="draft.set({ type: null, severity: null, description: '', screen: '' })"
+      >
+        Очистить
+      </button>
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="draft().type === null || submitting()"
+        (click)="submitFeedback()"
+      >
+        <mat-icon>{{ submitting() ? 'hourglass_empty' : 'send' }}</mat-icon>
+        @if (submitting()) {
+          Отправка…
+        } @else {
+          Отправить
+        }
+      </button>
+    </mat-card-actions>
+  </mat-card>
+</div>

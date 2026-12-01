@@ -1,0 +1,23 @@
+.help-feedback-page {
+  display: grid;
+  justify-items: center;
+  padding: 1.5rem;
+
+  &__card {
+    width: 100%;
+    max-width: 36rem;
+  }
+
+  &__field {
+    width: 100%;
+    margin-bottom: 0.75rem;
+  }
+
+  &__option-icon {
+    margin-right: 0.5rem;
+  }
+
+  &__actions {
+    margin-top: 0.5rem;
+  }
+}

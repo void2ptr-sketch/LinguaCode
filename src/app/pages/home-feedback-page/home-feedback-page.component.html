@@ -1,0 +1,126 @@
+<!-- Home feedback page — user's feedback history (plan §2.3) -->
+<div class="home-feedback-page">
+  <!-- Status bar -->
+  <div class="home-feedback-page__stats">
+    <span class="home-feedback-page__stat">
+      Всего: <strong>{{ totalCount() }}</strong>
+    </span>
+    @for (status of statusCounts() | keyvalue; track status.key) {
+      @if (status.value > 0) {
+        <span class="home-feedback-page__stat">
+          <mat-icon
+            [style.color]="
+              statusWarn(status.key) ? 'var(--mat-sys-error)' : 'var(--mat-sys-primary)'
+            "
+            [fontIcon]="statusBadgeIcon(status.key)"
+          ></mat-icon>
+          {{ status.value }}
+        </span>
+      }
+    }
+  </div>
+
+  <!-- Loading state -->
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" class="home-feedback-page__loading" />
+    <p class="home-feedback-page__empty">Загрузка отзывов…</p>
+  }
+
+  <!-- Empty state -->
+  @if (!loading() && feedbacks().length === 0) {
+    <mat-card class="home-feedback-page__empty-card">
+      <mat-card-content>
+        <mat-icon class="home-feedback-page__empty-icon">feedback</mat-icon>
+        <p class="home-feedback-page__empty-text">Вы ещё не отправляли отзывы</p>
+        <p class="home-feedback-page__empty-hint">
+          Нажмите <strong>bug_report</strong> на карточке во время обучения, чтобы отправить отзыв.
+        </p>
+        <a mat-flat-button routerLink="/help/feedback">
+          <mat-icon>send</mat-icon>
+          Отправить отзыв
+        </a>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  <!-- Feedback list -->
+  @if (!loading() && feedbacks().length > 0) {
+    <div class="home-feedback-page__list">
+      @for (fb of feedbacks(); track fb.id) {
+        <mat-card class="home-feedback-page__card">
+          <mat-card-header class="home-feedback-page__card-header">
+            <mat-card-title class="home-feedback-page__card-title">
+              <mat-icon
+                class="home-feedback-page__status-icon"
+                [style.color]="
+                  statusBadgeColor(fb.status) === 'warn'
+                    ? 'var(--mat-sys-error)'
+                    : 'var(--mat-sys-primary)'
+                "
+                fontIcon="{{ statusBadgeIcon(fb.status) }}"
+              ></mat-icon>
+              {{ statusBadgeLabel(fb.status) }}
+            </mat-card-title>
+            <mat-card-subtitle class="home-feedback-page__card-meta">
+              <!-- Entity link -->
+              @if (fb.entityType !== 'APP' && fb.entityId) {
+                <a
+                  [routerLink]="buildEntityRoute(fb.entityType, fb.entityId)"
+                  class="home-feedback-page__entity-link"
+                >
+                  {{ entityTypeLabel(fb.entityType) }}
+                  @if (fb.entityName) {
+                    «{{ fb.entityName }}»
+                  }
+                  @if (fb.entityType === 'CARD') {
+                    #{{ fb.entityId }}
+                  }
+                </a>
+              } @else {
+                <span class="home-feedback-page__entity-none">— (общий отзыв)</span>
+              }
+            </mat-card-subtitle>
+          </mat-card-header>
+
+          <mat-card-content class="home-feedback-page__card-content">
+            <!-- Type and severity badges -->
+            <div class="home-feedback-page__badges">
+              <span class="home-feedback-page__badge home-feedback-page__badge--type">
+                {{ fb.feedbackType }}
+              </span>
+              <span
+                class="home-feedback-page__badge home-feedback-page__badge--severity"
+                [class.home-feedback-page__badge--critical]="fb.severity === 'CRITICAL'"
+                [class.home-feedback-page__badge--high]="fb.severity === 'HIGH'"
+              >
+                {{ fb.severity }}
+              </span>
+            </div>
+
+            <!-- Description -->
+            @if (fb.description) {
+              <p class="home-feedback-page__description">{{ fb.description }}</p>
+            }
+
+            <!-- Author reply -->
+            @if (fb.authorReply) {
+              <div class="home-feedback-page__reply">
+                <mat-icon fontIcon="reply">reply</mat-icon>
+                <span>{{ fb.authorReply }}</span>
+              </div>
+            }
+          </mat-card-content>
+
+          <mat-card-actions class="home-feedback-page__card-actions">
+            <span class="home-feedback-page__date">
+              Отправлен: {{ relativeTime(fb.createdAt) }}
+              @if (fb.resolvedAt) {
+                · Решён: {{ relativeTime(fb.resolvedAt) }}
+              }
+            </span>
+          </mat-card-actions>
+        </mat-card>
+      }
+    </div>
+  }
+</div>
