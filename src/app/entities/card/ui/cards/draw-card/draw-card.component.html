@@ -147,10 +147,10 @@
           >
             Проверить
           </button>
-        } @else {          
+        } @else {
           <button mat-flat-button type="button" (click)="checkAnswer.emit()">Проверить</button>
         }
-      } @else {        
+      } @else {
         <!-- Один иероглиф: сразу проверка -->
         <button mat-flat-button type="button" [disabled]="!hasStrokes()" (click)="submitAndCheck()">
           Проверить
