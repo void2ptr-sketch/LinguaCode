@@ -33,9 +33,17 @@ export class FeedbackStore {
   private readonly statusesState = signal<readonly FeedbackStatus[]>([]);
   private readonly severitiesState = signal<readonly FeedbackSeverity[]>([]);
 
+  private readonly referencesLoadedState = signal(false);
+
+  /** In-flight reference load, used to deduplicate concurrent callers. */
+  private referencesPromise: Promise<void> | null = null;
+
   readonly types = this.typesState.asReadonly();
   readonly statuses = this.statusesState.asReadonly();
   readonly severities = this.severitiesState.asReadonly();
+
+  /** Whether reference data has been loaded successfully. */
+  readonly referencesLoaded = this.referencesLoadedState.asReadonly();
 
   // ── User feedbacks (cached for deduplication) ──
 
@@ -78,9 +86,31 @@ export class FeedbackStore {
    * Loads all reference data (types, statuses, severities).
    *
    * @remarks
-   * Called once at app startup. Results are cached in signals.
+   * Idempotent: repeated calls are no-ops once the data has been loaded, and
+   * concurrent calls share a single HTTP request. On failure the loaded flag
+   * stays `false`, so a later call (for example after the user logs in and an
+   * access token becomes available) retries the request.
+   *
+   * Called at app startup and again when the feedback pages/widgets open, so
+   * that references which failed during bootstrap (e.g. `401` for an
+   * unauthenticated session) are retried once the user is authenticated.
    */
   async loadReferences(): Promise<void> {
+    if (this.referencesLoadedState()) {
+      return;
+    }
+
+    if (!this.referencesPromise) {
+      this.referencesPromise = this.#fetchReferences().finally(() => {
+        this.referencesPromise = null;
+      });
+    }
+
+    return this.referencesPromise;
+  }
+
+  /** Performs the actual reference-data request. */
+  async #fetchReferences(): Promise<void> {
     try {
       const [types, statuses, severities] = await Promise.all([
         this.api.listTypes().then((res) => res.map((opt) => opt.code as FeedbackType)),
@@ -91,8 +121,10 @@ export class FeedbackStore {
       this.typesState.set(types);
       this.statusesState.set(statuses);
       this.severitiesState.set(severities);
+      this.referencesLoadedState.set(true);
     } catch {
-      // Reference data is not critical — fail silently, UI will use defaults
+      // Reference data is not critical — fail silently, UI will use defaults.
+      // `referencesLoaded` remains `false` so the next call can retry.
     }
   }
 

@@ -119,6 +119,13 @@ type FeedbackDraft = {
 export class HelpFeedbackPageComponent {
   private readonly store = inject(FeedbackStore);
 
+  constructor() {
+    // Load reference data when the page opens. The store call is idempotent and
+    // retries if the bootstrap load failed (e.g. `401` before the user
+    // authenticated), so the type/severity selects are never left empty.
+    void this.store.loadReferences();
+  }
+
   // ── UI state ──
 
   readonly submitting = signal(false);

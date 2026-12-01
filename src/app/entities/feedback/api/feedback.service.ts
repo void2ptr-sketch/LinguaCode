@@ -13,6 +13,50 @@ import type {
   ReferenceOptionDto,
 } from '../models/feedback.types';
 
+/**
+ * Normalizes a backend reference code to the frontend enum format.
+ *
+ * @remarks
+ * The backend `ReferenceOptionResponse.from()` returns codes in
+ * `lowercase-with-dashes` form (e.g. `wrong-text`, `needs-code`, `high`),
+ * while the feedback enums use `UPPER_SNAKE_CASE` (`WRONG_TEXT`,
+ * `NEEDS_CODE`, `HIGH`). Mock responses and already-normalized codes pass
+ * through unchanged.
+ *
+ * @param code - Raw code from the reference endpoint.
+ * @returns Normalized `UPPER_SNAKE_CASE` code, or `null` when absent.
+ */
+function normalizeReferenceCode(code: string | undefined): string | null {
+  if (!code) {
+    return null;
+  }
+  return code.trim().toUpperCase().replace(/-/g, '_');
+}
+
+/**
+ * Normalizes reference options to the frontend enum code format.
+ *
+ * @remarks
+ * Drops options without a code and rewrites `code` to `UPPER_SNAKE_CASE`.
+ * Labels are left untouched — the feedback UI renders its own localized
+ * labels keyed by the normalized code.
+ *
+ * @param options - Raw reference options from the backend.
+ * @returns Options with normalized codes.
+ */
+function normalizeReferenceOptions(
+  options: readonly ReferenceOptionDto[],
+): readonly ReferenceOptionDto[] {
+  const normalized: ReferenceOptionDto[] = [];
+  for (const option of options) {
+    const code = normalizeReferenceCode(option.code);
+    if (code) {
+      normalized.push({ ...option, code });
+    }
+  }
+  return normalized;
+}
+
 /** Converts Orval feedback (numeric entityId) to frontend Feedback (string entityId). */
 function toFrontendFeedback(fb: Record<string, unknown>): Feedback {
   const rawEntityId = fb['entityId'];
@@ -129,7 +173,9 @@ export class FeedbackApiService implements FeedbackPort {
    * @returns Promise resolving to the list of reference options.
    */
   async listTypes(): Promise<readonly ReferenceOptionDto[]> {
-    return firstValueFrom(this.orval.listAll3()).then((res) => res.data ?? []);
+    return firstValueFrom(this.orval.listAll3())
+      .then((res) => res.data ?? [])
+      .then((options) => normalizeReferenceOptions(options));
   }
 
   /**
@@ -138,7 +184,9 @@ export class FeedbackApiService implements FeedbackPort {
    * @returns Promise resolving to the list of reference options.
    */
   async listStatuses(): Promise<readonly ReferenceOptionDto[]> {
-    return firstValueFrom(this.orval.listAll4()).then((res) => res.data ?? []);
+    return firstValueFrom(this.orval.listAll4())
+      .then((res) => res.data ?? [])
+      .then((options) => normalizeReferenceOptions(options));
   }
 
   /**
@@ -147,7 +195,9 @@ export class FeedbackApiService implements FeedbackPort {
    * @returns Promise resolving to the list of reference options.
    */
   async listSeverities(): Promise<readonly ReferenceOptionDto[]> {
-    return firstValueFrom(this.orval.listAll5()).then((res) => res.data ?? []);
+    return firstValueFrom(this.orval.listAll5())
+      .then((res) => res.data ?? [])
+      .then((options) => normalizeReferenceOptions(options));
   }
 
   /**
