@@ -4,22 +4,34 @@
   gap: 1.5rem;
   padding: 1.5rem;
 
-  &__card {
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
     width: 100%;
-    max-width: 36rem;
+    max-width: 48rem;
   }
 
-  &__field {
-    width: 100%;
-    margin-bottom: 0.75rem;
+  &__intro {
+    display: grid;
+    gap: 0.25rem;
   }
 
-  &__option-icon {
-    margin-right: 0.5rem;
+  &__title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0;
   }
 
-  &__actions {
-    margin-top: 0.5rem;
+  &__subtitle {
+    color: var(--mat-sys-on-surface-variant);
+    margin: 0;
+  }
+
+  &__action {
+    flex-shrink: 0;
   }
 
   &__history {

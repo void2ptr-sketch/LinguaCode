@@ -8,6 +8,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
+import { MatDialogModule } from '@angular/material/dialog';
 import { signal } from '@angular/core';
 import { AppComponent } from './app.component';
 import { routes } from './app.routes';
@@ -47,7 +48,7 @@ describe('HelpFeedbackPage smoke', () => {
     localStorage.clear();
 
     await TestBed.configureTestingModule({
-      imports: [AppComponent],
+      imports: [AppComponent, MatDialogModule],
       providers: [
         provideRouter(routes),
         provideNoopAnimations(),
@@ -104,21 +105,37 @@ describe('HelpFeedbackPage smoke', () => {
     await settle(fixture);
     fixture.detectChanges();
 
-    // ── Assertions: submission form ──
+    // ── Assertions: page header and history ──
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Обратная связь');
     expect(text).toContain('Расскажите о проблеме или предложите улучшение');
-    expect(text).toContain('Тип проблемы');
-    expect(text).toContain('Серьёзность');
-    expect(text).toContain('Экран');
-    expect(text).toContain('Описание');
+    expect(text).toContain('Оставить обращение');
 
-    // ── Assertions: user feedback history ──
+    // The form must not be rendered inline — it lives in the dialog.
+    expect(text).not.toContain('Тип проблемы');
+
     expect(text).toContain('Мои обращения');
     expect(text).toContain('Всего:');
     expect(text).toContain('Новый');
     expect(text).toContain('На рассмотрении');
     expect(text).toContain('Разрешён');
+
+    // ── Assertions: the form opens by button in a dialog ──
+    const actionButton = [...fixture.nativeElement.querySelectorAll('button')].find(
+      (button: HTMLButtonElement) => button.textContent?.includes('Оставить обращение'),
+    ) as HTMLButtonElement | undefined;
+
+    expect(actionButton).toBeDefined();
+    actionButton?.click();
+    fixture.detectChanges();
+    await settle(fixture);
+    fixture.detectChanges();
+
+    const dialogText = document.querySelector('.cdk-overlay-container')?.textContent ?? '';
+    expect(dialogText).toContain('Тип проблемы');
+    expect(dialogText).toContain('Серьёзность');
+    expect(dialogText).toContain('Экран');
+    expect(dialogText).toContain('Описание');
 
     fixture.destroy();
   }, 10_000);

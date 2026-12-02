@@ -162,6 +162,14 @@ body.card-focus-shell-open {
   }
 }
 
+.feedback-form-dialog .mat-mdc-dialog-content {
+  max-height: calc(90vh - 8rem);
+
+  @media (max-width: 47.99rem) {
+    max-height: calc(100vh - 8rem);
+  }
+}
+
 @keyframes directionPop {
   from {
     transform: scale(0);

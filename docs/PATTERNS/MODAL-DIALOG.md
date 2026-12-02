@@ -297,13 +297,14 @@ this.initialSnapshot.set(serializeDraft(this.draft()));
 
 ### Правило: каждый диалог получает уникальный `panelClass`
 
-| Диалог           | panelClass                | Базовая ширина |
-| ---------------- | ------------------------- | -------------- |
-| Card Editor      | `card-editor-dialog`      | `960px`        |
-| Scenario Builder | `scenario-builder-dialog` | `1100px`       |
-| Course Builder   | `course-builder-dialog`   | `48rem`        |
-| Lessons Builder  | `lessons-builder-dialog`  | `48rem`        |
-| Card Try         | `card-try-dialog`         | `720px`        |
+| Диалог           | panelClass                | Базовая ширина     |
+| ---------------- | ------------------------- | ------------------ |
+| Card Editor      | `card-editor-dialog`      | `960px`            |
+| Scenario Builder | `scenario-builder-dialog` | `1100px`           |
+| Course Builder   | `course-builder-dialog`   | `48rem`            |
+| Lessons Builder  | `lessons-builder-dialog`  | `48rem`            |
+| Card Try         | `card-try-dialog`         | `720px`            |
+| Feedback Form    | `feedback-form-dialog`    | `min(36rem, 96vw)` |
 
 ---
 
@@ -410,15 +411,16 @@ await this.dialogService.open(cardId);
 
 ## Примеры в проекте
 
-| Диалог           | Путь                                               | Назначение                            |
-| ---------------- | -------------------------------------------------- | ------------------------------------- |
-| Card Editor      | `card-editor-dialog/`                              | Создание/редактирование карточки      |
-| Scenario Builder | `scenario-builder-dialog/`                         | Создание/редактирование сценария      |
-| Course Builder   | `course-builder-dialog/`                           | Создание/редактирование курса         |
-| Lessons Builder  | `lesson-builder/components/lesson-builder-dialog/` | Создание/редактирование урока         |
-| Card Try         | `card-try-dialog/`                                 | Тестовый прогон карточки              |
-| Discard          | `card-editor/components/card-editor-dialog/`       | Подтверждение закрытия без сохранения |
-| Reset Overlay    | `course-builder/components/reset-overlay-dialog/`  | Сброс пользовательских данных         |
+| Диалог           | Путь                                                 | Назначение                            |
+| ---------------- | ---------------------------------------------------- | ------------------------------------- |
+| Card Editor      | `card-editor-dialog/`                                | Создание/редактирование карточки      |
+| Scenario Builder | `scenario-builder-dialog/`                           | Создание/редактирование сценария      |
+| Course Builder   | `course-builder-dialog/`                             | Создание/редактирование курса         |
+| Lessons Builder  | `lesson-builder/components/lesson-builder-dialog/`   | Создание/редактирование урока         |
+| Card Try         | `card-try-dialog/`                                   | Тестовый прогон карточки              |
+| Feedback Form    | `entities/feedback/components/feedback-form-dialog/` | Отправка общего отзыва о приложении   |
+| Discard          | `card-editor/components/card-editor-dialog/`         | Подтверждение закрытия без сохранения |
+| Reset Overlay    | `course-builder/components/reset-overlay-dialog/`    | Сброс пользовательских данных         |
 
 ---
 

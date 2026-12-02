@@ -8,12 +8,12 @@
 
 ## Маршруты
 
-| Маршрут           | Компонент                   | Назначение                              |
-| ----------------- | --------------------------- | --------------------------------------- |
-| `/help/feedback`  | `pages/help-feedback-page/` | Форма отправки + история своих фидбэков |
-| `/home/feedback`  | —                           | `redirectTo: '/help/feedback'`          |
-| `/tools/feedback` | `widgets/feedback-panel/`   | Панель автора (`authorGuard`)           |
-| `/admin/feedback` | `widgets/feedback-panel/`   | Панель администратора (`adminGuard`)    |
+| Маршрут           | Компонент                   | Назначение                                         |
+| ----------------- | --------------------------- | -------------------------------------------------- |
+| `/help/feedback`  | `pages/help-feedback-page/` | История своих фидбэков + кнопка отправки в диалоге |
+| `/home/feedback`  | —                           | `redirectTo: '/help/feedback'`                     |
+| `/tools/feedback` | `widgets/feedback-panel/`   | Панель автора (`authorGuard`)                      |
+| `/admin/feedback` | `widgets/feedback-panel/`   | Панель администратора (`adminGuard`)               |
 
 ## Слои
 
@@ -31,6 +31,7 @@ entities/feedback/
 │   └── feedback-status.ts             # статусы, сортировка, relativeTime
 └── components/
     ├── feedback-card/                 # презентационная карточка одного фидбэка
+    ├── feedback-form-dialog/          # форма отправки в MatDialog + сервис
     ├── my-feedback-history/           # статус-бар + список моих фидбэков
     ├── feedback-list.component.ts     # общий список (author/admin)
     └── feedback-widget.component.ts   # inline-виджет отправки
@@ -44,7 +45,18 @@ entities/feedback/
 - `FeedbackStore.createFeedback(request)` — создание и обновление кэша.
 - `FeedbackStore.updateStatus(id, status, authorReply)` — смена статуса и ответ автора.
 
-## История на `/help/feedback`
+## Форма и история на `/help/feedback`
+
+Страница показывает только историю обращений и кнопку **«Оставить обращение»**.
+Форма отправки живёт в `FeedbackFormDialogComponent` и открывается в `MatDialog`
+через `FeedbackFormDialogService`, поэтому не занимает значительную часть страницы.
+
+`FeedbackFormDialogComponent`:
+
+- поля: тип проблемы, серьёзность (подставляется по умолчанию при выборе типа),
+  экран, описание (до 500 символов);
+- при успешной отправке закрывается с результатом `{ submitted: true }`;
+- при ошибке остаётся открытой, чтобы можно было повторить отправку без потери черновика.
 
 `MyFeedbackHistoryComponent`:
 
@@ -60,7 +72,9 @@ entities/feedback/
 ## Тесты
 
 - `feedback-card.component.spec.ts` — рендер полей, ссылка на сущность, общий отзыв, дата решения.
+- `feedback-form-dialog.component.spec.ts` — поля формы, валидация, отправка, сброс и отмена.
+- `feedback-form-dialog.service.spec.ts` — параметры `MatDialog.open`, результат и защита от повторного открытия.
 - `my-feedback-history.component.spec.ts` — загрузка, счётчики (включая нулевые), сортировка, пустое и ошибочное состояния.
-- `help-feedback-page.smoke.spec.ts` — форма и блок «Мои обращения».
+- `help-feedback-page.smoke.spec.ts` — кнопка «Оставить обращение», история и открытие формы в диалоге.
 - `app.routes.spec.ts` — редирект `/home/feedback` → `/help/feedback`.
 - `feedback-panel.smoke.spec.ts` — панели автора и администратора.

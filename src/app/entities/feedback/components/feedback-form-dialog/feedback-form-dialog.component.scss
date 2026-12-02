@@ -1,0 +1,25 @@
+.feedback-form-dialog {
+  &__subtitle {
+    color: var(--mat-sys-on-surface-variant);
+    margin: 0 0 1rem;
+  }
+
+  &__field {
+    display: block;
+    width: 100%;
+    margin-bottom: 0.75rem;
+
+    &:last-of-type {
+      margin-bottom: 0;
+    }
+  }
+
+  &__option-icon {
+    margin-right: 0.5rem;
+  }
+
+  &__actions {
+    gap: 0.5rem;
+    padding-top: 0.5rem;
+  }
+}
