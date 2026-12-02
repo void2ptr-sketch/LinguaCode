@@ -6,6 +6,11 @@
     <p class="feedback-list__empty">Загрузка отзывов…</p>
   }
 
+  <!-- Error state -->
+  @if (!loading() && error()) {
+    <p class="feedback-list__empty">{{ error() }}</p>
+  }
+
   <!-- Empty state -->
   @if (!loading() && feedbacks().length === 0) {
     <mat-card class="feedback-list__empty-card">

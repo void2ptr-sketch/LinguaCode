@@ -8,7 +8,7 @@
  *
  * Used by `/tools/feedback`, `/admin/feedback`, and builder tabs.
  */
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -38,6 +38,26 @@ export class FeedbackListComponent {
   // ── Data from store ──
 
   readonly loading = this.store.loading;
+
+  /** Error message from the store, if the last load failed. */
+  readonly error = this.store.error;
+
+  constructor() {
+    // Builder tabs render this list for a single entity and are not backed by
+    // the author/admin panel, which is the only other place that triggers
+    // `loadAllFeedbacks`. Load the entity-scoped selection lazily when the tab
+    // opens so the feedback actually appears instead of an empty list.
+    effect(() => {
+      const type = this.entityType();
+      if (!type) {
+        return;
+      }
+      void this.store.loadAllFeedbacks({
+        pageable: { page: 0, size: 100 },
+        entityType: type,
+      });
+    });
+  }
 
   // ── Derived ──
 

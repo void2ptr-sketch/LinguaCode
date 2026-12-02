@@ -1249,6 +1249,8 @@ Definition of Done:
 - [✓] `card-form-tabs.component.ts` — добавлен `TabId` `'feedback'`
 - [✓] `card-editor-dialog.component.html` — передаёт `[entityId]="store.editingCardId()"`
 - [✓] `card-form.component.spec.ts` — тесты видимости вкладки Feedback
+- [✓] `feedback-list.component.ts` — авто-загрузка `loadAllFeedbacks` по `entityType` (вкладки билдеров)
+- [✓] `feedback-list.component.spec.ts` — тесты авто-загрузки и фильтрации по сущности
 
 **P5 — AI-промпт**
 
