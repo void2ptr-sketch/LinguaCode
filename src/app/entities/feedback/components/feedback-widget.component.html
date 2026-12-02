@@ -2,7 +2,14 @@
 <div class="feedback-widget">
   @if (hasExistingFeedback()) {
     <!-- Already submitted — show "Refine" button with last feedback info -->
-    <button mat-stroked-button type="button" class="feedback-widget__refine" (click)="openMenu()">
+    <button
+      mat-stroked-button
+      type="button"
+      class="feedback-widget__refine"
+      [matMenuTriggerFor]="feedbackMenu"
+      aria-label="Уточнить отзыв"
+      (click)="openMenu()"
+    >
       <mat-icon>edit</mat-icon>
       Уточнить отзыв
     </button>
@@ -21,11 +28,17 @@
   }
 
   <!-- Feedback menu -->
-  <mat-menu #feedbackMenu="matMenu" yPosition="below" xPosition="before">
+  <mat-menu
+    #feedbackMenu="matMenu"
+    yPosition="below"
+    xPosition="before"
+    panelClass="feedback-widget__menu-panel"
+  >
     <div
       class="feedback-widget__menu"
       (click)="$event.stopPropagation()"
       (keydown)="$event.stopPropagation()"
+      (keydown.escape)="closeMenu()"
       tabindex="0"
       role="menu"
       aria-label="Отправить отзыв"

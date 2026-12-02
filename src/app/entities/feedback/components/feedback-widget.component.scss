@@ -22,8 +22,10 @@
   }
 
   &__menu {
-    //    min-width: 280px;
+    box-sizing: border-box;
+    max-width: 100%;
     padding: 16px;
+    overflow-x: hidden;
   }
 
   &__title {
@@ -50,13 +52,17 @@
   }
 
   &__option {
+    box-sizing: border-box;
     justify-content: flex-start;
     gap: 8px;
+    width: 100%;
     height: auto;
     padding: 8px 12px;
     margin: 0;
     border-radius: 4px;
     text-align: start;
+    white-space: normal;
+    line-height: 1.25;
     color: var(--mat-sys-on-surface-variant);
 
     &:hover {
@@ -82,12 +88,18 @@
   }
 
   &__description {
+    box-sizing: border-box;
     width: 100%;
     margin-top: 12px;
+
+    textarea {
+      resize: none;
+    }
   }
 
   &__actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 8px;
     margin-top: 12px;

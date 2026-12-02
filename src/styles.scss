@@ -170,6 +170,23 @@ body.card-focus-shell-open {
   }
 }
 
+// Feedback widget menu lives in the CDK overlay, so it must be styled globally.
+// Fixes horizontal scrollbar and content cut off at the bottom of the viewport.
+.mat-mdc-menu-panel.feedback-widget__menu-panel {
+  box-sizing: border-box;
+  width: 21rem;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  .mat-mdc-menu-content {
+    padding: 0;
+  }
+}
+
 @keyframes directionPop {
   from {
     transform: scale(0);

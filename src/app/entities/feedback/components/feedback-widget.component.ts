@@ -34,7 +34,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatMenu } from '@angular/material/menu';
+import { MatMenu, MatMenuTrigger } from '@angular/material/menu';
 import { FormsModule } from '@angular/forms';
 
 import { FeedbackStore } from '../models/feedback.store';
@@ -154,6 +154,9 @@ export class FeedbackWidgetComponent {
 
   readonly menu = viewChild(MatMenu);
 
+  /** Trigger of the currently rendered menu (only one of the two buttons exists). */
+  readonly menuTrigger = viewChild(MatMenuTrigger);
+
   // ── Actions ──
 
   /** Opens the feedback menu and pre-fills from existing feedback. */
@@ -174,6 +177,9 @@ export class FeedbackWidgetComponent {
 
   /** Closes the menu without submitting. */
   closeMenu(): void {
+    // The menu content stops click propagation, so Material does not close the
+    // overlay automatically — close the trigger explicitly.
+    this.menuTrigger()?.closeMenu();
     this.menuOpened.set(false);
   }
 

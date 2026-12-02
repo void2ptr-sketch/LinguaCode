@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { FormsModule } from '@angular/forms';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FeedbackWidgetComponent } from './feedback-widget.component';
 import { FeedbackStore } from '../models/feedback.store';
@@ -127,6 +127,25 @@ describe('FeedbackWidgetComponent', () => {
     expect(refineBtn.textContent).toContain('Уточнить отзыв');
   });
 
+  it('should open the feedback menu when refine button is clicked', () => {
+    const storeWithFeedback = createMockStore([MOCK_FEEDBACK]);
+    TestBed.resetTestingModule();
+    createTestingModule(storeWithFeedback);
+    const newFixture = TestBed.createComponent(FeedbackWidgetComponent);
+    newFixture.componentRef.setInput('entityType', 'CARD');
+    newFixture.componentRef.setInput('entityId', 'card-1');
+    newFixture.detectChanges();
+
+    const refineBtn: HTMLElement =
+      newFixture.nativeElement.querySelector('.feedback-widget__refine');
+    refineBtn.click();
+    newFixture.detectChanges();
+
+    expect(newFixture.componentInstance.menuOpened()).toBe(true);
+    expect(newFixture.componentInstance.draft().type).toBe('WRONG_TEXT');
+    expect(document.querySelector('.mat-mdc-menu-panel')).toBeTruthy();
+  });
+
   // ── Signal inputs ──
 
   it('should accept entityType input', () => {
@@ -214,6 +233,28 @@ describe('FeedbackWidgetComponent', () => {
     expect(fixture.componentInstance.menuOpened()).toBe(true);
     fixture.componentInstance.closeMenu();
     expect(fixture.componentInstance.menuOpened()).toBe(false);
+  });
+
+  it('should close the menu overlay when the cancel button is clicked', () => {
+    const trigger: HTMLElement =
+      fixture.nativeElement.querySelector('.feedback-widget__trigger');
+    trigger.click();
+    fixture.detectChanges();
+    expect(document.querySelector('.mat-mdc-menu-panel')).toBeTruthy();
+
+    const cancelBtn = document.querySelector(
+      '.feedback-widget__actions button',
+    ) as HTMLButtonElement | null;
+    expect(cancelBtn).toBeTruthy();
+    expect(cancelBtn!.textContent).toContain('Отмена');
+
+    cancelBtn!.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.menuOpened()).toBe(false);
+    // The overlay is removed after the closing animation, so assert the
+    // trigger state instead of the DOM node.
+    expect(fixture.componentInstance.menuTrigger()?.menuOpen).toBe(false);
   });
 
   // ── submitFeedback ──
