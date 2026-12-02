@@ -203,6 +203,7 @@ export const adminGuard: CanMatchFn = () => {
 - [DOMAIN.md](../PRODUCT/DOMAIN.md) — доменная модель
 - [ARCHITECTURE.md](../PRODUCT/ARCHITECTURE.md) — обзор архитектуры
 - [ARCHITECTURE.roles-ui.md](./ARCHITECTURE.roles-ui.md) — UI по ролям (меню, виджеты, шаблоны)
+- [FEEDBACK-POLICY.md](../PRODUCT/FEEDBACK-POLICY.md) — роли и зоны ответственности в Feedback
 - [ARCHITECTURE.subscription.md](./ARCHITECTURE.subscription.md) — подписка и монетизация
 - [auth.rule.md](../../.continue/rules/05.business.07.auth.rule.md) — аутентификация
 - [routing.rule.md](../../.continue/rules/02.architecture.05.routing.rule.md) — guards и роутинг

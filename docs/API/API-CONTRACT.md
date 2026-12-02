@@ -728,15 +728,23 @@ type ContentImportResponse = {
 
 ## Обратная связь (`/feedback`)
 
-Реализация: `FeedbackService` (backend only).
+Реализация: `FeedbackService` (backend only). Политика работы с обращениями,
+роли и правила редактирования — в [FEEDBACK-POLICY.md](../PRODUCT/FEEDBACK-POLICY.md).
 
-| Метод | Путь            | Описание                  |
-| ----- | --------------- | ------------------------- |
-| POST  | `/feedback`     | Создать обращение (201)   |
-| GET   | `/feedback/:id` | Детали обращения          |
-| GET   | `/feedback/my`  | Мои обращения (paginated) |
+| Метод | Путь              | Описание                             |
+| ----- | ----------------- | ------------------------------------ |
+| POST  | `/feedback`       | Создать обращение (201)              |
+| GET   | `/feedback/:id`   | Детали обращения                     |
+| GET   | `/feedback/my`    | Мои обращения (paginated)            |
+| GET   | `/feedback`       | Все обращения (автор/админ, фильтры) |
+| PATCH | `/feedback/:id`   | Сменить статус и `authorReply`       |
+| GET   | `/feedback/count` | Счётчик `NEW + UNDER_REVIEW`         |
 
-Пейлоад создания: `FeedbackCreateRequest` (`entityType`, `entityId`, `feedbackType`, `message`).
+Пейлоад создания: `FeedbackCreateRequest` (`entityType`, `entityId`,
+`feedbackType`, `severity`, `description`, `suggestedFix`).
+
+Пейлоад смены статуса: `FeedbackStatusUpdateRequest` (`status`, `authorReply` —
+обязателен при `REJECTED`).
 
 Справочники обратной связи:
 

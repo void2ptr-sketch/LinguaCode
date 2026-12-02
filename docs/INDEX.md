@@ -11,13 +11,14 @@
 
 ## Продукт и домен
 
-| Документ                                        | Описание                                                |
-| ----------------------------------------------- | ------------------------------------------------------- |
-| [BUSINESS.md](./PRODUCT/BUSINESS.md)            | Бизнес-идеи, миссия, ценность для пользователя          |
-| [DOMAIN.md](./PRODUCT/DOMAIN.md)                | Доменная модель: сущности, типы, иерархия контента      |
-| [LANGUAGE-PAIR.md](./FEATURES/LANGUAGE-PAIR.md) | Пара языков known → learning, G7–G8, Learning Home      |
-| [COURSE-CPP.md](./DATA/COURSE-CPP.md)           | Курс C++ Complete Course: структура, сценарии, карточки |
-| [FILE-FORMATS.md](./DATA/FILE-FORMATS.md)       | Форматы seed-файлов и CourseBundle v4 (ID-less)         |
+| Документ                                           | Описание                                                        |
+| -------------------------------------------------- | --------------------------------------------------------------- |
+| [BUSINESS.md](./PRODUCT/BUSINESS.md)               | Бизнес-идеи, миссия, ценность для пользователя                  |
+| [DOMAIN.md](./PRODUCT/DOMAIN.md)                   | Доменная модель: сущности, типы, иерархия контента              |
+| [FEEDBACK-POLICY.md](./PRODUCT/FEEDBACK-POLICY.md) | Политика Feedback: роли, зоны ответственности, статусы, правила |
+| [LANGUAGE-PAIR.md](./FEATURES/LANGUAGE-PAIR.md)    | Пара языков known → learning, G7–G8, Learning Home              |
+| [COURSE-CPP.md](./DATA/COURSE-CPP.md)              | Курс C++ Complete Course: структура, сценарии, карточки         |
+| [FILE-FORMATS.md](./DATA/FILE-FORMATS.md)          | Форматы seed-файлов и CourseBundle v4 (ID-less)                 |
 
 ## Техническая документация
 
@@ -68,6 +69,7 @@
 | Документ                                              | Описание                                                                        |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------- |
 | [CARD-SELECT.md](./FEATURES/CARD-SELECT.md)           | Выбор карточек и тренировка `/cards/select`: session flow, learning zone        |
+| [FEEDBACK.md](./FEATURES/FEEDBACK.md)                 | Обратная связь: виджет, история, панели автора/админа                           |
 | [CARD-CATALOG.md](./COMMON/CARD-CATALOG.md)           | Каталог карточек в редакторе: индекс, поиск, пагинация                          |
 | [EDITOR-UX.md](./FEATURES/EDITOR-UX.md)               | UX редактора карточек (G12)                                                     |
 | [CONTENT-EXPLORER.md](./FEATURES/CONTENT-EXPLORER.md) | Проводник контента `/tools/content`: дерево иерархии, CRUD, экспорт             |
