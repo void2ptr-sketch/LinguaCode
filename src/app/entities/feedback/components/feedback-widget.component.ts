@@ -24,6 +24,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   signal,
@@ -38,7 +39,7 @@ import { MatMenu, MatMenuTrigger } from '@angular/material/menu';
 import { FormsModule } from '@angular/forms';
 
 import { FeedbackStore } from '../models/feedback.store';
-import type { FeedbackType, FeedbackSeverity } from '../models/feedback.types';
+import type { Feedback, FeedbackType, FeedbackSeverity } from '../models/feedback.types';
 
 /** Maximum length for the description field. */
 const DESCRIPTION_MAX_LENGTH = 500;
@@ -84,6 +85,27 @@ type FeedbackDraft = {
   description: string;
 };
 
+/**
+ * Picks the newest feedback from a list.
+ *
+ * @remarks
+ * The API does not guarantee ordering, so the "refine" mode must not rely on
+ * the first array item. Sorting is done by `createdAt` (fallback: `id`).
+ */
+function pickLatestFeedback(items: readonly Feedback[]): Feedback | null {
+  if (items.length === 0) {
+    return null;
+  }
+  return items.reduce((latest, item) => {
+    const latestTime = Date.parse(latest.createdAt) || 0;
+    const itemTime = Date.parse(item.createdAt) || 0;
+    if (itemTime !== latestTime) {
+      return itemTime > latestTime ? item : latest;
+    }
+    return item.id > latest.id ? item : latest;
+  });
+}
+
 @Component({
   selector: 'app-feedback-widget',
   standalone: true,
@@ -94,6 +116,24 @@ type FeedbackDraft = {
 })
 export class FeedbackWidgetComponent {
   private readonly store = inject(FeedbackStore);
+
+  constructor() {
+    // Pre-fill the draft as soon as the existing feedback is known. The Material
+    // menu trigger opens the overlay before the button's `(click)` handler runs,
+    // so pre-filling only in `openMenu()` leaves the first opening of the
+    // "refine" menu empty (as if a new feedback were being added).
+    effect(() => {
+      const last = this.lastFeedback();
+      if (!last) {
+        return;
+      }
+      this.draft.set({
+        type: last.feedbackType,
+        severity: last.severity,
+        description: last.description ?? '',
+      });
+    });
+  }
 
   // ── Signal inputs ──
 
@@ -123,11 +163,10 @@ export class FeedbackWidgetComponent {
     return existing.length > 0;
   });
 
-  /** Last submitted feedback for this entity (for "refine" mode). */
-  readonly lastFeedback = computed(() => {
-    const existing = this.store.myFeedbackForEntity()(this.entityType(), this.entityId());
-    return existing[0] ?? null;
-  });
+  /** Latest submitted feedback for this entity (for "refine" mode). */
+  readonly lastFeedback = computed(() =>
+    pickLatestFeedback(this.store.myFeedbackForEntity()(this.entityType(), this.entityId())),
+  );
 
   /** Labels for feedback types. */
   readonly typeLabels = TYPE_LABELS;

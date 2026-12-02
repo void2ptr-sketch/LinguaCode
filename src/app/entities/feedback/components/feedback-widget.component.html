@@ -41,10 +41,12 @@
       (keydown.escape)="closeMenu()"
       tabindex="0"
       role="menu"
-      aria-label="Отправить отзыв"
+      [attr.aria-label]="hasExistingFeedback() ? 'Уточнить отзыв' : 'Отправить отзыв'"
     >
-      <!-- Title -->
-      <p class="feedback-widget__title">Отправить отзыв</p>
+      <!-- Title — "refine" mode edits the last feedback, not a new one -->
+      <p class="feedback-widget__title">
+        {{ hasExistingFeedback() ? 'Уточнить отзыв' : 'Отправить отзыв' }}
+      </p>
 
       <!-- Type selection — icon list (plan §2.1) -->
       <p class="feedback-widget__label">Тип проблемы</p>

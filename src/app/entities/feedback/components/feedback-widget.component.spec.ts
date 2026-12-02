@@ -136,8 +136,9 @@ describe('FeedbackWidgetComponent', () => {
     newFixture.componentRef.setInput('entityId', 'card-1');
     newFixture.detectChanges();
 
-    const refineBtn: HTMLElement =
-      newFixture.nativeElement.querySelector('.feedback-widget__refine');
+    const refineBtn: HTMLElement = newFixture.nativeElement.querySelector(
+      '.feedback-widget__refine',
+    );
     refineBtn.click();
     newFixture.detectChanges();
 
@@ -195,6 +196,52 @@ describe('FeedbackWidgetComponent', () => {
     expect(last!.feedbackType).toBe('WRONG_TEXT');
   });
 
+  it('should pick the newest feedback, not the first array item', () => {
+    const older: Feedback = {
+      ...MOCK_FEEDBACK,
+      id: 2,
+      description: 'Older feedback',
+      createdAt: '2026-11-20T10:00:00Z',
+    };
+    const newer: Feedback = {
+      ...MOCK_FEEDBACK,
+      id: 3,
+      description: 'Newer feedback',
+      feedbackType: 'OTHER',
+      createdAt: '2026-12-01T10:00:00Z',
+    };
+
+    const storeWithFeedback = createMockStore([older, newer]);
+    TestBed.resetTestingModule();
+    createTestingModule(storeWithFeedback);
+    const newFixture = TestBed.createComponent(FeedbackWidgetComponent);
+    newFixture.componentRef.setInput('entityType', 'CARD');
+    newFixture.componentRef.setInput('entityId', 'card-1');
+    newFixture.detectChanges();
+
+    const last = newFixture.componentInstance.lastFeedback();
+    expect(last).not.toBeNull();
+    expect(last!.description).toBe('Newer feedback');
+    expect(last!.feedbackType).toBe('OTHER');
+  });
+
+  it('should pre-fill the draft from the last feedback before the menu is opened', () => {
+    const storeWithFeedback = createMockStore([MOCK_FEEDBACK]);
+    TestBed.resetTestingModule();
+    createTestingModule(storeWithFeedback);
+    const newFixture = TestBed.createComponent(FeedbackWidgetComponent);
+    newFixture.componentRef.setInput('entityType', 'CARD');
+    newFixture.componentRef.setInput('entityId', 'card-1');
+    newFixture.detectChanges();
+
+    // The effect pre-fills the draft as soon as the feedback data is known, so
+    // the "refine" menu does not open in "add new" mode.
+    const draft = newFixture.componentInstance.draft();
+    expect(draft.type).toBe('WRONG_TEXT');
+    expect(draft.severity).toBe('HIGH');
+    expect(draft.description).toBe('Old feedback');
+  });
+
   // ── openMenu ──
 
   it('should set menuOpened to true', () => {
@@ -236,8 +283,7 @@ describe('FeedbackWidgetComponent', () => {
   });
 
   it('should close the menu overlay when the cancel button is clicked', () => {
-    const trigger: HTMLElement =
-      fixture.nativeElement.querySelector('.feedback-widget__trigger');
+    const trigger: HTMLElement = fixture.nativeElement.querySelector('.feedback-widget__trigger');
     trigger.click();
     fixture.detectChanges();
     expect(document.querySelector('.mat-mdc-menu-panel')).toBeTruthy();
