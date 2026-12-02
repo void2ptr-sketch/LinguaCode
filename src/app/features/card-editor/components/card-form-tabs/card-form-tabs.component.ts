@@ -10,7 +10,14 @@ import { MatTabsModule } from '@angular/material/tabs';
  * diverge.
  */
 export type TabId =
-  'content' | 'answers' | 'idea' | 'appearance' | 'placement' | 'publishing' | 'export';
+  | 'content'
+  | 'answers'
+  | 'idea'
+  | 'appearance'
+  | 'placement'
+  | 'publishing'
+  | 'export'
+  | 'feedback';
 
 /** Tab definition for the card form navigation. */
 export type TabDefinition = {

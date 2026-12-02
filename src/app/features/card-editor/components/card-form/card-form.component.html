@@ -53,6 +53,9 @@
         @case ('export') {
           <app-card-form-export-tab />
         }
+        @case ('feedback') {
+          <app-feedback-list [entityType]="'CARD'" [entityId]="entityId()" />
+        }
       }
     </div>
   </div>

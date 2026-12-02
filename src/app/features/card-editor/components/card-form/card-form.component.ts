@@ -45,6 +45,7 @@ import { CardFormPlacementTabComponent } from '../card-form-placement-tab/card-f
 import { CardFormPublishingTabComponent } from '../card-form-publishing-tab/card-form-publishing-tab.component';
 import { CardFormExportTabComponent } from '../card-form-export-tab/card-form-export-tab.component';
 import { MarkdownFieldComponent } from '../../../../shared/utils/markdown-field';
+import { FeedbackListComponent } from '../../../../entities/feedback/components/feedback-list.component';
 
 /** Chooses the Russian plural form for «ошибка» based on the issue count. */
 const errorWord = (count: number): string => {
@@ -95,6 +96,7 @@ const errorWord = (count: number): string => {
     CardFormExportTabComponent,
     MarkdownFieldComponent,
     CardPreviewComponent,
+    FeedbackListComponent,
   ],
   templateUrl: './card-form.component.html',
   styleUrl: './card-form.component.scss',
@@ -123,6 +125,15 @@ export class CardFormComponent {
 
   /** Optional numeric language-pair ID supplied by the dialog context. */
   readonly languagePairId = input<string | undefined>(undefined);
+
+  /**
+   * Identifier of the card being edited.
+   *
+   * @remarks
+   * Empty for new cards. When present, the «Feedback» tab is shown and lists
+   * feedback submitted for this card (`entityType: 'CARD'`).
+   */
+  readonly entityId = input<string | null>(null);
 
   /**
    * Editor UX mode controlling tab visibility.
@@ -226,6 +237,7 @@ export class CardFormComponent {
       this.createTab('placement', 'Размещение', true, 0),
       this.createTab('publishing', 'Публикация', advanced, 0),
       this.createTab('export', 'Экспорт', advanced, 0),
+      this.createTab('feedback', 'Feedback', Boolean(this.entityId()), 0),
     ];
   });
 

@@ -38,6 +38,7 @@
     -->
     <app-card-form
       [draft]="draft()"
+      [entityId]="store.editingCardId()"
       [previewId]="store.editingCardId() ?? 'preview-card'"
       [knownLanguage]="indexMeta().knownLanguage"
       [learningLanguage]="indexMeta().learningLanguage"

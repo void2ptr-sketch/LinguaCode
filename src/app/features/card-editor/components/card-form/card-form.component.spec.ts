@@ -483,7 +483,7 @@ describe('CardFormComponent', () => {
   });
 
   describe('tabs', () => {
-    it('should expose the seven semantic tabs in order', () => {
+    it('should expose the eight semantic tabs in order', () => {
       fixture.componentRef.setInput('draft', createDraft('select'));
       expect(component.tabs().map((tab) => tab.label)).toEqual([
         'Содержание',
@@ -493,6 +493,7 @@ describe('CardFormComponent', () => {
         'Размещение',
         'Публикация',
         'Экспорт',
+        'Feedback',
       ]);
       expect(component.tabs().map((tab) => tab.id)).toEqual([
         'content',
@@ -502,6 +503,7 @@ describe('CardFormComponent', () => {
         'placement',
         'publishing',
         'export',
+        'feedback',
       ]);
     });
 
@@ -586,6 +588,17 @@ describe('CardFormComponent', () => {
       expect(component.tabs().find((tab) => tab.id === 'appearance')?.badge).toBeUndefined();
       expect(component.tabs().find((tab) => tab.id === 'placement')?.badge).toBeUndefined();
       expect(component.tabs().find((tab) => tab.id === 'publishing')?.badge).toBeUndefined();
+    });
+
+    it('should hide the feedback tab when no entity id is provided', () => {
+      fixture.componentRef.setInput('draft', createDraft('select'));
+      expect(component.tabs().find((tab) => tab.id === 'feedback')?.visible).toBe(false);
+    });
+
+    it('should show the feedback tab when editing an existing card', () => {
+      fixture.componentRef.setInput('draft', createDraft('select'));
+      fixture.componentRef.setInput('entityId', '42');
+      expect(component.tabs().find((tab) => tab.id === 'feedback')?.visible).toBe(true);
     });
   });
 

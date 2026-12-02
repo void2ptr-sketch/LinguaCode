@@ -1244,6 +1244,11 @@ Definition of Done:
 - [✓] `lesson-form.component.spec.ts` — обновлён счётчик табов (5 → 6)
 - [✓] `program-form.component.html` — добавлена вкладка Feedback с `entityType: 'PROGRAM'`
 - [✓] `program-form.component.ts` — добавлен `FeedbackListComponent` в `imports`
+- [✓] `card-form.component.html` — добавлена вкладка Feedback с `entityType: 'CARD'`
+- [✓] `card-form.component.ts` — добавлен `FeedbackListComponent` в `imports`, input `entityId`
+- [✓] `card-form-tabs.component.ts` — добавлен `TabId` `'feedback'`
+- [✓] `card-editor-dialog.component.html` — передаёт `[entityId]="store.editingCardId()"`
+- [✓] `card-form.component.spec.ts` — тесты видимости вкладки Feedback
 
 **P5 — AI-промпт**
 
