@@ -1202,21 +1202,25 @@ Definition of Done:
 - [ ] Discard confirmation (если форма dirty — показать discard-dialog)
 - [✓] `entities/feedback/components/feedback-widget.component.spec.ts` — unit-тесты (35 tests)
 
-**P2 — Страница `/help/feedback`**
+**P2 — Страница `/help/feedback` (форма + история своих фидбэков)**
 
-- [✓] `pages/help-feedback-page/help-feedback-page.component.ts/.html/.scss` — страница общего фидбэка по приложению
+- [✓] `pages/help-feedback-page/help-feedback-page.component.ts/.html/.scss` — форма общего фидбэка по приложению
 - [✓] Роут: `/help/feedback` (lazy `loadComponent`)
 - [✓] Форма: тип, описание, экран (без entityType/entityId)
-- [✓] `pages/help-feedback-page/help-feedback-page.smoke.spec.ts` — smoke-тест
+- [✓] `entities/feedback/components/my-feedback-history/` — статус-бар + список моих фидбэков
+- [✓] `entities/feedback/components/feedback-card/` — презентационная карточка фидбэка
+- [✓] `entities/feedback/lib/feedback-status.ts` — общие статусы, сортировка и `relativeTime`
+- [✓] `pages/help-feedback-page/help-feedback-page.smoke.spec.ts` — smoke-тест (форма + история)
+- [✓] Unit-тесты: `feedback-card.component.spec.ts`, `my-feedback-history.component.spec.ts`
 
-**P3 — История своих фидбэков (`/home/feedback`)**
+**P3 — История своих фидбэков (консолидирована в `/help/feedback`)**
 
-- [✓] `pages/home-feedback-page/home-feedback-page.component.ts/.html/.scss` — вкладка «Обратная связь» на `/home`
 - [✓] Список фидбэков: сущность, тип, текст, статус, дата, ответ автора
-- [✓] Статус-бар: счётчики по статусам (NEW, UNDER_REVIEW, RESOLVED)
+- [✓] Статус-бар: счётчики по статусам NEW, UNDER_REVIEW, RESOLVED, REJECTED (включая нулевые)
 - [✓] Ссылки на сущности через `buildRoute` / `getEntityLabel`
-- [✓] `pages/home-feedback-page/home-feedback-page.smoke.spec.ts` — smoke-тест
-- [✓] Добавлена вкладка «Обратная связь» в `home-page.component.ts`
+- [✓] Роут `/home/feedback` → `redirectTo: '/help/feedback'`
+- [✓] `pages/home-feedback-page/` удалён; вкладка «Обратная связь» в `home-page.component.ts` не добавляется
+- [✓] `app/app.routes.spec.ts` — проверка редиректа `/home/feedback`
 
 **P4 — Панель отзывов (author + admin)**
 

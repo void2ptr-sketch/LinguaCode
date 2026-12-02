@@ -34,6 +34,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { FormsModule } from '@angular/forms';
 
 import { FeedbackStore } from '../../entities/feedback/models/feedback.store';
+import { MyFeedbackHistoryComponent } from '../../entities/feedback/components/my-feedback-history/my-feedback-history.component';
 import type { FeedbackType, FeedbackSeverity } from '../../entities/feedback/models/feedback.types';
 
 /** Maximum length for the description field. */
@@ -105,13 +106,14 @@ type FeedbackDraft = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-help-feedback-page',
   imports: [
+    FormsModule,
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatSelectModule,
-    FormsModule,
+    MyFeedbackHistoryComponent,
   ],
   templateUrl: './help-feedback-page.component.html',
   styleUrl: './help-feedback-page.component.scss',

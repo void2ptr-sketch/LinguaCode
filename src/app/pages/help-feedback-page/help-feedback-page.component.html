@@ -1,4 +1,4 @@
-<!-- General app feedback page — plan §2.2 -->
+<!-- General app feedback page — form + user feedback history -->
 <div class="help-feedback-page">
   <mat-card class="help-feedback-page__card">
     <mat-card-header>
@@ -82,4 +82,10 @@
       </button>
     </mat-card-actions>
   </mat-card>
+
+  <!-- User feedback history -->
+  <section class="help-feedback-page__history" aria-labelledby="my-feedback-title">
+    <h2 id="my-feedback-title" class="help-feedback-page__history-title">Мои обращения</h2>
+    <app-my-feedback-history />
+  </section>
 </div>

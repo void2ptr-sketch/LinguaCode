@@ -1,0 +1,57 @@
+<!-- Status bar -->
+<div class="my-feedback-history__stats">
+  <span class="my-feedback-history__stat">
+    Всего: <strong>{{ totalCount() }}</strong>
+  </span>
+  @for (row of statusRows(); track row.status) {
+    <span class="my-feedback-history__stat">
+      <mat-icon
+        class="my-feedback-history__stat-icon"
+        [style.color]="statusColor(row.color)"
+        [fontIcon]="row.icon"
+      ></mat-icon>
+      {{ row.label }}: <strong>{{ row.count }}</strong>
+    </span>
+  }
+</div>
+
+<!-- Loading state -->
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" class="my-feedback-history__loading" />
+  <p class="my-feedback-history__empty">Загрузка отзывов…</p>
+}
+
+<!-- Error state -->
+@if (!loading() && error()) {
+  <p class="my-feedback-history__error">{{ error() }}</p>
+}
+
+<!-- Empty state -->
+@if (!loading() && !error() && feedbacks().length === 0) {
+  <mat-card class="my-feedback-history__empty-card">
+    <mat-card-content>
+      <mat-icon class="my-feedback-history__empty-icon">feedback</mat-icon>
+      <p class="my-feedback-history__empty-text">Вы ещё не отправляли отзывы</p>
+      @if (emptyHint(); as hint) {
+        <p class="my-feedback-history__empty-hint">{{ hint }}</p>
+      }
+      @if (emptyActionRoute(); as route) {
+        @if (emptyActionLabel(); as label) {
+          <a mat-flat-button [routerLink]="route">
+            <mat-icon>send</mat-icon>
+            {{ label }}
+          </a>
+        }
+      }
+    </mat-card-content>
+  </mat-card>
+}
+
+<!-- Feedback list -->
+@if (!loading() && feedbacks().length > 0) {
+  <div class="my-feedback-history__list">
+    @for (fb of feedbacks(); track fb.id) {
+      <app-feedback-card [feedback]="fb" />
+    }
+  </div>
+}

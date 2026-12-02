@@ -1,4 +1,4 @@
-<!-- Generic feedback list (plan §2.3, §3.1) -->
+<!-- Generic feedback list (author/admin selection) -->
 <div class="feedback-list">
   <!-- Loading state -->
   @if (loading()) {
@@ -20,79 +20,7 @@
   @if (!loading() && feedbacks().length > 0) {
     <div class="feedback-list__items">
       @for (fb of feedbacks(); track fb.id) {
-        <mat-card class="feedback-list__card">
-          <mat-card-header class="feedback-list__card-header">
-            <mat-card-title class="feedback-list__card-title">
-              <mat-icon
-                class="feedback-list__status-icon"
-                [style.color]="
-                  statusBadgeColor(fb.status) === 'warn'
-                    ? 'var(--mat-sys-error)'
-                    : 'var(--mat-sys-primary)'
-                "
-                fontIcon="{{ statusBadgeIcon(fb.status) }}"
-              ></mat-icon>
-              {{ statusBadgeLabel(fb.status) }}
-            </mat-card-title>
-            <mat-card-subtitle class="feedback-list__card-meta">
-              <!-- Entity link -->
-              @if (fb.entityType !== 'APP' && fb.entityId) {
-                <a
-                  [routerLink]="buildEntityRoute(fb.entityType, fb.entityId)"
-                  class="feedback-list__entity-link"
-                >
-                  {{ getEntityLabel(fb.entityType) }}
-                  @if (fb.entityName) {
-                    «{{ fb.entityName }}»
-                  }
-                  @if (fb.entityType === 'CARD') {
-                    #{{ fb.entityId }}
-                  }
-                </a>
-              } @else {
-                <span class="feedback-list__entity-none">— (общий отзыв)</span>
-              }
-            </mat-card-subtitle>
-          </mat-card-header>
-
-          <mat-card-content class="feedback-list__card-content">
-            <!-- Type and severity badges -->
-            <div class="feedback-list__badges">
-              <span class="feedback-list__badge feedback-list__badge--type">
-                {{ fb.feedbackType }}
-              </span>
-              <span
-                class="feedback-list__badge feedback-list__badge--severity"
-                [class.feedback-list__badge--critical]="fb.severity === 'CRITICAL'"
-                [class.feedback-list__badge--high]="fb.severity === 'HIGH'"
-              >
-                {{ fb.severity }}
-              </span>
-            </div>
-
-            <!-- Description -->
-            @if (fb.description) {
-              <p class="feedback-list__description">{{ fb.description }}</p>
-            }
-
-            <!-- Author reply -->
-            @if (fb.authorReply) {
-              <div class="feedback-list__reply">
-                <mat-icon fontIcon="reply">reply</mat-icon>
-                <span>{{ fb.authorReply }}</span>
-              </div>
-            }
-          </mat-card-content>
-
-          <mat-card-actions class="feedback-list__card-actions">
-            <span class="feedback-list__date">
-              Отправлен: {{ relativeTime(fb.createdAt) }}
-              @if (fb.resolvedAt) {
-                · Решён: {{ relativeTime(fb.resolvedAt) }}
-              }
-            </span>
-          </mat-card-actions>
-        </mat-card>
+        <app-feedback-card [feedback]="fb" />
       }
     </div>
   }

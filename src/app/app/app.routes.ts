@@ -68,10 +68,8 @@ export const routes: Routes = [
           },
           {
             path: 'feedback',
-            loadComponent: () =>
-              import('../pages/home-feedback-page/home-feedback-page.component').then(
-                (m) => m.HomeFeedbackPageComponent,
-              ),
+            redirectTo: '/help/feedback',
+            pathMatch: 'full',
           },
           { path: '**', redirectTo: '', pathMatch: 'full' },
         ],

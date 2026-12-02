@@ -1,6 +1,7 @@
 .help-feedback-page {
   display: grid;
   justify-items: center;
+  gap: 1.5rem;
   padding: 1.5rem;
 
   &__card {
@@ -19,5 +20,18 @@
 
   &__actions {
     margin-top: 0.5rem;
+  }
+
+  &__history {
+    display: grid;
+    gap: 1rem;
+    width: 100%;
+    max-width: 48rem;
+  }
+
+  &__history-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 0;
   }
 }

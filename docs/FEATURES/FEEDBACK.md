@@ -1,0 +1,66 @@
+# Обратная связь (Feedback)
+
+## Назначение
+
+Пользователь отправляет отзывы о контенте и приложении и видит историю своих
+обращений со статусами и ответами автора. Авторы и администраторы видят общий
+список отзывов в панели `/tools/feedback` и `/admin/feedback`.
+
+## Маршруты
+
+| Маршрут           | Компонент                   | Назначение                              |
+| ----------------- | --------------------------- | --------------------------------------- |
+| `/help/feedback`  | `pages/help-feedback-page/` | Форма отправки + история своих фидбэков |
+| `/home/feedback`  | —                           | `redirectTo: '/help/feedback'`          |
+| `/tools/feedback` | `widgets/feedback-panel/`   | Панель автора (`authorGuard`)           |
+| `/admin/feedback` | `widgets/feedback-panel/`   | Панель администратора (`adminGuard`)    |
+
+## Слои
+
+```text
+entities/feedback/
+├── api/
+│   ├── feedback.port.ts               # контракт API
+│   ├── feedback.service.ts            # обёртка над Orval-клиентом
+│   └── mock/feedback.mock.interceptor.ts
+├── models/
+│   ├── feedback.types.ts              # Orval-типы + алиасы
+│   └── feedback.store.ts              # signal-store: справочники, myFeedbacks, allFeedbacks
+├── lib/
+│   ├── entity-route.mapper.ts         # buildRoute / getEntityLabel
+│   └── feedback-status.ts             # статусы, сортировка, relativeTime
+└── components/
+    ├── feedback-card/                 # презентационная карточка одного фидбэка
+    ├── my-feedback-history/           # статус-бар + список моих фидбэков
+    ├── feedback-list.component.ts     # общий список (author/admin)
+    └── feedback-widget.component.ts   # inline-виджет отправки
+```
+
+## Данные
+
+- `FeedbackStore.loadReferences()` — справочники типов, статусов и серьёзности.
+- `FeedbackStore.loadMyFeedbacks(page, size)` — `GET /feedback/my`, кэш последних 50 записей.
+- `FeedbackStore.loadAllFeedbacks(...)` — серверная выборка для автора/администратора.
+- `FeedbackStore.createFeedback(request)` — создание и обновление кэша.
+- `FeedbackStore.updateStatus(id, status, authorReply)` — смена статуса и ответ автора.
+
+## История на `/help/feedback`
+
+`MyFeedbackHistoryComponent`:
+
+- читает `store.myFeedbacks()`, сортирует через `sortFeedbacks` (NEW → UNDER_REVIEW → RESOLVED → REJECTED, внутри — по severity);
+- показывает статус-бар: «Всего» и счётчики по каждому статусу, включая нулевые (`showZeroCounts`, по умолчанию `true`);
+- состояния: загрузка, ошибка (`store.error()`), пустое состояние, список карточек;
+- после успешной отправки формы список обновляется автоматически, потому что `createFeedback` перезагружает `myFeedbacks`.
+
+`FeedbackCardComponent` отвечает только за отображение одной записи: статус,
+ссылка на сущность через `buildRoute`/`getEntityLabel`, тип, серьёзность, текст,
+ответ автора, даты создания и решения. Компонент не зависит от store.
+
+## Тесты
+
+- `feedback-card.component.spec.ts` — рендер полей, ссылка на сущность, общий отзыв, дата решения.
+- `my-feedback-history.component.spec.ts` — загрузка, счётчики (включая нулевые), сортировка, пустое и ошибочное состояния.
+- `help-feedback-page.smoke.spec.ts` — форма и блок «Мои обращения».
+- `app.routes.spec.ts` — редирект `/home/feedback` → `/help/feedback`.
+- `feedback-panel.smoke.spec.ts` — панели автора и администратора.

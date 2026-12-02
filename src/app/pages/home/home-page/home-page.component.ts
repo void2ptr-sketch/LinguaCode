@@ -26,6 +26,5 @@ export class HomePageComponent {
   readonly tabs: readonly HomeTab[] = [
     { label: 'Обучение', path: '/home', exact: true },
     { label: 'Прогресс', path: '/home/progress' },
-    { label: 'Обратная связь', path: '/home/feedback' },
   ];
 }

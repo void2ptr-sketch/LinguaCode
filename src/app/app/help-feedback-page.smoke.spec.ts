@@ -104,7 +104,7 @@ describe('HelpFeedbackPage smoke', () => {
     await settle(fixture);
     fixture.detectChanges();
 
-    // ── Assertions ──
+    // ── Assertions: submission form ──
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Обратная связь');
     expect(text).toContain('Расскажите о проблеме или предложите улучшение');
@@ -112,6 +112,13 @@ describe('HelpFeedbackPage smoke', () => {
     expect(text).toContain('Серьёзность');
     expect(text).toContain('Экран');
     expect(text).toContain('Описание');
+
+    // ── Assertions: user feedback history ──
+    expect(text).toContain('Мои обращения');
+    expect(text).toContain('Всего:');
+    expect(text).toContain('Новый');
+    expect(text).toContain('На рассмотрении');
+    expect(text).toContain('Разрешён');
 
     fixture.destroy();
   }, 10_000);

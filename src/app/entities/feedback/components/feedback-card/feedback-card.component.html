@@ -1,0 +1,62 @@
+<mat-card class="feedback-card">
+  <mat-card-header class="feedback-card__header">
+    <mat-card-title class="feedback-card__title">
+      <mat-icon
+        class="feedback-card__status-icon"
+        [style.color]="statusColor()"
+        [fontIcon]="status().icon"
+      ></mat-icon>
+      {{ status().label }}
+    </mat-card-title>
+    <mat-card-subtitle class="feedback-card__meta">
+      @if (!isAppLevel()) {
+        <a [routerLink]="entityRoute()" class="feedback-card__entity-link">
+          {{ entityLabel() }}
+          @if (feedback().entityName) {
+            «{{ feedback().entityName }}»
+          }
+          @if (feedback().entityType === 'CARD') {
+            #{{ feedback().entityId }}
+          }
+        </a>
+      } @else {
+        <span class="feedback-card__entity-none">— (общий отзыв)</span>
+      }
+    </mat-card-subtitle>
+  </mat-card-header>
+
+  <mat-card-content class="feedback-card__content">
+    <div class="feedback-card__badges">
+      <span class="feedback-card__badge feedback-card__badge--type">
+        {{ feedback().feedbackType }}
+      </span>
+      <span
+        class="feedback-card__badge feedback-card__badge--severity"
+        [class.feedback-card__badge--critical]="feedback().severity === 'CRITICAL'"
+        [class.feedback-card__badge--high]="feedback().severity === 'HIGH'"
+      >
+        {{ feedback().severity }}
+      </span>
+    </div>
+
+    @if (feedback().description) {
+      <p class="feedback-card__description">{{ feedback().description }}</p>
+    }
+
+    @if (feedback().authorReply) {
+      <div class="feedback-card__reply">
+        <mat-icon fontIcon="reply">reply</mat-icon>
+        <span>{{ feedback().authorReply }}</span>
+      </div>
+    }
+  </mat-card-content>
+
+  <mat-card-actions class="feedback-card__actions">
+    <span class="feedback-card__date">
+      Отправлен: {{ createdAtText() }}
+      @if (resolvedAtText(); as resolvedAt) {
+        · Решён: {{ resolvedAt }}
+      }
+    </span>
+  </mat-card-actions>
+</mat-card>
