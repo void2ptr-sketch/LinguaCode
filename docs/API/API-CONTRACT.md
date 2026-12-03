@@ -750,7 +750,8 @@ type ContentImportResponse = {
 `feedbackType`, `severity`, `description`, `suggestedFix`).
 
 Пейлоад редактирования: `FeedbackUpdateRequest` (`feedbackType`, `severity`,
-`description`, `suggestedFix`, `version`).
+`description`, `suggestedFix`, `version`). Поле `version` обязательно: сервер
+сверяет его с текущей версией записи (оптимистическая блокировка).
 
 Пейлоад смены статуса: `FeedbackStatusUpdateRequest` (`status`, `authorReply` —
 обязателен при `REJECTED`, `version`).
@@ -758,8 +759,10 @@ type ContentImportResponse = {
 Пейлоад уточнения: `FeedbackCommentCreateRequest` (`body`, до 1000 символов).
 
 Конфликты (`409`) возвращают машиночитаемый код (`ACTIVE_FEEDBACK_EXISTS`,
-`FEEDBACK_NOT_EDITABLE`, `INVALID_STATUS_TRANSITION`) и, для активного
-обращения, `existingFeedbackId`.
+`FEEDBACK_NOT_EDITABLE`, `FEEDBACK_CLOSED`, `STALE_VERSION`,
+`INVALID_STATUS_TRANSITION`), а также `existingFeedbackId` (для активного
+обращения) и/или `currentVersion` (актуальная версия записи при конфликте
+версий).
 
 Справочники обратной связи:
 

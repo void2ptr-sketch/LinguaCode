@@ -50,10 +50,14 @@ entities/feedback/
 - `FeedbackStore.loadAllFeedbacks(...)` — серверная выборка для автора/администратора.
 - `FeedbackStore.getActiveFeedback(...)` — `GET /feedback/active`: активное обращение
   пользователя по сущности (`NEW` / `UNDER_REVIEW`).
+- `FeedbackStore.getById(id)` — `GET /feedback/{id}`: актуализация версии перед
+  сохранением и восстановление после конфликта.
 - `FeedbackStore.createFeedback(request)` — создание; на `409` бросает
-  `FeedbackConflictError` с `existingFeedbackId`.
+  `FeedbackConflictError` с `existingFeedbackId` и `code`.
 - `FeedbackStore.updateFeedback(id, request)` — `PUT /feedback/{id}`, редактирование
   содержимого в статусе `NEW` (с `version` для оптимистической блокировки).
+  На `409` бросает `FeedbackConflictError` с машиночитаемым `code`
+  (`STALE_VERSION`, `FEEDBACK_NOT_EDITABLE`, …); прочие ошибки пробрасываются.
 - `FeedbackStore.addComment(feedbackId, body)` / `loadComments(feedbackId)` —
   уточнения в `UNDER_REVIEW`.
 - `FeedbackStore.updateStatus(id, status, authorReply, version)` — смена статуса и
@@ -108,8 +112,21 @@ entities/feedback/
 | `edit`    | активное в `NEW`          | предзаполнение, `PUT /feedback/{id}` с `version`       |
 | `clarify` | активное в `UNDER_REVIEW` | поля только для чтения, `POST /feedback/{id}/comments` |
 
-При `409` (`ACTIVE_FEEDBACK_EXISTS`) виджет переключается на существующее
-обращение и показывает пояснение.
+Обработка конфликтов и ошибок сохранения:
+
+- при открытии меню версия активного обращения актуализируется
+  (`GET /feedback/active`), чтобы не отправлять заведомо устаревшую `version`;
+- `STALE_VERSION` — введённый текст сохраняется, виджет запрашивает свежую
+  версию (`GET /feedback/{id}`) и повторяет `PUT` один раз; при повторном
+  конфликте показывает сообщение и кнопку «Повторить»;
+- `FEEDBACK_NOT_EDITABLE` — обращение перезагружается, виджет переходит в режим
+  уточнения, текст из описания переносится в поле уточнения;
+- `FEEDBACK_CLOSED` — форма возвращается в режим создания нового обращения,
+  текст пользователя сохраняется;
+- `ACTIVE_FEEDBACK_EXISTS` — виджет переключается на существующее обращение;
+- прочие ошибки (сеть, `5xx`) не закрывают меню и не теряют черновик.
+
+Успешное сохранение закрывает меню и показывает snackbar-подтверждение.
 
 ## Разбор в панели
 

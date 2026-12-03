@@ -40,8 +40,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatMenu, MatMenuTrigger } from '@angular/material/menu';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { FormsModule } from '@angular/forms';
 
+import { getApiErrorMessage } from '../../../shared/api/api-error.utils';
+import { FEEDBACK_ERROR_MESSAGES, readFeedbackErrorCode } from '../models/feedback.errors';
 import { FeedbackStore } from '../models/feedback.store';
 import {
   FeedbackConflictError,
@@ -123,6 +126,7 @@ const EMPTY_DRAFT: FeedbackDraft = {
 })
 export class FeedbackWidgetComponent {
   private readonly store = inject(FeedbackStore);
+  private readonly snackBar = inject(MatSnackBar);
 
   /** Guards against stale active-lookup responses when the card changes. */
   #loadToken = 0;
@@ -258,6 +262,9 @@ export class FeedbackWidgetComponent {
     this.applyDraft(active);
     this.conflictMessage.set(null);
     this.menuOpened.set(true);
+    // Reconcile the optimistic snapshot with the server so the next `PUT`
+    // carries a fresh `version` (a stale one causes `409 STALE_VERSION`).
+    void this.refreshActive();
   }
 
   /** Closes the menu without submitting. */
@@ -282,29 +289,21 @@ export class FeedbackWidgetComponent {
       return;
     }
 
+    const type = draft.type;
     this.submitting.set(true);
     this.conflictMessage.set(null);
 
     try {
       if (active) {
-        const updated = await this.store.updateFeedback(active.id, {
-          feedbackType: draft.type,
-          severity: draft.severity ?? undefined,
-          description: draft.description || undefined,
-          version: active.version,
-        });
-        if (updated) {
-          this.activeFeedback.set(updated);
-          this.applyDraft(updated);
-          this.closeMenu();
-        }
+        const updated = await this.saveUpdate(active, draft, type);
+        this.finishUpdate(updated);
         return;
       }
 
       const created = await this.store.createFeedback({
         entityType: this.entityType(),
         entityId: this.entityId(),
-        feedbackType: draft.type,
+        feedbackType: type,
         severity: draft.severity ?? undefined,
         description: draft.description || undefined,
         suggestedFix: undefined,
@@ -314,12 +313,21 @@ export class FeedbackWidgetComponent {
         this.activeFeedback.set(created);
         this.applyDraft(created);
         this.closeMenu();
+        this.notifySuccess('Отзыв отправлен');
       }
     } catch (error) {
-      await this.handleConflict(error);
+      await this.handleSubmitError(error, draft);
     } finally {
       this.submitting.set(false);
     }
+  }
+
+  /** Repeats the last failed submission without losing the draft. */
+  async retrySubmit(): Promise<void> {
+    if (this.submitting()) {
+      return;
+    }
+    await this.submitFeedback();
   }
 
   /** Adds a clarification comment to an `UNDER_REVIEW` feedback. */
@@ -344,6 +352,108 @@ export class FeedbackWidgetComponent {
     }
   }
 
+  /**
+   * Persists an update, transparently retrying once when the `version` is stale.
+   *
+   * @remarks
+   * The user's draft is never overwritten by the freshly fetched feedback: only
+   * the optimistic-locking metadata (`version`, `status`) is refreshed, then the
+   * same payload is retried. A second `STALE_VERSION` is surfaced to the user.
+   */
+  private async saveUpdate(
+    active: Feedback,
+    draft: FeedbackDraft,
+    type: FeedbackType,
+    allowRetry = true,
+  ): Promise<Feedback> {
+    const version = await this.resolveVersion(active);
+
+    try {
+      return await this.store.updateFeedback(active.id, {
+        feedbackType: type,
+        severity: draft.severity ?? undefined,
+        description: draft.description || undefined,
+        version,
+      });
+    } catch (error) {
+      const code =
+        error instanceof FeedbackConflictError ? error.code : readFeedbackErrorCode(error);
+
+      if (allowRetry && code === 'STALE_VERSION') {
+        const fresh = await this.store.getById(active.id);
+        if (fresh) {
+          this.syncMeta(fresh);
+          return this.saveUpdate(fresh, draft, type, false);
+        }
+      }
+
+      throw error;
+    }
+  }
+
+  /** Returns a usable `version`, fetching it when the snapshot has none. */
+  private async resolveVersion(active: Feedback): Promise<number | undefined> {
+    if (typeof active.version === 'number') {
+      return active.version;
+    }
+    const fresh = await this.store.getById(active.id);
+    if (fresh) {
+      this.syncMeta(fresh);
+      return fresh.version;
+    }
+    return undefined;
+  }
+
+  /** Applies a successful update to the widget state and closes the menu. */
+  private finishUpdate(updated: Feedback): void {
+    this.activeFeedback.set(updated);
+    this.applyDraft(updated);
+    this.closeMenu();
+    this.notifySuccess('Изменения сохранены');
+  }
+
+  /** Turns a failed submission into a visible message and a recoverable state. */
+  private async handleSubmitError(error: unknown, draft: FeedbackDraft): Promise<void> {
+    const code = error instanceof FeedbackConflictError ? error.code : readFeedbackErrorCode(error);
+    const active = this.activeFeedback();
+
+    if (code === 'ACTIVE_FEEDBACK_EXISTS') {
+      await this.handleConflict(error);
+      return;
+    }
+
+    if ((code === 'FEEDBACK_NOT_EDITABLE' || code === 'FEEDBACK_CLOSED') && active) {
+      const fresh = await this.store.getById(active.id);
+      if (fresh && fresh.status !== 'NEW') {
+        if (fresh.status === 'UNDER_REVIEW') {
+          this.syncMeta(fresh);
+          const text = draft.description.trim();
+          if (text && !this.commentDraft().trim()) {
+            this.commentDraft.set(text);
+          }
+        } else {
+          // Closed feedback: keep the user's text and offer a new submission.
+          this.activeFeedback.set(null);
+          this.draft.set({ ...draft });
+          this.commentDraft.set('');
+        }
+        this.conflictMessage.set(FEEDBACK_ERROR_MESSAGES[code]);
+        return;
+      }
+    }
+
+    if (code === 'STALE_VERSION') {
+      this.conflictMessage.set(FEEDBACK_ERROR_MESSAGES.STALE_VERSION);
+      return;
+    }
+
+    this.conflictMessage.set(
+      error instanceof FeedbackConflictError
+        ? error.message
+        : getApiErrorMessage(error, 'Не удалось сохранить изменения. Попробуйте ещё раз'),
+    );
+  }
+
   /** Switches to the existing feedback after a `409 Conflict`. */
   private async handleConflict(error: unknown): Promise<void> {
     if (!(error instanceof FeedbackConflictError)) {
@@ -352,10 +462,14 @@ export class FeedbackWidgetComponent {
 
     this.conflictMessage.set(error.message);
 
-    const active = await this.store.getActiveFeedback({
-      entityType: this.entityType(),
-      entityId: this.entityId(),
-    });
+    const active =
+      (await this.store.getActiveFeedback({
+        entityType: this.entityType(),
+        entityId: this.entityId(),
+      })) ??
+      (error.existingFeedbackId !== null
+        ? await this.store.getById(error.existingFeedbackId)
+        : null);
 
     if (active) {
       this.activeFeedback.set(active);
@@ -364,6 +478,40 @@ export class FeedbackWidgetComponent {
         void this.loadComments(active.id);
       }
     }
+  }
+
+  /** Refreshes the active feedback metadata without touching the user's draft. */
+  private async refreshActive(): Promise<void> {
+    const active = await this.store.getActiveFeedback({
+      entityType: this.entityType(),
+      entityId: this.entityId(),
+    });
+    if (!active) {
+      return;
+    }
+    const current = this.activeFeedback();
+    this.activeFeedback.set(active);
+    if (!current || current.id !== active.id) {
+      if (!this.isDirty()) {
+        this.applyDraft(active);
+      }
+    }
+    if (active.status === 'UNDER_REVIEW' && current?.status !== 'UNDER_REVIEW') {
+      void this.loadComments(active.id);
+    }
+  }
+
+  /** Updates the optimistic-locking metadata without overwriting the draft. */
+  private syncMeta(feedback: Feedback): void {
+    this.activeFeedback.set(feedback);
+    if (feedback.status === 'UNDER_REVIEW') {
+      void this.loadComments(feedback.id);
+    }
+  }
+
+  /** Shows a transient confirmation toast. */
+  private notifySuccess(message: string): void {
+    this.snackBar.open(message, 'Закрыть', { duration: 3000 });
   }
 
   /** Updates the draft type. */
@@ -411,11 +559,16 @@ export class FeedbackWidgetComponent {
       return;
     }
 
+    const previous = this.activeFeedback();
     this.activeFeedback.set(active);
     this.loadingActive.set(false);
 
     if (active) {
-      this.applyDraft(active);
+      // Do not clobber edits the user has already made for the same feedback
+      // while the active lookup was in flight.
+      if (!(this.isDirty() && previous?.id === active.id)) {
+        this.applyDraft(active);
+      }
       if (active.status === 'UNDER_REVIEW') {
         void this.loadComments(active.id);
       }

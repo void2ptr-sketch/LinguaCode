@@ -261,9 +261,29 @@ GET /api/v1/feedback/my?entityType=CARD&entityId=123&page=0&size=50
 {
   "error": "FEEDBACK_NOT_EDITABLE",
   "message": "Обращение можно редактировать только в статусе NEW",
-  "status": "UNDER_REVIEW"
+  "status": "UNDER_REVIEW",
+  "currentVersion": 3
 }
 ```
+
+Для устаревшей версии (`PUT /feedback/{id}` с неактуальным `version`):
+
+```json
+{
+  "error": "STALE_VERSION",
+  "message": "Feedback was modified by another request; reload and retry",
+  "currentVersion": 3
+}
+```
+
+Требования к версионированию:
+
+- `version` в `FeedbackUpdateRequest` и `FeedbackStatusUpdateRequest` обязателен.
+- Сервер сравнивает присланный `version` с текущим и возвращает `STALE_VERSION`
+  при несовпадении; `currentVersion` позволяет клиенту повторить запрос без
+  дополнительного `GET`.
+- Ответы `FeedbackResponse` (включая list/active) должны содержать `version`,
+  иначе клиент не может безопасно выполнить `PUT`.
 
 Для недопустимого перехода:
 

@@ -1,9 +1,9 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
-import { getApiErrorMessage, toHttpApiError } from '../../../shared/api/api-error.utils';
+import { getApiErrorMessage } from '../../../shared/api/api-error.utils';
 import { FeedbackApiService } from '../api/feedback.service';
+import { toFeedbackConflictError } from './feedback.errors';
 import {
-  FeedbackConflictError,
   type Feedback,
   type FeedbackActiveParams,
   type FeedbackComment,
@@ -165,9 +165,10 @@ export class FeedbackStore {
    * Creates a new feedback entry.
    *
    * @param request - The feedback creation request.
-   * @returns The created feedback, or `null` on failure.
+   * @returns The created feedback, or `null` on non-conflict failure.
    * @throws {FeedbackConflictError} When the user already has an active
-   * feedback for the target (`409`). The error carries `existingFeedbackId`.
+   * feedback for the target (`409`). The error carries `existingFeedbackId`
+   * and the machine-readable `code`.
    */
   async createFeedback(request: FeedbackCreateRequest): Promise<Feedback | null> {
     this.loadingState.set(true);
@@ -181,15 +182,29 @@ export class FeedbackStore {
 
       return created;
     } catch (error) {
-      if (isConflictError(error)) {
-        const message = getApiErrorMessage(error, 'Уже есть активное обращение по этой сущности');
-        this.errorState.set(message);
-        throw new FeedbackConflictError(message, readExistingFeedbackId(error));
+      const conflict = toFeedbackConflictError(error);
+      if (conflict) {
+        this.errorState.set(conflict.message);
+        throw conflict;
       }
       this.errorState.set('Не удалось отправить отзыв');
       return null;
     } finally {
       this.loadingState.set(false);
+    }
+  }
+
+  /**
+   * Loads a single feedback by ID.
+   *
+   * @param id - The feedback ID.
+   * @returns The feedback, or `null` on failure.
+   */
+  async getById(id: number): Promise<Feedback | null> {
+    try {
+      return await this.api.getById(id);
+    } catch {
+      return null;
     }
   }
 
@@ -214,9 +229,13 @@ export class FeedbackStore {
    *
    * @param id - The feedback ID.
    * @param request - Partial content update.
-   * @returns The updated feedback, or `null` on failure.
+   * @returns The updated feedback.
+   * @throws {FeedbackConflictError} On `409` (stale version, non-editable
+   * status, invalid transition). The error carries the machine-readable
+   * `code` so the UI can recover (retry with a fresh `version`, switch to the
+   * clarification mode, etc.).
    */
-  async updateFeedback(id: number, request: FeedbackUpdateRequest): Promise<Feedback | null> {
+  async updateFeedback(id: number, request: FeedbackUpdateRequest): Promise<Feedback> {
     this.loadingState.set(true);
     this.errorState.set(null);
 
@@ -225,8 +244,13 @@ export class FeedbackStore {
       await this.loadMyFeedbacks(0, MAX_RECENT_FEEDBACKS);
       return updated;
     } catch (error) {
+      const conflict = toFeedbackConflictError(error);
+      if (conflict) {
+        this.errorState.set(conflict.message);
+        throw conflict;
+      }
       this.errorState.set(getApiErrorMessage(error, 'Не удалось обновить отзыв'));
-      return null;
+      throw error;
     } finally {
       this.loadingState.set(false);
     }
@@ -346,16 +370,4 @@ export class FeedbackStore {
     this.allFeedbacksState.set([]);
     this.allFeedbacksTotal.set(0);
   }
-}
-
-/** Whether the error is an HTTP `409 Conflict`. */
-function isConflictError(error: unknown): boolean {
-  return toHttpApiError(error).status === 409;
-}
-
-/** Reads `existingFeedbackId` from a conflict error body, when present. */
-function readExistingFeedbackId(error: unknown): number | null {
-  const body = toHttpApiError(error).body as Record<string, unknown> | null;
-  const raw = body?.['existingFeedbackId'];
-  return typeof raw === 'number' ? raw : null;
 }

@@ -25,6 +25,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 
+import { getApiErrorMessage } from '../../../../shared/api/api-error.utils';
 import { FeedbackStore } from '../../models/feedback.store';
 import {
   FeedbackConflictError,
@@ -230,11 +231,15 @@ export class FeedbackFormDialogComponent {
       // so the user can retry without losing the draft.
       if (created !== null) {
         this.dialogRef.close({ submitted: true });
+      } else {
+        this.conflictMessage.set(this.store.error() ?? 'Не удалось отправить отзыв');
       }
     } catch (error) {
-      if (error instanceof FeedbackConflictError) {
-        this.conflictMessage.set(error.message);
-      }
+      this.conflictMessage.set(
+        error instanceof FeedbackConflictError
+          ? error.message
+          : getApiErrorMessage(error, 'Не удалось отправить отзыв'),
+      );
     } finally {
       this.submitting.set(false);
     }

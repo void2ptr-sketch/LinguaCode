@@ -135,20 +135,50 @@ export type FeedbackStatusUpdateRequest = OrvalFeedbackStatusUpdateRequest;
 // ── Errors ──
 
 /**
+ * Machine-readable conflict codes returned by the feedback API (`409`).
+ *
+ * @remarks
+ * The backend sends them in the `error` field of the JSON body. The UI maps
+ * them to its own behaviour and localized messages instead of showing the raw
+ * server text.
+ */
+export type FeedbackErrorCode =
+  | 'ACTIVE_FEEDBACK_EXISTS'
+  | 'FEEDBACK_NOT_EDITABLE'
+  | 'FEEDBACK_CLOSED'
+  | 'STALE_VERSION'
+  | 'INVALID_STATUS_TRANSITION';
+
+/**
  * Raised when the backend rejects a create/update because the user already has
- * an active feedback for the target, or the feedback is no longer editable.
+ * an active feedback for the target, the feedback is no longer editable, or
+ * its optimistic-locking `version` is stale.
  *
  * @remarks
  * Carries `existingFeedbackId` (when provided by the backend) so the UI can
- * switch to the "refine" mode of the existing feedback.
+ * switch to the "refine" mode of the existing feedback, plus `code` and
+ * `currentVersion` for machine-readable recovery.
  */
 export class FeedbackConflictError extends Error {
   readonly existingFeedbackId: number | null;
 
-  constructor(message: string, existingFeedbackId: number | null = null) {
+  /** Machine-readable conflict code, when provided by the backend. */
+  readonly code: FeedbackErrorCode | null;
+
+  /** Latest known version of the feedback (for `STALE_VERSION`). */
+  readonly currentVersion?: number;
+
+  constructor(
+    message: string,
+    existingFeedbackId: number | null = null,
+    code: FeedbackErrorCode | null = null,
+    currentVersion?: number,
+  ) {
     super(message);
     this.name = 'FeedbackConflictError';
     this.existingFeedbackId = existingFeedbackId;
+    this.code = code;
+    this.currentVersion = currentVersion;
   }
 }
 

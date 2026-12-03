@@ -282,6 +282,7 @@ export const feedbackApiMockInterceptor: HttpInterceptorFn = (req, next) => {
       severity?: Feedback['severity'];
       description?: string;
       suggestedFix?: string;
+      version?: number;
     };
     const feedback = MOCK_FEEDBACKS.find((fb) => fb.id === id);
 
@@ -299,6 +300,21 @@ export const feedbackApiMockInterceptor: HttpInterceptorFn = (req, next) => {
             error: 'FEEDBACK_NOT_EDITABLE',
             message: 'Обращение можно редактировать только в статусе NEW',
             status: feedback.status,
+            currentVersion: feedback.version,
+          },
+          req.url,
+        ),
+      );
+    }
+    // Optimistic locking: mimic the backend's `STALE_VERSION` conflict.
+    if (body.version !== undefined && body.version !== feedback.version) {
+      return throwError(() =>
+        apiError(
+          409,
+          {
+            error: 'STALE_VERSION',
+            message: 'Feedback was modified by another request; reload and retry',
+            currentVersion: feedback.version,
           },
           req.url,
         ),

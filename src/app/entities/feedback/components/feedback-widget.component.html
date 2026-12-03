@@ -152,6 +152,9 @@
 
       <!-- Actions -->
       <div class="feedback-widget__actions">
+        @if (conflictMessage() && !submitting()) {
+          <button mat-stroked-button type="button" (click)="retrySubmit()">Повторить</button>
+        }
         <button mat-stroked-button type="button" (click)="closeMenu()">Отмена</button>
         <button mat-flat-button type="button" [disabled]="!canSubmit()" (click)="submitFeedback()">
           @if (submitting()) {

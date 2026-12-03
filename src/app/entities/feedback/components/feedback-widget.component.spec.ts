@@ -5,6 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { FormsModule } from '@angular/forms';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -30,6 +31,7 @@ const MOCK_FEEDBACK: Feedback = {
   status: 'NEW',
   createdAt: '2026-11-26T10:00:00Z',
   updatedAt: '2026-11-26T10:00:00Z',
+  version: 1,
 };
 
 const MOCK_TYPES: FeedbackType[] = [
@@ -68,6 +70,7 @@ function createMockStore(
             (fb.status === 'NEW' || fb.status === 'UNDER_REVIEW'),
         ) ?? null,
     ),
+    getById: vi.fn(async (id: number) => existingFeedbacks.find((fb) => fb.id === id) ?? null),
     updateFeedback: vi.fn(async (id: number, request: Partial<Feedback>) => ({
       ...MOCK_FEEDBACK,
       ...request,
@@ -99,7 +102,10 @@ function createTestingModule(store: ReturnType<typeof createMockStore>) {
       MatMenuModule,
       FormsModule,
     ],
-    providers: [{ provide: FeedbackStore, useValue: store }],
+    providers: [
+      { provide: FeedbackStore, useValue: store },
+      { provide: MatSnackBar, useValue: { open: vi.fn() } },
+    ],
   });
 }
 
@@ -542,5 +548,132 @@ describe('FeedbackWidgetComponent', () => {
     });
     newFixture.componentInstance.openMenu();
     await expect(newFixture.componentInstance.submitFeedback()).resolves.toBeUndefined();
+  });
+
+  // ── Version conflicts ──
+
+  it('should retry with a fresh version on 409 STALE_VERSION and close the menu', async () => {
+    const storeWithFeedback = createMockStore([MOCK_FEEDBACK]);
+    const fresh: Feedback = { ...MOCK_FEEDBACK, version: 2 };
+    storeWithFeedback.getById.mockResolvedValue(fresh);
+    storeWithFeedback.updateFeedback = vi
+      .fn()
+      .mockRejectedValueOnce(new FeedbackConflictError('stale', null, 'STALE_VERSION', 2))
+      .mockResolvedValueOnce({ ...fresh, description: 'Updated text' });
+
+    TestBed.resetTestingModule();
+    createTestingModule(storeWithFeedback);
+    const newFixture = TestBed.createComponent(FeedbackWidgetComponent);
+    newFixture.componentRef.setInput('entityType', 'CARD');
+    newFixture.componentRef.setInput('entityId', 'card-1');
+    newFixture.detectChanges();
+    const component = newFixture.componentInstance;
+
+    component.updateDescription('Updated text');
+    await component.submitFeedback();
+
+    expect(storeWithFeedback.getById).toHaveBeenCalledWith(1);
+    expect(storeWithFeedback.updateFeedback).toHaveBeenCalledTimes(2);
+    expect(storeWithFeedback.updateFeedback).toHaveBeenLastCalledWith(
+      1,
+      expect.objectContaining({ description: 'Updated text', version: 2 }),
+    );
+    expect(component.menuOpened()).toBe(false);
+    expect(component.conflictMessage()).toBeNull();
+  });
+
+  it('should keep the menu open and show a message on repeated STALE_VERSION', async () => {
+    const storeWithFeedback = createMockStore([MOCK_FEEDBACK]);
+    storeWithFeedback.getById.mockResolvedValue({ ...MOCK_FEEDBACK, version: 2 });
+    storeWithFeedback.updateFeedback = vi
+      .fn()
+      .mockRejectedValue(new FeedbackConflictError('stale', null, 'STALE_VERSION', 2));
+
+    TestBed.resetTestingModule();
+    createTestingModule(storeWithFeedback);
+    const newFixture = TestBed.createComponent(FeedbackWidgetComponent);
+    newFixture.componentRef.setInput('entityType', 'CARD');
+    newFixture.componentRef.setInput('entityId', 'card-1');
+    newFixture.detectChanges();
+    const component = newFixture.componentInstance;
+
+    component.openMenu();
+    component.updateDescription('Updated text');
+    await component.submitFeedback();
+
+    expect(storeWithFeedback.updateFeedback).toHaveBeenCalledTimes(2);
+    expect(component.menuOpened()).toBe(true);
+    expect(component.conflictMessage()).toContain('другой сессии');
+  });
+
+  it('should switch to the clarification mode when the feedback is not editable', async () => {
+    const storeWithFeedback = createMockStore([MOCK_FEEDBACK]);
+    const underReview: Feedback = { ...MOCK_FEEDBACK, status: 'UNDER_REVIEW', version: 2 };
+    storeWithFeedback.getById.mockResolvedValue(underReview);
+    storeWithFeedback.updateFeedback = vi
+      .fn()
+      .mockRejectedValue(
+        new FeedbackConflictError('not editable', null, 'FEEDBACK_NOT_EDITABLE', 2),
+      );
+
+    TestBed.resetTestingModule();
+    createTestingModule(storeWithFeedback);
+    const newFixture = TestBed.createComponent(FeedbackWidgetComponent);
+    newFixture.componentRef.setInput('entityType', 'CARD');
+    newFixture.componentRef.setInput('entityId', 'card-1');
+    newFixture.detectChanges();
+    const component = newFixture.componentInstance;
+
+    component.updateDescription('Нужно уточнить');
+    await component.submitFeedback();
+
+    expect(component.isUnderReview()).toBe(true);
+    expect(component.isEditable()).toBe(false);
+    expect(component.commentDraft()).toBe('Нужно уточнить');
+    expect(component.conflictMessage()).toContain('на рассмотрении');
+  });
+
+  it('should show a message and keep the draft when the update fails', async () => {
+    const storeWithFeedback = createMockStore([MOCK_FEEDBACK]);
+    storeWithFeedback.updateFeedback = vi.fn().mockRejectedValue(new Error('Network error'));
+
+    TestBed.resetTestingModule();
+    createTestingModule(storeWithFeedback);
+    const newFixture = TestBed.createComponent(FeedbackWidgetComponent);
+    newFixture.componentRef.setInput('entityType', 'CARD');
+    newFixture.componentRef.setInput('entityId', 'card-1');
+    newFixture.detectChanges();
+    const component = newFixture.componentInstance;
+
+    component.openMenu();
+    component.updateDescription('Updated text');
+    await component.submitFeedback();
+
+    expect(component.menuOpened()).toBe(true);
+    expect(component.conflictMessage()).toBeTruthy();
+    expect(component.draft().description).toBe('Updated text');
+  });
+
+  it('should fetch the latest version before saving when the snapshot has none', async () => {
+    const withoutVersion: Feedback = { ...MOCK_FEEDBACK, version: undefined };
+    const storeWithFeedback = createMockStore([withoutVersion]);
+    storeWithFeedback.getById.mockResolvedValue({ ...withoutVersion, version: 5 });
+
+    TestBed.resetTestingModule();
+    createTestingModule(storeWithFeedback);
+    const newFixture = TestBed.createComponent(FeedbackWidgetComponent);
+    newFixture.componentRef.setInput('entityType', 'CARD');
+    newFixture.componentRef.setInput('entityId', 'card-1');
+    newFixture.detectChanges();
+    const component = newFixture.componentInstance;
+
+    component.updateDescription('Updated text');
+    await component.submitFeedback();
+
+    expect(storeWithFeedback.getById).toHaveBeenCalledWith(1);
+    expect(storeWithFeedback.updateFeedback).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ version: 5 }),
+    );
   });
 });
