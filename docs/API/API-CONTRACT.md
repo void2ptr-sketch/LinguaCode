@@ -227,7 +227,8 @@ type LanguagePairDto = {
 | ------ | ------------------------------- | -------------------------------------- |
 | GET    | `/programs/search`              | Поиск + пагинация                      |
 | GET    | `/programs/:id`                 | Программа по ID (`ProgramWithLessons`) |
-| GET    | `/programs/by-course/:courseId` | Программы курса                        |
+| GET    | `/programs/by-course/:courseId` | Программы курса (без уроков)           |
+| GET    | `/programs/by-course/:courseId/with-lessons` | Программы курса с уроками |
 | POST   | `/programs`                     | Создание программы (201)               |
 | PUT    | `/programs/:id`                 | Обновление программы (403 на чужой)    |
 | PATCH  | `/programs/:programId/move`     | Перенос программы в другой курс        |
