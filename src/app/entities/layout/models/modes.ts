@@ -42,12 +42,7 @@ export const MODES: readonly ModeDefinition[] = [
     // автора/админа: это их рабочая очередь разбора обращений. Для
     // обычного пользователя режим «Создание» недоступен, поэтому там
     // страница остаётся в «Помощи».
-    routePrefixes: [
-      '/tools/content',
-      '/tools/cards',
-      '/tools/language-pairs',
-      '/help/feedback',
-    ],
+    routePrefixes: ['/tools/content', '/tools/cards', '/tools/language-pairs', '/help/feedback'],
     items: [
       {
         id: 'content-explorer',
