@@ -5,11 +5,15 @@ import { FeedbackService as OrvalFeedbackService } from '../../../shared/api/gen
 import type { FeedbackPort } from './feedback.port';
 import type {
   Feedback,
+  FeedbackActiveParams,
+  FeedbackComment,
   FeedbackCreateRequest,
+  FeedbackListParams,
   FeedbackListResponse,
+  FeedbackMyFeedbacksParams,
   FeedbackStatus,
   FeedbackStatusUpdateRequest,
-  Pageable,
+  FeedbackUpdateRequest,
   ReferenceOptionDto,
 } from '../models/feedback.types';
 
@@ -57,6 +61,15 @@ function normalizeReferenceOptions(
   return normalized;
 }
 
+/** Converts a frontend entity ID (`string | null`) to the Orval `number` type. */
+function toOrvalEntityId(entityId: string | null | undefined): number | undefined {
+  if (entityId === null || entityId === undefined || entityId === '') {
+    return undefined;
+  }
+  const parsed = Number.parseInt(entityId, 10);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 /** Converts Orval feedback (numeric entityId) to frontend Feedback (string entityId). */
 function toFrontendFeedback(fb: Record<string, unknown>): Feedback {
   const rawEntityId = fb['entityId'];
@@ -77,6 +90,18 @@ function toFrontendFeedback(fb: Record<string, unknown>): Feedback {
     entityName: fb['entityName'] as string | undefined,
     createdAt: fb['createdAt'] as string,
     updatedAt: fb['updatedAt'] as string,
+    version: fb['version'] as number | undefined,
+  };
+}
+
+/** Converts an Orval feedback comment to the frontend shape. */
+function toFrontendComment(comment: Record<string, unknown>): FeedbackComment {
+  return {
+    id: comment['id'] as number,
+    feedbackId: comment['feedbackId'] as number,
+    authorId: comment['authorId'] as number,
+    body: comment['body'] as string,
+    createdAt: comment['createdAt'] as string,
   };
 }
 
@@ -101,11 +126,10 @@ export class FeedbackApiService implements FeedbackPort {
    * @returns Promise resolving to the created feedback.
    */
   async create(request: FeedbackCreateRequest): Promise<Feedback> {
-    // Convert entityId: string | null → number for Orval (null → 0 for app-level feedback)
-    const orvalEntityId = request.entityId !== null ? parseInt(request.entityId, 10) || 0 : 0;
+    // APP-level feedback has no entity: omit `entityId` instead of sending `0`.
     const orvalRequest: Parameters<typeof this.orval.feedbackCreate>[0] = {
       entityType: request.entityType,
-      entityId: orvalEntityId,
+      ...(request.entityId !== null ? { entityId: toOrvalEntityId(request.entityId) } : {}),
       feedbackType: request.feedbackType,
       severity: request.severity,
       description: request.description,
@@ -134,22 +158,86 @@ export class FeedbackApiService implements FeedbackPort {
    * @param params - Filter parameters and pagination.
    * @returns Promise resolving to the paginated list.
    */
-  async list(params: { pageable: Pageable }): Promise<FeedbackListResponse> {
-    return firstValueFrom(
-      this.orval.feedbackListAll(params as Parameters<typeof this.orval.feedbackListAll>[0]),
-    ).then((res) => res as FeedbackListResponse);
+  async list(params: FeedbackListParams): Promise<FeedbackListResponse> {
+    const orvalParams = {
+      ...params,
+      entityId: toOrvalEntityId(params.entityId),
+    } as Parameters<typeof this.orval.feedbackListAll>[0];
+    return firstValueFrom(this.orval.feedbackListAll(orvalParams)).then(
+      (res) => res as FeedbackListResponse,
+    );
   }
 
   /**
    * Retrieves the current user's feedbacks.
    *
-   * @param params - Pagination parameters.
+   * @param params - Pagination and optional entity filters.
    * @returns Promise resolving to the paginated list.
    */
-  async myFeedbacks(params: { pageable: Pageable }): Promise<FeedbackListResponse> {
+  async myFeedbacks(params: FeedbackMyFeedbacksParams): Promise<FeedbackListResponse> {
+    const orvalParams = {
+      ...params,
+      entityId: toOrvalEntityId(params.entityId),
+    } as Parameters<typeof this.orval.feedbackMyFeedback>[0];
+    return firstValueFrom(this.orval.feedbackMyFeedback(orvalParams)).then(
+      (res) => res as FeedbackListResponse,
+    );
+  }
+
+  /**
+   * Retrieves the current user's active feedback for a target.
+   *
+   * @param params - Entity type and optional entity ID / feedback type.
+   * @returns Promise resolving to the active feedback, or `null` when absent.
+   */
+  async getActive(params: FeedbackActiveParams): Promise<Feedback | null> {
+    const orvalParams = {
+      entityType: params.entityType,
+      entityId: toOrvalEntityId(params.entityId),
+      feedbackType: params.feedbackType,
+    } as Parameters<typeof this.orval.feedbackGetActive>[0];
+    return firstValueFrom(this.orval.feedbackGetActive(orvalParams)).then((res) => {
+      const data = (res as { data?: Record<string, unknown> } | null)?.data;
+      return data ? toFrontendFeedback(data) : null;
+    });
+  }
+
+  /**
+   * Updates feedback content; only the author may edit a `NEW` feedback.
+   *
+   * @param id - The feedback ID.
+   * @param request - Partial content update.
+   * @returns Promise resolving to the updated feedback.
+   */
+  async update(id: number, request: FeedbackUpdateRequest): Promise<Feedback> {
     return firstValueFrom(
-      this.orval.feedbackMyFeedback(params as Parameters<typeof this.orval.feedbackMyFeedback>[0]),
-    ).then((res) => res as FeedbackListResponse);
+      this.orval.feedbackUpdate(id, request as Parameters<typeof this.orval.feedbackUpdate>[1]),
+    ).then((res) => toFrontendFeedback(res.data as Record<string, unknown>));
+  }
+
+  /**
+   * Adds a clarification comment to an active feedback.
+   *
+   * @param id - The feedback ID.
+   * @param body - Comment text.
+   * @returns Promise resolving to the created comment.
+   */
+  async addComment(id: number, body: string): Promise<FeedbackComment> {
+    return firstValueFrom(this.orval.feedbackAddComment(id, { body })).then((res) =>
+      toFrontendComment(res.data as Record<string, unknown>),
+    );
+  }
+
+  /**
+   * Retrieves clarifications of a feedback ordered by creation time.
+   *
+   * @param id - The feedback ID.
+   * @returns Promise resolving to the comments.
+   */
+  async listComments(id: number): Promise<readonly FeedbackComment[]> {
+    return firstValueFrom(this.orval.feedbackListComments(id)).then((res) =>
+      (res.data ?? []).map((comment) => toFrontendComment(comment as Record<string, unknown>)),
+    );
   }
 
   /**
@@ -160,8 +248,13 @@ export class FeedbackApiService implements FeedbackPort {
    * @param authorReply - Author reply (required when status is REJECTED).
    * @returns Promise resolving to the updated feedback.
    */
-  async updateStatus(id: number, status: FeedbackStatus, authorReply?: string): Promise<Feedback> {
-    const request: FeedbackStatusUpdateRequest = { status, authorReply };
+  async updateStatus(
+    id: number,
+    status: FeedbackStatus,
+    authorReply?: string,
+    version?: number,
+  ): Promise<Feedback> {
+    const request: FeedbackStatusUpdateRequest = { status, authorReply, version };
     return firstValueFrom(this.orval.feedbackUpdateStatus(id, request)).then((res) =>
       toFrontendFeedback(res.data as Record<string, unknown>),
     );

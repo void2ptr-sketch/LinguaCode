@@ -14,6 +14,5 @@ export type FeedbackListAllParams = {
   entityType?: string;
   entityId?: number;
   userId?: number;
-  contentAuthorId?: number;
   pageable: Pageable;
 };

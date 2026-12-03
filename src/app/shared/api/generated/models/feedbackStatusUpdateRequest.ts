@@ -11,6 +11,10 @@ import type { FeedbackStatusUpdateRequestStatus } from './feedbackStatusUpdateRe
  */
 export interface FeedbackStatusUpdateRequest {
   status: FeedbackStatusUpdateRequestStatus;
-  /** Author reply — required when status is REJECTED */
+  /**
+     * @minLength 0
+     * @maxLength 1000
+     */
   authorReply?: string;
+  version?: number;
 }

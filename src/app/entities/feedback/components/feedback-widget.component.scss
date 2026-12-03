@@ -28,11 +28,73 @@
     overflow-x: hidden;
   }
 
+  &__title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
   &__title {
-    margin: 0 0 12px;
+    margin: 0;
     font-size: 1rem;
     font-weight: 500;
     color: var(--mat-sys-on-surface);
+  }
+
+  &__status {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--mat-sys-primary);
+    background-color: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+
+    &--review {
+      color: var(--mat-sys-tertiary);
+      background-color: color-mix(in srgb, var(--mat-sys-tertiary) 14%, transparent);
+    }
+  }
+
+  &__conflict {
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 0.8125rem;
+    color: var(--mat-sys-error);
+    background-color: color-mix(in srgb, var(--mat-sys-error) 10%, transparent);
+  }
+
+  &__readonly-note {
+    margin: 0 0 12px;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &__comments {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 120px;
+    margin-bottom: 12px;
+    overflow-y: auto;
+  }
+
+  &__comment {
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: var(--mat-sys-on-surface);
+    background-color: color-mix(in srgb, var(--mat-sys-on-surface) 6%, transparent);
+  }
+
+  &__comment-body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   &__label {

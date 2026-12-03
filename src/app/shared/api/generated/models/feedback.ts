@@ -28,4 +28,5 @@ export interface Feedback {
   entityName?: string;
   createdAt?: string;
   updatedAt?: string;
+  version?: number;
 }

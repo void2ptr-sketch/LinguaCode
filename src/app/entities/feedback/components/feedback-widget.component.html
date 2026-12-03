@@ -1,7 +1,7 @@
 <!-- Feedback widget — appears after answer check -->
 <div class="feedback-widget">
   @if (hasExistingFeedback()) {
-    <!-- Already submitted — show "Refine" button with last feedback info -->
+    <!-- Already submitted — show "Refine" button with active feedback info -->
     <button
       mat-stroked-button
       type="button"
@@ -43,10 +43,34 @@
       role="menu"
       [attr.aria-label]="hasExistingFeedback() ? 'Уточнить отзыв' : 'Отправить отзыв'"
     >
-      <!-- Title — "refine" mode edits the last feedback, not a new one -->
-      <p class="feedback-widget__title">
-        {{ hasExistingFeedback() ? 'Уточнить отзыв' : 'Отправить отзыв' }}
-      </p>
+      <!-- Title + active status -->
+      <div class="feedback-widget__title-row">
+        <p class="feedback-widget__title">
+          {{ hasExistingFeedback() ? 'Уточнить отзыв' : 'Отправить отзыв' }}
+        </p>
+        @if (activeStatus(); as status) {
+          <span
+            class="feedback-widget__status"
+            [class.feedback-widget__status--review]="status === 'UNDER_REVIEW'"
+          >
+            {{ statusLabels[status] }}
+          </span>
+        }
+      </div>
+
+      @if (conflictMessage(); as message) {
+        <p class="feedback-widget__conflict" role="alert">{{ message }}</p>
+      }
+
+      @if (loadingActive()) {
+        <p class="feedback-widget__label">Проверяем обращение…</p>
+      }
+
+      @if (isUnderReview()) {
+        <p class="feedback-widget__readonly-note">
+          Обращение на рассмотрении. Содержание изменить нельзя, но можно добавить уточнение.
+        </p>
+      }
 
       <!-- Type selection — icon list (plan §2.1) -->
       <p class="feedback-widget__label">Тип проблемы</p>
@@ -57,6 +81,7 @@
             type="button"
             class="feedback-widget__option"
             [class.feedback-widget__option--active]="draft().type === type"
+            [disabled]="!isEditable()"
             (click)="updateType(type)"
             role="menuitem"
           >
@@ -66,7 +91,7 @@
         }
       </div>
 
-      <!-- Severity selection — icon list (kept, not in plan) -->
+      <!-- Severity selection — icon list -->
       <p class="feedback-widget__label">Серьёзность</p>
       <div class="feedback-widget__options">
         @for (sev of severities(); track sev) {
@@ -75,6 +100,7 @@
             type="button"
             class="feedback-widget__option"
             [class.feedback-widget__option--active]="draft().severity === sev"
+            [disabled]="!isEditable()"
             (click)="updateSeverity(sev)"
             role="menuitem"
           >
@@ -84,30 +110,56 @@
         }
       </div>
 
-      <!-- Description (shown after widget opens) -->
+      <!-- Description -->
       <mat-form-field appearance="outline" class="feedback-widget__description">
         <mat-label>Комментарий (опционально)</mat-label>
         <textarea
           matInput
           [ngModel]="draft().description"
           (ngModelChange)="updateDescription($event)"
+          [disabled]="!isEditable()"
           [maxlength]="descriptionMaxLength"
           rows="3"
         ></textarea>
         <mat-hint>{{ descriptionLength() }} / {{ descriptionMaxLength }}</mat-hint>
       </mat-form-field>
 
+      <!-- Clarifications for UNDER_REVIEW -->
+      @if (isUnderReview()) {
+        <p class="feedback-widget__label">Уточнения</p>
+        <div class="feedback-widget__comments">
+          @for (comment of comments(); track comment.id) {
+            <div class="feedback-widget__comment">
+              <span class="feedback-widget__comment-body">{{ comment.body }}</span>
+            </div>
+          } @empty {
+            <p class="feedback-widget__label">Уточнений пока нет</p>
+          }
+        </div>
+
+        <mat-form-field appearance="outline" class="feedback-widget__description">
+          <mat-label>Добавить уточнение</mat-label>
+          <textarea
+            matInput
+            [ngModel]="commentDraft()"
+            (ngModelChange)="updateComment($event)"
+            [maxlength]="commentMaxLength"
+            rows="2"
+          ></textarea>
+          <mat-hint>{{ commentLength() }} / {{ commentMaxLength }}</mat-hint>
+        </mat-form-field>
+      }
+
       <!-- Actions -->
       <div class="feedback-widget__actions">
         <button mat-stroked-button type="button" (click)="closeMenu()">Отмена</button>
-        <button
-          mat-flat-button
-          type="button"
-          [disabled]="draft().type === null || submitting()"
-          (click)="submitFeedback()"
-        >
+        <button mat-flat-button type="button" [disabled]="!canSubmit()" (click)="submitFeedback()">
           @if (submitting()) {
             Отправка…
+          } @else if (isUnderReview()) {
+            Добавить уточнение
+          } @else if (hasExistingFeedback()) {
+            Сохранить
           } @else {
             Отправить
           }

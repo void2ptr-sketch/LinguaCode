@@ -58,5 +58,43 @@
         · Решён: {{ resolvedAt }}
       }
     </span>
+
+    @if (reviewActions().length > 0) {
+      <div class="feedback-card__review">
+        @for (action of reviewActions(); track action.status) {
+          <button mat-stroked-button type="button" (click)="requestStatus(action.status)">
+            <mat-icon>{{ action.icon }}</mat-icon>
+            {{ action.label }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (rejecting()) {
+      <div class="feedback-card__reject">
+        <mat-form-field appearance="outline" class="feedback-card__reject-field">
+          <mat-label>Причина отклонения</mat-label>
+          <textarea
+            matInput
+            [ngModel]="rejectReply()"
+            (ngModelChange)="rejectReply.set($event)"
+            maxlength="1000"
+            rows="2"
+          ></textarea>
+        </mat-form-field>
+        <div class="feedback-card__reject-actions">
+          <button mat-stroked-button type="button" (click)="cancelReject()">Отмена</button>
+          <button
+            mat-flat-button
+            type="button"
+            class="feedback-card__reject-confirm"
+            [disabled]="!rejectReply().trim()"
+            (click)="confirmReject()"
+          >
+            Отклонить
+          </button>
+        </div>
+      </div>
+    }
   </mat-card-actions>
 </mat-card>

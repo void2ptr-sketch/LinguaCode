@@ -25,7 +25,11 @@
   @if (!loading() && feedbacks().length > 0) {
     <div class="feedback-list__items">
       @for (fb of feedbacks(); track fb.id) {
-        <app-feedback-card [feedback]="fb" />
+        <app-feedback-card
+          [feedback]="fb"
+          [canReview]="canReviewFor(fb)"
+          (statusChange)="onStatusChange(fb, $event)"
+        />
       }
     </div>
   }

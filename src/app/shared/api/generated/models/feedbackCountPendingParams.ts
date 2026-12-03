@@ -6,5 +6,5 @@
  */
 
 export type FeedbackCountPendingParams = {
-  contentAuthorId: number;
+  contentAuthorId?: number;
 };

@@ -1,13 +1,18 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
+import { getApiErrorMessage, toHttpApiError } from '../../../shared/api/api-error.utils';
 import { FeedbackApiService } from '../api/feedback.service';
-import type {
-  Feedback,
-  FeedbackCreateRequest,
-  FeedbackSeverity,
-  FeedbackStatus,
-  FeedbackType,
-  Pageable,
+import {
+  FeedbackConflictError,
+  type Feedback,
+  type FeedbackActiveParams,
+  type FeedbackComment,
+  type FeedbackCreateRequest,
+  type FeedbackSeverity,
+  type FeedbackStatus,
+  type FeedbackType,
+  type FeedbackUpdateRequest,
+  type Pageable,
 } from './feedback.types';
 
 /** Maximum number of recent feedbacks to cache for deduplication. */
@@ -161,6 +166,8 @@ export class FeedbackStore {
    *
    * @param request - The feedback creation request.
    * @returns The created feedback, or `null` on failure.
+   * @throws {FeedbackConflictError} When the user already has an active
+   * feedback for the target (`409`). The error carries `existingFeedbackId`.
    */
   async createFeedback(request: FeedbackCreateRequest): Promise<Feedback | null> {
     this.loadingState.set(true);
@@ -173,11 +180,87 @@ export class FeedbackStore {
       await this.loadMyFeedbacks(0, MAX_RECENT_FEEDBACKS);
 
       return created;
-    } catch {
+    } catch (error) {
+      if (isConflictError(error)) {
+        const message = getApiErrorMessage(error, 'Уже есть активное обращение по этой сущности');
+        this.errorState.set(message);
+        throw new FeedbackConflictError(message, readExistingFeedbackId(error));
+      }
       this.errorState.set('Не удалось отправить отзыв');
       return null;
     } finally {
       this.loadingState.set(false);
+    }
+  }
+
+  /**
+   * Loads the current user's active feedback for a target.
+   *
+   * @param params - Entity type and optional entity ID / feedback type.
+   * @returns The active feedback, or `null` when absent or on failure.
+   */
+  async getActiveFeedback(params: FeedbackActiveParams): Promise<Feedback | null> {
+    try {
+      return await this.api.getActive(params);
+    } catch {
+      // The active lookup is an optimisation for the widget; a failure should
+      // fall back to the normal "create" flow instead of blocking the UI.
+      return null;
+    }
+  }
+
+  /**
+   * Updates feedback content (author, `NEW` status only).
+   *
+   * @param id - The feedback ID.
+   * @param request - Partial content update.
+   * @returns The updated feedback, or `null` on failure.
+   */
+  async updateFeedback(id: number, request: FeedbackUpdateRequest): Promise<Feedback | null> {
+    this.loadingState.set(true);
+    this.errorState.set(null);
+
+    try {
+      const updated = await this.api.update(id, request);
+      await this.loadMyFeedbacks(0, MAX_RECENT_FEEDBACKS);
+      return updated;
+    } catch (error) {
+      this.errorState.set(getApiErrorMessage(error, 'Не удалось обновить отзыв'));
+      return null;
+    } finally {
+      this.loadingState.set(false);
+    }
+  }
+
+  /**
+   * Adds a clarification comment to an active feedback.
+   *
+   * @param feedbackId - The feedback ID.
+   * @param body - Comment text.
+   * @returns The created comment, or `null` on failure.
+   */
+  async addComment(feedbackId: number, body: string): Promise<FeedbackComment | null> {
+    this.errorState.set(null);
+
+    try {
+      return await this.api.addComment(feedbackId, body);
+    } catch (error) {
+      this.errorState.set(getApiErrorMessage(error, 'Не удалось добавить уточнение'));
+      return null;
+    }
+  }
+
+  /**
+   * Loads clarifications of a feedback ordered by creation time.
+   *
+   * @param feedbackId - The feedback ID.
+   * @returns The comments, or an empty list on failure.
+   */
+  async loadComments(feedbackId: number): Promise<readonly FeedbackComment[]> {
+    try {
+      return await this.api.listComments(feedbackId);
+    } catch {
+      return [];
     }
   }
 
@@ -193,19 +276,20 @@ export class FeedbackStore {
     id: number,
     status: FeedbackStatus,
     authorReply?: string,
+    version?: number,
   ): Promise<Feedback | null> {
     this.loadingState.set(true);
     this.errorState.set(null);
 
     try {
-      const updated = await this.api.updateStatus(id, status, authorReply);
+      const updated = await this.api.updateStatus(id, status, authorReply, version);
 
       // Refresh the cache
       await this.loadMyFeedbacks(0, MAX_RECENT_FEEDBACKS);
 
       return updated;
-    } catch {
-      this.errorState.set('Не удалось обновить статус');
+    } catch (error) {
+      this.errorState.set(getApiErrorMessage(error, 'Не удалось обновить статус'));
       return null;
     } finally {
       this.loadingState.set(false);
@@ -234,6 +318,8 @@ export class FeedbackStore {
     status?: FeedbackStatus;
     severity?: FeedbackSeverity;
     entityType?: string;
+    entityId?: string | null;
+    userId?: number;
   }): Promise<void> {
     this.loadingState.set(true);
     this.errorState.set(null);
@@ -260,4 +346,16 @@ export class FeedbackStore {
     this.allFeedbacksState.set([]);
     this.allFeedbacksTotal.set(0);
   }
+}
+
+/** Whether the error is an HTTP `409 Conflict`. */
+function isConflictError(error: unknown): boolean {
+  return toHttpApiError(error).status === 409;
+}
+
+/** Reads `existingFeedbackId` from a conflict error body, when present. */
+function readExistingFeedbackId(error: unknown): number | null {
+  const body = toHttpApiError(error).body as Record<string, unknown> | null;
+  const raw = body?.['existingFeedbackId'];
+  return typeof raw === 'number' ? raw : null;
 }

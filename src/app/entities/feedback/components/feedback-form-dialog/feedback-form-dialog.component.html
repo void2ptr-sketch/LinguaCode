@@ -3,6 +3,10 @@
 <mat-dialog-content>
   <p class="feedback-form-dialog__subtitle">Расскажите о проблеме или предложите улучшение</p>
 
+  @if (conflictMessage(); as message) {
+    <p class="feedback-form-dialog__conflict" role="alert">{{ message }}</p>
+  }
+
   <!-- Type selection -->
   <mat-form-field appearance="outline" class="feedback-form-dialog__field">
     <mat-label>Тип проблемы</mat-label>

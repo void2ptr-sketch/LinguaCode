@@ -116,11 +116,12 @@
 
 ## API и интеграции
 
-| Документ                                                   | Описание                                                  |
-| ---------------------------------------------------------- | --------------------------------------------------------- |
-| [API-CONTRACT.md](./API/API-CONTRACT.md)                   | HTTP API: эндпоинты, обёртки, ошибки                      |
-| [BACKEND-TICKETS.cards.md](./API/BACKEND-TICKETS.cards.md) | Тикеты бэкенду по карточкам                               |
-| [SWAGGER-MIGRATION.md](./DECISIONS/SWAGGER-MIGRATION.md)   | Решение о миграции на Swagger/OpenAPI и генерацию клиента |
+| Документ                                                         | Описание                                                   |
+| ---------------------------------------------------------------- | ---------------------------------------------------------- |
+| [API-CONTRACT.md](./API/API-CONTRACT.md)                         | HTTP API: эндпоинты, обёртки, ошибки                       |
+| [BACKEND-TICKETS.cards.md](./API/BACKEND-TICKETS.cards.md)       | Тикеты бэкенду по карточкам                                |
+| [BACKEND-TICKETS.feedback.md](./API/BACKEND-TICKETS.feedback.md) | ТЗ бэкенду по Feedback: контракты, миграции, проверки прав |
+| [SWAGGER-MIGRATION.md](./DECISIONS/SWAGGER-MIGRATION.md)         | Решение о миграции на Swagger/OpenAPI и генерацию клиента  |
 
 ## Процесс разработки
 

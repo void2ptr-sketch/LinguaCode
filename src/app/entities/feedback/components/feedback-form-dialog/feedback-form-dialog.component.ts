@@ -26,7 +26,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 
 import { FeedbackStore } from '../../models/feedback.store';
-import type { FeedbackSeverity, FeedbackType } from '../../models/feedback.types';
+import {
+  FeedbackConflictError,
+  type FeedbackSeverity,
+  type FeedbackType,
+} from '../../models/feedback.types';
 
 /** Result returned when the dialog closes after a successful submission. */
 export type FeedbackFormDialogResult = { submitted: boolean };
@@ -137,6 +141,9 @@ export class FeedbackFormDialogComponent {
 
   readonly submitting = signal(false);
 
+  /** Conflict message shown when an active feedback already exists. */
+  readonly conflictMessage = signal<string | null>(null);
+
   readonly draft = signal<FeedbackDraft>({ ...EMPTY_DRAFT });
 
   readonly descriptionLength = computed(() => this.draft().description.length);
@@ -191,6 +198,7 @@ export class FeedbackFormDialogComponent {
   /** Resets the form to its initial state. */
   resetDraft(): void {
     this.draft.set({ ...EMPTY_DRAFT });
+    this.conflictMessage.set(null);
   }
 
   /** Closes the dialog without submitting. */
@@ -206,6 +214,7 @@ export class FeedbackFormDialogComponent {
     }
 
     this.submitting.set(true);
+    this.conflictMessage.set(null);
 
     try {
       const created = await this.store.createFeedback({
@@ -221,6 +230,10 @@ export class FeedbackFormDialogComponent {
       // so the user can retry without losing the draft.
       if (created !== null) {
         this.dialogRef.close({ submitted: true });
+      }
+    } catch (error) {
+      if (error instanceof FeedbackConflictError) {
+        this.conflictMessage.set(error.message);
       }
     } finally {
       this.submitting.set(false);

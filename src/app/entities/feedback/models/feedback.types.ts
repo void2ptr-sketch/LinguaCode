@@ -9,10 +9,13 @@
  * @see `shared/api/generated/models/feedback.ts` (Orval source)
  */
 
+import type { FeedbackComment as OrvalFeedbackComment } from '../../../shared/api/generated/models/feedbackComment';
+import type { FeedbackCommentCreateRequest as OrvalFeedbackCommentCreateRequest } from '../../../shared/api/generated/models/feedbackCommentCreateRequest';
 import type { FeedbackCreateRequest as OrvalFeedbackCreateRequest } from '../../../shared/api/generated/models/feedbackCreateRequest';
 import type { FeedbackList as OrvalFeedbackList } from '../../../shared/api/generated/models/feedbackList';
 import type { FeedbackResponse as OrvalFeedbackResponse } from '../../../shared/api/generated/models/feedbackResponse';
 import type { FeedbackStatusUpdateRequest as OrvalFeedbackStatusUpdateRequest } from '../../../shared/api/generated/models/feedbackStatusUpdateRequest';
+import type { FeedbackUpdateRequest as OrvalFeedbackUpdateRequest } from '../../../shared/api/generated/models/feedbackUpdateRequest';
 import type { ReferenceOptionDto as OrvalReferenceOptionDto } from '../../../shared/api/generated/models/referenceOptionDto';
 import { FeedbackFeedbackType } from '../../../shared/api/generated/models/feedbackFeedbackType';
 import { FeedbackSeverity as OrvalFeedbackSeverity } from '../../../shared/api/generated/models/feedbackSeverity';
@@ -57,6 +60,8 @@ export type Feedback = {
   entityName?: string;
   createdAt: string;
   updatedAt: string;
+  /** Optimistic-locking version returned by the backend. */
+  version?: number;
 };
 
 /**
@@ -69,6 +74,56 @@ export type FeedbackCreateRequest = Omit<OrvalFeedbackCreateRequest, 'entityId'>
   entityId: string | null;
 };
 
+/** Partial content update of a `NEW` feedback (author only). */
+export type FeedbackUpdateRequest = Omit<
+  OrvalFeedbackUpdateRequest,
+  'feedbackType' | 'severity'
+> & {
+  feedbackType?: FeedbackType;
+  severity?: FeedbackSeverity;
+};
+
+/** Clarification comment on an active feedback. */
+export type FeedbackComment = OrvalFeedbackComment & {
+  id: number;
+  feedbackId: number;
+  authorId: number;
+  body: string;
+  createdAt: string;
+};
+
+export type FeedbackCommentCreateRequest = OrvalFeedbackCommentCreateRequest;
+
+export type FeedbackCommentListResponse = {
+  data?: FeedbackComment[];
+  total?: number;
+};
+
+/** Parameters for looking up the current user's active feedback. */
+export type FeedbackActiveParams = {
+  entityType: string;
+  entityId?: string | null;
+  feedbackType?: FeedbackType;
+};
+
+/** Parameters for the current user's feedback list. */
+export type FeedbackMyFeedbacksParams = {
+  pageable: Pageable;
+  entityType?: string;
+  entityId?: string | null;
+  active?: boolean;
+};
+
+/** Parameters for the author/admin feedback list. */
+export type FeedbackListParams = {
+  pageable: Pageable;
+  status?: FeedbackStatus;
+  severity?: FeedbackSeverity;
+  entityType?: string;
+  entityId?: string | null;
+  userId?: number;
+};
+
 // ── API wrappers ──
 
 export type FeedbackListResponse = OrvalFeedbackList;
@@ -76,6 +131,26 @@ export type FeedbackListResponse = OrvalFeedbackList;
 export type FeedbackApiResponse = OrvalFeedbackResponse;
 
 export type FeedbackStatusUpdateRequest = OrvalFeedbackStatusUpdateRequest;
+
+// ── Errors ──
+
+/**
+ * Raised when the backend rejects a create/update because the user already has
+ * an active feedback for the target, or the feedback is no longer editable.
+ *
+ * @remarks
+ * Carries `existingFeedbackId` (when provided by the backend) so the UI can
+ * switch to the "refine" mode of the existing feedback.
+ */
+export class FeedbackConflictError extends Error {
+  readonly existingFeedbackId: number | null;
+
+  constructor(message: string, existingFeedbackId: number | null = null) {
+    super(message);
+    this.name = 'FeedbackConflictError';
+    this.existingFeedbackId = existingFeedbackId;
+  }
+}
 
 // ── Shared ──
 

@@ -7,5 +7,8 @@
 import type { Pageable } from './pageable';
 
 export type FeedbackMyFeedbackParams = {
+  entityType?: string;
+  entityId?: number;
+  active?: boolean;
   pageable: Pageable;
 };

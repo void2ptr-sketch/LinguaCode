@@ -8,14 +8,32 @@
  *
  * Used by `/tools/feedback`, `/admin/feedback`, and builder tabs.
  */
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 
-import { FeedbackCardComponent } from './feedback-card/feedback-card.component';
+import {
+  FeedbackCardComponent,
+  type FeedbackStatusChange,
+} from './feedback-card/feedback-card.component';
 import { FeedbackStore } from '../models/feedback.store';
 import { sortFeedbacks } from '../lib/feedback-status';
+import type { Feedback } from '../models/feedback.types';
+
+/** Status change event bubbled up from a card. */
+export type FeedbackListStatusChange = FeedbackStatusChange & {
+  feedbackId: number;
+  version?: number;
+};
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +52,15 @@ export class FeedbackListComponent {
 
   /** Filter by entity ID (for builder tabs). */
   readonly entityId = input<string | null>(null);
+
+  /** Whether the current user may review feedbacks (author/admin panel). */
+  readonly reviewable = input(false);
+
+  /** Current user ID, used to prevent self-review. */
+  readonly currentUserId = input<string | null>(null);
+
+  /** Emits a status change request to the hosting panel. */
+  readonly statusChange = output<FeedbackListStatusChange>();
 
   // ── Data from store ──
 
@@ -72,4 +99,23 @@ export class FeedbackListComponent {
 
     return sortFeedbacks(filtered);
   });
+
+  /** Whether the current user may review a specific feedback. */
+  canReviewFor(feedback: Feedback): boolean {
+    if (!this.reviewable()) {
+      return false;
+    }
+    const currentUserId = this.currentUserId();
+    // Separation of duties: an author cannot review their own feedback.
+    return currentUserId === null || String(feedback.userId) !== String(currentUserId);
+  }
+
+  /** Bubbles a card status change to the hosting panel. */
+  onStatusChange(feedback: Feedback, change: FeedbackStatusChange): void {
+    this.statusChange.emit({
+      feedbackId: feedback.id,
+      version: feedback.version,
+      ...change,
+    });
+  }
 }

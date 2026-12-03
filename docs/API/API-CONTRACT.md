@@ -730,21 +730,36 @@ type ContentImportResponse = {
 
 Реализация: `FeedbackService` (backend only). Политика работы с обращениями,
 роли и правила редактирования — в [FEEDBACK-POLICY.md](../PRODUCT/FEEDBACK-POLICY.md).
+Контракты и критерии приёмки — в
+[BACKEND-TICKETS.feedback.md](./BACKEND-TICKETS.feedback.md).
 
-| Метод | Путь              | Описание                             |
-| ----- | ----------------- | ------------------------------------ |
-| POST  | `/feedback`       | Создать обращение (201)              |
-| GET   | `/feedback/:id`   | Детали обращения                     |
-| GET   | `/feedback/my`    | Мои обращения (paginated)            |
-| GET   | `/feedback`       | Все обращения (автор/админ, фильтры) |
-| PATCH | `/feedback/:id`   | Сменить статус и `authorReply`       |
-| GET   | `/feedback/count` | Счётчик `NEW + UNDER_REVIEW`         |
+| Метод | Путь                     | Описание                                       |
+| ----- | ------------------------ | ---------------------------------------------- |
+| POST  | `/feedback`              | Создать обращение (201); `409` при активном    |
+| GET   | `/feedback/:id`          | Детали обращения                               |
+| PUT   | `/feedback/:id`          | Редактировать содержимое (автор, `NEW`)        |
+| GET   | `/feedback/my`           | Мои обращения (paginated, фильтры)             |
+| GET   | `/feedback`              | Все обращения (автор/админ, фильтры)           |
+| GET   | `/feedback/active`       | Активное обращение по сущности (`200` / `204`) |
+| PATCH | `/feedback/:id`          | Сменить статус и `authorReply`                 |
+| GET   | `/feedback/:id/comments` | Уточнения обращения                            |
+| POST  | `/feedback/:id/comments` | Добавить уточнение (201)                       |
+| GET   | `/feedback/count`        | Счётчик `NEW + UNDER_REVIEW`                   |
 
 Пейлоад создания: `FeedbackCreateRequest` (`entityType`, `entityId`,
 `feedbackType`, `severity`, `description`, `suggestedFix`).
 
+Пейлоад редактирования: `FeedbackUpdateRequest` (`feedbackType`, `severity`,
+`description`, `suggestedFix`, `version`).
+
 Пейлоад смены статуса: `FeedbackStatusUpdateRequest` (`status`, `authorReply` —
-обязателен при `REJECTED`).
+обязателен при `REJECTED`, `version`).
+
+Пейлоад уточнения: `FeedbackCommentCreateRequest` (`body`, до 1000 символов).
+
+Конфликты (`409`) возвращают машиночитаемый код (`ACTIVE_FEEDBACK_EXISTS`,
+`FEEDBACK_NOT_EDITABLE`, `INVALID_STATUS_TRANSITION`) и, для активного
+обращения, `existingFeedbackId`.
 
 Справочники обратной связи:
 
@@ -834,15 +849,15 @@ type ContentImportResponse = {
 
 Следующие эндпоинты реализованы на бэкенде, но ещё не имеют фронтенд-сервисов:
 
-| Домен               | Эндпоинты                                                                           | Приоритет |
-| ------------------- | ----------------------------------------------------------------------------------- | --------- |
-| Password Recovery   | `POST /auth/forgot-password`, `POST /auth/verify-code`, `POST /auth/reset-password` | Medium    |
-| Learning Behavior   | `GET /learning/behavior/*` (4 эндпоинта)                                            | Low       |
-| Subscription        | `GET /subscription/status`, `POST /subscription/activate`                           | Low       |
-| SCORM Import        | `POST /scorm/import`                                                                | Low       |
-| Feedback            | `POST /feedback`, `GET /feedback/:id`, `GET /feedback/my`                           | Medium    |
-| Feedback References | `GET /feedback/types`, `/statuses`, `/severities`                                   | Low       |
-| Font Sizes          | `GET /font-sizes`                                                                   | Low       |
-| Learning Statuses   | `GET /learning/statuses`                                                            | Low       |
-| Payment Tiers       | `GET /subscription/payment-tiers`                                                   | Low       |
-| Admin Tiers         | `GET /admin/content`                                                                | Low       |
+| Домен               | Эндпоинты                                                                                                                                                        | Приоритет |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Password Recovery   | `POST /auth/forgot-password`, `POST /auth/verify-code`, `POST /auth/reset-password`                                                                              | Medium    |
+| Learning Behavior   | `GET /learning/behavior/*` (4 эндпоинта)                                                                                                                         | Low       |
+| Subscription        | `GET /subscription/status`, `POST /subscription/activate`                                                                                                        | Low       |
+| SCORM Import        | `POST /scorm/import`                                                                                                                                             | Low       |
+| Feedback            | `POST /feedback`, `GET /feedback/:id`, `PUT /feedback/:id`, `GET /feedback/my`, `GET /feedback/active`, `PATCH /feedback/:id`, `GET/POST /feedback/:id/comments` | Medium    |
+| Feedback References | `GET /feedback/types`, `/statuses`, `/severities`                                                                                                                | Low       |
+| Font Sizes          | `GET /font-sizes`                                                                                                                                                | Low       |
+| Learning Statuses   | `GET /learning/statuses`                                                                                                                                         | Low       |
+| Payment Tiers       | `GET /subscription/payment-tiers`                                                                                                                                | Low       |
+| Admin Tiers         | `GET /admin/content`                                                                                                                                             | Low       |

@@ -10,7 +10,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FeedbackWidgetComponent } from './feedback-widget.component';
 import { FeedbackStore } from '../models/feedback.store';
-import type { Feedback, FeedbackType, FeedbackSeverity } from '../models/feedback.types';
+import {
+  FeedbackConflictError,
+  type Feedback,
+  type FeedbackType,
+  type FeedbackSeverity,
+} from '../models/feedback.types';
 
 // ── Mock data ──
 
@@ -54,6 +59,28 @@ function createMockStore(
       if (createError) throw createError;
       return Promise.resolve({ ...MOCK_FEEDBACK, ...request } as Feedback);
     }),
+    getActiveFeedback: vi.fn(
+      async (params: { entityType: string; entityId: string | null }) =>
+        existingFeedbacks.find(
+          (fb) =>
+            fb.entityType === params.entityType &&
+            fb.entityId === params.entityId &&
+            (fb.status === 'NEW' || fb.status === 'UNDER_REVIEW'),
+        ) ?? null,
+    ),
+    updateFeedback: vi.fn(async (id: number, request: Partial<Feedback>) => ({
+      ...MOCK_FEEDBACK,
+      ...request,
+      id,
+    })),
+    addComment: vi.fn(async (feedbackId: number, body: string) => ({
+      id: 1,
+      feedbackId,
+      authorId: 100,
+      body,
+      createdAt: '2026-12-01T10:00:00Z',
+    })),
+    loadComments: vi.fn(async () => []),
     loadMyFeedbacks: vi.fn(),
     loadTypes: vi.fn(),
     loadSeverities: vi.fn(),
@@ -308,6 +335,69 @@ describe('FeedbackWidgetComponent', () => {
   it('should not submit when type is null', async () => {
     await fixture.componentInstance.submitFeedback();
     expect(mockStore.createFeedback).not.toHaveBeenCalled();
+  });
+
+  it('should update an active NEW feedback instead of creating a new one', async () => {
+    const storeWithFeedback = createMockStore([MOCK_FEEDBACK]);
+    TestBed.resetTestingModule();
+    createTestingModule(storeWithFeedback);
+    const newFixture = TestBed.createComponent(FeedbackWidgetComponent);
+    newFixture.componentRef.setInput('entityType', 'CARD');
+    newFixture.componentRef.setInput('entityId', 'card-1');
+    newFixture.detectChanges();
+
+    newFixture.componentInstance.updateDescription('Updated text');
+    await newFixture.componentInstance.submitFeedback();
+
+    expect(storeWithFeedback.updateFeedback).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ description: 'Updated text' }),
+    );
+    expect(storeWithFeedback.createFeedback).not.toHaveBeenCalled();
+  });
+
+  it('should add a clarification comment for an UNDER_REVIEW feedback', async () => {
+    const underReview: Feedback = { ...MOCK_FEEDBACK, status: 'UNDER_REVIEW' };
+    const storeWithFeedback = createMockStore([underReview]);
+    TestBed.resetTestingModule();
+    createTestingModule(storeWithFeedback);
+    const newFixture = TestBed.createComponent(FeedbackWidgetComponent);
+    newFixture.componentRef.setInput('entityType', 'CARD');
+    newFixture.componentRef.setInput('entityId', 'card-1');
+    newFixture.detectChanges();
+
+    const component = newFixture.componentInstance;
+    expect(component.isEditable()).toBe(false);
+
+    component.updateComment('Уточнение по проблеме');
+    await component.submitFeedback();
+
+    expect(storeWithFeedback.addComment).toHaveBeenCalledWith(1, 'Уточнение по проблеме');
+    expect(storeWithFeedback.updateFeedback).not.toHaveBeenCalled();
+    expect(storeWithFeedback.createFeedback).not.toHaveBeenCalled();
+  });
+
+  it('should switch to the existing feedback after a 409 conflict', async () => {
+    const conflictStore = createMockStore([MOCK_FEEDBACK]);
+    conflictStore.createFeedback = vi.fn(async () => {
+      throw new FeedbackConflictError('Уже есть активное обращение', 1);
+    });
+    TestBed.resetTestingModule();
+    createTestingModule(conflictStore);
+    const newFixture = TestBed.createComponent(FeedbackWidgetComponent);
+    newFixture.componentRef.setInput('entityType', 'CARD');
+    newFixture.componentRef.setInput('entityId', 'card-1');
+    newFixture.detectChanges();
+
+    const component = newFixture.componentInstance;
+    // Simulate a missing active lookup so the create path is taken.
+    component.activeFeedback.set(null);
+    component.draft.set({ type: 'WRONG_TEXT', severity: 'HIGH', description: '' });
+
+    await component.submitFeedback();
+
+    expect(component.conflictMessage()).toBe('Уже есть активное обращение');
+    expect(component.activeFeedback()?.id).toBe(1);
   });
 
   // ── updateType ──

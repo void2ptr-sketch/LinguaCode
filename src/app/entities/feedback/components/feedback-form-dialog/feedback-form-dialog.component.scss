@@ -4,6 +4,15 @@
     margin: 0 0 1rem;
   }
 
+  &__conflict {
+    margin: 0 0 1rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.25rem;
+    font-size: 0.8125rem;
+    color: var(--mat-sys-error);
+    background: color-mix(in srgb, var(--mat-sys-error) 10%, transparent);
+  }
+
   &__field {
     display: block;
     width: 100%;

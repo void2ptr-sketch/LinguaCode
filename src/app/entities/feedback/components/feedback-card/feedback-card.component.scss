@@ -111,11 +111,41 @@
   }
 
   &__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
     padding: 0 1rem 0.75rem;
   }
 
   &__date {
     font-size: 0.75rem;
     color: var(--mat-sys-on-surface-variant);
+  }
+
+  &__review {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  &__reject {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  &__reject-field {
+    width: 100%;
+  }
+
+  &__reject-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  &__reject-confirm {
+    color: var(--mat-sys-on-error);
+    background-color: var(--mat-sys-error);
   }
 }

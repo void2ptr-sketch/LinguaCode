@@ -11,11 +11,22 @@ import type { FeedbackCreateRequestSeverity } from './feedbackCreateRequestSever
  * Feedback creation request
  */
 export interface FeedbackCreateRequest {
-  /** @minLength 1 */
+  /**
+     * @minLength 0
+     * @maxLength 50
+     */
   entityType: string;
-  entityId: number;
+  entityId?: number;
   feedbackType: FeedbackCreateRequestFeedbackType;
   severity?: FeedbackCreateRequestSeverity;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
   description?: string;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
   suggestedFix?: string;
 }

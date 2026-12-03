@@ -16,13 +16,29 @@
  * - GET /feedback/severities — list feedback severities
  * - GET /feedback/count — count pending feedbacks
  */
-import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
-import { defer } from 'rxjs';
-import { map } from 'rxjs';
+import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+import { defer, map, of, throwError } from 'rxjs';
 
 import { buildApiUrl, isApiRequest } from '../../../../shared/api/api-url';
 
-import type { Feedback, FeedbackCreateRequest } from '../../models/feedback.types';
+import type { Feedback, FeedbackComment, FeedbackCreateRequest } from '../../models/feedback.types';
+
+/** Current mock user ID (matches the seeded feedbacks). */
+const MOCK_USER_ID = 100;
+
+/** Mock clarifications storage. */
+const MOCK_COMMENTS: FeedbackComment[] = [];
+
+/** Statuses that count as "active". */
+const ACTIVE_STATUSES: readonly Feedback['status'][] = ['NEW', 'UNDER_REVIEW'];
+
+/** Allowed status transitions for the mock. */
+const ALLOWED_TRANSITIONS: Readonly<Record<Feedback['status'], readonly Feedback['status'][]>> = {
+  NEW: ['UNDER_REVIEW', 'RESOLVED', 'REJECTED'],
+  UNDER_REVIEW: ['NEW', 'RESOLVED', 'REJECTED'],
+  RESOLVED: [],
+  REJECTED: [],
+};
 
 // ── Mock data ──
 
@@ -108,6 +124,15 @@ const MOCK_FEEDBACKS: Feedback[] = [
 ];
 
 let nextId = 100;
+let nextCommentId = 1;
+
+/** Builds an HTTP error response with a JSON error body. */
+const apiError = (status: number, body: Record<string, unknown>, url: string): HttpErrorResponse =>
+  new HttpErrorResponse({ status, statusText: 'Error', error: body, url });
+
+/** Normalizes a numeric/undefined entity ID to the frontend string form. */
+const normalizeEntityId = (value: unknown): string | null =>
+  value !== undefined && value !== null && value !== '' ? String(value) : null;
 
 /**
  * Generates a mock response for a feedback operation.
@@ -133,13 +158,39 @@ export const feedbackApiMockInterceptor: HttpInterceptorFn = (req, next) => {
   // ── POST /feedback — create ──
   if (req.method === 'POST' && req.url.endsWith(buildApiUrl('/feedback'))) {
     const body = req.body as FeedbackCreateRequest;
+    const entityId = normalizeEntityId(body.entityId);
+
+    // Enforce one active feedback per target (the same rule as the backend).
+    const existing = MOCK_FEEDBACKS.find(
+      (fb) =>
+        fb.userId === MOCK_USER_ID &&
+        ACTIVE_STATUSES.includes(fb.status) &&
+        fb.entityType === body.entityType &&
+        (body.entityType === 'APP'
+          ? fb.feedbackType === body.feedbackType
+          : fb.entityId === entityId),
+    );
+
+    if (existing) {
+      return throwError(() =>
+        apiError(
+          409,
+          {
+            error: 'ACTIVE_FEEDBACK_EXISTS',
+            message: 'У пользователя уже есть активное обращение по этой сущности',
+            existingFeedbackId: existing.id,
+          },
+          req.url,
+        ),
+      );
+    }
 
     return defer(() =>
       Promise.resolve({
         id: nextId++,
-        userId: 100,
+        userId: MOCK_USER_ID,
         entityType: body.entityType,
-        entityId: body.entityId,
+        entityId,
         feedbackType: body.feedbackType,
         severity: body.severity ?? 'LOW',
         description: body.description ?? '',
@@ -147,6 +198,7 @@ export const feedbackApiMockInterceptor: HttpInterceptorFn = (req, next) => {
         status: 'NEW',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
+        version: 1,
       } as Feedback),
     ).pipe(
       map((data) => {
@@ -156,8 +208,114 @@ export const feedbackApiMockInterceptor: HttpInterceptorFn = (req, next) => {
     );
   }
 
-  // ── GET /feedback/:id — get by ID ──
   const getByIdMatch = req.url.match(/\/feedback\/(\d+)/);
+
+  // ── GET /feedback/active — current user's active feedback ──
+  if (req.method === 'GET' && req.url.includes(buildApiUrl('/feedback/active'))) {
+    const params = new URLSearchParams(req.url.split('?')[1] ?? '');
+    const entityType = params.get('entityType') ?? '';
+    const entityId = normalizeEntityId(params.get('entityId'));
+    const feedbackType = params.get('feedbackType');
+
+    const active = MOCK_FEEDBACKS.find(
+      (fb) =>
+        fb.userId === MOCK_USER_ID &&
+        ACTIVE_STATUSES.includes(fb.status) &&
+        fb.entityType === entityType &&
+        (entityType === 'APP'
+          ? feedbackType === null || fb.feedbackType === feedbackType
+          : fb.entityId === entityId),
+    );
+
+    if (!active) {
+      return of(new HttpResponse({ status: 204, body: null }));
+    }
+
+    return defer(() => Promise.resolve(active)).pipe(map((data) => makeResponse(data)));
+  }
+
+  // ── GET /feedback/:id/comments — list clarifications ──
+  if (req.method === 'GET' && /\/feedback\/\d+\/comments$/.test(req.url.split('?')[0])) {
+    const id = parseInt(getByIdMatch![1], 10);
+    const comments = MOCK_COMMENTS.filter((comment) => comment.feedbackId === id);
+    return defer(() => Promise.resolve(comments)).pipe(
+      map((items) => makeResponse({ data: items, total: items.length })),
+    );
+  }
+
+  // ── POST /feedback/:id/comments — add clarification ──
+  if (req.method === 'POST' && /\/feedback\/\d+\/comments$/.test(req.url.split('?')[0])) {
+    const id = parseInt(getByIdMatch![1], 10);
+    const body = req.body as { body: string };
+    const feedback = MOCK_FEEDBACKS.find((fb) => fb.id === id);
+
+    if (!feedback) {
+      return throwError(() => apiError(404, { message: 'Обращение не найдено' }, req.url));
+    }
+    if (!ACTIVE_STATUSES.includes(feedback.status)) {
+      return throwError(() =>
+        apiError(
+          409,
+          { error: 'FEEDBACK_CLOSED', message: 'Нельзя уточнить закрытое обращение' },
+          req.url,
+        ),
+      );
+    }
+
+    const comment: FeedbackComment = {
+      id: nextCommentId++,
+      feedbackId: id,
+      authorId: MOCK_USER_ID,
+      body: body.body,
+      createdAt: new Date().toISOString(),
+    };
+    MOCK_COMMENTS.push(comment);
+
+    return defer(() => Promise.resolve(comment)).pipe(map((data) => makeCreatedResponse(data)));
+  }
+
+  // ── PUT /feedback/:id — update content (author, NEW only) ──
+  if (req.method === 'PUT' && getByIdMatch) {
+    const id = parseInt(getByIdMatch[1], 10);
+    const body = req.body as {
+      feedbackType?: Feedback['feedbackType'];
+      severity?: Feedback['severity'];
+      description?: string;
+      suggestedFix?: string;
+    };
+    const feedback = MOCK_FEEDBACKS.find((fb) => fb.id === id);
+
+    if (!feedback) {
+      return throwError(() => apiError(404, { message: 'Обращение не найдено' }, req.url));
+    }
+    if (feedback.userId !== MOCK_USER_ID) {
+      return throwError(() => apiError(403, { message: 'Нет доступа' }, req.url));
+    }
+    if (feedback.status !== 'NEW') {
+      return throwError(() =>
+        apiError(
+          409,
+          {
+            error: 'FEEDBACK_NOT_EDITABLE',
+            message: 'Обращение можно редактировать только в статусе NEW',
+            status: feedback.status,
+          },
+          req.url,
+        ),
+      );
+    }
+
+    if (body.feedbackType !== undefined) feedback.feedbackType = body.feedbackType;
+    if (body.severity !== undefined) feedback.severity = body.severity;
+    if (body.description !== undefined) feedback.description = body.description;
+    if (body.suggestedFix !== undefined) feedback.suggestedFix = body.suggestedFix;
+    feedback.updatedAt = new Date().toISOString();
+    feedback.version = (feedback.version ?? 1) + 1;
+
+    return defer(() => Promise.resolve(feedback)).pipe(map((data) => makeResponse(data)));
+  }
+
+  // ── GET /feedback/:id — get by ID ──
   if (req.method === 'GET' && getByIdMatch) {
     const id = parseInt(getByIdMatch[1], 10);
     const feedback = MOCK_FEEDBACKS.find((fb) => fb.id === id);
@@ -174,16 +332,20 @@ export const feedbackApiMockInterceptor: HttpInterceptorFn = (req, next) => {
     const params = new URLSearchParams(req.url.split('?')[1] ?? '');
     const page = parseInt(params.get('page') ?? '0', 10);
     const size = parseInt(params.get('size') ?? '20', 10);
+    const entityType = params.get('entityType');
+    const entityId = normalizeEntityId(params.get('entityId'));
+    const activeOnly = params.get('active') === 'true';
 
-    return defer(() => Promise.resolve([...MOCK_FEEDBACKS])).pipe(
-      map((all) => {
-        const start = page * size;
-        const paginated = all.slice(start, start + size);
-        return makeResponse({
-          data: paginated,
-          total: all.length,
-        });
-      }),
+    let items = MOCK_FEEDBACKS.filter((fb) => fb.userId === MOCK_USER_ID);
+    if (entityType) items = items.filter((fb) => fb.entityType === entityType);
+    if (entityId) items = items.filter((fb) => fb.entityId === entityId);
+    if (activeOnly) items = items.filter((fb) => ACTIVE_STATUSES.includes(fb.status));
+
+    items = [...items].sort((a, b) => b.id - a.id);
+    const start = page * size;
+
+    return defer(() => Promise.resolve(items.slice(start, start + size))).pipe(
+      map((paginated) => makeResponse({ data: paginated, total: items.length })),
     );
   }
 
@@ -192,33 +354,71 @@ export const feedbackApiMockInterceptor: HttpInterceptorFn = (req, next) => {
     const params = new URLSearchParams(req.url.split('?')[1] ?? '');
     const page = parseInt(params.get('page') ?? '0', 10);
     const size = parseInt(params.get('size') ?? '20', 10);
+    const status = params.get('status');
+    const severity = params.get('severity');
+    const entityType = params.get('entityType');
+    const entityId = normalizeEntityId(params.get('entityId'));
 
-    return defer(() => Promise.resolve([...MOCK_FEEDBACKS])).pipe(
-      map((all) => {
-        const start = page * size;
-        const paginated = all.slice(start, start + size);
-        return makeResponse({
-          data: paginated,
-          total: all.length,
-        });
-      }),
+    let items = [...MOCK_FEEDBACKS];
+    if (status) items = items.filter((fb) => fb.status === status);
+    if (severity) items = items.filter((fb) => fb.severity === severity);
+    if (entityType) items = items.filter((fb) => fb.entityType === entityType);
+    if (entityId) items = items.filter((fb) => fb.entityId === entityId);
+    items = items.sort((a, b) => b.id - a.id);
+
+    const start = page * size;
+
+    return defer(() => Promise.resolve(items.slice(start, start + size))).pipe(
+      map((paginated) => makeResponse({ data: paginated, total: items.length })),
     );
   }
 
   // ── PATCH /feedback/:id — update status ──
   if (req.method === 'PATCH' && getByIdMatch) {
     const id = parseInt(getByIdMatch[1], 10);
-    const body = req.body as { status: string; authorReply?: string };
-
+    const body = req.body as { status: Feedback['status']; authorReply?: string };
     const feedback = MOCK_FEEDBACKS.find((fb) => fb.id === id);
+
     if (!feedback) {
-      return next(req);
+      return throwError(() => apiError(404, { message: 'Обращение не найдено' }, req.url));
     }
-    feedback.status = body.status as Feedback['status'];
+    if (!ALLOWED_TRANSITIONS[feedback.status].includes(body.status)) {
+      return throwError(() =>
+        apiError(
+          409,
+          {
+            error: 'INVALID_STATUS_TRANSITION',
+            message: `Переход ${feedback.status} → ${body.status} запрещён`,
+            from: feedback.status,
+            to: body.status,
+          },
+          req.url,
+        ),
+      );
+    }
+    if (body.status === 'REJECTED' && !body.authorReply?.trim()) {
+      return throwError(() =>
+        apiError(
+          400,
+          { error: 'AUTHOR_REPLY_REQUIRED', message: 'Для отклонения нужен ответ автора' },
+          req.url,
+        ),
+      );
+    }
+
+    feedback.status = body.status;
     if (body.authorReply !== undefined) {
       feedback.authorReply = body.authorReply;
     }
+    if (body.status === 'RESOLVED' || body.status === 'REJECTED') {
+      feedback.resolvedBy = MOCK_USER_ID;
+      feedback.resolvedAt = new Date().toISOString();
+    } else if (body.status === 'NEW') {
+      feedback.resolvedBy = undefined;
+      feedback.resolvedAt = undefined;
+    }
     feedback.updatedAt = new Date().toISOString();
+    feedback.version = (feedback.version ?? 1) + 1;
 
     return defer(() => Promise.resolve(feedback)).pipe(map((data) => makeResponse(data)));
   }

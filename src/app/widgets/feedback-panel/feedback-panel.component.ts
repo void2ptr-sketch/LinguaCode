@@ -37,9 +37,15 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
+import { AuthStore } from '../../entities/auth/services/auth.store';
+import { RoleService } from '../../entities/auth/services/role.service';
 import { FeedbackStore } from '../../entities/feedback/models/feedback.store';
-import { FeedbackListComponent } from '../../entities/feedback/components/feedback-list.component';
+import {
+  FeedbackListComponent,
+  type FeedbackListStatusChange,
+} from '../../entities/feedback/components/feedback-list.component';
 import type {
   FeedbackSeverity,
   FeedbackStatus,
@@ -96,6 +102,17 @@ const ENTITY_TYPE_OPTIONS: { value: string; label: string }[] = [
 })
 export class FeedbackPanelComponent {
   private readonly store = inject(FeedbackStore);
+  private readonly authStore = inject(AuthStore);
+  private readonly roleService = inject(RoleService);
+  private readonly snackBar = inject(MatSnackBar);
+
+  // ── Review permissions ──
+
+  /** Current user ID, used to prevent self-review. */
+  readonly currentUserId = computed(() => this.authStore.user()?.id ?? null);
+
+  /** Whether the current user may review feedbacks (author or admin). */
+  readonly reviewable = computed(() => this.roleService.isAdmin() || this.roleService.isAuthor());
 
   // ── Filter signals ──
 
@@ -170,6 +187,26 @@ export class FeedbackPanelComponent {
     this.filterSeverity.set('');
     this.filterEntityType.set('');
     this.currentPage.set(0);
+  }
+
+  /** Applies a status change and refreshes the panel. */
+  async onStatusChange(change: FeedbackListStatusChange): Promise<void> {
+    const updated = await this.store.updateStatus(
+      change.feedbackId,
+      change.status,
+      change.authorReply,
+      change.version,
+    );
+
+    if (updated) {
+      this.snackBar.open('Статус обновлён', 'OK', { duration: 3000 });
+      this.loadFeedbacks();
+      return;
+    }
+
+    this.snackBar.open(this.store.error() ?? 'Не удалось обновить статус', 'OK', {
+      duration: 4000,
+    });
   }
 
   /** Status badge color for MatBadge. */

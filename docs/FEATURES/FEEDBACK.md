@@ -8,7 +8,9 @@
 
 > **Политика работы с обращениями** (роли, зоны ответственности, статусная
 > модель и правила редактирования) зафиксирована в
-> [FEEDBACK-POLICY.md](../PRODUCT/FEEDBACK-POLICY.md).
+> [FEEDBACK-POLICY.md](../PRODUCT/FEEDBACK-POLICY.md). Недостающие серверные
+> эндпоинты и проверки — в
+> [BACKEND-TICKETS.feedback.md](../API/BACKEND-TICKETS.feedback.md).
 
 ## Маршруты
 
@@ -46,8 +48,16 @@ entities/feedback/
 - `FeedbackStore.loadReferences()` — справочники типов, статусов и серьёзности.
 - `FeedbackStore.loadMyFeedbacks(page, size)` — `GET /feedback/my`, кэш последних 50 записей.
 - `FeedbackStore.loadAllFeedbacks(...)` — серверная выборка для автора/администратора.
-- `FeedbackStore.createFeedback(request)` — создание и обновление кэша.
-- `FeedbackStore.updateStatus(id, status, authorReply)` — смена статуса и ответ автора.
+- `FeedbackStore.getActiveFeedback(...)` — `GET /feedback/active`: активное обращение
+  пользователя по сущности (`NEW` / `UNDER_REVIEW`).
+- `FeedbackStore.createFeedback(request)` — создание; на `409` бросает
+  `FeedbackConflictError` с `existingFeedbackId`.
+- `FeedbackStore.updateFeedback(id, request)` — `PUT /feedback/{id}`, редактирование
+  содержимого в статусе `NEW` (с `version` для оптимистической блокировки).
+- `FeedbackStore.addComment(feedbackId, body)` / `loadComments(feedbackId)` —
+  уточнения в `UNDER_REVIEW`.
+- `FeedbackStore.updateStatus(id, status, authorReply, version)` — смена статуса и
+  ответ автора.
 
 ## Форма и история на `/help/feedback`
 
@@ -81,17 +91,40 @@ entities/feedback/
   допускается уточнение, после `RESOLVED` / `REJECTED` — только новое обращение.
 - Автор контента разбирает обращения по своему контенту, администратор — по
   любому; своё обращение автор не разбирает.
-- Уникальность и переходы статусов должны проверяться на бэкенде; текущая
-  клиентская дедупликация опирается на кэш `myFeedbacks` (последние 50 записей).
+- Уникальность и переходы статусов проверяются на бэкенде; фронтенд
+  дополнительно предзаполняет активное обращение и обрабатывает `409`.
 
 Полные правила, матрица прав и RACI — в
 [FEEDBACK-POLICY.md](../PRODUCT/FEEDBACK-POLICY.md).
 
+## Режимы виджета
+
+`FeedbackWidgetComponent` при инициализации запрашивает активное обращение
+(`GET /feedback/active`) и открывает меню в одном из режимов:
+
+| Режим     | Условие                   | Поведение                                              |
+| --------- | ------------------------- | ------------------------------------------------------ |
+| `create`  | активного обращения нет   | пустая форма, `POST /feedback`                         |
+| `edit`    | активное в `NEW`          | предзаполнение, `PUT /feedback/{id}` с `version`       |
+| `clarify` | активное в `UNDER_REVIEW` | поля только для чтения, `POST /feedback/{id}/comments` |
+
+При `409` (`ACTIVE_FEEDBACK_EXISTS`) виджет переключается на существующее
+обращение и показывает пояснение.
+
+## Разбор в панели
+
+`FeedbackCardComponent` показывает действия разбора, если `canReview = true`:
+«Взять в работу» (`NEW → UNDER_REVIEW`), «Решить» (`→ RESOLVED`),
+«Отклонить» (`→ REJECTED`, причина обязательна). `FeedbackListComponent`
+скрывает действия для собственного обращения автора, `FeedbackPanelComponent`
+вызывает `updateStatus` и перезагружает список.
+
 ## Тесты
 
-- `feedback-card.component.spec.ts` — рендер полей, ссылка на сущность, общий отзыв, дата решения.
+- `feedback-card.component.spec.ts` — рендер полей, ссылка на сущность, общий отзыв, дата решения, действия разбора и обязательная причина отклонения.
 - `feedback-form-dialog.component.spec.ts` — поля формы, валидация, отправка, сброс и отмена.
 - `feedback-form-dialog.service.spec.ts` — параметры `MatDialog.open`, результат и защита от повторного открытия.
+- `feedback-widget.component.spec.ts` — create/edit/clarify режимы, предзаполнение, `409` и комментарии.
 - `my-feedback-history.component.spec.ts` — загрузка, счётчики (включая нулевые), сортировка, пустое и ошибочное состояния.
 - `help-feedback-page.smoke.spec.ts` — кнопка «Оставить обращение», история и открытие формы в диалоге.
 - `app.routes.spec.ts` — редирект `/home/feedback` → `/help/feedback`.
