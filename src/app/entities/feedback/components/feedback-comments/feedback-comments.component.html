@@ -1,0 +1,42 @@
+@if (comments().length > 0) {
+  <ul class="feedback-comments__list">
+    @for (comment of comments(); track comment.id) {
+      <li class="feedback-comments__item">
+        <div class="feedback-comments__meta">
+          <mat-icon class="feedback-comments__icon">chat_bubble_outline</mat-icon>
+          <span class="feedback-comments__time">{{ commentTime(comment.createdAt) }}</span>
+        </div>
+        <p class="feedback-comments__body">{{ comment.body }}</p>
+      </li>
+    }
+  </ul>
+}
+
+@if (canComment()) {
+  <div class="feedback-comments__form">
+    <mat-form-field appearance="outline" class="feedback-comments__field">
+      <mat-label>Добавить уточнение</mat-label>
+      <textarea
+        matInput
+        rows="2"
+        [attr.maxlength]="maxLength"
+        [ngModel]="draft()"
+        (ngModelChange)="draft.set($event)"
+        placeholder="Уточните детали обращения"
+      ></textarea>
+      <mat-hint align="end">{{ draft().length }}/{{ maxLength }}</mat-hint>
+    </mat-form-field>
+    <div class="feedback-comments__actions">
+      <button
+        mat-flat-button
+        type="button"
+        class="feedback-comments__submit"
+        [disabled]="!canSubmit()"
+        (click)="submit()"
+      >
+        <mat-icon>send</mat-icon>
+        Отправить
+      </button>
+    </div>
+  </div>
+}

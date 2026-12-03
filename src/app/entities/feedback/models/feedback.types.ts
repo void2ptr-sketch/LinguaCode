@@ -106,9 +106,21 @@ export type FeedbackActiveParams = {
   feedbackType?: FeedbackType;
 };
 
+/**
+ * Channel used to notify the user about the feedback result.
+ *
+ * @remarks
+ * Stored in `UserPreferences.feedbackResultChannel`. Type only for F1 — the
+ * settings UI (F5) decides which channels are exposed.
+ */
+export type FeedbackNotifyChannel = 'NONE' | 'IN_APP' | 'EMAIL' | 'BOTH';
+
 /** Parameters for the current user's feedback list. */
 export type FeedbackMyFeedbacksParams = {
   pageable: Pageable;
+  status?: FeedbackStatus[];
+  severity?: FeedbackSeverity[];
+  feedbackType?: FeedbackType[];
   entityType?: string;
   entityId?: string | null;
   active?: boolean;
@@ -117,11 +129,41 @@ export type FeedbackMyFeedbacksParams = {
 /** Parameters for the author/admin feedback list. */
 export type FeedbackListParams = {
   pageable: Pageable;
-  status?: FeedbackStatus;
-  severity?: FeedbackSeverity;
+  status?: FeedbackStatus[];
+  severity?: FeedbackSeverity[];
+  feedbackType?: FeedbackType[];
   entityType?: string;
   entityId?: string | null;
+  /** Reporting user filter; honoured by the backend for administrators only. */
   userId?: number;
+  /** Sort in `property,direction` format (`createdAt,updatedAt,severity,status`). */
+  sort?: string;
+};
+
+/**
+ * Role-dependent source of the feedback list.
+ *
+ * @remarks
+ * - `my` — the current user's own feedbacks (`GET /feedback/my`);
+ * - `my-content` — feedbacks for the author's content (`GET /feedback`, server scope);
+ * - `all` — every feedback (`GET /feedback`, administrator scope).
+ */
+export type FeedbackScope = 'my' | 'my-content' | 'all';
+
+/**
+ * Filter selection used by the role-based `/help/feedback` page.
+ *
+ * @remarks
+ * Stored as arrays so the same shape can back multi-select controls and CSV
+ * query parameters. The API currently accepts a single `entityType`/`entityId`,
+ * so the store forwards the first selected value.
+ */
+export type FeedbackFilterState = {
+  status: FeedbackStatus[];
+  severity: FeedbackSeverity[];
+  feedbackType: FeedbackType[];
+  entityType: string[];
+  entityId: string[];
 };
 
 // ── API wrappers ──
@@ -147,7 +189,10 @@ export type FeedbackErrorCode =
   | 'FEEDBACK_NOT_EDITABLE'
   | 'FEEDBACK_CLOSED'
   | 'STALE_VERSION'
-  | 'INVALID_STATUS_TRANSITION';
+  | 'INVALID_STATUS_TRANSITION'
+  | 'SELF_REVIEW_FORBIDDEN'
+  | 'FORBIDDEN_SCOPE'
+  | 'AUTHOR_REPLY_REQUIRED';
 
 /**
  * Raised when the backend rejects a create/update because the user already has
@@ -168,17 +213,28 @@ export class FeedbackConflictError extends Error {
   /** Latest known version of the feedback (for `STALE_VERSION`). */
   readonly currentVersion?: number;
 
+  /**
+   * HTTP status of the failure.
+   *
+   * @remarks
+   * `409` for conflicts, `403` for forbidden scopes / self-review and `400`
+   * for invalid requests (for example a missing rejection reply).
+   */
+  readonly status: number;
+
   constructor(
     message: string,
     existingFeedbackId: number | null = null,
     code: FeedbackErrorCode | null = null,
     currentVersion?: number,
+    status = 409,
   ) {
     super(message);
     this.name = 'FeedbackConflictError';
     this.existingFeedbackId = existingFeedbackId;
     this.code = code;
     this.currentVersion = currentVersion;
+    this.status = status;
   }
 }
 

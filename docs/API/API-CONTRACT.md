@@ -744,25 +744,54 @@ type ContentImportResponse = {
 | PATCH | `/feedback/:id`          | Сменить статус и `authorReply`                 |
 | GET   | `/feedback/:id/comments` | Уточнения обращения                            |
 | POST  | `/feedback/:id/comments` | Добавить уточнение (201)                       |
-| GET   | `/feedback/count`        | Счётчик `NEW + UNDER_REVIEW`                   |
+| GET   | `/feedback/count`        | Счётчик `NEW + UNDER_REVIEW` в scope роли      |
+
+Параметры `GET /feedback` (автор/админ):
+
+- `status`, `severity`, `feedbackType` — мульти-значения (повтор параметра или CSV,
+  например `status=NEW,UNDER_REVIEW`);
+- `entityType`, `entityId`, `userId` (учитывается только администратором);
+- `sort` — `createdAt|updatedAt|severity|status` + `,ASC|,DESC` (по умолчанию
+  `createdAt,DESC`);
+- `pageable` (`page`, `size` ≤ 100).
+
+Scope определяется сервером по JWT: `ROLE_AUTHOR` — только
+`contentAuthorId = currentUserId`, `ROLE_ADMIN` — все, `ROLE_USER` — `403`.
+
+Параметры `GET /feedback/my`: `status`, `severity`, `feedbackType` (мульти),
+`entityType`, `entityId`, `active`, `pageable`. Список всегда ограничен текущим
+пользователем.
+
+`GET /feedback/count?contentAuthorId=` считает `NEW + UNDER_REVIEW`: пользователь —
+свои, автор — по своему контенту, админ — все (или по конкретному `contentAuthorId`).
 
 Пейлоад создания: `FeedbackCreateRequest` (`entityType`, `entityId`,
 `feedbackType`, `severity`, `description`, `suggestedFix`).
 
 Пейлоад редактирования: `FeedbackUpdateRequest` (`feedbackType`, `severity`,
-`description`, `suggestedFix`, `version`). Поле `version` обязательно: сервер
-сверяет его с текущей версией записи (оптимистическая блокировка).
+`description`, `suggestedFix`, `version`). `version` опционален: при передаче
+сервер сверяет его с текущей версией (оптимистическая блокировка), иначе
+конкурентность защищается JPA `@Version`.
 
 Пейлоад смены статуса: `FeedbackStatusUpdateRequest` (`status`, `authorReply` —
-обязателен при `REJECTED`, `version`).
+до 1000 символов, обязателен только при `REJECTED`, `version` опционален).
+Допустимые переходы: `NEW → UNDER_REVIEW | RESOLVED | REJECTED`,
+`UNDER_REVIEW → NEW | RESOLVED | REJECTED`; терминальные статусы — только чтение.
 
-Пейлоад уточнения: `FeedbackCommentCreateRequest` (`body`, до 1000 символов).
+Пейлоад уточнения: `FeedbackCommentCreateRequest` (`body`, до 1000 символов);
+комментарии доступны только для `NEW` / `UNDER_REVIEW`.
 
 Конфликты (`409`) возвращают машиночитаемый код (`ACTIVE_FEEDBACK_EXISTS`,
 `FEEDBACK_NOT_EDITABLE`, `FEEDBACK_CLOSED`, `STALE_VERSION`,
 `INVALID_STATUS_TRANSITION`), а также `existingFeedbackId` (для активного
 обращения) и/или `currentVersion` (актуальная версия записи при конфликте
-версий).
+версий). Дополнительно: `403 SELF_REVIEW_FORBIDDEN` (автор разбирает своё
+обращение), `403 FORBIDDEN_SCOPE` (`ROLE_USER` на `GET /feedback`),
+`400 AUTHOR_REPLY_REQUIRED` (`REJECTED` без ответа).
+
+Настройки уведомлений: поле `feedbackResultChannel`
+(`NONE | IN_APP | EMAIL | BOTH`) в `UserPreferences`, доступно через
+`GET/PATCH /users/me/preferences`. В MVP UI показывает только `IN_APP` и `NONE`.
 
 Справочники обратной связи:
 

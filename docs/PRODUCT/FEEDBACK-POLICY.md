@@ -198,19 +198,24 @@ stateDiagram-v2
 
 ## 7. UI и маршруты
 
-| Маршрут           | Компонент                   | Роли                        | Назначение                              |
-| ----------------- | --------------------------- | --------------------------- | --------------------------------------- |
-| `/help/feedback`  | `HelpFeedbackPageComponent` | все авторизованные          | Своя история + «Оставить обращение»     |
-| `/tools/feedback` | `FeedbackPanelComponent`    | `ROLE_AUTHOR`, `ROLE_ADMIN` | Разбор обращений по своему контенту     |
-| `/admin/feedback` | `FeedbackPanelComponent`    | `ROLE_ADMIN`                | Разбор всех обращений                   |
-| карточки практики | `FeedbackWidgetComponent`   | все авторизованные          | Inline-отправка и уточнение по сущности |
+| Маршрут           | Компонент                   | Роли                        | Назначение                                                    |
+| ----------------- | --------------------------- | --------------------------- | ------------------------------------------------------------- |
+| `/help/feedback`  | `HelpFeedbackPageComponent` | все авторизованные          | Ролевой реестр: свои / по контенту автора / все + фильтры     |
+| `/tools/feedback` | —                           | `ROLE_AUTHOR`, `ROLE_ADMIN` | `redirectTo: '/help/feedback'`                                |
+| `/admin/feedback` | —                           | `ROLE_ADMIN`                | `redirectTo: '/help/feedback'`                                |
+| карточки практики | `FeedbackWidgetComponent`   | все авторизованные          | Inline-отправка и уточнение по сущности                       |
+
+Scope страницы `/help/feedback` определяется сервером по JWT: пользователь видит
+свои обращения, автор — по своему контенту, администратор — все. Фильтры:
+статус, серьёзность, тип обращения, тип сущности, сортировка; состояние
+синхронизируется с query-параметрами.
 
 Поведение виджета:
 
-- нет активного обращения — кнопка «Отправить отзыв» и пустая форма;
-- есть активное обращение — кнопка «Уточнить отзыв», форма предзаполнена
-  последним обращением, отправка обновляет его (после появления API обновления)
-  либо создаёт уточнение.
+- нет активного обращения — режим `create` (пустая форма, `POST /feedback`);
+- активное в `NEW` — режим `edit` (предзаполнение, `PUT /feedback/{id}`);
+- активное в `UNDER_REVIEW` — режим `clarify` (поля только для чтения,
+  `POST /feedback/{id}/comments`).
 
 ## 8. API и данные
 
@@ -230,7 +235,18 @@ stateDiagram-v2
 | `GET`   | `/feedback/types`        | Справочник типов                        |
 | `GET`   | `/feedback/statuses`     | Справочник статусов                     |
 | `GET`   | `/feedback/severities`   | Справочник серьёзности                  |
-| `GET`   | `/feedback/count`        | Счётчик `NEW + UNDER_REVIEW`            |
+| `GET`   | `/feedback/count`        | Счётчик `NEW + UNDER_REVIEW` в scope роли |
+
+Особенности контракта:
+
+- `GET /feedback` — мульти-фильтры `status` / `severity` / `feedbackType`,
+  `entityType`, `entityId`, `userId` (только админ), `sort`, пагинация;
+- `GET /feedback/my` — те же мульти-фильтры плюс `entityType` / `entityId` / `active`;
+- `GET /feedback/count` — свои / по контенту автора / все, в зависимости от роли;
+- `PATCH /feedback/{id}` — `version` опционален (при передаче проверяется),
+  `authorReply` обязателен только при `REJECTED`;
+- канал уведомлений — `feedbackResultChannel` в `UserPreferences`
+  (`NONE | IN_APP | EMAIL | BOTH`); в UI доступны `IN_APP` и `NONE`.
 
 ### 8.2. Реализованные доработки
 
@@ -259,7 +275,10 @@ stateDiagram-v2
 | Разбор автором только своего контента             | ✅ да             | Серверная фильтрация по `contentAuthorId` через JWT                    |
 | Разбор всех обращений админом                     | ✅ да             | `/admin/feedback` под `adminGuard`                                     |
 | Разделение обязанностей (своё обращение)          | ✅ да             | Сервер возвращает `403`; список скрывает действия для своего обращения |
-| Аудит (`resolvedBy`, `resolvedAt`, `authorReply`) | ✅ да             | Поля заполняются при смене статуса                                     |
+| Аудит (`resolvedBy`, `resolvedAt`, `authorReply`) | ✅ да             | Поля заполняются при смене статуса     |
+| Уведомления о результате                          | ✅ да             | `feedbackResultChannel`; UI — `IN_APP` / `NONE` |
+| `version` опционален в `PATCH`                    | ✅ да             | При передаче — `STALE_VERSION` + `currentVersion` |
+| Ролевой реестр `/help/feedback`                   | ✅ да             | Scope по JWT, мульти-фильтры, пагинация |
 
 ## 10. Аудит и метрики
 

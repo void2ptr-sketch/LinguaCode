@@ -108,7 +108,7 @@ describe('FeedbackPanel smoke', () => {
     localStorage.clear();
   });
 
-  it('should render the tools/feedback page (author)', async () => {
+  it('should redirect tools/feedback to the unified help page (author)', async () => {
     const fixture = TestBed.createComponent(AppComponent);
     const router = TestBed.inject(Router);
 
@@ -121,13 +121,14 @@ describe('FeedbackPanel smoke', () => {
     fixture.detectChanges();
 
     // ── Assertions ──
+    expect(router.url).toBe('/help/feedback');
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Обратная связь');
 
     fixture.destroy();
   }, 10_000);
 
-  it('should render the admin/feedback page (admin)', async () => {
+  it('should redirect admin/feedback to the unified help page (admin)', async () => {
     const fixture = TestBed.createComponent(AppComponent);
     const router = TestBed.inject(Router);
 
@@ -140,6 +141,7 @@ describe('FeedbackPanel smoke', () => {
     fixture.detectChanges();
 
     // ── Assertions ──
+    expect(router.url).toBe('/help/feedback');
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Обратная связь');
 

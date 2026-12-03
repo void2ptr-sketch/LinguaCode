@@ -21,5 +21,16 @@
       <mat-icon>style</mat-icon>
       <span>Карточки</span>
     </a>
+    <a mat-menu-item routerLink="/help/feedback" routerLinkActive="menu-link--active">
+      <mat-icon
+        [matBadge]="pendingFeedback()"
+        matBadgeColor="warn"
+        matBadgeSize="small"
+        [matBadgeHidden]="pendingFeedback() === 0"
+      >
+        feedback
+      </mat-icon>
+      <span>Обратная связь</span>
+    </a>
   </mat-menu>
 }

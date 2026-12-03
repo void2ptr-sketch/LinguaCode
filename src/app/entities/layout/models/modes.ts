@@ -38,7 +38,16 @@ export const MODES: readonly ModeDefinition[] = [
     redirectRoute: '/tools/content',
     icon: 'edit_note',
     roles: ['ROLE_AUTHOR', 'ROLE_ADMIN'],
-    routePrefixes: ['/tools/content', '/tools/cards', '/tools/language-pairs'],
+    // `/help/feedback` намеренно классифицируется как «Создание» для
+    // автора/админа: это их рабочая очередь разбора обращений. Для
+    // обычного пользователя режим «Создание» недоступен, поэтому там
+    // страница остаётся в «Помощи».
+    routePrefixes: [
+      '/tools/content',
+      '/tools/cards',
+      '/tools/language-pairs',
+      '/help/feedback',
+    ],
     items: [
       {
         id: 'content-explorer',
@@ -53,6 +62,7 @@ export const MODES: readonly ModeDefinition[] = [
         icon: 'swap_horiz',
       },
       { id: 'cards', label: 'Карточки', route: '/tools/cards', icon: 'style' },
+      { id: 'feedback', label: 'Обратная связь', route: '/help/feedback', icon: 'feedback' },
     ],
     group: 'top',
   },
@@ -127,7 +137,6 @@ export const MODES: readonly ModeDefinition[] = [
         label: 'Обратная связь',
         route: '/help/feedback',
         icon: 'feedback',
-        status: 'backlog',
       },
     ],
     group: 'bottom',

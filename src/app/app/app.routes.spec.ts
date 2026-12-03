@@ -42,4 +42,20 @@ describe('app.routes', () => {
     expect(helpFeedback).toBeDefined();
     expect(helpFeedback?.loadComponent).toBeTypeOf('function');
   });
+
+  it('should redirect legacy feedback panels to the help feedback page', () => {
+    const toolsFeedback = findLayoutRoute('tools/feedback');
+    const adminFeedback = findLayoutRoute('admin/feedback');
+
+    // Guard стоит на component-less родителе, редирект — на дочернем маршруте.
+    expect(toolsFeedback?.loadComponent).toBeUndefined();
+    expect(toolsFeedback?.canMatch).toBeDefined();
+    expect(toolsFeedback?.children?.[0]?.redirectTo).toBe('/help/feedback');
+    expect(toolsFeedback?.children?.[0]?.pathMatch).toBe('full');
+
+    expect(adminFeedback?.loadComponent).toBeUndefined();
+    expect(adminFeedback?.canMatch).toBeDefined();
+    expect(adminFeedback?.children?.[0]?.redirectTo).toBe('/help/feedback');
+    expect(adminFeedback?.children?.[0]?.pathMatch).toBe('full');
+  });
 });

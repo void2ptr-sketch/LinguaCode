@@ -353,7 +353,7 @@ export class FeedbackService {
     );
   }
 /**
- * Returns feedbacks for the content author or all feedbacks for an administrator
+ * Returns feedbacks for review. ROLE_AUTHOR sees only feedbacks for own content, ROLE_ADMIN sees all feedbacks; ROLE_USER receives 403 FORBIDDEN_SCOPE
  * @summary List feedbacks for review
  */
  feedbackListAll<TData = FeedbackList>(params: FeedbackListAllParams, options?: HttpClientBodyOptions): Observable<TData>;
@@ -639,7 +639,7 @@ export class FeedbackService {
     );
   }
 /**
- * Returns count of NEW + UNDER_REVIEW feedbacks for badge display
+ * Returns the count of NEW and UNDER_REVIEW feedbacks for the badge. ROLE_USER counts own feedbacks, ROLE_AUTHOR counts feedbacks for own content, ROLE_ADMIN counts all feedbacks and may narrow the count to a specific contentAuthorId
  * @summary Count pending feedbacks
  */
  feedbackCountPending<TData = LongResponse>(params?: FeedbackCountPendingParams, options?: HttpClientBodyOptions): Observable<TData>;
@@ -678,10 +678,10 @@ export class FeedbackService {
  * Returns the current user's active feedback for the given target
  * @summary Get active feedback
  */
- feedbackGetActive<TData = FeedbackResponse>(params: FeedbackGetActiveParams, options?: HttpClientBodyOptions): Observable<TData>;
- feedbackGetActive<TData = FeedbackResponse>(params: FeedbackGetActiveParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- feedbackGetActive<TData = FeedbackResponse>(params: FeedbackGetActiveParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  feedbackGetActive<TData = FeedbackResponse>(
+ feedbackGetActive<TData = FeedbackResponse | void>(params: FeedbackGetActiveParams, options?: HttpClientBodyOptions): Observable<TData>;
+ feedbackGetActive<TData = FeedbackResponse | void>(params: FeedbackGetActiveParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ feedbackGetActive<TData = FeedbackResponse | void>(params: FeedbackGetActiveParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  feedbackGetActive<TData = FeedbackResponse | void>(
     params: FeedbackGetActiveParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
 
@@ -724,4 +724,4 @@ export type ListAll4ClientResult = NonNullable<ReferenceOptionDtoList>
 export type ListAll5ClientResult = NonNullable<ReferenceOptionDtoList>
 export type FeedbackMyFeedbackClientResult = NonNullable<FeedbackList>
 export type FeedbackCountPendingClientResult = NonNullable<LongResponse>
-export type FeedbackGetActiveClientResult = NonNullable<FeedbackResponse>
+export type FeedbackGetActiveClientResult = NonNullable<FeedbackResponse | void>

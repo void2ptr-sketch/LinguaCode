@@ -126,6 +126,64 @@ const MOCK_FEEDBACKS: Feedback[] = [
 let nextId = 100;
 let nextCommentId = 1;
 
+/** Mock role used by the list/count endpoints (the panel acts as an admin). */
+const MOCK_ROLE: 'USER' | 'AUTHOR' | 'ADMIN' = 'ADMIN';
+
+/** Severity order used by the mock `sort=severity` implementation. */
+const SEVERITY_RANK: Readonly<Record<Feedback['severity'], number>> = {
+  LOW: 0,
+  MEDIUM: 1,
+  HIGH: 2,
+  CRITICAL: 3,
+};
+
+/** Status order used by the mock `sort=status` implementation. */
+const STATUS_RANK: Readonly<Record<Feedback['status'], number>> = {
+  NEW: 0,
+  UNDER_REVIEW: 1,
+  RESOLVED: 2,
+  REJECTED: 3,
+};
+
+/**
+ * Reads a multi-value query parameter.
+ *
+ * @remarks
+ * Accepts both repeated parameters (`?status=NEW&status=RESOLVED`) and CSV
+ * (`?status=NEW,RESOLVED`), matching the backend contract.
+ */
+const readMulti = (params: URLSearchParams, name: string): string[] => {
+  const values = params.getAll(name).flatMap((value) => value.split(','));
+  return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
+};
+
+/** Sorts mock feedbacks by the requested `property,direction` expression. */
+const sortFeedbacks = (items: readonly Feedback[], sort?: string): Feedback[] => {
+  const [property = 'createdAt', direction = 'DESC'] = (sort ?? '').split(',');
+  const sign = direction.trim().toUpperCase() === 'ASC' ? 1 : -1;
+
+  const rank = (fb: Feedback): number | string => {
+    switch (property.trim()) {
+      case 'updatedAt':
+        return fb.updatedAt;
+      case 'severity':
+        return SEVERITY_RANK[fb.severity];
+      case 'status':
+        return STATUS_RANK[fb.status];
+      default:
+        return fb.createdAt;
+    }
+  };
+
+  return [...items].sort((a, b) => {
+    const left = rank(a);
+    const right = rank(b);
+    if (left < right) return -1 * sign;
+    if (left > right) return 1 * sign;
+    return b.id - a.id;
+  });
+};
+
 /** Builds an HTTP error response with a JSON error body. */
 const apiError = (status: number, body: Record<string, unknown>, url: string): HttpErrorResponse =>
   new HttpErrorResponse({ status, statusText: 'Error', error: body, url });
@@ -237,6 +295,17 @@ export const feedbackApiMockInterceptor: HttpInterceptorFn = (req, next) => {
   // ── GET /feedback/:id/comments — list clarifications ──
   if (req.method === 'GET' && /\/feedback\/\d+\/comments$/.test(req.url.split('?')[0])) {
     const id = parseInt(getByIdMatch![1], 10);
+    const feedback = MOCK_FEEDBACKS.find((fb) => fb.id === id);
+
+    if (!feedback) {
+      return throwError(() => apiError(404, { message: 'Обращение не найдено' }, req.url));
+    }
+    if (!ACTIVE_STATUSES.includes(feedback.status)) {
+      return throwError(() =>
+        apiError(409, { error: 'FEEDBACK_CLOSED', message: 'Обращение закрыто' }, req.url),
+      );
+    }
+
     const comments = MOCK_COMMENTS.filter((comment) => comment.feedbackId === id);
     return defer(() => Promise.resolve(comments)).pipe(
       map((items) => makeResponse({ data: items, total: items.length })),
@@ -351,13 +420,19 @@ export const feedbackApiMockInterceptor: HttpInterceptorFn = (req, next) => {
     const entityType = params.get('entityType');
     const entityId = normalizeEntityId(params.get('entityId'));
     const activeOnly = params.get('active') === 'true';
+    const statuses = readMulti(params, 'status');
+    const severities = readMulti(params, 'severity');
+    const types = readMulti(params, 'feedbackType');
 
     let items = MOCK_FEEDBACKS.filter((fb) => fb.userId === MOCK_USER_ID);
     if (entityType) items = items.filter((fb) => fb.entityType === entityType);
     if (entityId) items = items.filter((fb) => fb.entityId === entityId);
     if (activeOnly) items = items.filter((fb) => ACTIVE_STATUSES.includes(fb.status));
+    if (statuses.length) items = items.filter((fb) => statuses.includes(fb.status));
+    if (severities.length) items = items.filter((fb) => severities.includes(fb.severity));
+    if (types.length) items = items.filter((fb) => types.includes(fb.feedbackType));
 
-    items = [...items].sort((a, b) => b.id - a.id);
+    items = sortFeedbacks(items, params.get('sort') ?? undefined);
     const start = page * size;
 
     return defer(() => Promise.resolve(items.slice(start, start + size))).pipe(
@@ -370,17 +445,25 @@ export const feedbackApiMockInterceptor: HttpInterceptorFn = (req, next) => {
     const params = new URLSearchParams(req.url.split('?')[1] ?? '');
     const page = parseInt(params.get('page') ?? '0', 10);
     const size = parseInt(params.get('size') ?? '20', 10);
-    const status = params.get('status');
-    const severity = params.get('severity');
     const entityType = params.get('entityType');
     const entityId = normalizeEntityId(params.get('entityId'));
+    const statuses = readMulti(params, 'status');
+    const severities = readMulti(params, 'severity');
+    const types = readMulti(params, 'feedbackType');
+    const userIdRaw = params.get('userId');
 
     let items = [...MOCK_FEEDBACKS];
-    if (status) items = items.filter((fb) => fb.status === status);
-    if (severity) items = items.filter((fb) => fb.severity === severity);
+    if (statuses.length) items = items.filter((fb) => statuses.includes(fb.status));
+    if (severities.length) items = items.filter((fb) => severities.includes(fb.severity));
+    if (types.length) items = items.filter((fb) => types.includes(fb.feedbackType));
     if (entityType) items = items.filter((fb) => fb.entityType === entityType);
     if (entityId) items = items.filter((fb) => fb.entityId === entityId);
-    items = items.sort((a, b) => b.id - a.id);
+    // The backend honours `userId` for administrators only.
+    if (MOCK_ROLE === 'ADMIN' && userIdRaw) {
+      const userId = parseInt(userIdRaw, 10);
+      items = items.filter((fb) => fb.userId === userId);
+    }
+    items = sortFeedbacks(items, params.get('sort') ?? undefined);
 
     const start = page * size;
 
@@ -392,12 +475,50 @@ export const feedbackApiMockInterceptor: HttpInterceptorFn = (req, next) => {
   // ── PATCH /feedback/:id — update status ──
   if (req.method === 'PATCH' && getByIdMatch) {
     const id = parseInt(getByIdMatch[1], 10);
-    const body = req.body as { status: Feedback['status']; authorReply?: string };
+    const body = req.body as {
+      status: Feedback['status'];
+      authorReply?: string;
+      version?: number;
+    };
     const feedback = MOCK_FEEDBACKS.find((fb) => fb.id === id);
 
     if (!feedback) {
       return throwError(() => apiError(404, { message: 'Обращение не найдено' }, req.url));
     }
+
+    // Optimistic locking: when a version is supplied it must match.
+    if (body.version !== undefined && body.version !== feedback.version) {
+      return throwError(() =>
+        apiError(
+          409,
+          {
+            error: 'STALE_VERSION',
+            message: 'Обращение изменено другим запросом; перезагрузите и повторите',
+            currentVersion: feedback.version,
+          },
+          req.url,
+        ),
+      );
+    }
+
+    // Separation of duties: nobody may review their own feedback.
+    if (feedback.userId === MOCK_USER_ID) {
+      return throwError(() =>
+        apiError(
+          403,
+          { error: 'SELF_REVIEW_FORBIDDEN', message: 'Нельзя разобрать собственное обращение' },
+          req.url,
+        ),
+      );
+    }
+
+    // Terminal feedbacks are read-only.
+    if (!ACTIVE_STATUSES.includes(feedback.status)) {
+      return throwError(() =>
+        apiError(409, { error: 'FEEDBACK_CLOSED', message: 'Обращение закрыто' }, req.url),
+      );
+    }
+
     if (!ALLOWED_TRANSITIONS[feedback.status].includes(body.status)) {
       return throwError(() =>
         apiError(
@@ -419,6 +540,11 @@ export const feedbackApiMockInterceptor: HttpInterceptorFn = (req, next) => {
           { error: 'AUTHOR_REPLY_REQUIRED', message: 'Для отклонения нужен ответ автора' },
           req.url,
         ),
+      );
+    }
+    if (body.authorReply !== undefined && body.authorReply.length > 1000) {
+      return throwError(() =>
+        apiError(400, { message: 'Ответ не должен превышать 1000 символов' }, req.url),
       );
     }
 
@@ -482,12 +608,18 @@ export const feedbackApiMockInterceptor: HttpInterceptorFn = (req, next) => {
 
   // ── GET /feedback/count — count pending ──
   if (req.method === 'GET' && req.url.includes(buildApiUrl('/feedback/count'))) {
+    const params = new URLSearchParams(req.url.split('?')[1] ?? '');
+    const contentAuthorIdRaw = params.get('contentAuthorId');
+
     return defer(() => Promise.resolve<readonly Feedback[]>([...MOCK_FEEDBACKS])).pipe(
       map((all: readonly Feedback[]) => {
-        const count = all.filter(
-          (fb) => fb.status === 'NEW' || fb.status === 'UNDER_REVIEW',
-        ).length;
-        return makeResponse({ data: count.toString() });
+        let items = all.filter((fb) => ACTIVE_STATUSES.includes(fb.status));
+        // The backend honours `contentAuthorId` for administrators only.
+        if (MOCK_ROLE === 'ADMIN' && contentAuthorIdRaw) {
+          const contentAuthorId = parseInt(contentAuthorIdRaw, 10);
+          items = items.filter((fb) => fb.contentAuthorId === contentAuthorId);
+        }
+        return makeResponse({ data: items.length.toString() });
       }),
     );
   }

@@ -125,8 +125,12 @@ export type FeedbackPort = {
   /**
    * Counts pending (NEW + UNDER_REVIEW) feedbacks for badge display.
    *
-   * @param contentAuthorId - The content author ID (for author badge).
+   * @remarks
+   * The role-dependent scope is resolved by the server; `contentAuthorId` is
+   * optional and honoured for administrators only.
+   *
+   * @param contentAuthorId - Optional content author ID (admin narrowing).
    * @returns Promise resolving to the count.
    */
-  countPending(contentAuthorId: number): Promise<number>;
+  countPending(contentAuthorId?: number): Promise<number>;
 };

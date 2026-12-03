@@ -6,5 +6,6 @@
  */
 
 export type FeedbackCountPendingParams = {
+  /** Content author ID; honoured for administrators only, ignored for other roles */
   contentAuthorId?: number;
 };

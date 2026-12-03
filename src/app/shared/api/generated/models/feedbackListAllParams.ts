@@ -4,15 +4,25 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
-import type { FeedbackListAllSeverity } from './feedbackListAllSeverity';
-import type { FeedbackListAllStatus } from './feedbackListAllStatus';
+import type { FeedbackListAllFeedbackTypeItem } from './feedbackListAllFeedbackTypeItem';
+import type { FeedbackListAllSeverityItem } from './feedbackListAllSeverityItem';
+import type { FeedbackListAllStatusItem } from './feedbackListAllStatusItem';
 import type { Pageable } from './pageable';
 
 export type FeedbackListAllParams = {
-  status?: FeedbackListAllStatus;
-  severity?: FeedbackListAllSeverity;
+  /** Status filter; repeat the parameter or pass CSV (e.g. NEW,UNDER_REVIEW) */
+  status?: FeedbackListAllStatusItem[];
+  /** Severity filter; repeat the parameter or pass CSV (e.g. HIGH,CRITICAL) */
+  severity?: FeedbackListAllSeverityItem[];
+  /** Feedback type filter; repeat the parameter or pass CSV (e.g. WRONG_TEXT,OTHER) */
+  feedbackType?: FeedbackListAllFeedbackTypeItem[];
+  /** Entity type filter (CARD, SCENARIO, COURSE, PROGRAM, LESSON, APP) */
   entityType?: string;
+  /** Entity ID filter */
   entityId?: number;
+  /** Reporting user ID filter; honoured for administrators only, ignored for authors */
   userId?: number;
+  /** Sort in 'property,direction' format; allowed properties: createdAt, updatedAt, severity, status; default: createdAt,DESC */
+  sort?: string;
   pageable: Pageable;
 };

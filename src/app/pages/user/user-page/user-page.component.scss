@@ -41,6 +41,16 @@
   margin-top: -0.25rem;
 }
 
+.page-card__notification-channel {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.page-card__notification-actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
 .page-card__focus-toggle {
   margin-top: 0.25rem;
 }

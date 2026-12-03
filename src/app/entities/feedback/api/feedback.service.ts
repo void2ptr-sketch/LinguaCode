@@ -159,9 +159,17 @@ export class FeedbackApiService implements FeedbackPort {
    * @returns Promise resolving to the paginated list.
    */
   async list(params: FeedbackListParams): Promise<FeedbackListResponse> {
+    // Frontend enum values match the Orval `*Item[]` unions, so the arrays can
+    // be forwarded as-is; the whole object is cast to the generated params type.
     const orvalParams = {
-      ...params,
+      pageable: params.pageable,
       entityId: toOrvalEntityId(params.entityId),
+      ...(params.status?.length ? { status: params.status } : {}),
+      ...(params.severity?.length ? { severity: params.severity } : {}),
+      ...(params.feedbackType?.length ? { feedbackType: params.feedbackType } : {}),
+      ...(params.entityType ? { entityType: params.entityType } : {}),
+      ...(params.userId !== undefined ? { userId: params.userId } : {}),
+      ...(params.sort ? { sort: params.sort } : {}),
     } as Parameters<typeof this.orval.feedbackListAll>[0];
     return firstValueFrom(this.orval.feedbackListAll(orvalParams)).then(
       (res) => res as FeedbackListResponse,
@@ -176,8 +184,13 @@ export class FeedbackApiService implements FeedbackPort {
    */
   async myFeedbacks(params: FeedbackMyFeedbacksParams): Promise<FeedbackListResponse> {
     const orvalParams = {
-      ...params,
+      pageable: params.pageable,
       entityId: toOrvalEntityId(params.entityId),
+      ...(params.status?.length ? { status: params.status } : {}),
+      ...(params.severity?.length ? { severity: params.severity } : {}),
+      ...(params.feedbackType?.length ? { feedbackType: params.feedbackType } : {}),
+      ...(params.entityType ? { entityType: params.entityType } : {}),
+      ...(params.active !== undefined ? { active: params.active } : {}),
     } as Parameters<typeof this.orval.feedbackMyFeedback>[0];
     return firstValueFrom(this.orval.feedbackMyFeedback(orvalParams)).then(
       (res) => res as FeedbackListResponse,
@@ -296,12 +309,16 @@ export class FeedbackApiService implements FeedbackPort {
   /**
    * Counts pending (NEW + UNDER_REVIEW) feedbacks for badge display.
    *
-   * @param contentAuthorId - The content author ID (for author badge).
+   * @remarks
+   * The role-dependent scope is resolved by the server; `contentAuthorId` is
+   * optional and honoured for administrators only.
+   *
+   * @param contentAuthorId - Optional content author ID (admin narrowing).
    * @returns Promise resolving to the count.
    */
-  async countPending(contentAuthorId: number): Promise<number> {
-    return firstValueFrom(this.orval.feedbackCountPending({ contentAuthorId })).then((res) =>
-      Number(res.data ?? 0),
-    );
+  async countPending(contentAuthorId?: number): Promise<number> {
+    return firstValueFrom(
+      this.orval.feedbackCountPending({ ...(contentAuthorId ? { contentAuthorId } : {}) }),
+    ).then((res) => Number(res.data ?? 0));
   }
 }

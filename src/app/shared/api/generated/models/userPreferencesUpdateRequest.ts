@@ -7,6 +7,7 @@
 import type { LanguagePairEntry } from './languagePairEntry';
 import type { UserPreferencesUpdateRequestActiveByMirrorGroup } from './userPreferencesUpdateRequestActiveByMirrorGroup';
 import type { UserPreferencesUpdateRequestCardFontSize } from './userPreferencesUpdateRequestCardFontSize';
+import type { UserPreferencesUpdateRequestFeedbackResultChannel } from './userPreferencesUpdateRequestFeedbackResultChannel';
 
 /**
  * Partial or full update of user preferences
@@ -31,4 +32,5 @@ export interface UserPreferencesUpdateRequest {
   learningProficiencyLevel?: string;
   activeLanguagePairId?: string;
   activeByMirrorGroup?: UserPreferencesUpdateRequestActiveByMirrorGroup;
+  feedbackResultChannel?: UserPreferencesUpdateRequestFeedbackResultChannel;
 }

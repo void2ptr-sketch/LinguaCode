@@ -206,22 +206,19 @@ export const routes: Routes = [
       // ── Legacy redirects ──────────────────────────────────
       { path: 'language-pairs', redirectTo: 'tools/language-pairs', pathMatch: 'full' },
 
-      // ── Feedback Panel (author + admin) ───────────────────
+      // ── Feedback (author + admin) → единая ролевая страница ──
+      // `/help/feedback` сам определяет scope по роли. `redirectTo` нельзя
+      // совмещать с `canMatch`, поэтому guard стоит на component-less
+      // родителе, а редирект — на дочернем маршруте.
       {
         path: 'tools/feedback',
-        loadComponent: () =>
-          import('../widgets/feedback-panel/feedback-panel.component').then(
-            (m) => m.FeedbackPanelComponent,
-          ),
         canMatch: [authorGuard],
+        children: [{ path: '', redirectTo: '/help/feedback', pathMatch: 'full' }],
       },
       {
         path: 'admin/feedback',
-        loadComponent: () =>
-          import('../widgets/feedback-panel/feedback-panel.component').then(
-            (m) => m.FeedbackPanelComponent,
-          ),
         canMatch: [adminGuard],
+        children: [{ path: '', redirectTo: '/help/feedback', pathMatch: 'full' }],
       },
 
       // ── Admin ─────────────────────────────────────────────

@@ -49,6 +49,16 @@
         <span>{{ feedback().authorReply }}</span>
       </div>
     }
+
+    @if (showComments()) {
+      <div class="feedback-card__comments">
+        <app-feedback-comments
+          [comments]="comments()"
+          [canComment]="canCommentNow()"
+          (addComment)="onAddComment($event)"
+        />
+      </div>
+    }
   </mat-card-content>
 
   <mat-card-actions class="feedback-card__actions">
@@ -70,28 +80,36 @@
       </div>
     }
 
-    @if (rejecting()) {
-      <div class="feedback-card__reject">
-        <mat-form-field appearance="outline" class="feedback-card__reject-field">
-          <mat-label>Причина отклонения</mat-label>
+    @if (reviewing() && reviewTarget() !== null) {
+      <div class="feedback-card__review-form">
+        <mat-form-field appearance="outline" class="feedback-card__reply-field">
+          <mat-label>{{ reviewLabel() }}</mat-label>
           <textarea
             matInput
-            [ngModel]="rejectReply()"
-            (ngModelChange)="rejectReply.set($event)"
-            maxlength="1000"
-            rows="2"
+            rows="3"
+            [attr.maxlength]="maxReplyLength"
+            [placeholder]="replyPlaceholder()"
+            [ngModel]="reviewReply()"
+            (ngModelChange)="reviewReply.set($event)"
           ></textarea>
+          <mat-hint align="end">
+            {{ replyRequired() ? 'Обязательно' : 'Необязательно' }} · {{ reviewReply().length }}/{{
+              maxReplyLength
+            }}
+          </mat-hint>
         </mat-form-field>
-        <div class="feedback-card__reject-actions">
-          <button mat-stroked-button type="button" (click)="cancelReject()">Отмена</button>
+        <div class="feedback-card__review-actions">
+          <button mat-stroked-button type="button" (click)="cancelReview()">Отмена</button>
           <button
             mat-flat-button
             type="button"
-            class="feedback-card__reject-confirm"
-            [disabled]="!rejectReply().trim()"
-            (click)="confirmReject()"
+            class="feedback-card__review-confirm"
+            [class.feedback-card__review-confirm--danger]="reviewTarget() === 'REJECTED'"
+            [disabled]="!canSubmitReview()"
+            (click)="confirmReview()"
           >
-            Отклонить
+            <mat-icon>save</mat-icon>
+            Сохранить
           </button>
         </div>
       </div>

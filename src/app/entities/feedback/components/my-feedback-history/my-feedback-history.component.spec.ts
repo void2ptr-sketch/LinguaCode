@@ -28,10 +28,21 @@ function makeFeedback(id: number, overrides: Partial<Feedback> = {}): Feedback {
 /** Creates a signal-backed FeedbackStore mock. */
 function createMockStore(initial: Feedback[] = [], loading = false, error: string | null = null) {
   const myFeedbacks = signal<readonly Feedback[]>(initial);
+  const filters = signal({
+    status: [] as Feedback['status'][],
+    severity: [] as Feedback['severity'][],
+    feedbackType: [] as Feedback['feedbackType'][],
+    entityType: [] as string[],
+    entityId: [] as string[],
+  });
   return {
     myFeedbacks,
     loading: signal(loading),
     error: signal(error),
+    scope: signal<'my' | 'my-content' | 'all'>('my'),
+    filters,
+    page: signal(0),
+    size: signal(20),
     loadMyFeedbacks: vi.fn().mockResolvedValue(undefined),
   };
 }
@@ -56,7 +67,35 @@ describe('MyFeedbackHistoryComponent', () => {
     const store = createMockStore();
     createFixture(store);
 
-    expect(store.loadMyFeedbacks).toHaveBeenCalledWith(0, 50);
+    expect(store.loadMyFeedbacks).toHaveBeenCalledWith(0, 20, {});
+  });
+
+  it('should reload when store filters change', () => {
+    const store = createMockStore();
+    const fixture = createFixture(store);
+    store.loadMyFeedbacks.mockClear();
+
+    store.filters.set({
+      status: ['NEW'],
+      severity: [],
+      feedbackType: [],
+      entityType: [],
+      entityId: [],
+    });
+    fixture.detectChanges();
+
+    expect(store.loadMyFeedbacks).toHaveBeenLastCalledWith(0, 20, { status: ['NEW'] });
+  });
+
+  it('should not load feedbacks when the scope is not my', () => {
+    const store = createMockStore();
+    const fixture = createFixture(store);
+    store.loadMyFeedbacks.mockClear();
+
+    store.scope.set('all');
+    fixture.detectChanges();
+
+    expect(store.loadMyFeedbacks).not.toHaveBeenCalled();
   });
 
   it('should show zero counters for every status by default', () => {

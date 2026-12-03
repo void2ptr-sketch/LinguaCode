@@ -2,7 +2,10 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { UserPreferencesService } from '../../../shared/api/generated/user-preferences';
-import type { UserPreferences } from '../../../shared/api/generated/models';
+import type {
+  UserPreferences,
+  UserPreferencesUpdateRequest,
+} from '../../../shared/api/generated/models';
 import type { UserPreferencesPort } from '../repository/user-preferences.port';
 
 /**
@@ -34,6 +37,16 @@ export class UserPreferencesApiService implements UserPreferencesPort {
   async save(prefs: UserPreferences): Promise<void> {
     // Pass object directly — HttpClient auto-serializes to JSON.
     await firstValueFrom(this.prefsApi.userPreferencesPut(prefs));
+  }
+
+  /**
+   * Частично обновляет предпочтения пользователя.
+   *
+   * @param update — поля, которые нужно изменить. Остальные предпочтения
+   *   на бэкенде остаются нетронутыми (`PATCH`).
+   */
+  async patch(update: UserPreferencesUpdateRequest): Promise<void> {
+    await firstValueFrom(this.prefsApi.userPreferencesPatch(update));
   }
 
   /**

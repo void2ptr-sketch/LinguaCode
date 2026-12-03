@@ -28,7 +28,10 @@
         <app-feedback-card
           [feedback]="fb"
           [canReview]="canReviewFor(fb)"
+          [comments]="commentsFor(fb)"
+          [canComment]="canCommentFor(fb)"
           (statusChange)="onStatusChange(fb, $event)"
+          (addComment)="onAddComment(fb, $event)"
         />
       }
     </div>

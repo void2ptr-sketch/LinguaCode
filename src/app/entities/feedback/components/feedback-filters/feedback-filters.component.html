@@ -1,0 +1,49 @@
+<!-- Multi-select filters for the role-based feedback page -->
+<div class="feedback-filters">
+  <mat-form-field appearance="outline" class="feedback-filters__field">
+    <mat-label>Статус</mat-label>
+    <mat-select multiple [value]="status()" (valueChange)="onStatusChange($event)">
+      @for (option of statusOptions(); track option.value) {
+        <mat-option [value]="option.value">{{ option.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="feedback-filters__field">
+    <mat-label>Серьёзность</mat-label>
+    <mat-select multiple [value]="severity()" (valueChange)="onSeverityChange($event)">
+      @for (option of severityOptions(); track option.value) {
+        <mat-option [value]="option.value">{{ option.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="feedback-filters__field">
+    <mat-label>Тип обращения</mat-label>
+    <mat-select multiple [value]="feedbackType()" (valueChange)="onFeedbackTypeChange($event)">
+      @for (option of feedbackTypeOptions(); track option.value) {
+        <mat-option [value]="option.value">{{ option.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="feedback-filters__field">
+    <mat-label>Тип сущности</mat-label>
+    <mat-select multiple [value]="entityType()" (valueChange)="onEntityTypeChange($event)">
+      @for (option of entityTypeOptions(); track option.value) {
+        <mat-option [value]="option.value">{{ option.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <div class="feedback-filters__actions">
+    <button mat-stroked-button type="button" (click)="onActivePreset()">
+      <mat-icon>pending_actions</mat-icon>
+      Активные
+    </button>
+    <button mat-stroked-button type="button" (click)="onReset()">
+      <mat-icon>refresh</mat-icon>
+      Сбросить
+    </button>
+  </div>
+</div>

@@ -7,7 +7,7 @@
  *
  * Used by `/help/feedback` (submission form + history).
  */
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -49,10 +49,10 @@ type StatusRow = {
   templateUrl: './my-feedback-history.component.html',
   styleUrl: './my-feedback-history.component.scss',
 })
-export class MyFeedbackHistoryComponent implements OnInit {
+export class MyFeedbackHistoryComponent {
   private readonly store = inject(FeedbackStore);
 
-  /** Number of feedbacks to request. */
+  /** Fallback page size when the store does not expose one. */
   readonly pageSize = input<number>(DEFAULT_PAGE_SIZE);
 
   /** Whether statuses with a zero count are shown. */
@@ -104,8 +104,26 @@ export class MyFeedbackHistoryComponent implements OnInit {
     return this.showZeroCounts() ? rows : rows.filter((row) => row.count > 0);
   });
 
-  ngOnInit(): void {
-    void this.store.loadMyFeedbacks(0, this.pageSize());
+  constructor() {
+    // Keep the history in sync with the shared role-based list state
+    // (filters, page and size). Only the `my` scope is relevant here.
+    effect(() => {
+      const scope = this.store.scope();
+      const filters = this.store.filters();
+      const page = this.store.page();
+      const size = this.store.size();
+      if (scope !== 'my') {
+        return;
+      }
+
+      void this.store.loadMyFeedbacks(page, size, {
+        ...(filters.status.length ? { status: [...filters.status] } : {}),
+        ...(filters.severity.length ? { severity: [...filters.severity] } : {}),
+        ...(filters.feedbackType.length ? { feedbackType: [...filters.feedbackType] } : {}),
+        ...(filters.entityType.length ? { entityType: filters.entityType[0] } : {}),
+        ...(filters.entityId.length ? { entityId: filters.entityId[0] } : {}),
+      });
+    });
   }
 
   /** CSS colour for a status bar icon. */

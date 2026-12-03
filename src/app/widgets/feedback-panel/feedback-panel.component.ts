@@ -37,7 +37,6 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
-import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { AuthStore } from '../../entities/auth/services/auth.store';
 import { RoleService } from '../../entities/auth/services/role.service';
@@ -104,7 +103,6 @@ export class FeedbackPanelComponent {
   private readonly store = inject(FeedbackStore);
   private readonly authStore = inject(AuthStore);
   private readonly roleService = inject(RoleService);
-  private readonly snackBar = inject(MatSnackBar);
 
   // ── Review permissions ──
 
@@ -162,18 +160,18 @@ export class FeedbackPanelComponent {
   private loadFeedbacks(): void {
     const params: {
       pageable: { page: number; size: number };
-      status?: FeedbackStatus;
-      severity?: FeedbackSeverity;
+      status?: FeedbackStatus[];
+      severity?: FeedbackSeverity[];
       entityType?: string;
     } = {
       pageable: { page: this.currentPage(), size: DEFAULT_PAGE_SIZE },
     };
 
     const status = this.filterStatus();
-    if (status) params.status = status;
+    if (status) params.status = [status];
 
     const severity = this.filterSeverity();
-    if (severity) params.severity = severity;
+    if (severity) params.severity = [severity];
 
     const entityType = this.filterEntityType();
     if (entityType) params.entityType = entityType;
@@ -189,24 +187,17 @@ export class FeedbackPanelComponent {
     this.currentPage.set(0);
   }
 
-  /** Applies a status change and refreshes the panel. */
-  async onStatusChange(change: FeedbackListStatusChange): Promise<void> {
-    const updated = await this.store.updateStatus(
-      change.feedbackId,
-      change.status,
-      change.authorReply,
-      change.version,
-    );
-
-    if (updated) {
-      this.snackBar.open('Статус обновлён', 'OK', { duration: 3000 });
-      this.loadFeedbacks();
-      return;
-    }
-
-    this.snackBar.open(this.store.error() ?? 'Не удалось обновить статус', 'OK', {
-      duration: 4000,
-    });
+  /**
+   * Refreshes the panel after a status change.
+   *
+   * @remarks
+   * The list component performs the actual `store.changeStatus` call (with
+   * `STALE_VERSION` recovery and the success/error snackbar). Here we only
+   * reload the panel selection so its totals and filters stay in sync.
+   */
+  onStatusChange(change: FeedbackListStatusChange): void {
+    void change;
+    this.loadFeedbacks();
   }
 
   /** Status badge color for MatBadge. */

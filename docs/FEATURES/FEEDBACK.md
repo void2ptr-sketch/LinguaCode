@@ -14,12 +14,12 @@
 
 ## Маршруты
 
-| Маршрут           | Компонент                   | Назначение                                         |
-| ----------------- | --------------------------- | -------------------------------------------------- |
-| `/help/feedback`  | `pages/help-feedback-page/` | История своих фидбэков + кнопка отправки в диалоге |
-| `/home/feedback`  | —                           | `redirectTo: '/help/feedback'`                     |
-| `/tools/feedback` | `widgets/feedback-panel/`   | Панель автора (`authorGuard`)                      |
-| `/admin/feedback` | `widgets/feedback-panel/`   | Панель администратора (`adminGuard`)               |
+| Маршрут           | Компонент                   | Назначение                                                     |
+| ----------------- | --------------------------- | -------------------------------------------------------------- |
+| `/help/feedback`  | `pages/help-feedback-page/` | Ролевой реестр: свои / по контенту автора / все + фильтры      |
+| `/home/feedback`  | —                           | `redirectTo: '/help/feedback'`                                 |
+| `/tools/feedback` | —                           | `redirectTo: '/help/feedback'`, `authorGuard`                  |
+| `/admin/feedback` | —                           | `redirectTo: '/help/feedback'`, `adminGuard`                   |
 
 ## Слои
 
@@ -46,8 +46,15 @@ entities/feedback/
 ## Данные
 
 - `FeedbackStore.loadReferences()` — справочники типов, статусов и серьёзности.
-- `FeedbackStore.loadMyFeedbacks(page, size)` — `GET /feedback/my`, кэш последних 50 записей.
-- `FeedbackStore.loadAllFeedbacks(...)` — серверная выборка для автора/администратора.
+- `FeedbackStore.loadMyFeedbacks(page, size, filters?)` — `GET /feedback/my` с
+  мульти-фильтрами `status`/`severity`/`feedbackType`.
+- `FeedbackStore.loadAllFeedbacks(params)` — серверная выборка для автора/администратора
+  (мульти-фильтры, `sort`, пагинация).
+- `FeedbackStore` хранит `scope` (`my` | `my-content` | `all`), `filters`, `page`,
+  `size`, `sort`, `total`, `currentFeedbacks`; `reload()` перезагружает выборку,
+  `resetFilters()` сбрасывает фильтры.
+- `FeedbackStore.pendingCount` / `refreshPendingCount()` — `GET /feedback/count`
+  в scope роли (для бейджа).
 - `FeedbackStore.getActiveFeedback(...)` — `GET /feedback/active`: активное обращение
   пользователя по сущности (`NEW` / `UNDER_REVIEW`).
 - `FeedbackStore.getById(id)` — `GET /feedback/{id}`: актуализация версии перед
@@ -58,10 +65,12 @@ entities/feedback/
   содержимого в статусе `NEW` (с `version` для оптимистической блокировки).
   На `409` бросает `FeedbackConflictError` с машиночитаемым `code`
   (`STALE_VERSION`, `FEEDBACK_NOT_EDITABLE`, …); прочие ошибки пробрасываются.
-- `FeedbackStore.addComment(feedbackId, body)` / `loadComments(feedbackId)` —
-  уточнения в `UNDER_REVIEW`.
-- `FeedbackStore.updateStatus(id, status, authorReply, version)` — смена статуса и
-  ответ автора.
+- `FeedbackStore.changeStatus(id, status, authorReply?, version?)` — `PATCH` с
+  одним авто-повтором при `STALE_VERSION` (через `GET /feedback/{id}`).
+- `FeedbackStore.addComment` / `loadComments` и кэш `commentsByFeedback`
+  (`commentsFor`, `loadCommentsFor`, `addCommentTo`) — уточнения активных обращений.
+- `FeedbackStore.updateStatus(...)` — низкоуровневая смена статуса; при ошибке
+  бросает типизированную ошибку с кодом.
 
 ## Форма и история на `/help/feedback`
 
@@ -86,6 +95,23 @@ entities/feedback/
 `FeedbackCardComponent` отвечает только за отображение одной записи: статус,
 ссылка на сущность через `buildRoute`/`getEntityLabel`, тип, серьёзность, текст,
 ответ автора, даты создания и решения. Компонент не зависит от store.
+
+## Ролевой реестр и фильтры
+
+`HelpFeedbackPageComponent` определяет режим по роли:
+
+| Роль | Заголовок | Источник |
+| ---- | --------- | -------- |
+| `ROLE_USER` | «Мои обращения» | `GET /feedback/my` |
+| `ROLE_AUTHOR` | «Обращения по моему контенту» | `GET /feedback` (scope серверный) |
+| `ROLE_ADMIN` | «Все обращения» | `GET /feedback` |
+
+`FeedbackFiltersComponent` — презентационный компонент мульти-фильтров:
+статус (включая пресет «Активные» = `NEW` + `UNDER_REVIEW`), серьёзность,
+тип обращения, тип сущности, сортировка. Фильтры и страница синхронизируются
+с query-параметрами (`status=NEW,UNDER_REVIEW`, `severity`, `feedbackType`,
+`entityType`, `page`, `size`, `sort`), пустые значения в URL не попадают.
+Пагинация серверная (`page` / `size` ≤ 100).
 
 ## Политика (кратко)
 
@@ -128,21 +154,45 @@ entities/feedback/
 
 Успешное сохранение закрывает меню и показывает snackbar-подтверждение.
 
-## Разбор в панели
+## Разбор обращения
 
-`FeedbackCardComponent` показывает действия разбора, если `canReview = true`:
-«Взять в работу» (`NEW → UNDER_REVIEW`), «Решить» (`→ RESOLVED`),
-«Отклонить» (`→ REJECTED`, причина обязательна). `FeedbackListComponent`
-скрывает действия для собственного обращения автора, `FeedbackPanelComponent`
-вызывает `updateStatus` и перезагружает список.
+`FeedbackCardComponent` показывает inline-блок разбора, если `canReview = true`:
+
+| Статус | Действия |
+| ------ | -------- |
+| `NEW` | «Взять в работу» (`→ UNDER_REVIEW`), «Решить» (`→ RESOLVED`), «Отклонить» (`→ REJECTED`) |
+| `UNDER_REVIEW` | «Решить», «Отклонить», «Нужны уточнения» (`→ NEW`) |
+| `RESOLVED` / `REJECTED` | действий нет |
+
+- `authorReply` — необязательный ответ (≤1000), обязателен только при `REJECTED`;
+- для «Нужны уточнения» тот же текст используется как пояснение «Что нужно уточнить?»;
+- `FeedbackCommentsComponent` показывает ленту уточнений и форму добавления
+  для `NEW` / `UNDER_REVIEW`; для закрытых обращений форма скрыта;
+- `FeedbackListComponent` скрывает действия для собственного обращения автора;
+- `FeedbackStore.changeStatus` при `STALE_VERSION` один раз подтягивает актуальную
+  версию и повторяет `PATCH`; остальные коды (`SELF_REVIEW_FORBIDDEN`,
+  `AUTHOR_REPLY_REQUIRED`, `FEEDBACK_CLOSED`, `INVALID_STATUS_TRANSITION`)
+  показываются понятным сообщением.
+
+## Уведомления
+
+Канал уведомлений о результате хранится в `UserPreferences.feedbackResultChannel`
+(`NONE | IN_APP | EMAIL | BOTH`) и настраивается на вкладке «Уведомления»
+профиля через `PATCH /users/me/preferences`. В UI доступны только `IN_APP` и
+`NONE`: email на бэкенде пока реализован логирующим адаптером. Сохранённые
+`EMAIL` / `BOTH` отображаются как `IN_APP` и не перезаписываются без действия
+пользователя.
 
 ## Тесты
 
-- `feedback-card.component.spec.ts` — рендер полей, ссылка на сущность, общий отзыв, дата решения, действия разбора и обязательная причина отклонения.
+- `feedback-card.component.spec.ts` — рендер полей, ссылка на сущность, общий отзыв, дата решения, действия по статусам, «Нужны уточнения», обязательная причина отклонения.
+- `feedback-comments.component.spec.ts` — лента уточнений, добавление, disabled при пустом вводе.
+- `feedback-filters.component.spec.ts` — мульти-выбор, пресет «Активные», сброс.
 - `feedback-form-dialog.component.spec.ts` — поля формы, валидация, отправка, сброс и отмена.
 - `feedback-form-dialog.service.spec.ts` — параметры `MatDialog.open`, результат и защита от повторного открытия.
 - `feedback-widget.component.spec.ts` — create/edit/clarify режимы, предзаполнение, `409` и комментарии.
 - `my-feedback-history.component.spec.ts` — загрузка, счётчики (включая нулевые), сортировка, пустое и ошибочное состояния.
-- `help-feedback-page.smoke.spec.ts` — кнопка «Оставить обращение», история и открытие формы в диалоге.
-- `app.routes.spec.ts` — редирект `/home/feedback` → `/help/feedback`.
-- `feedback-panel.smoke.spec.ts` — панели автора и администратора.
+- `help-feedback-page.smoke.spec.ts` — ролевые заголовки, фильтры и открытие формы.
+- `app.routes.spec.ts` — редиректы `/home/feedback`, `/tools/feedback`, `/admin/feedback` → `/help/feedback`.
+- `feedback-panel.smoke.spec.ts` — редиректы старых панелей на единую страницу.
+- `user-notifications-tab.component.spec.ts` — канал уведомлений, только `IN_APP`/`NONE`, маппинг `EMAIL`/`BOTH`.

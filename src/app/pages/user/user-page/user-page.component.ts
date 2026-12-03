@@ -13,6 +13,7 @@ import { UserLanguagesTabComponent } from './tabs/user-languages-tab.component';
 import { UserPairsTabComponent } from './tabs/user-pairs-tab.component';
 import { UserCourseSettingsTabComponent } from './tabs/user-course-settings-tab.component';
 import { UserAppearanceTabComponent } from './tabs/user-appearance-tab.component';
+import { UserNotificationsTabComponent } from './tabs/user-notifications-tab.component';
 
 /**
  * User profile page (learner zone) — thin tab shell.
@@ -33,6 +34,8 @@ import { UserAppearanceTabComponent } from './tabs/user-appearance-tab.component
  *   (`UserCourseSettingsTabComponent`)
  * - **Внешний вид** — theme, font size, color scheme
  *   (`UserAppearanceTabComponent`)
+ * - **Уведомления** — feedback result channel (`IN_APP` / `NONE`)
+ *   (`UserNotificationsTabComponent`)
  *
  * Form drafts and the save action live in `UserProfileDraftService`
  * (page-scoped provider) so that cross-tab drafts are committed together.
@@ -50,6 +53,7 @@ import { UserAppearanceTabComponent } from './tabs/user-appearance-tab.component
     UserPairsTabComponent,
     UserCourseSettingsTabComponent,
     UserAppearanceTabComponent,
+    UserNotificationsTabComponent,
   ],
   providers: [UserProfileDraftService],
   templateUrl: './user-page.component.html',

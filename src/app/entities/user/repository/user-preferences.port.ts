@@ -1,4 +1,7 @@
-import type { UserPreferences } from '../../../shared/api/generated/models';
+import type {
+  UserPreferences,
+  UserPreferencesUpdateRequest,
+} from '../../../shared/api/generated/models';
 
 /**
  * Порт для операций с пользовательскими предпочтениями.
@@ -13,6 +16,15 @@ export type UserPreferencesPort = {
 
   /** Полностью заменить предпочтения пользователя. */
   save(prefs: UserPreferences): Promise<void>;
+
+  /**
+   * Частично обновить предпочтения пользователя.
+   *
+   * @remarks
+   * Использует `PATCH /users/me/preferences`, чтобы не затирать остальные
+   * предпочтения, не переданные в запросе.
+   */
+  patch(update: UserPreferencesUpdateRequest): Promise<void>;
 
   /** Сбросить предпочтения к значениям по умолчанию. */
   reset(): Promise<void>;
