@@ -136,7 +136,9 @@ describe('ProgramsApiService', () => {
   it('should get programs by course', async () => {
     const promise = service.getByCourse('10');
 
-    const req = httpMock.expectOne(matchUrl(buildApiUrl('/programs/by-course/10')));
+    // `getByCourse` must use the with-lessons endpoint so that the resolved
+    // `lessons[]` are present (course catalog lesson counts rely on them).
+    const req = httpMock.expectOne(matchUrl(buildApiUrl('/programs/by-course/10/with-lessons')));
     req.flush({
       data: [
         { id: 1, title: 'P1', courseId: 10, lessonIds: [1], order: 0, updatedAt: '', lessons: [] },
@@ -151,7 +153,7 @@ describe('ProgramsApiService', () => {
   it('should handle empty course programs', async () => {
     const promise = service.getByCourse('999');
 
-    const req = httpMock.expectOne(matchUrl(buildApiUrl('/programs/by-course/999')));
+    const req = httpMock.expectOne(matchUrl(buildApiUrl('/programs/by-course/999/with-lessons')));
     req.flush({ data: [] });
 
     const result = await promise;

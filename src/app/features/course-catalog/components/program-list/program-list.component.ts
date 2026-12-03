@@ -154,11 +154,16 @@ export class CourseCatalogProgramsComponent {
 
   /**
    * Returns the number of lessons for a program.
-   * Uses program.lessons as the source (resolved by the API).
+   *
+   * @remarks
+   * Prefers the resolved `lessons[]` (populated by the `with-lessons`
+   * endpoint used by {@link ProgramsApiService.getByCourse}) and falls back to
+   * the `lessonIds` length when the backend omits the resolved array.
    */
   getLessonCount(programId: string): number {
     const program = this.programs().find((p) => p.id === programId);
-    return program?.lessons?.length ?? 0;
+    if (!program) return 0;
+    return program.lessons?.length ?? program.lessonIds?.length ?? 0;
   }
 
   /**

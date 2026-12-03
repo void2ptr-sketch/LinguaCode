@@ -187,19 +187,16 @@ export class ProgramsApiService implements ProgramCatalogPort {
 
   /**
    * Retrieves all programs for a given course with lessons resolved.
+   *
+   * @remarks
+   * Delegates to the `with-lessons` endpoint: the plain
+   * `GET /programs/by-course/{courseId}` returns programs without their
+   * `lessons[]`, which made the course catalog show «нет уроков» even when
+   * the program actually contained lessons. The catalog port contract
+   * promises lessons resolved, so the richer endpoint is always used.
    */
   getByCourse(courseId: string): Promise<readonly ProgramWithLessons[]> {
-    return firstValueFrom(
-      this.http.get<ProgramWithLessonsList>(buildApiUrl(`/programs/by-course/${courseId}`)).pipe(
-        catchError((error: HttpErrorResponse) => {
-          this.logger.error('ProgramsApiService.getByCourse', error);
-          return throwError(() => error);
-        }),
-      ),
-    ).then((response) => {
-      const programs = response.data ?? [];
-      return programs.map((p) => mapProgramWithLessons(p as Record<string, unknown>));
-    });
+    return this.getByCourseWithLessons(courseId);
   }
 
   /**
