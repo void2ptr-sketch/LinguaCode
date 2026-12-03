@@ -1,5 +1,6 @@
 import { Component, ChangeDetectionStrategy, computed, input, output, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
@@ -19,6 +20,7 @@ import type { UserRole } from '../../entities/auth/services/role.service';
   imports: [
     RouterLink,
     RouterLinkActive,
+    MatButtonModule,
     MatDividerModule,
     MatListModule,
     MatIconModule,
