@@ -122,12 +122,23 @@ export class LayoutStore {
 
   /** Навигация к пункту режима. */
   navigateToItem(item: NavItem): void {
+    // Несколько пунктов режима могут вести на один и тот же маршрут
+    // (`/user`, `/admin`, `/help`). В этом случае Router не сгенерирует
+    // NavigationEnd (URL не меняется), поэтому фиксируем выбор явно —
+    // иначе подсветка остаётся на первом (верхнем) пункте списка.
+    this.activeNavItem.set(item);
     void this.router.navigate([item.route]);
   }
 
   /** Навигация на дефолтный маршрут режима. */
   navigateToModeDefault(mode: ReturnType<LayoutStore['activeMode']>): void {
     if (!mode) return;
+    // При выборе режима подсвечиваем его пункт по умолчанию. Нужно и для
+    // случая повторного клика по уже активному режиму (URL не меняется,
+    // NavigationEnd не приходит).
+    this.activeNavItem.set(
+      mode.items.find((item) => item.route === mode.defaultRoute) ?? null,
+    );
     void this.router.navigate([mode.defaultRoute]);
   }
 
@@ -162,12 +173,21 @@ export class LayoutStore {
     if (!mode) return null;
 
     const path = this.router.url.replace(/^\/#/, '').split('?')[0];
+
+    // Выбираем наиболее специфичное (самое длинное) совпадение маршрута,
+    // иначе пункт с коротким маршрутом (`/help`) перекрывает вложенный
+    // (`/help/scenarios`) и подсветка «залипает» на верхнем элементе.
+    let best: NavItem | null = null;
+    let bestLength = -1;
     for (const item of mode.items) {
-      if (path === item.route || path.startsWith(item.route + '/')) {
-        return item;
+      const route = item.route;
+      const matches = path === route || path.startsWith(route.endsWith('/') ? route : route + '/');
+      if (matches && route.length > bestLength) {
+        best = item;
+        bestLength = route.length;
       }
     }
-    return null;
+    return best;
   }
 
   private _isBelowBreakpoint(breakpoint: number): boolean {
