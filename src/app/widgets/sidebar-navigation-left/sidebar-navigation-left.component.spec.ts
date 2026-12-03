@@ -106,10 +106,21 @@ describe('SidebarNavigationLeftComponent', () => {
     });
   });
 
-  it('should render dividers between groups', () => {
+  it('should render dividers between top-level groups only', () => {
     fixture.detectChanges();
     const dividers = fixture.nativeElement.querySelectorAll('mat-divider.navigation__divider');
-    expect(dividers.length).toBe(3);
+    // Группа account вынесена в отдельный нижний список, поэтому в основном
+    // списке остаётся 2 разделителя между 3 группами (learning / tools / admin).
+    expect(dividers.length).toBe(2);
+  });
+
+  it('should render the account group in a separate bottom list', () => {
+    fixture.detectChanges();
+    const bottomList = fixture.nativeElement.querySelector('.navigation--bottom');
+    expect(bottomList).not.toBeNull();
+    const accountLinks = bottomList.querySelectorAll('a[mat-list-item]');
+    expect(accountLinks.length).toBe(1);
+    expect(accountLinks[0].textContent).toContain('Профиль');
   });
 
   it('should render mat-icons for each item plus toggle button', () => {

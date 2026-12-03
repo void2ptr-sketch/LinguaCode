@@ -44,4 +44,14 @@ export class SidebarNavigationLeftComponent {
       ),
     })).filter((group) => group.items.length > 0),
   );
+
+  /** Navigation groups rendered in the scrollable top area (everything except `account`). */
+  readonly mainGroups = computed<readonly NavGroup[]>(() =>
+    this.groups().filter((group) => group.id !== 'account'),
+  );
+
+  /** Bottom-pinned groups (account: Профиль) rendered above the collapse button. */
+  readonly bottomGroups = computed<readonly NavGroup[]>(() =>
+    this.groups().filter((group) => group.id === 'account'),
+  );
 }

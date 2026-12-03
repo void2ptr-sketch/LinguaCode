@@ -1,10 +1,10 @@
 <div class="navigation-container">
   <mat-nav-list
-    class="navigation"
+    class="navigation navigation--main"
     [class.navigation--collapsed]="collapsed()"
     aria-label="Навигация"
   >
-    @for (group of groups(); track group.id; let last = $last) {
+    @for (group of mainGroups(); track group.id; let last = $last) {
       @for (item of group.items; track item.path) {
         <a
           mat-list-item
@@ -20,6 +20,28 @@
       }
       @if (!last) {
         <mat-divider class="navigation__divider" />
+      }
+    }
+  </mat-nav-list>
+
+  <mat-nav-list
+    class="navigation navigation--bottom"
+    [class.navigation--collapsed]="collapsed()"
+    aria-label="Профиль"
+  >
+    @for (group of bottomGroups(); track group.id) {
+      @for (item of group.items; track item.path) {
+        <a
+          mat-list-item
+          [routerLink]="item.path"
+          routerLinkActive="navigation__link--active"
+          [class.navigation__link--collapsed]="collapsed()"
+          [matTooltip]="collapsed() ? item.label : ''"
+          [matTooltipPosition]="'right'"
+        >
+          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
       }
     }
   </mat-nav-list>

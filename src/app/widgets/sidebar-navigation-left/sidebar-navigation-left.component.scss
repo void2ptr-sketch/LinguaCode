@@ -7,9 +7,17 @@
 
 .navigation {
   padding-block: 0.5rem;
-  flex: 1;
-  overflow: auto;
   transition: opacity 0.2s ease;
+
+  &.navigation--main {
+    flex: 1;
+    overflow: auto;
+  }
+
+  &.navigation--bottom {
+    flex-shrink: 0;
+    border-top: 1px solid color-mix(in srgb, var(--mat-sys-outline) 30%, transparent);
+  }
 
   &.navigation--collapsed {
     .navigation__link {
