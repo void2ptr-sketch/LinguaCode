@@ -85,6 +85,26 @@ describe('DrawCanvasAnimationService', () => {
 
   // ── Tracing animation ──
 
+  it('should report tracing active after start even if read before start', () => {
+    // Regression: the active flag used to be a computed over a plain object,
+    // so reading it before start cached `false` forever.
+    expect(service.tracingAnimationActive()).toBe(false);
+
+    service.setTracingSamples([makeSample()], 1000);
+    service.startTracingAnimation();
+
+    expect(service.tracingAnimationActive()).toBe(true);
+  });
+
+  it('should report hint active after start even if read before start', () => {
+    expect(service.hintAnimationActive()).toBe(false);
+
+    service.setHintSamples([makeSample()]);
+    service.startHintAnimation();
+
+    expect(service.hintAnimationActive()).toBe(true);
+  });
+
   it('should start tracing animation and update frame', () => {
     const samples: HanziTracingStrokeSample[] = [makeSample()];
     service.setTracingSamples(samples, 1000);
@@ -328,6 +348,23 @@ describe('DrawCanvasAnimationService', () => {
 
     expect(service.hintAnimationActive()).toBe(true);
     expect(callback).toHaveBeenCalled();
+  });
+
+  it('should hint the stroke at the given index', () => {
+    service.setHintSamples([makeSample(), makeSample()]);
+
+    service.restartHintAnimationIfActive(vi.fn(), 1);
+
+    expect(service.hintStrokeIndex()).toBe(1);
+    expect(service.hintAnimationActive()).toBe(true);
+  });
+
+  it('should track the hint stroke index from syncGuidanceAnimation', () => {
+    service.setHintSamples([makeSample(), makeSample()]);
+
+    service.syncGuidanceAnimation('hints', 'ready', '中', 1, vi.fn());
+
+    expect(service.hintStrokeIndex()).toBe(1);
   });
 
   // ── markDestroyed ──

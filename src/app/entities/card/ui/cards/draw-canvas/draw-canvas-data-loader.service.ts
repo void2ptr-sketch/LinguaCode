@@ -103,6 +103,11 @@ export class DrawCanvasDataLoaderService {
       return;
     }
 
+    // Register the request key BEFORE awaiting so concurrent/stale requests can
+    // detect that they are no longer relevant.
+    const requestKey = characters.join('\u0000');
+    this.activeRadicalsRequest = requestKey;
+
     // Check if all are already cached or missing/errored
     const allCached = characters.every(
       (character) =>
@@ -116,14 +121,12 @@ export class DrawCanvasDataLoaderService {
     }
 
     const models = await this.hanziData.loadCharacters(characters);
-    const currentKey = characters.join('\u0000');
 
-    // Only update if this is still the active request
-    if (currentKey !== this.activeRadicalsRequest && this.activeRadicalsRequest !== '') {
+    // Ignore results of a superseded request.
+    if (requestKey !== this.activeRadicalsRequest) {
       return;
     }
 
-    this.activeRadicalsRequest = currentKey;
     this.radicalModels.set(models);
     this.radicalLoadState.set(models.size > 0 ? 'ready' : 'missing');
   }

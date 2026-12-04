@@ -1,6 +1,11 @@
 import { Injectable, signal, DestroyRef, inject } from '@angular/core';
 import { paintCalligraphyPolyline } from '../../../../chinese/lib/drawing/draw-calligraphy-paint.utils';
 import { resolveRadicalComponentCellCenter } from '../../../../chinese/lib/rendering';
+import {
+  sliceHanziPolylineByProgress,
+  tracingRevealProgress,
+} from '../../../../chinese/lib/animation';
+import { mapPointsToCanvas } from '../../../../chinese/lib/positioning';
 import type { HanziCharacterModel, HanziLoadState } from '../../../../chinese/model';
 import type {
   DrawCanvasMode,
@@ -25,7 +30,8 @@ const GHOST_FONT_RATIO = 0.72;
 export type DrawCanvasRedrawOptions = {
   strokes: readonly DrawStrokePath[];
   activeStroke: readonly DrawCanvasPoint[];
-  memoryGrade: DrawMemoryStrokeGrade | null;
+  /** Per-stroke grades shown in memory-review mode (index-aligned with `strokes`). */
+  memoryGrades: readonly DrawMemoryStrokeGrade[];
   reviewActive: boolean;
   tracingFrame: HanziTracingFrame;
   tracingActive: boolean;
@@ -34,6 +40,8 @@ export type DrawCanvasRedrawOptions = {
   hintActive: boolean;
   hintDrawingPaused: boolean;
   hintSamples: readonly HanziTracingStrokeSample[];
+  /** Index of the stroke the hint animation is currently demonstrating. */
+  hintStrokeIndex: number;
   radicalHints: readonly DrawRadicalHint[];
   radicalModels: ReadonlyMap<string, HanziCharacterModel>;
   radicalLoadState: HanziLoadState;
@@ -202,7 +210,7 @@ export class DrawCanvasRenderingService {
       ctx,
       strokes: options.strokes,
       activeStroke: options.activeStroke,
-      memoryGrade: options.memoryGrade,
+      memoryGrades: options.memoryGrades,
       reviewActive: options.reviewActive,
       resolveThemeColor: options.resolveThemeColor,
     });
@@ -213,6 +221,7 @@ export class DrawCanvasRenderingService {
       active: options.hintActive,
       paused: options.hintDrawingPaused,
       samples: options.hintSamples,
+      strokeIndex: options.hintStrokeIndex,
       frame: options.hintFrame,
       positioner: options.positioner,
       color: options.resolveThemeColor('--mat-sys-primary', '#6750a4'),
@@ -235,24 +244,24 @@ export class DrawCanvasRenderingService {
     ctx: CanvasRenderingContext2D;
     strokes: readonly DrawStrokePath[];
     activeStroke: readonly DrawCanvasPoint[];
-    memoryGrade: DrawMemoryStrokeGrade | null;
+    memoryGrades: readonly DrawMemoryStrokeGrade[];
     reviewActive: boolean;
     resolveThemeColor: (variable: string, fallback: string) => string;
   }): void {
-    const { ctx, strokes, activeStroke, memoryGrade, reviewActive, resolveThemeColor } = options;
+    const { ctx, strokes, activeStroke, memoryGrades, reviewActive, resolveThemeColor } = options;
 
-    for (const stroke of strokes) {
+    strokes.forEach((stroke, index) => {
       if (!stroke) {
-        continue;
+        return;
       }
 
       this.paintSingleStroke({
         ctx,
         stroke,
-        memoryGrade: reviewActive ? memoryGrade : null,
+        memoryGrade: reviewActive ? (memoryGrades[index] ?? null) : null,
         resolveThemeColor,
       });
-    }
+    });
 
     if (activeStroke.length > 0) {
       this.paintSingleStroke({
@@ -292,18 +301,46 @@ export class DrawCanvasRenderingService {
     active: boolean;
     paused: boolean;
     samples: readonly HanziTracingStrokeSample[];
+    strokeIndex: number;
     frame: HanziHintStrokeFrame;
     positioner: HanziPositioner;
     color: string;
   }): void {
-    const { mode, active, paused, samples } = options;
+    const { ctx, mode, active, paused, samples, strokeIndex, frame, positioner, color } = options;
 
     if (mode !== 'hints' || !active || paused || samples.length === 0) {
       return;
     }
 
-    // Hint animation rendering logic
-    // Implementation delegated to component for now
+    const sample = samples[strokeIndex] ?? samples[0];
+    if (!sample) {
+      return;
+    }
+
+    const baseWidth = Math.max(3.5, this.surfaceWidth() * 0.022);
+
+    if (frame.showStartCircle && frame.tip) {
+      const start = positioner.toCanvas(frame.tip.point);
+      const radius = Math.max(6, this.surfaceWidth() * 0.03);
+
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(start.x, start.y, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (frame.phase === 'direction' && frame.progress > 0) {
+      const revealed = sliceHanziPolylineByProgress(sample.densified, frame.progress);
+      paintCalligraphyPolyline(ctx, mapPointsToCanvas(revealed, positioner), {
+        baseWidth,
+        color,
+        alpha: 0.6,
+        taper: true,
+      });
+    }
   }
 
   private paintTracingAnimation(options: {
@@ -315,14 +352,40 @@ export class DrawCanvasRenderingService {
     positioner: HanziPositioner;
     color: string;
   }): void {
-    const { mode, active, samples } = options;
+    const { ctx, mode, active, samples, frame, positioner, color } = options;
 
     if (mode !== 'tracing' || !active || samples.length === 0) {
       return;
     }
 
-    // Tracing animation rendering logic
-    // Implementation delegated to component for now
+    const baseWidth = Math.max(3.5, this.surfaceWidth() * 0.022);
+
+    samples.forEach((sample, index) => {
+      const progress = tracingRevealProgress(frame, index);
+      if (progress <= 0) {
+        return;
+      }
+
+      const revealed = sliceHanziPolylineByProgress(sample.densified, progress);
+      paintCalligraphyPolyline(ctx, mapPointsToCanvas(revealed, positioner), {
+        baseWidth,
+        color,
+        alpha: 0.6,
+        taper: true,
+      });
+    });
+
+    if (frame.tip) {
+      const tip = positioner.toCanvas(frame.tip.point);
+      const radius = Math.max(4, this.surfaceWidth() * 0.02);
+
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(tip.x, tip.y, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   private paintRadicalHints(options: {

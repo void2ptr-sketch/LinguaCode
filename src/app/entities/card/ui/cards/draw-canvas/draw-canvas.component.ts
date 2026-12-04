@@ -74,6 +74,15 @@ export type DrawRadicalHint = {
   selector: 'app-draw-canvas',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, MatIconModule],
+  // Canvas services hold per-instance state (strokes, animation loops, loaded models).
+  // Providing them at component level keeps state isolated between canvases and lets
+  // a re-created canvas start with a fresh, non-destroyed service instance.
+  providers: [
+    DrawCanvasDrawingService,
+    DrawCanvasAnimationService,
+    DrawCanvasRenderingService,
+    DrawCanvasDataLoaderService,
+  ],
   templateUrl: './draw-canvas.component.html',
   styleUrl: './draw-canvas.component.scss',
 })
@@ -412,6 +421,14 @@ export class DrawCanvasComponent implements OnDestroy {
       );
     });
 
+    // Animation frame redraw — the animation service only updates frame signals,
+    // so the canvas must repaint on every tracing/hint frame change.
+    effect(() => {
+      this.animation.tracingFrame();
+      this.animation.hintFrame();
+      untracked(() => this.redraw());
+    });
+
     // Memory review redraw
     effect(() => {
       if (this.showMemoryReview() && this.memoryStrokeGrades().length > 0) {
@@ -585,15 +602,16 @@ export class DrawCanvasComponent implements OnDestroy {
     this.rendering.redraw({
       strokes: this.drawing.getStrokes(),
       activeStroke: this.drawing.getActiveStroke(),
-      memoryGrade: null,
+      memoryGrades: this.memoryStrokeGrades(),
       reviewActive: this.showMemoryReview() && this.canvasMode() === 'memory',
       tracingFrame: this.animation.tracingFrame(),
       tracingActive: this.animation.tracingAnimationActive(),
-      tracingSamples: [],
+      tracingSamples: this.animation.getTracingSamples(),
       hintFrame: this.animation.hintFrame(),
       hintActive: this.animation.hintAnimationActive(),
       hintDrawingPaused: this.animation.isHintDrawingPaused(),
-      hintSamples: [],
+      hintSamples: this.animation.getHintSamples(),
+      hintStrokeIndex: this.animation.hintStrokeIndex(),
       radicalHints: this.radicalHints(),
       radicalModels: this.dataLoader.radicalModels(),
       radicalLoadState: this.dataLoader.radicalLoadState(),
@@ -651,7 +669,10 @@ export class DrawCanvasComponent implements OnDestroy {
    */
   private restartHintAnimationIfActive(): void {
     if (this.canvasMode() !== 'hints') return;
-    this.animation.restartHintAnimationIfActive(() => this.redraw());
+    this.animation.restartHintAnimationIfActive(
+      () => this.redraw(),
+      this.drawing.getStrokes().length,
+    );
   }
 
   /**

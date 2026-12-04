@@ -61,6 +61,8 @@ export class DrawCanvasAnimationService {
 
   // --- Hint animation state ---
   readonly hintFrame = signal<HanziHintStrokeFrame>({ ...EMPTY_HINT_FRAME });
+  /** Index of the stroke currently demonstrated by the hint animation. */
+  readonly hintStrokeIndex = signal(0);
   private hintSamples: readonly HanziTracingStrokeSample[] = [];
   private hintLoopState: AnimationLoopState = {
     token: 0,
@@ -70,9 +72,11 @@ export class DrawCanvasAnimationService {
   };
   private hintDrawingPaused = false;
 
-  // --- Computed ---
-  readonly tracingAnimationActive = computed(() => this.tracingLoopState.active);
-  readonly hintAnimationActive = computed(() => this.hintLoopState.active);
+  // --- Active flags (signals so renderers react to start/stop) ---
+  private readonly tracingActiveSignal = signal(false);
+  private readonly hintActiveSignal = signal(false);
+  readonly tracingAnimationActive = this.tracingActiveSignal.asReadonly();
+  readonly hintAnimationActive = this.hintActiveSignal.asReadonly();
 
   // --- Duration ---
   private readonly tracingStrokeDurationMsSignal = signal(1500);
@@ -89,11 +93,21 @@ export class DrawCanvasAnimationService {
     this.tracingStrokeDurationMsSignal.set(durationMs);
   }
 
+  /** Returns the tracing samples currently used for rendering. */
+  getTracingSamples(): readonly HanziTracingStrokeSample[] {
+    return this.tracingSamples;
+  }
+
   /**
    * Sets hint animation samples.
    */
   setHintSamples(samples: readonly HanziTracingStrokeSample[]): void {
     this.hintSamples = samples;
+  }
+
+  /** Returns the hint samples currently used for rendering. */
+  getHintSamples(): readonly HanziTracingStrokeSample[] {
+    return this.hintSamples;
   }
 
   /**
@@ -107,6 +121,7 @@ export class DrawCanvasAnimationService {
       frameId: 0,
       startTimestamp: performance.now(),
     };
+    this.tracingActiveSignal.set(true);
     this.runTracingAnimation(this.tracingLoopState.token);
   }
 
@@ -115,6 +130,7 @@ export class DrawCanvasAnimationService {
    */
   stopTracingAnimation(redraw = true): void {
     this.tracingLoopState.active = false;
+    this.tracingActiveSignal.set(false);
     if (this.tracingLoopState.frameId) {
       cancelAnimationFrame(this.tracingLoopState.frameId);
       this.tracingLoopState.frameId = 0;
@@ -135,6 +151,7 @@ export class DrawCanvasAnimationService {
       frameId: 0,
       startTimestamp: performance.now(),
     };
+    this.hintActiveSignal.set(true);
     this.runHintAnimation(this.hintLoopState.token);
   }
 
@@ -143,6 +160,7 @@ export class DrawCanvasAnimationService {
    */
   stopHintAnimation(redraw = true): void {
     this.hintLoopState.active = false;
+    this.hintActiveSignal.set(false);
     if (this.hintLoopState.frameId) {
       cancelAnimationFrame(this.hintLoopState.frameId);
       this.hintLoopState.frameId = 0;
@@ -246,6 +264,7 @@ export class DrawCanvasAnimationService {
     }
 
     this.hintDrawingPaused = false;
+    this.hintStrokeIndex.set(strokeCount);
     this.hintFrame.set(
       resolveHanziHintStrokeFrame(0, samples[strokeCount]!, {
         strokeDurationMs: this.tracingStrokeDurationMs(),
@@ -259,11 +278,14 @@ export class DrawCanvasAnimationService {
   /**
    * Restarts hint animation if it should be active.
    * Called after stroke changes (undo, clear, new stroke).
+   *
+   * @param redraw - Callback that repaints the canvas.
+   * @param strokeCount - Number of strokes already drawn; the next stroke is hinted.
    */
-  restartHintAnimationIfActive(redraw: () => void): void {
+  restartHintAnimationIfActive(redraw: () => void, strokeCount = 0): void {
     this.guidanceSyncSignature = '';
     this.hintDrawingPaused = false;
-    this.syncGuidanceAnimation('hints', 'ready', '', 0, redraw);
+    this.syncGuidanceAnimation('hints', 'ready', '', strokeCount, redraw);
   }
 
   // --- Private animation runners ---
@@ -292,8 +314,7 @@ export class DrawCanvasAnimationService {
     }
 
     const elapsed = performance.now() - this.hintLoopState.startTimestamp;
-    // Animate the first hint sample; the consumer selects which stroke to hint.
-    const sample = this.hintSamples[0];
+    const sample = this.hintSamples[this.hintStrokeIndex()];
     if (!sample) return;
 
     const frame = resolveHanziHintStrokeFrame(elapsed, sample, {

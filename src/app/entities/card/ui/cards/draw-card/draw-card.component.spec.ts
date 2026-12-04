@@ -424,6 +424,26 @@ describe('DrawCardComponent', () => {
     expect(component.radicalHint()).toBeNull();
   });
 
+  it('should fall back to the character itself for a standalone radical card', () => {
+    const radicalCourseCard: DrawCard = {
+      id: 'draw-radical-001',
+      kind: 'draw',
+      title: 'Радикал №1: 一',
+      appearance: { theme: 'default', fontSize: 'md' },
+      promptKnown: 'Нарисуйте радикал №1 «一»',
+      referenceHintKnown: 'один (yī)',
+      targetCharacter: '一',
+    };
+
+    fixture.componentRef.setInput('card', radicalCourseCard);
+    fixture.detectChanges();
+    component.panelMode.set('radicals');
+
+    expect(component.radicalHint()).toBe('一');
+    expect(component.radicalCanvasHints()).toHaveLength(1);
+    expect(component.radicalCanvasAriaLabel()).toContain('一');
+  });
+
   it('should compute radicalCanvasHints when radicalHint exists', () => {
     fixture.componentRef.setInput('card', mockCardWithRadicalHint);
     fixture.detectChanges();

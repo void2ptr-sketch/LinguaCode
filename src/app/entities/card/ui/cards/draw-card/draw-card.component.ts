@@ -18,6 +18,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { playLearningAudio as playCardLearningAudio } from '../../../utils/card-learning-audio.utils';
 import {
   drawCharacterTabPinyinLabel,
+  isHanCharacter,
+  lookupHanRadicalHint,
   parseRadicalHintParts,
   resolveDrawAudioUrl,
   resolveDrawCharacterTargets,
@@ -25,7 +27,7 @@ import {
   resolveDrawPromptLexeme,
   resolveDrawQuestion,
   resolveInitialDrawCanvasMode,
-} from '../../../../chinese/lib/drawing/draw-card.utils';
+} from '../../../../chinese/lib/drawing';
 import {
   radicalComponentColor,
   resolveRadicalComponentPalette,
@@ -342,7 +344,25 @@ export class DrawCardComponent {
       return null;
     }
 
-    return this.activeTarget()?.radicalHint?.trim() || null;
+    const target = this.activeTarget();
+    const explicit = target?.radicalHint?.trim();
+    if (explicit) {
+      return explicit;
+    }
+
+    const character = target?.character?.trim();
+    if (!character) {
+      return null;
+    }
+
+    const known = lookupHanRadicalHint(character);
+    if (known) {
+      return known;
+    }
+
+    // A single Han character (including a standalone radical) has no further
+    // decomposition: show the character itself as a single colored component.
+    return isHanCharacter(character) ? character : null;
   });
 
   /**
