@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { environment } from '../../../../../environments/environment';
 import type { HanziCharacterJson } from '../../model';
 import { HanziDataService } from './hanzi-data.service';
 
@@ -96,6 +97,7 @@ describe('HanziDataService', () => {
   let httpMock: HttpTestingController;
 
   beforeEach(() => {
+    environment.useHanziApi = false;
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -175,6 +177,7 @@ describe('HanziDataService offline smoke', () => {
   let httpMock: HttpTestingController;
 
   beforeEach(() => {
+    environment.useHanziApi = false;
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -291,5 +294,145 @@ describe('HanziDataService offline smoke', () => {
 
     expect(service.getLoadState('人')).toBe('error');
     expect(service.getCachedModel('人')).toBeNull();
+  });
+});
+
+describe('HanziDataService (API mode)', () => {
+  let service: HanziDataService;
+  let httpMock: HttpTestingController;
+
+  const API_GLYPH_URL = '/api/v1/hanzi/glyph';
+  const API_BATCH_URL = '/api/v1/hanzi/glyph/batch';
+
+  beforeEach(() => {
+    environment.useHanziApi = true;
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+
+    service = TestBed.inject(HanziDataService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+    environment.useHanziApi = false;
+    TestBed.resetTestingModule();
+  });
+
+  it('should load a single character from the glyph API', async () => {
+    const promise = service.loadCharacter('人');
+    const request = httpMock.expectOne(`${API_GLYPH_URL}/%E4%BA%BA`);
+    expect(request.request.method).toBe('GET');
+    request.flush({ data: { glyph: '人', strokes: REN_JSON.strokes, medians: REN_JSON.medians } });
+
+    const model = await promise;
+    expect(model?.character).toBe('人');
+    expect(model?.strokes.length).toBe(2);
+    expect(service.hasCachedData('人')).toBe(true);
+  });
+
+  it('should map 404 to a cached missing state without static fallback', async () => {
+    const promise = service.loadCharacter('未');
+    httpMock.expectOne(`${API_GLYPH_URL}/%E6%9C%AA`).flush('not found', {
+      status: 404,
+      statusText: 'Not Found',
+    });
+    await promise;
+
+    expect(service.getLoadState('未')).toBe('missing');
+    await expect(service.loadCharacter('未')).resolves.toBeNull();
+    httpMock.expectNone(`${API_GLYPH_URL}/%E6%9C%AA`);
+    httpMock.expectNone('/assets/hanzi/%E6%9C%AA.json');
+  });
+
+  it('should map 5xx to an error state and allow retry', async () => {
+    const promise = service.loadCharacter('人');
+    httpMock.expectOne(`${API_GLYPH_URL}/%E4%BA%BA`).flush('boom', {
+      status: 500,
+      statusText: 'Internal Server Error',
+    });
+    await promise;
+
+    expect(service.getLoadState('人')).toBe('error');
+    expect(service.getCachedModel('人')).toBeNull();
+  });
+
+  it('should batch-load uncached characters with a single POST', async () => {
+    const promise = service.loadCharacters(['你', '好', '未']);
+    const request = httpMock.expectOne(API_BATCH_URL);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ glyphs: ['你', '好', '未'] });
+    request.flush({
+      data: {
+        items: {
+          你: { glyph: '你', strokes: NI_JSON.strokes, medians: NI_JSON.medians },
+          好: { glyph: '好', strokes: HAO_JSON.strokes, medians: HAO_JSON.medians },
+        },
+        order: ['你', '好'],
+        missing: ['未'],
+      },
+    });
+
+    const models = await promise;
+    expect(models.size).toBe(2);
+    expect(models.get('你')?.character).toBe('你');
+    expect(models.get('好')?.character).toBe('好');
+    expect(service.getLoadState('未')).toBe('missing');
+    httpMock.expectNone('/assets/hanzi/%E4%BD%A0.json');
+  });
+
+  it('should not re-request cached or missing glyphs in batch mode', async () => {
+    const first = service.loadCharacters(['你']);
+    httpMock.expectOne(API_BATCH_URL).flush({
+      data: {
+        items: { 你: { glyph: '你', strokes: NI_JSON.strokes, medians: NI_JSON.medians } },
+        order: ['你'],
+        missing: [],
+      },
+    });
+    await first;
+
+    const second = await service.loadCharacters(['你']);
+    expect(second.get('你')?.character).toBe('你');
+    httpMock.expectNone(API_BATCH_URL);
+  });
+
+  it('should deduplicate concurrent single requests', async () => {
+    const first = service.loadCharacter('人');
+    const second = service.loadCharacter('人');
+
+    const request = httpMock.expectOne(`${API_GLYPH_URL}/%E4%BA%BA`);
+    request.flush({ data: { glyph: '人', strokes: REN_JSON.strokes, medians: REN_JSON.medians } });
+
+    const [model1, model2] = await Promise.all([first, second]);
+    expect(model1?.character).toBe('人');
+    expect(model2?.character).toBe('人');
+  });
+
+  it('should reuse an in-flight single request instead of duplicating it in a batch', async () => {
+    const single = service.loadCharacter('人');
+    const singleRequest = httpMock.expectOne(`${API_GLYPH_URL}/%E4%BA%BA`);
+
+    const batch = service.loadCharacters(['人', '你']);
+    const batchRequest = httpMock.expectOne(API_BATCH_URL);
+    expect(batchRequest.request.body).toEqual({ glyphs: ['你'] });
+
+    singleRequest.flush({
+      data: { glyph: '人', strokes: REN_JSON.strokes, medians: REN_JSON.medians },
+    });
+    batchRequest.flush({
+      data: {
+        items: { 你: { glyph: '你', strokes: NI_JSON.strokes, medians: NI_JSON.medians } },
+        order: ['你'],
+        missing: [],
+      },
+    });
+
+    const [singleModel, batchModels] = await Promise.all([single, batch]);
+    expect(singleModel?.character).toBe('人');
+    expect(batchModels.get('人')?.character).toBe('人');
+    expect(batchModels.get('你')?.character).toBe('你');
   });
 });

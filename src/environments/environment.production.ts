@@ -17,4 +17,5 @@ export const environment: Environment = {
   useReferenceSettingsApiMock: false,
   useFeedbackApiMock: false,
   authEnabled: true,
+  useHanziApi: false,
 };

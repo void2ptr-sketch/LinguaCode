@@ -139,6 +139,13 @@ Workflow зависит от количества иероглифов в кар
   - `MatCardModule`, `MatButtonModule`, `MatButtonToggleModule`, `MatIconModule` — Angular Material.
   - `UserStore` (через `inject()`) — настройки CJK-обучения.
   - `HanziDataService` (через `inject()`) — данные иероглифов.
+- **Источник данных иероглифов:** `HanziDataService` — фасад кэша/состояний.
+  - `environment.useHanziApi = false` (по умолчанию) — статика `public/assets/hanzi/**`
+    (`/assets/hanzi/{glyph}.json`, fallback `/assets/hanzi/radical/{glyph}.json`).
+  - `environment.useHanziApi = true` — backend `GET /api/v1/hanzi/glyph/{glyph}`,
+    батч `POST /api/v1/hanzi/glyph/batch` (чанки по 100), immutable-кэш через `?v={checksum}`.
+  - `404` → состояние `missing` (кэшируется на сессию), `5xx`/сеть/таймаут → `error`
+    (повторный вызов пробует снова). Публичный контракт сервиса не зависит от режима.
 - **Утилиты:**
   - `resolveDrawCharacterTargets()` из `src/app/entities/chinese/lib/drawing/draw-card.utils.ts`.
   - `resolveDrawPromptLexeme()` из того же модуля.

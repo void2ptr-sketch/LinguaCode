@@ -23,4 +23,13 @@ export type Environment = {
   useFeedbackApiMock: boolean;
   /** Включает реальный auth-поток (токен/refresh). */
   authEnabled: boolean;
+  /**
+   * Включает загрузку штриховых моделей иероглифов через backend API
+   * (`/api/v1/hanzi/glyph/**`) вместо статики `/assets/hanzi/**`.
+   *
+   * @remarks
+   * `false` — статический режим (fallback, поведение по умолчанию);
+   * `true` — API-режим с батч-загрузкой и immutable-кэшем по `?v={checksum}`.
+   */
+  useHanziApi: boolean;
 };

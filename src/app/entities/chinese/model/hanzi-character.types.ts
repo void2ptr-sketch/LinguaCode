@@ -124,6 +124,121 @@ export const HANZI_ASSETS_BASE_PATH = '/assets/hanzi';
 export const HANZI_RADICAL_ASSETS_BASE_PATH = '/assets/hanzi/radical';
 
 /**
+ * Base path of the backend glyph API (context `glyph`), relative to `buildApiUrl()`.
+ *
+ * @remarks
+ * Used by `HanziApiService` for `GET /hanzi/glyph/{glyph}`, `POST /hanzi/glyph/batch`
+ * and `GET /hanzi/glyph/manifest`. The static assets remain the fallback source.
+ */
+export const HANZI_GLYPH_API_PATH = '/hanzi/glyph';
+
+/**
+ * Maximum number of glyphs per `POST /hanzi/glyph/batch` request.
+ *
+ * @remarks
+ * Mirrors the backend limit (`HANZI_BATCH_TOO_LARGE` is returned above it).
+ */
+export const HANZI_GLYPH_BATCH_LIMIT = 100;
+
+/**
+ * A single stroke's median points as returned by the backend glyph API.
+ *
+ * @remarks
+ * The backend serialises each stroke's medians as a JSON-encoded string
+ * (e.g. `"[[483, 736], [508, 702]]"`) instead of a nested array. Both the
+ * string form and the already-parsed array form are accepted; the adapter
+ * `toHanziCharacterJson` normalises the string form into points.
+ */
+export type HanziGlyphMedianDto = readonly (HanziPoint | readonly [number, number])[] | string;
+
+/**
+ * Single glyph DTO returned by `GET /hanzi/glyph/{glyph}`.
+ *
+ * @remarks
+ * Shape of the backend glyph context. The adapter `toHanziCharacterJson`
+ * converts it into {@link HanziCharacterJson} used by the drawing pipeline.
+ */
+export type HanziGlyphDto = {
+  /** The glyph in Unicode NFC. */
+  glyph: string;
+  /** Representation kind, e.g. `stroke-model`. */
+  kind?: string;
+  /** SVG path strings, one per stroke. */
+  strokes: readonly string[];
+  /**
+   * Median points per stroke.
+   *
+   * @remarks
+   * The backend currently returns each stroke as a JSON-encoded string; the
+   * adapter parses it into {@link HanziPoint} tuples before the drawing pipeline.
+   */
+  medians: readonly HanziGlyphMedianDto[];
+  /** Indices of radical strokes; `null`/absent when not applicable. */
+  radStrokes?: readonly number[] | null;
+  /** Number of strokes. */
+  strokeCount?: number;
+  /** sha256 of the glyph model, used as immutable-cache key (`?v=`). */
+  checksum?: string;
+  /** Version of the graphics dataset. */
+  datasetVersion?: string;
+  /** Graphics source, e.g. `MAKE-ME-A-HANZI`. */
+  source?: string;
+  /** Last update timestamp (ISO 8601). */
+  updatedAt?: string;
+};
+
+/**
+ * Response payload of `POST /hanzi/glyph/batch`.
+ *
+ * @remarks
+ * `items` is keyed by glyph value (O(1) lookup); `order` preserves the request
+ * order; `missing` lists glyphs not present on the backend.
+ */
+export type HanziGlyphBatchResponse = {
+  items: Readonly<Record<string, HanziGlyphDto>>;
+  order?: readonly string[];
+  missing?: readonly string[];
+};
+
+/**
+ * A single entry of the glyph manifest (`GET /hanzi/glyph/manifest`).
+ */
+export type HanziGlyphManifestEntryDto = {
+  glyph: string;
+  strokeCount?: number;
+  checksum?: string;
+};
+
+/**
+ * Response payload of `GET /hanzi/glyph/manifest`.
+ *
+ * @remarks
+ * `glyphs` is an array of objects (not strings). Pagination is 0-based.
+ */
+export type HanziGlyphManifestDto = {
+  datasetVersion?: string;
+  datasetChecksum?: string;
+  generatedAt?: string;
+  count?: number;
+  glyphs: readonly HanziGlyphManifestEntryDto[];
+  page?: number;
+  pageSize?: number;
+  total?: number;
+};
+
+/**
+ * Query parameters for `GET /hanzi/glyph/manifest`.
+ */
+export type HanziGlyphManifestParams = {
+  /** 0-based page index. */
+  page?: number;
+  /** Page size; the backend caps it at 300. */
+  pageSize?: number;
+  /** Sort order. */
+  sort?: 'codepoint' | 'frequency' | 'strokeCount';
+};
+
+/**
  * Default Hanzi quiz options with all fields required.
  *
  * @remarks
