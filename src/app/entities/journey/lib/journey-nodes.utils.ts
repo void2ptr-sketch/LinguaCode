@@ -146,8 +146,14 @@ export function buildJourneyNodes(
     );
     const isLessonCompleted = isLessonCompletedInternal(lesson, hasScenarioResult);
 
-    for (let order = 0; order < lesson.scenarioIds.length; order++) {
-      const scenarioId = lesson.scenarioIds[order];
+    // Порядок сценариев на карте определяется `scenario_order` (поле `order`
+    // сценария), а не порядком ID в `lesson.scenarioIds` — бэкенд может вернуть
+    // их в произвольном порядке. Сценарии без явного `order` сохраняют
+    // исходную позицию (стабильная сортировка).
+    const orderedScenarioIds = orderScenarioIds(lesson.scenarioIds, scenarioMap);
+
+    for (let order = 0; order < orderedScenarioIds.length; order++) {
+      const scenarioId = orderedScenarioIds[order];
       const hasResult = hasScenarioResult(scenarioId);
       const hasVisit = hasScenarioVisit(scenarioId);
 
@@ -197,6 +203,34 @@ export function buildJourneyNodes(
   }
 
   return allNodes;
+}
+
+/**
+ * Сортирует ID сценариев урока по их `scenario_order`.
+ *
+ * @param scenarioIds - ID сценариев в порядке, полученном из урока.
+ * @param scenarioMap - Карта загруженных сценариев с нормализованным `order`.
+ * @returns Новый массив ID, отсортированный по `order`.
+ * @remarks
+ * Сценарии без явного `order` (например, не загрузились) помещаются в конец,
+ * сохраняя исходный относительный порядок. `Array.prototype.sort` в V8 стабилен,
+ * поэтому порядок для сценариев с равным `order` не меняется.
+ */
+function orderScenarioIds(scenarioIds: readonly string[], scenarioMap: ScenarioMap): string[] {
+  return [...scenarioIds].sort((leftId, rightId) => {
+    const leftOrder = scenarioMap.get(leftId)?.order;
+    const rightOrder = scenarioMap.get(rightId)?.order;
+    if (leftOrder == null && rightOrder == null) {
+      return 0;
+    }
+    if (leftOrder == null) {
+      return 1;
+    }
+    if (rightOrder == null) {
+      return -1;
+    }
+    return leftOrder - rightOrder;
+  });
 }
 
 function buildLessonsById(lessons: readonly Lesson[]): Map<string, Lesson> {
