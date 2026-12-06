@@ -3,7 +3,6 @@ import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 
 import type { Scenario } from '../../../entities/scenario/model';
-import { CardsCatalogMockHandler } from '../../../entities/card/api/mock';
 import { CardSearchService } from '../../../entities/card';
 import { CourseSearchService } from '../../../entities/course';
 import { ScenarioSearchService } from '../../../entities/scenario';
@@ -39,10 +38,6 @@ describe('ScenarioBuilderStore', () => {
     delete: vi.fn(),
   };
 
-  const mockCardsCatalogHandler = {
-    getIndexEntry: vi.fn(),
-  };
-
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
@@ -54,7 +49,6 @@ describe('ScenarioBuilderStore', () => {
         { provide: ScenarioSearchService, useValue: mockScenarioSearchService },
         { provide: CardSearchService, useValue: mockCardSearchService },
         { provide: CourseSearchService, useValue: mockCourseSearchService },
-        { provide: CardsCatalogMockHandler, useValue: mockCardsCatalogHandler },
         {
           provide: AppLoggerService,
           useValue: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -802,10 +796,10 @@ describe('ScenarioBuilderStore', () => {
       totalItems: 1,
       totalPages: 1,
     });
-    mockCardsCatalogHandler.getIndexEntry.mockResolvedValue({
+    mockCardSearchService.getCardById.mockResolvedValue({
       id: 'c1',
-      knownLanguage: 'ru',
-      learningLanguage: 'en',
+      title: 'C1',
+      languagePairId: '1',
     });
     mockScenarioSearchService.update.mockResolvedValue(undefined);
 
@@ -845,11 +839,10 @@ describe('ScenarioBuilderStore', () => {
       languagePairId: 1,
       updatedAt: '',
     });
-    mockCardSearchService.getCardById.mockResolvedValue({ id: 'c1', title: 'Card 1' });
-    mockCardsCatalogHandler.getIndexEntry.mockResolvedValue({
+    mockCardSearchService.getCardById.mockResolvedValue({
       id: 'c1',
-      knownLanguage: 'ru',
-      learningLanguage: 'en',
+      title: 'Card 1',
+      languagePairId: '1',
     });
     mockScenarioSearchService.update.mockResolvedValue(undefined);
     mockScenarioSearchService.search.mockResolvedValue({
@@ -891,10 +884,10 @@ describe('ScenarioBuilderStore', () => {
       languagePairId: 1,
       updatedAt: '',
     });
-    mockCardSearchService.getCardById.mockResolvedValue({ id: 'c1', title: 'Card 1' });
-    mockCardsCatalogHandler.getIndexEntry.mockResolvedValue({
+    mockCardSearchService.getCardById.mockResolvedValue({
       id: 'c1',
-      source: { knownLanguage: 'zh', learningLanguage: 'ja' },
+      title: 'Card 1',
+      languagePairId: '2',
     });
     mockScenarioSearchService.update.mockResolvedValue(undefined);
     mockScenarioSearchService.search.mockResolvedValue({
@@ -917,5 +910,81 @@ describe('ScenarioBuilderStore', () => {
 
     expect(result).toBe(false);
     expect(store.error()).toBe('Карточка c1 не соответствует курсу сценария');
+  });
+
+  it('should not reject a card when its language pair metadata is unavailable', async () => {
+    mockScenarioSearchService.getById.mockResolvedValue({
+      id: 's1',
+      title: 'Editable',
+      authorId: 'local-user',
+      description: '',
+      cardSource: { mode: 'fixed', cardIds: [] },
+      published: false,
+      languagePairId: 1,
+      updatedAt: '',
+    });
+    // Card without `languagePairId` and without `knownLanguage`/`learningLanguage`
+    // meta — e.g. a seeded course-bundle card. We must not infer a default pair.
+    mockCardSearchService.getCardById.mockResolvedValue({ id: 'c1', title: 'Card 1' });
+    mockScenarioSearchService.update.mockResolvedValue(undefined);
+    mockScenarioSearchService.search.mockResolvedValue({
+      items: [],
+      page: 0,
+      pageSize: 10,
+      totalItems: 0,
+      totalPages: 0,
+    });
+
+    await store.startEdit('s1');
+
+    const result = await store.updateScenario('s1', {
+      title: 'No pair metadata',
+      description: '',
+      languagePairId: 1,
+      published: false,
+      cardSource: { mode: 'fixed', cardIds: ['c1'] },
+    });
+
+    expect(result).toBe(true);
+    expect(mockScenarioSearchService.update).toHaveBeenCalled();
+  });
+
+  it('should accept a card whose explicit language metadata matches the scenario pair', async () => {
+    mockScenarioSearchService.getById.mockResolvedValue({
+      id: 's1',
+      title: 'Editable',
+      authorId: 'local-user',
+      description: '',
+      cardSource: { mode: 'fixed', cardIds: [] },
+      published: false,
+      languagePairId: 1,
+      updatedAt: '',
+    });
+    mockCardSearchService.getCardById.mockResolvedValue({
+      id: 'c1',
+      title: 'Card 1',
+      meta: { knownLanguage: 'ru', learningLanguage: 'en' },
+    });
+    mockScenarioSearchService.update.mockResolvedValue(undefined);
+    mockScenarioSearchService.search.mockResolvedValue({
+      items: [],
+      page: 0,
+      pageSize: 10,
+      totalItems: 0,
+      totalPages: 0,
+    });
+
+    await store.startEdit('s1');
+
+    const result = await store.updateScenario('s1', {
+      title: 'Matching meta',
+      description: '',
+      languagePairId: 1,
+      published: false,
+      cardSource: { mode: 'fixed', cardIds: ['c1'] },
+    });
+
+    expect(result).toBe(true);
+    expect(mockScenarioSearchService.update).toHaveBeenCalled();
   });
 });

@@ -893,4 +893,74 @@ describe('ContentExplorerStore', () => {
     expect((course1Node.data as CourseWithPrograms).programIds).toEqual([]);
     expect((course2Node.data as CourseWithPrograms).programIds).toEqual(['program-1']);
   });
+
+  it('reorders lessons after refreshNode() picks up a new lesson_order', async () => {
+    store = setup();
+
+    const lessonA = { ...program.lessons![0], id: 'lesson-1', title: 'Первый', order: 1 };
+    const lessonB = { ...program.lessons![0], id: 'lesson-2', title: 'Второй', order: 2 };
+    const twoLessonProgram: ProgramWithLessons = {
+      ...program,
+      lessonIds: ['lesson-1', 'lesson-2'],
+      lessons: [lessonA, lessonB],
+    };
+    const twoLessonCourse = {
+      ...course,
+      programs: [twoLessonProgram],
+    } as CourseWithPrograms;
+
+    vi.mocked(TestBed.inject(CourseSearchService).getById).mockResolvedValue(twoLessonCourse);
+    const lessonsApi = TestBed.inject(LessonsApiService);
+    vi.mocked(lessonsApi.getById).mockResolvedValue({ ...lessonA, order: 3 });
+
+    await store.loadRoots();
+    const courseNode = store.roots()[0];
+    await store.toggleNode(courseNode);
+    const programNode = courseNode.children()![0];
+    await store.toggleNode(programNode);
+
+    expect(programNode.children()!.map((node) => node.id)).toEqual(['lesson-1', 'lesson-2']);
+
+    await store.refreshNode(programNode.children()![0]);
+
+    expect(programNode.children()!.map((node) => node.id)).toEqual(['lesson-2', 'lesson-1']);
+  });
+
+  it('reorders scenarios after refreshNode() picks up a new scenario_order', async () => {
+    let scenario1: Scenario = { ...scenario, id: 'scenario-1', title: 'Первый', order: 1 };
+    const scenario2: Scenario = { ...scenario, id: 'scenario-2', title: 'Второй', order: 2 };
+
+    store = setup({
+      scenarioById: (id) => (id === 'scenario-1' ? scenario1 : id === 'scenario-2' ? scenario2 : undefined),
+    });
+
+    const twoScenarioLesson = {
+      ...program.lessons![0],
+      scenarioIds: ['scenario-1', 'scenario-2'],
+    };
+    const twoScenarioProgram: ProgramWithLessons = {
+      ...program,
+      lessons: [twoScenarioLesson],
+    };
+    const twoScenarioCourse = {
+      ...course,
+      programs: [twoScenarioProgram],
+    } as CourseWithPrograms;
+    vi.mocked(TestBed.inject(CourseSearchService).getById).mockResolvedValue(twoScenarioCourse);
+
+    await store.loadRoots();
+    const courseNode = store.roots()[0];
+    await store.toggleNode(courseNode);
+    const programNode = courseNode.children()![0];
+    await store.toggleNode(programNode);
+    const lessonNode = programNode.children()![0];
+    await store.toggleNode(lessonNode);
+
+    expect(lessonNode.children()!.map((node) => node.id)).toEqual(['scenario-1', 'scenario-2']);
+
+    scenario1 = { ...scenario1, order: 3 };
+    await store.refreshNode(lessonNode.children()![0]);
+
+    expect(lessonNode.children()!.map((node) => node.id)).toEqual(['scenario-2', 'scenario-1']);
+  });
 });

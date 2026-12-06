@@ -64,7 +64,7 @@ export type LessonPatch = Partial<
  * Used for incremental updates without replacing the entire scenario object.
  */
 export type ScenarioPatch = Partial<
-  Pick<Scenario, 'title' | 'description' | 'published' | 'updatedAt'>
+  Pick<Scenario, 'title' | 'description' | 'published' | 'order' | 'updatedAt'>
 >;
 
 /**

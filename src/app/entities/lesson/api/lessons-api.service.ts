@@ -254,6 +254,7 @@ function stringifyPrerequisiteLessonIds(ids: readonly string[]): string | undefi
  * @returns The mapped lesson entity.
  */
 function mapLessonDto(dto: Lesson | undefined): LessonEntity {
+  const lessonOrder = Number(dto?.lessonOrder);
   return {
     id: String(dto?.id ?? ''),
     programId: String(dto?.programId ?? ''),
@@ -261,7 +262,7 @@ function mapLessonDto(dto: Lesson | undefined): LessonEntity {
     description: dto?.lessonDescription ?? '',
     scenarioIds: (dto?.scenarioIds ?? []).map((scenarioId) => String(scenarioId)),
     prerequisiteLessonIds: parsePrerequisiteLessonIds(dto?.prerequisiteLessonIds),
-    order: dto?.lessonOrder ?? 0,
+    order: Number.isFinite(lessonOrder) ? lessonOrder : 0,
     updatedAt: dto?.updatedAt ?? '',
     published: dto?.published,
     requiredTier: dto?.requiredTier,
