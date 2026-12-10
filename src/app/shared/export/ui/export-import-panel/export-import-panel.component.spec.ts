@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ExportImportPanelComponent } from './export-import-panel.component';
 import type { ExportImportRequestedEvent } from './export-import-panel.types';
@@ -225,7 +225,7 @@ describe('ExportImportPanelComponent', () => {
       const buttons = fixture.nativeElement.querySelectorAll(
         '.export-import-panel__actions button[mat-stroked-button]',
       );
-      expect(buttons.length).toBe(3); // PDF x2 + JSON, без SCORM
+      expect(buttons.length).toBe(2); // только PDF x2, JSON вынесен в отдельную секцию
 
       const labels = Array.from(buttons as NodeListOf<HTMLButtonElement>).map((b) =>
         b.textContent?.trim(),
@@ -238,6 +238,31 @@ describe('ExportImportPanelComponent', () => {
         '.export-import-panel__import-section',
       );
       expect(importSection).toBeDefined();
+    });
+
+    it('should render JSON export and import buttons side by side in tab mode', () => {
+      const buttons = fixture.nativeElement.querySelectorAll(
+        '.export-import-panel__import-actions button[mat-stroked-button]',
+      );
+      const labels = Array.from(buttons as NodeListOf<HTMLButtonElement>).map((b) =>
+        b.textContent?.trim(),
+      );
+
+      // Сначала экспорт, затем импорт — кнопки стоят рядом.
+      expect(labels.length).toBe(2);
+      expect(labels[0]).toContain('JSON (CourseBundle)');
+      expect(labels[1]).toContain('Импорт JSON (CourseBundle)');
+    });
+
+    it('should keep the JSON export button when showImport=false in tab mode', () => {
+      fixture.componentRef.setInput('showImport', false);
+      fixture.detectChanges();
+
+      const buttons = fixture.nativeElement.querySelectorAll(
+        '.export-import-panel__import-actions button[mat-stroked-button]',
+      );
+      expect(buttons.length).toBe(1);
+      expect(buttons[0].textContent).toContain('JSON (CourseBundle)');
     });
 
     it('should render SCORM export and import buttons side by side in tab mode for a course', () => {

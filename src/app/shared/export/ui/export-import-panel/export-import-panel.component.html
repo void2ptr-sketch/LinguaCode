@@ -25,17 +25,46 @@
         <mat-icon>picture_as_pdf</mat-icon>
         <span>PDF с ответами</span>
       </button>
+    </div>
 
-      <button
-        mat-stroked-button
-        type="button"
-        [disabled]="!canExport()"
-        (click)="onExportAction('json')"
-        matTooltip="CourseBundle для передачи maintainer'у"
-      >
-        <mat-icon>file_download</mat-icon>
-        <span>JSON (CourseBundle)</span>
-      </button>
+    <!-- JSON-кнопки стоят рядом: сначала экспорт, затем импорт -->
+    <div class="export-import-panel__import-section">
+      <p class="export-import-panel__import-hint">
+        Обмен JSON-пакетом (CourseBundle): выгрузка для maintainer'а и импорт в локальный каталог.
+      </p>
+      <div class="export-import-panel__import-actions">
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="!canExport()"
+          (click)="onExportAction('json')"
+          matTooltip="CourseBundle для передачи maintainer'у"
+        >
+          <mat-icon>file_download</mat-icon>
+          <span>JSON (CourseBundle)</span>
+        </button>
+
+        @if (showImport()) {
+          <input
+            #tabImportFileInput
+            type="file"
+            accept=".json,application/json"
+            class="export-import-panel__file-input"
+            (change)="onImportFile($event)"
+            hidden
+          />
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="!canImport()"
+            (click)="tabImportFileInput.click()"
+            matTooltip="Импортировать JSON-пакет (CourseBundle) в каталог"
+          >
+            <mat-icon>file_upload</mat-icon>
+            <span>Импорт JSON (CourseBundle)</span>
+          </button>
+        }
+      </div>
     </div>
 
     @if (showScorm()) {
@@ -76,33 +105,6 @@
               <span>Импортировать SCORM</span>
             </button>
           }
-        </div>
-      </div>
-    }
-
-    @if (showImport()) {
-      <div class="export-import-panel__import-section">
-        <p class="export-import-panel__import-hint">
-          Загрузите ранее выгруженный JSON-пакет для импорта в локальный каталог.
-        </p>
-        <div class="export-import-panel__import-actions">
-          <input
-            #tabImportFileInput
-            type="file"
-            accept=".json,application/json"
-            class="export-import-panel__file-input"
-            (change)="onImportFile($event)"
-            hidden
-          />
-          <button
-            mat-stroked-button
-            type="button"
-            [disabled]="!canImport()"
-            (click)="tabImportFileInput.click()"
-          >
-            <mat-icon>file_upload</mat-icon>
-            <span>Импорт JSON (CourseBundle)</span>
-          </button>
         </div>
       </div>
     }
