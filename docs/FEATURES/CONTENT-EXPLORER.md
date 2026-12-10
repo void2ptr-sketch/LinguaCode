@@ -326,7 +326,7 @@ await courseSearchService.update(courseNodeId, payload);
 | PDF без подсказок     | `exportService.export(kind, id, 'pdf', { includeHints: false, scope })`             | Скачивание PDF                |
 | PDF с подсказками     | `exportService.export(kind, id, 'pdf', { includeHints: true, scope })`              | Скачивание PDF                |
 | JSON v4 (node-scoped) | `exportService.exportEntityJson(kind, id, { scope })` — v4 по умолчанию             | `<kind>-<slug>-<date>.json`   |
-| SCORM/xAPI            | Snackbar «в разработке»                                                             | —                             |
+| SCORM/xAPI (ZIP)      | `exportService.exportScorm(kind, id, { scope })` — backend `format=zip`             | `<title>-scorm.zip`           |
 | Импорт JSON           | `importService.preview()` → `importDialog.open()` → `importService.confirmImport()` | Загрузка в overlay (v4/v1–v3) |
 
 **Область PDF-экспорта (`ExportScope`):** страница строит `scope` из выбранного узла и `store.pathOf(node)` и передаёт его в `export()`. PDF содержит узел и его потомков: `course` → всё дерево курса; `program` → программа + уроки + сценарии + карточки; `lesson` → урок + сценарии + карточки; `scenario` → сценарий + карточки; `card` → одна карточка.

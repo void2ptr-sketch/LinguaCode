@@ -449,9 +449,11 @@ export type ImportConflict = {
 
 ## SCORM
 
-**Статус:** placeholder (в разработке)
+**Статус:** готово (ZIP-выгрузка через backend)
 
-HTTP-обёртка `ScormExportService` (`entities/course/api/scorm-export.service.ts`) остаётся — отправляет запрос на бэкенд `/scorm/export/courses/:id`. Локальная генерация SCORM-пакета (enricher + serializer) отложена в `shared/export/scorm/` как future work.
+`ScormExportService` (`entities/course/api/scorm-export.service.ts`) отправляет запрос на бэкенд `/scorm/export/courses/:id?format=zip` и возвращает бинарный ZIP-Blob (`exportZip()`). Legacy JSON-пакет (`format=json`) доступен через `export()`.
+
+`ExportService.exportScorm(kind, id, { scope })` резолвит родительский курс для вложенных узлов и сохраняет ZIP как `<title>-scorm.zip` (нативный picker с типом `application/zip`). Кнопка `cloud_download` в Проводнике контента и диалогах «Редактирование курса/программы/урока/сценария/карточки» выгружает именно ZIP-пакет.
 
 ## Рефакторинг builder-диалогов
 

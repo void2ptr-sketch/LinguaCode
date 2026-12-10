@@ -1263,6 +1263,10 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
       blob: new Blob(),
       fileName: 'test.json',
     })),
+    exportScorm: vi.fn<MockJsonExport>(async () => ({
+      blob: new Blob(),
+      fileName: 'test-scorm.json',
+    })),
     error: vi.fn(() => null as string | null),
   };
 
@@ -1617,15 +1621,35 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
     );
   });
 
-  it('shows "in development" snackbar for SCORM export', async () => {
+  it('exports the selected node to SCORM and shows a success snackbar', async () => {
     mockStore.selectedNode.mockReturnValue(courseNode);
+    mockStore.pathOf.mockReturnValue([courseNode]);
 
     await component['onExportImportAction']({ action: 'scorm' });
 
-    expect(mockExportService.export).not.toHaveBeenCalled();
-    expect(mockSnackBar.open).toHaveBeenCalledWith('Экспорт в SCORM в разработке', 'Закрыть', {
+    expect(mockExportService.exportScorm).toHaveBeenCalledWith('course', 'course-1', {
+      scope: { kind: 'course', id: 'course-1', title: 'Course' },
+    });
+    expect(mockSnackBar.open).toHaveBeenCalledWith('SCORM пакет успешно выгружен', 'Закрыть', {
+      duration: 3000,
+    });
+  });
+
+  it('does not reject when SCORM export fails (error surfaced by ExportService)', async () => {
+    mockStore.selectedNode.mockReturnValue(courseNode);
+    mockStore.pathOf.mockReturnValue([courseNode]);
+    mockExportService.exportScorm.mockRejectedValueOnce(new Error('export failed'));
+    mockExportService.error.mockReturnValueOnce('SCORM недоступен');
+
+    await expect(component['onExportImportAction']({ action: 'scorm' })).resolves.toBeUndefined();
+
+    expect(mockSnackBar.open).toHaveBeenCalledWith('SCORM недоступен', 'Закрыть', {
       duration: 5000,
     });
+    expect(mockLogger.debug).toHaveBeenCalledWith(
+      'ContentExplorer: SCORM export failed (handled by ExportService)',
+      expect.any(Error),
+    );
   });
 
   it('does nothing for virtual nodes', async () => {

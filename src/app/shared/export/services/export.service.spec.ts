@@ -691,4 +691,30 @@ describe('ExportService — ancestors, options, metadata', () => {
     expect(service.progress().status).toBe('completed');
     expect(service.loading()).toBe(false);
   });
+
+  it('SCORM: выгружает ZIP-Blob и сохраняет файл с расширением .zip', async () => {
+    const { service } = makeService({});
+    const blob = new Blob(['PK'], { type: 'application/zip' });
+
+    const scorm = (
+      service as unknown as {
+        scormExportService: { exportZip: (id: string) => Promise<Blob> };
+      }
+    ).scormExportService;
+    const exportZipSpy = vi.spyOn(scorm, 'exportZip').mockResolvedValue(blob);
+
+    const downloadSpy = vi
+      .spyOn(service as unknown as { downloadBlob: (b: Blob, f: string) => void }, 'downloadBlob')
+      .mockImplementation(() => undefined);
+
+    const result = await service.exportScorm('course', 'course-1', {
+      scope: { kind: 'course', id: 'course-1', title: 'Course' },
+    });
+
+    expect(exportZipSpy).toHaveBeenCalledWith('course-1');
+    expect(downloadSpy).toHaveBeenCalledWith(blob, 'Course-scorm.zip');
+    expect(result.format).toBe('zip');
+    expect(result.fileName).toBe('Course-scorm.zip');
+    expect(service.progress().percent).toBe(100);
+  });
 });

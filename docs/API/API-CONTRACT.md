@@ -866,11 +866,14 @@ Scope определяется сервером по JWT: `ROLE_AUTHOR` — то
 
 ## SCORM (`/scorm`)
 
-Реализация: `ScormImportService` (backend only).
+Реализация: `ScormImportService` / SCORM export (backend only).
 
-| Метод | Путь            | Описание                        |
-| ----- | --------------- | ------------------------------- |
-| POST  | `/scorm/import` | Импорт курса из SCORM ZIP (201) |
+| Метод | Путь                               | Описание                                                   |
+| ----- | ---------------------------------- | ---------------------------------------------------------- |
+| POST  | `/scorm/import`                    | Импорт курса из SCORM ZIP (201)                            |
+| GET   | `/scorm/export/courses/{courseId}` | Экспорт курса: `format=json` (legacy), `json-v2` или `zip` |
+
+`format=zip` возвращает валидный SCORM-пакет (`application/zip`); `includeXapi` управляет генерацией xAPI-утверждений (по умолчанию `false` для ZIP).
 
 Параметры: `file` (MultipartFile, required), `authorId` (Long, required), `title` (String, optional).
 

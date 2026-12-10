@@ -41,6 +41,12 @@ export const scormExportMockInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
+  // ZIP-пакет — бинарный ответ backend, фикстуры для него нет.
+  // Пропускаем запрос к реальному API, чтобы не отдавать JSON вместо ZIP.
+  if (req.params.get('format') === 'zip') {
+    return next(req);
+  }
+
   const courseId = extractScormCourseId(req.url);
   if (req.method === 'GET' && courseId) {
     return loadScormFixture(courseId).pipe(

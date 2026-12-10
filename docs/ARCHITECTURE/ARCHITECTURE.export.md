@@ -137,8 +137,11 @@ export class ExportService {
     entityId,
     options: ExportOptions | ExportBundleVersion = {},
   ): Promise<ExportResult>;
+  async exportScorm(entityKind, entityId, options: ExportOptions = {}): Promise<ExportResult>;
 }
 ```
+
+`exportScorm()` выгружает SCORM-пакет через backend (`GET /scorm/export/courses/:id?format=zip`) и сохраняет его как `<title>-scorm.zip` (picker с типом `application/zip`). Для вложенных узлов предварительно резолвится родительский курс.
 
 `ExportBundleVersion = 'v1' | 'v2' | 'v3' | 'v4'`. Если версия не задана, `ExportService` и [`JsonFormatAdapter`](../../src/app/shared/export/formats/json/json-adapter.ts:66) подставляют `'v4'`; явные `v1`/`v2`/`v3` сохраняются для обратной совместимости.
 

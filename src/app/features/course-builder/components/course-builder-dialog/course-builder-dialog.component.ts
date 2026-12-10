@@ -185,7 +185,7 @@ export class CourseBuilderDialogComponent implements OnInit {
    *
    * @param event — The action requested via ExportImportPanel.
    * @remarks
-   * PDF and JSON export are implemented; SCORM is a placeholder.
+   * PDF, JSON and SCORM exports are implemented.
    */
   async onActionRequested(event: ExportImportRequestedEvent): Promise<void> {
     const course = this.store.editingCourse();
@@ -244,9 +244,23 @@ export class CourseBuilderDialogComponent implements OnInit {
       return;
     }
 
-    // ── SCORM — placeholder ──
+    // ── SCORM export (backend) ──
     if (event.action === 'scorm') {
-      this.snackBar.open('SCORM / xAPI — в разработке', 'Закрыть', { duration: 3000 });
+      const courseTitle = String(this.draft().title ?? '').trim() || course.title;
+      try {
+        await this.exportService.exportScorm('course', course.id, {
+          scope: { kind: 'course', id: course.id, title: courseTitle },
+        });
+        this.snackBar.open('SCORM пакет успешно выгружен', 'Закрыть', { duration: 3000 });
+      } catch (err) {
+        // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+        if (err instanceof ExportCancelledError) {
+          return;
+        }
+        this.logger.error('SCORM export failed', err);
+        const message = this.exportService.error() || 'Ошибка при выгрузке SCORM';
+        this.snackBar.open(message, 'Закрыть', { duration: 5000 });
+      }
       return;
     }
 

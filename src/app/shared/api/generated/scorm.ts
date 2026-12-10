@@ -23,8 +23,8 @@ import type {
 } from 'rxjs';
 
 import type {
-  ContentScormExportResponse,
   ContentScormImportResponse,
+  ExportScorm200,
   ExportScormParams,
   ImportScormBody,
   ImportScormParams
@@ -199,16 +199,16 @@ export class ScormService {
     );
   }
 /**
- * Returns a complete SCORM/xAPI export package for a course including manifest, all nested entities, and xAPI statements for learning analytics
+ * Returns a SCORM/xAPI export package for a course. format=json (legacy), format=json-v2 (scenarios as nested nodes) or format=zip (valid SCORM package).
  * @summary Export course to SCORM
  */
- exportScorm<TData = ContentScormExportResponse>(courseId: number,
+ exportScorm<TData = ExportScorm200>(courseId: number,
     params?: ExportScormParams, options?: HttpClientBodyOptions): Observable<TData>;
- exportScorm<TData = ContentScormExportResponse>(courseId: number,
+ exportScorm<TData = ExportScorm200>(courseId: number,
     params?: ExportScormParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- exportScorm<TData = ContentScormExportResponse>(courseId: number,
+ exportScorm<TData = ExportScorm200>(courseId: number,
     params?: ExportScormParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  exportScorm<TData = ContentScormExportResponse>(
+  exportScorm<TData = ExportScorm200>(
     courseId: number,
     params?: ExportScormParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
@@ -241,4 +241,4 @@ export class ScormService {
 };
 
 export type ImportScormClientResult = NonNullable<ContentScormImportResponse>
-export type ExportScormClientResult = NonNullable<ContentScormExportResponse>
+export type ExportScormClientResult = NonNullable<ExportScorm200>

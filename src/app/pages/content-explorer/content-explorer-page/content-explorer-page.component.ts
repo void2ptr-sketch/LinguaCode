@@ -1091,7 +1091,25 @@ export class ContentExplorerPageComponent implements OnInit {
         break;
       }
       case 'scorm': {
-        this.snackBar.open('Экспорт в SCORM в разработке', 'Закрыть', { duration: 5000 });
+        const scope = this.buildExportScope(node);
+        try {
+          await this.exportService.exportScorm(node.kind, node.id, { scope });
+          this.snackBar.open('SCORM пакет успешно выгружен', 'Закрыть', { duration: 3000 });
+        } catch (error) {
+          // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+          if (error instanceof ExportCancelledError) {
+            return;
+          }
+          this.snackBar.open(
+            this.exportService.error() ?? 'Не удалось выгрузить SCORM',
+            'Закрыть',
+            { duration: 5000 },
+          );
+          this.logger.debug(
+            'ContentExplorer: SCORM export failed (handled by ExportService)',
+            error,
+          );
+        }
         break;
       }
       case 'import': {

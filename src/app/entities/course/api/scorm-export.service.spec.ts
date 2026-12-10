@@ -86,4 +86,44 @@ describe('ScormExportService', () => {
       await expect(promise).rejects.toThrow();
     });
   });
+
+  describe('exportZip', () => {
+    it('should request format=zip and return the binary Blob', async () => {
+      const courseId = 'course-123';
+      const zipBlob = new Blob(['PK\u0003\u0004'], { type: 'application/zip' });
+
+      const promise = service.exportZip(courseId);
+
+      const req = httpMock.expectOne(
+        (request) =>
+          request.url === buildApiUrl(`/scorm/export/courses/${courseId}`) &&
+          request.params.get('format') === 'zip',
+      );
+      expect(req.request.method).toBe('GET');
+      expect(req.request.responseType).toBe('blob');
+
+      req.flush(zipBlob);
+      const result = await promise;
+
+      expect(result).toBe(zipBlob);
+      expect(result.type).toBe('application/zip');
+    });
+
+    it('should handle HTTP errors for ZIP export', async () => {
+      const courseId = 'missing-course';
+      const promise = service.exportZip(courseId);
+
+      const req = httpMock.expectOne(
+        (request) =>
+          request.url === buildApiUrl(`/scorm/export/courses/${courseId}`) &&
+          request.params.get('format') === 'zip',
+      );
+      req.flush(new Blob(['Not Found']), {
+        status: 404,
+        statusText: 'Not Found',
+      });
+
+      await expect(promise).rejects.toThrow();
+    });
+  });
 });

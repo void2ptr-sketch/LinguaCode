@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { AppLoggerService } from '../../../../shared/logger/app-logger.service';
 import {
@@ -13,14 +14,14 @@ import {
  * Export tab for card editing.
  *
  * @remarks
- * Delegates PDF generation to `ExportService`, matching the behaviour of the
- * course/program/lesson/scenario dialogs. The exported document reflects the
- * saved card, so an unsaved card prompts the user to save first.
+ * Delegates PDF and SCORM generation to `ExportService`, matching the
+ * behaviour of the course/program/lesson/scenario dialogs. Exports reflect
+ * the saved card, so an unsaved card prompts the user to save first.
  */
 @Component({
   selector: 'app-card-form-export-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule],
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './card-form-export-tab.component.html',
   styleUrl: './card-form-export-tab.component.scss',
 })
@@ -54,6 +55,43 @@ export class CardFormExportTabComponent {
   /** Exports the card to PDF with hints/answers. */
   onExportPdfWithAnswers(): void {
     void this.exportPdf(true);
+  }
+
+  /**
+   * Exports the card via the backend SCORM/xAPI pipeline.
+   *
+   * @remarks
+   * The backend exports SCORM for the parent course, so `ExportService`
+   * resolves the card's course (via its placement) before requesting the
+   * package. Unsaved cards cannot be exported.
+   */
+  onExportScorm(): void {
+    void this.exportScorm();
+  }
+
+  /** Runs the card SCORM export. */
+  private async exportScorm(): Promise<void> {
+    const cardId = this.entityId();
+    if (!cardId) {
+      this.snackBar.open('Сначала сохраните карточку', 'Закрыть', { duration: 3000 });
+      return;
+    }
+
+    const title = String(this.documentTitle() ?? '').trim();
+    try {
+      await this.exportService.exportScorm('card', cardId, {
+        scope: { kind: 'card', id: cardId, title: title.length > 0 ? title : cardId },
+      });
+      this.snackBar.open('SCORM пакет успешно выгружен', 'Закрыть', { duration: 3000 });
+    } catch (err) {
+      // Закрытие нативного диалога сохранения — не ошибка.
+      if (err instanceof ExportCancelledError) {
+        return;
+      }
+      this.logger.error('Card SCORM export failed', err);
+      const message = this.exportService.error() || 'Ошибка при выгрузке SCORM';
+      this.snackBar.open(message, 'Закрыть', { duration: 5000 });
+    }
   }
 
   /**

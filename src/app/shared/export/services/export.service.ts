@@ -32,6 +32,7 @@ import type { CourseBundleV5 } from '../formats/v5';
 import { AppLoggerService } from '../../logger/app-logger.service';
 import { ErrorToastService } from '../../ui/error-toast/error-toast.service';
 import { CoursesApiService } from '../../../entities/course/api/courses-api.service';
+import { ScormExportService } from '../../../entities/course/api/scorm-export.service';
 import { ScenariosApiService } from '../../../entities/scenario/api/scenarios-api.service';
 import { LessonsApiService } from '../../../entities/lesson/api/lessons-api.service';
 import { CardsApiService } from '../../../entities/card/api/cards-api.service';
@@ -122,6 +123,7 @@ export class ExportService {
   private readonly logger = inject(AppLoggerService);
   private readonly errorToast = inject(ErrorToastService);
   private readonly coursesApi = inject(CoursesApiService);
+  private readonly scormExportService = inject(ScormExportService);
   private readonly scenariosApi = inject(ScenariosApiService);
   private readonly lessonsApi = inject(LessonsApiService);
   private readonly cardsApi = inject(CardsApiService);
@@ -317,6 +319,66 @@ export class ExportService {
       resolvedOptions.bundleVersion = 'v5';
     }
     return this.export(entityKind, entityId, 'json', resolvedOptions);
+  }
+
+  /**
+   * Экспортирует сущность в SCORM/xAPI ZIP-пакет через backend.
+   *
+   * @param entityKind — kind сущности (course, program, lesson, scenario, card).
+   * @param entityId — ID сущности.
+   * @param options — опции экспорта (используется `scope` для имени файла и
+   *   `scope.ancestors.course` для быстрого резолва родительского курса).
+   * @returns ExportResult с ZIP-Blob SCORM-пакета.
+   *
+   * @remarks
+   * Backend поддерживает SCORM-экспорт только для курса
+   * (`GET /scorm/export/courses/:id?format=zip`) и отдаёт готовый
+   * SCORM-пакет в ZIP-архиве. Для вложенных сущностей сначала
+   * резолвится родительский курс (по данным сущности либо через API),
+   * после чего выгружается ZIP-пакет этого курса.
+   *
+   * Нативный диалог «Сохранить как» открывается до сетевых запросов —
+   * так же, как в {@link export}, чтобы не потерять user activation.
+   */
+  async exportScorm(
+    entityKind: ExportEntityKind,
+    entityId: string,
+    options: ExportOptions = {},
+  ): Promise<ExportResult> {
+    this.loading.set(true);
+    this.error.set(null);
+    this.warnings.set([]);
+    this.progress.set({ percent: 0, status: 'starting' });
+
+    try {
+      const saveHandle = await this.acquireSaveHandle('zip', options);
+
+      const courseId = await this.resolveCourseIdForScorm(entityKind, entityId, options.scope);
+      if (!courseId) {
+        throw new Error('Не удалось определить курс для SCORM-экспорта');
+      }
+
+      const blob = await this.scormExportService.exportZip(courseId);
+      const fileName = this.buildScormFileName(options.scope?.title, courseId);
+
+      await this.saveResult(saveHandle, blob, fileName);
+
+      this.progress.set({ percent: 100, status: 'completed' });
+      this.logger.info(`SCORM export completed: ${fileName}`);
+
+      return { format: 'zip', blob, fileName };
+    } catch (error) {
+      if (error instanceof ExportCancelledError) {
+        throw error;
+      }
+      const message = this.getErrorMessage(error);
+      this.error.set(message);
+      this.errorToast.show(error, message);
+      this.logger.error(`SCORM export failed for ${entityKind}(${entityId}):`, error);
+      throw error;
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   /**
@@ -1071,6 +1133,118 @@ export class ExportService {
   }
 
   /**
+   * Резолвит ID курса для SCORM-экспорта.
+   *
+   * @remarks
+   * Backend принимает только `courseId`, поэтому для program/lesson/scenario/card
+   * поднимаемся по иерархии предков. Сначала используем `scope.ancestors.course`
+   * (дерево Проводника уже содержит эту связь), затем — данные самой сущности,
+   * затем — запросы к API.
+   */
+  private async resolveCourseIdForScorm(
+    entityKind: ExportEntityKind,
+    entityId: string,
+    scope?: ExportScope,
+  ): Promise<string | null> {
+    const ancestorCourseId = scope?.ancestors?.course?.id;
+    if (ancestorCourseId) {
+      return ancestorCourseId;
+    }
+
+    switch (entityKind) {
+      case 'course':
+        return entityId;
+
+      case 'program': {
+        const program = await this.tryGet(() => this.programsApi.getById(entityId));
+        return program?.courseId ?? null;
+      }
+
+      case 'lesson': {
+        const lesson = await this.tryGet(() => this.lessonsApi.getById(entityId));
+        if (!lesson) return null;
+        return lesson.courseId ?? (await this.courseIdFromProgramId(lesson.programId));
+      }
+
+      case 'scenario': {
+        const scenario = await this.tryGet(() => this.scenariosApi.getById(entityId));
+        if (!scenario) return null;
+        return (
+          scenario.courseId ??
+          (await this.courseIdFromLessonId(scenario.lessonId)) ??
+          (await this.courseIdFromProgramId(scenario.programId))
+        );
+      }
+
+      case 'card': {
+        const card = await this.tryGet(() => this.cardsApi.getById(entityId));
+        if (!card) return null;
+        return (
+          card.courseId ??
+          (await this.courseIdFromProgramId(card.programId)) ??
+          (await this.courseIdFromLessonId(card.lessonId)) ??
+          (await this.courseIdFromScenarioId(card.scenarioId))
+        );
+      }
+
+      default:
+        return null;
+    }
+  }
+
+  /** Резолвит курс по ID программы. */
+  private async courseIdFromProgramId(programId?: string): Promise<string | null> {
+    if (!programId) return null;
+    const program = await this.tryGet(() => this.programsApi.getById(programId));
+    return program?.courseId ?? null;
+  }
+
+  /** Резолвит курс по ID урока (через программу). */
+  private async courseIdFromLessonId(lessonId?: string): Promise<string | null> {
+    if (!lessonId) return null;
+    const lesson = await this.tryGet(() => this.lessonsApi.getById(lessonId));
+    if (!lesson) return null;
+    return lesson.courseId ?? (await this.courseIdFromProgramId(lesson.programId));
+  }
+
+  /** Резолвит курс по ID сценария (через урок/программу). */
+  private async courseIdFromScenarioId(scenarioId?: string): Promise<string | null> {
+    if (!scenarioId) return null;
+    const scenario = await this.tryGet(() => this.scenariosApi.getById(scenarioId));
+    if (!scenario) return null;
+    return (
+      scenario.courseId ??
+      (await this.courseIdFromLessonId(scenario.lessonId)) ??
+      (await this.courseIdFromProgramId(scenario.programId))
+    );
+  }
+
+  /** Безопасно загружает сущность: при ошибке возвращает `null`. */
+  private async tryGet<T>(loader: () => Promise<T>): Promise<T | null> {
+    try {
+      return await loader();
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Формирует имя файла SCORM-пакета.
+   *
+   * @remarks
+   * Использует название сущности из `scope`, очищенное от недопустимых
+   * символов; при отсутствии названия — ID курса.
+   */
+  private buildScormFileName(title: string | undefined, courseId: string): string {
+    const raw = String(title ?? '').trim() || courseId;
+    const cleaned = raw
+      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return `${cleaned.length > 0 ? cleaned : courseId}-scorm.zip`;
+  }
+
+  /**
    * Выводит минимальную область экспорта из загруженных сущностей.
    *
    * @remarks
@@ -1143,6 +1317,9 @@ export class ExportService {
     if (format === 'json') {
       return [{ description: 'JSON', accept: { 'application/json': ['.json'] } }];
     }
+    if (format === 'zip') {
+      return [{ description: 'SCORM ZIP', accept: { 'application/zip': ['.zip'] } }];
+    }
     return undefined;
   }
 
@@ -1168,7 +1345,7 @@ export class ExportService {
     }
   }
 
-  /** Формирует имя файла для нативного диалога сохранения (PDF/JSON). */
+  /** Формирует имя файла для нативного диалога сохранения (PDF/JSON/ZIP). */
   private resolveSuggestedFileName(
     format: ExportFormat,
     options: ExportOptions,
@@ -1181,7 +1358,7 @@ export class ExportService {
       .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
-    const extension = format === 'json' ? 'json' : 'pdf';
+    const extension = format === 'pdf' ? 'pdf' : format;
     return `${cleaned.length > 0 ? cleaned : 'export'}.${extension}`;
   }
 

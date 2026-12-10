@@ -285,7 +285,7 @@ export class ScenarioBuilderDialogComponent implements OnInit {
    *
    * @param event — The action requested via ExportImportPanel.
    * @remarks
-   * PDF export is implemented; JSON/SCORM/import remain placeholders.
+   * PDF, JSON and SCORM exports are implemented; import remains a placeholder.
    */
   async onActionRequested(event: ExportImportRequestedEvent): Promise<void> {
     if (event.action === 'pdf-without-hints' || event.action === 'pdf-with-hints') {
@@ -339,6 +339,35 @@ export class ScenarioBuilderDialogComponent implements OnInit {
       return;
     }
 
-    this.snackBar.open('Экспорт/Импорт — в разработке', 'Закрыть', { duration: 3000 });
+    // ── SCORM export (backend) ──
+    if (event.action === 'scorm') {
+      const scenario = this.store.editingScenario();
+      if (!scenario) {
+        this.snackBar.open('Сценарий не загружен', 'Закрыть', { duration: 3000 });
+        return;
+      }
+
+      const scenarioTitle = String(this.draft().title ?? '').trim() || scenario.title;
+      try {
+        await this.exportService.exportScorm('scenario', scenario.id, {
+          scope: { kind: 'scenario', id: scenario.id, title: scenarioTitle },
+        });
+        this.snackBar.open('SCORM пакет успешно выгружен', 'Закрыть', { duration: 3000 });
+      } catch (err) {
+        // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+        if (err instanceof ExportCancelledError) {
+          return;
+        }
+        this.logger.error('SCORM export failed', err);
+        const message = this.exportService.error() || 'Ошибка при выгрузке SCORM';
+        this.snackBar.open(message, 'Закрыть', { duration: 5000 });
+      }
+      return;
+    }
+
+    // ── Import — placeholder ──
+    if (event.action === 'import') {
+      this.snackBar.open('Импорт JSON — в разработке', 'Закрыть', { duration: 3000 });
+    }
   }
 }
