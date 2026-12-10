@@ -49,11 +49,17 @@ export function collectCourseBundle(
 ): { bundle: CourseBundle; errors: readonly string[] } | null {
   const errors: string[] = [];
 
-  // 1. Найти курс
-  const course = courses.find((c) => c.id === courseId);
+  // 1. Найти курс. Сравниваем ID как строки: backend может вернуть числовой
+  // BIGINT, а `courseId` приходит из UI строкой (и наоборот). Дополнительно
+  // пробуем slug и единственный курс в бандле: endpoint `/courses/{id}/bundle`
+  // всегда отдаёт ровно запрошенный курс, даже если представление ID отличается.
+  const course =
+    courses.find((c) => String(c.id) === String(courseId)) ??
+    courses.find((c) => c.slug != null && String(c.slug) === String(courseId)) ??
+    (courses.length === 1 ? courses[0] : undefined);
   if (!course) {
     errors.push(`Курс ${courseId} не найден в каталоге`);
-    return null;
+    return { bundle: null as unknown as CourseBundle, errors };
   }
 
   // 1a. Пара курса обязательна: v2-пакет не должен молча получить `ru/en`.
@@ -63,13 +69,21 @@ export function collectCourseBundle(
       `Курс «${course.title}» (${courseId}) не имеет языковой пары. ` +
         'Задайте пару курса перед экспортом.',
     );
-    return null;
+    return { bundle: null as unknown as CourseBundle, errors };
   }
 
-  // 2. Собрать программы
+  // 2. Собрать программы. Если бандл не отдал `programIds`, выводим их из
+  // `program.courseId` — иначе курс с программами выглядел бы пустым.
+  const declaredProgramIds =
+    course.programIds && course.programIds.length > 0
+      ? course.programIds
+      : programs
+          .filter((program) => String(program.courseId) === String(courseId))
+          .map((program) => program.id);
+
   const programsList: Program[] = [];
-  for (const programId of course.programIds) {
-    const program = programs.find((p) => p.id === programId);
+  for (const programId of declaredProgramIds) {
+    const program = programs.find((p) => String(p.id) === String(programId));
     if (!program) {
       errors.push(`Программа ${programId} не найдена в каталоге`);
       continue;
@@ -79,14 +93,14 @@ export function collectCourseBundle(
 
   if (programsList.length === 0) {
     errors.push(`Курс ${courseId} не содержит программ`);
-    return null;
+    return { bundle: null as unknown as CourseBundle, errors };
   }
 
   // 3. Собрать уроки из программ
   const lessonsList: Lesson[] = [];
   for (const program of programsList) {
     for (const lessonId of program.lessonIds ?? []) {
-      const lesson = lessons.find((l) => l.id === lessonId);
+      const lesson = lessons.find((l) => String(l.id) === String(lessonId));
       if (!lesson) {
         errors.push(`Урок ${lessonId} не найден в каталоге`);
         continue;
@@ -97,7 +111,7 @@ export function collectCourseBundle(
 
   if (lessonsList.length === 0) {
     errors.push(`Курс ${courseId} не содержит уроков`);
-    return null;
+    return { bundle: null as unknown as CourseBundle, errors };
   }
 
   // 4. Собрать сценарии
@@ -110,7 +124,7 @@ export function collectCourseBundle(
 
   const bundleScenarios: Scenario[] = [];
   for (const sid of scenarioIds) {
-    const scenario = scenarios.find((s) => s.id === sid);
+    const scenario = scenarios.find((s) => String(s.id) === String(sid));
     if (!scenario) {
       errors.push(`Сценарий ${sid} не найден`);
       continue;
@@ -143,7 +157,7 @@ export function collectCourseBundle(
 
   const bundleCards: Card[] = [];
   for (const cid of cardIds) {
-    const card = cards.find((c) => c.id === cid);
+    const card = cards.find((c) => String(c.id) === String(cid));
     if (!card) {
       errors.push(`Карточка ${cid} не найдена`);
       continue;
@@ -169,7 +183,7 @@ export function collectCourseBundle(
 
   const bundleMeta: Record<string, CardIndexMetaOverride> = {};
   for (const cid of cardIds) {
-    const card = cards.find((c) => c.id === cid);
+    const card = cards.find((c) => String(c.id) === String(cid));
     if (!card) {
       continue;
     }
@@ -274,7 +288,7 @@ export function collectCourseBundle(
   for (const program of programsList) {
     const programLessons: import('./course-bundle.types').LessonBundle[] = [];
     for (const lessonId of program.lessonIds ?? []) {
-      const lesson = bundledLessons.find((l) => l.lesson.id === lessonId);
+      const lesson = bundledLessons.find((l) => String(l.lesson.id) === String(lessonId));
       if (lesson) {
         programLessons.push(lesson);
       }

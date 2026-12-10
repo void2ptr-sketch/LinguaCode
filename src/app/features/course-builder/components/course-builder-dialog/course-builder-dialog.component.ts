@@ -210,18 +210,16 @@ export class CourseBuilderDialogComponent implements OnInit {
     // ── JSON export ──
     if (event.action === 'json') {
       try {
-        const json = await this.store.exportCourseBundle(course.id);
-        if (!json) {
-          const err = this.store.exportError();
-          this.snackBar.open(err || 'Ошибка при экспорте курса', 'Закрыть', { duration: 5000 });
-          return;
-        }
-        const blob = new Blob([json], { type: 'application/json' });
-        this.downloadBlob(blob, `${course.id}-bundle.json`);
+        // Используем общий ExportService (CourseBundle v4), а не legacy v2 из
+        // store: он умеет добирать иерархию, если `/courses/{id}/bundle`
+        // вернул пустые коллекции, и совпадает с экспортом Проводника контента.
+        const result = await this.exportService.exportCourseJson(course.id, 'v4');
+        this.downloadBlob(result.blob, result.fileName);
         this.snackBar.open('JSON пакет успешно выгружен', 'Закрыть', { duration: 3000 });
       } catch (err) {
         this.logger.error('JSON export failed', err);
-        this.snackBar.open('Ошибка при выгрузке JSON', 'Закрыть', { duration: 5000 });
+        const message = this.exportService.error() || 'Ошибка при выгрузке JSON';
+        this.snackBar.open(message, 'Закрыть', { duration: 5000 });
       }
       return;
     }

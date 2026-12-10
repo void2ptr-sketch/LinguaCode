@@ -137,14 +137,53 @@ describe('course-bundle.utils', () => {
       expect(result!.bundle.sourceAuthorId).toBe('local-user');
     });
 
-    it('returns null when course is not found', () => {
+    it('matches numeric backend IDs with string IDs from the UI', () => {
+      const numericCourse = {
+        ...makeBaseCourse(),
+        id: 42,
+        programIds: [10],
+      } as unknown as Course;
+      const numericProgram = {
+        ...makeProgram('42', ['20']),
+        id: 10,
+      } as unknown as import('../../program/model/program.types').Program;
+      const numericLesson = {
+        ...makeBaseLesson(),
+        id: '20',
+        programId: '10',
+      };
+
+      const result = collectCourseBundle(
+        '42',
+        [numericCourse],
+        [numericProgram],
+        [numericLesson],
+        [makeBaseScenario()],
+        [makeBaseCard()],
+        makeBaseMeta(),
+      );
+
+      expect(result).not.toBeNull();
+      expect(result!.bundle).not.toBeNull();
+      expect(result!.errors).toEqual([]);
+      expect(result!.bundle.programs).toHaveLength(1);
+      expect(result!.bundle.programs[0].lessons).toHaveLength(1);
+    });
+
+    it('uses the only course in the bundle when its ID representation differs', () => {
+      const courseWithOtherId = {
+        ...makeBaseCourse(),
+        id: 'backend-course-42',
+        programIds: ['program-test-1'],
+      };
+
       const catalog = makeCatalog(
-        makeBaseCourse(),
+        courseWithOtherId,
         makeBaseLesson(),
-        makeProgram('course-test-1', ['lesson-test-1']),
+        makeProgram('backend-course-42', ['lesson-test-1']),
       );
       const result = collectCourseBundle(
-        'course-nonexistent',
+        '42',
         catalog.courses,
         catalog.programs,
         catalog.lessons,
@@ -153,10 +192,35 @@ describe('course-bundle.utils', () => {
         makeBaseMeta(),
       );
 
-      expect(result).toBeNull();
+      expect(result).not.toBeNull();
+      expect(result!.bundle).not.toBeNull();
+      expect(result!.errors).toEqual([]);
     });
 
-    it('returns null when all lessons are missing', () => {
+    it('returns a null bundle with an error when course is not found', () => {
+      const catalog = makeCatalog(
+        makeBaseCourse(),
+        makeBaseLesson(),
+        makeProgram('course-test-1', ['lesson-test-1']),
+      );
+      // В бандле несколько курсов — нельзя подставить «единственный» курс.
+      const courses = [...catalog.courses, { ...makeBaseCourse(), id: 'course-other' }];
+      const result = collectCourseBundle(
+        'course-nonexistent',
+        courses,
+        catalog.programs,
+        catalog.lessons,
+        [makeBaseScenario()],
+        [makeBaseCard()],
+        makeBaseMeta(),
+      );
+
+      expect(result).not.toBeNull();
+      expect(result!.bundle).toBeNull();
+      expect(result!.errors.some((e) => e.includes('не найден'))).toBe(true);
+    });
+
+    it('returns a null bundle with an error when all programs/lessons are missing', () => {
       const courseWithMissingLesson: Course = {
         ...makeBaseCourse(),
         programIds: ['program-missing'],
@@ -173,7 +237,9 @@ describe('course-bundle.utils', () => {
         makeBaseMeta(),
       );
 
-      expect(result).toBeNull();
+      expect(result).not.toBeNull();
+      expect(result!.bundle).toBeNull();
+      expect(result!.errors.length).toBeGreaterThan(0);
     });
 
     it('rejects criteria scenarios', () => {

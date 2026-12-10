@@ -37,6 +37,7 @@ describe('CourseBuilderStore', () => {
 
   const mockCoursesApi = {
     getBundle: vi.fn(),
+    getById: vi.fn(),
   };
 
   beforeEach(() => {
@@ -395,6 +396,30 @@ describe('CourseBuilderStore', () => {
 
     expect(store.editorMode()).toBe('list');
     expect(store.editingCourseId()).toBeNull();
+  });
+
+  it('falls back to getById when the bundle does not include the course', async () => {
+    mockCoursesApi.getBundle.mockResolvedValue({
+      courses: [],
+      programs: [],
+      lessons: [],
+      scenarios: [],
+      cards: [],
+    });
+    mockCoursesApi.getById.mockResolvedValue({
+      id: 'c1',
+      title: 'My Course',
+      description: '',
+      authorId: 'local-user',
+      programIds: [],
+      published: false,
+      languagePair: { known: 'ru', learning: 'en' },
+      updatedAt: '',
+    });
+
+    await store.exportCourseBundle('c1');
+
+    expect(mockCoursesApi.getById).toHaveBeenCalledWith('c1');
   });
 
   it('should return null when course not found in bundle export', async () => {
