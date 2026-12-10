@@ -419,7 +419,9 @@ describe('LessonBuilderDialogComponent', () => {
 
     await component.onActionRequested({ action: 'json' });
 
-    expect(exportSpy).toHaveBeenCalledWith('lesson', 'l1');
+    expect(exportSpy).toHaveBeenCalledWith('lesson', 'l1', {
+      scope: { kind: 'lesson', id: 'l1', title: 'Test Lesson' },
+    });
     expect(snackSpy).toHaveBeenCalledWith('JSON пакет успешно выгружен', 'Закрыть', {
       duration: 3000,
     });

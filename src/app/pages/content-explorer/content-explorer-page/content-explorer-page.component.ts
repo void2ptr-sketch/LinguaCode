@@ -1070,6 +1070,10 @@ export class ContentExplorerPageComponent implements OnInit {
           this.showExportWarnings(result.warnings);
           this.snackBar.open('JSON пакет успешно выгружен', 'Закрыть', { duration: 3000 });
         } catch (error) {
+          // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+          if (error instanceof ExportCancelledError) {
+            return;
+          }
           // ExportService уже выставил error() и показал error-toast, но для
           // v5-экспорта ошибка могла возникнуть до формирования Blob (например,
           // не удалось загрузить dependency closure). Показываем причину явно,

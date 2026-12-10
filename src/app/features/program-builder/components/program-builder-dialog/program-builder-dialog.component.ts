@@ -254,7 +254,22 @@ export class ProgramBuilderDialogComponent implements OnInit {
       }
 
       case 'json': {
-        this.snackBar.open('JSON-экспорт — в разработке', 'Закрыть', { duration: 3000 });
+        // Название из формы (актуальный ввод) попадает в имя файла и scope —
+        // как в PDF-экспорте и в Проводнике контента.
+        const programTitle = String(this.draft().title ?? '').trim() || program.title;
+        try {
+          await this.exportService.exportEntityJson('program', program.id, {
+            scope: { kind: 'program', id: program.id, title: programTitle },
+          });
+          this.snackBar.open('JSON пакет успешно выгружен', 'Закрыть', { duration: 3000 });
+        } catch (err) {
+          // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+          if (err instanceof ExportCancelledError) {
+            return;
+          }
+          this.logger.error('JSON export failed', err);
+          this.snackBar.open('Ошибка при выгрузке JSON', 'Закрыть', { duration: 5000 });
+        }
         return;
       }
 

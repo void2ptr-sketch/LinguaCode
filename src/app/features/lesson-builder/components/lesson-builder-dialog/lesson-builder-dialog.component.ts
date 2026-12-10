@@ -336,10 +336,17 @@ export class LessonBuilderDialogComponent implements OnInit {
 
     // ── JSON export ──
     if (event.action === 'json') {
+      const lessonTitle = String(this.draft().title ?? '').trim() || lesson.title;
       try {
-        await this.exportService.exportEntityJson('lesson', lesson.id);
+        await this.exportService.exportEntityJson('lesson', lesson.id, {
+          scope: { kind: 'lesson', id: lesson.id, title: lessonTitle },
+        });
         this.snackBar.open('JSON пакет успешно выгружен', 'Закрыть', { duration: 3000 });
       } catch (err) {
+        // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+        if (err instanceof ExportCancelledError) {
+          return;
+        }
         this.logger.error('JSON export failed', err);
         this.snackBar.open('Ошибка при выгрузке JSON', 'Закрыть', { duration: 5000 });
       }

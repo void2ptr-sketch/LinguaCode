@@ -220,10 +220,16 @@ export class CourseBuilderDialogComponent implements OnInit {
         // Используем общий ExportService (CourseBundle v4), а не legacy v2 из
         // store: он умеет добирать иерархию, если `/courses/{id}/bundle`
         // вернул пустые коллекции, и совпадает с экспортом Проводника контента.
-        const result = await this.exportService.exportCourseJson(course.id, 'v4');
-        this.downloadBlob(result.blob, result.fileName);
+        // Сохранение файла (нативный диалог) выполняет сам ExportService —
+        // повторно скачивать Blob здесь нельзя: браузер блокирует вторую
+        // автоматическую загрузку, и файл «теряется».
+        await this.exportService.exportCourseJson(course.id, 'v4');
         this.snackBar.open('JSON пакет успешно выгружен', 'Закрыть', { duration: 3000 });
       } catch (err) {
+        // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+        if (err instanceof ExportCancelledError) {
+          return;
+        }
         this.logger.error('JSON export failed', err);
         const message = this.exportService.error() || 'Ошибка при выгрузке JSON';
         this.snackBar.open(message, 'Закрыть', { duration: 5000 });
@@ -309,14 +315,5 @@ export class CourseBuilderDialogComponent implements OnInit {
    */
   close(): void {
     this.dialogRef.close(undefined);
-  }
-
-  private downloadBlob(blob: Blob, filename: string): void {
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = filename;
-    anchor.click();
-    URL.revokeObjectURL(url);
   }
 }

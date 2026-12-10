@@ -594,6 +594,33 @@ describe('ExportService — ancestors, options, metadata', () => {
     }
   });
 
+  it('acquireSaveHandle: открывает нативный диалог для JSON с .json-типом', async () => {
+    const { service } = makeService({});
+    const handle = { createWritable: vi.fn() };
+    const picker = vi.fn().mockResolvedValue(handle);
+    (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker = picker;
+
+    try {
+      const result = await (
+        service as unknown as {
+          acquireSaveHandle: (format: string, options: Record<string, unknown>) => Promise<unknown>;
+        }
+      ).acquireSaveHandle('json', {
+        scope: { kind: 'lesson', id: 'l1', title: 'Урок «Основы»' },
+      });
+
+      expect(result).toBe(handle);
+      expect(picker).toHaveBeenCalledWith(
+        expect.objectContaining({
+          suggestedName: 'Урок «Основы».json',
+          types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }],
+        }),
+      );
+    } finally {
+      delete (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker;
+    }
+  });
+
   it('acquireSaveHandle: отмена пользователем бросает ExportCancelledError', async () => {
     const { service } = makeService({});
     (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker = vi

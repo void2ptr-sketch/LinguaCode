@@ -23,12 +23,18 @@ function createComponent(
   store: ProgramBuilderStore;
   closeSpy: ReturnType<typeof vi.fn>;
   exportPdfSpy: ReturnType<typeof vi.fn>;
+  exportJsonSpy: ReturnType<typeof vi.fn>;
 } {
   const closeSpy = vi.fn();
   const exportPdfSpy = vi.fn().mockResolvedValue({
     format: 'pdf',
     blob: new Blob(['%PDF'], { type: 'application/pdf' }),
     fileName: 'Test Program.pdf',
+  });
+  const exportJsonSpy = vi.fn().mockResolvedValue({
+    format: 'json',
+    blob: new Blob(['{}'], { type: 'application/json' }),
+    fileName: 'Test Program.json',
   });
 
   TestBed.resetTestingModule();
@@ -59,7 +65,7 @@ function createComponent(
       },
       {
         provide: ExportService,
-        useValue: { exportEntityPdf: exportPdfSpy },
+        useValue: { exportEntityPdf: exportPdfSpy, exportEntityJson: exportJsonSpy },
       },
     ],
   });
@@ -77,7 +83,7 @@ function createComponent(
   const store = TestBed.inject(ProgramBuilderStore);
   fixture.detectChanges();
 
-  return { fixture, component, store, closeSpy, exportPdfSpy };
+  return { fixture, component, store, closeSpy, exportPdfSpy, exportJsonSpy };
 }
 
 const mockProgram: Program = {
@@ -261,6 +267,28 @@ describe('ProgramBuilderDialogComponent', () => {
     });
 
     expect(exportPdfSpy).toHaveBeenCalledWith('program', 'p1', true, 'Test Program');
+  });
+
+  it('should export the program to JSON with a scoped title', async () => {
+    const { component, exportJsonSpy, fixture } = createComponent(
+      { mode: 'edit', programId: 'p1' },
+      {
+        startEdit: async () => undefined,
+        editingProgram: signal(mockProgram),
+        isReadOnly: signal(false),
+      },
+    );
+    await fixture.whenStable();
+
+    await component.onActionRequested({
+      action: 'json',
+      entityKind: 'program',
+      entityId: 'p1',
+    });
+
+    expect(exportJsonSpy).toHaveBeenCalledWith('program', 'p1', {
+      scope: { kind: 'program', id: 'p1', title: 'Test Program' },
+    });
   });
 
   // ── cancel ──

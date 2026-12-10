@@ -13,6 +13,7 @@ import { CourseSearchService } from '../../../../entities/course/search/course-s
 import { ProgramsApiService } from '../../../../entities/program/api';
 import { LanguagePairsApiService } from '../../../../entities/language-pair/api';
 import { AppLoggerService } from '../../../../shared/logger/app-logger.service';
+import { ExportService } from '../../../../shared/export/services/export.service';
 
 /** Mock for ScenarioEditorFormComponent to avoid deep dependency chain. */
 @Component({
@@ -506,6 +507,22 @@ describe('ScenarioBuilderDialogComponent', () => {
       await component.saveScenario();
 
       expect(mockDialogRef.close).not.toHaveBeenCalled();
+    });
+
+    it('should export the scenario to JSON with a scoped title', async () => {
+      const exportSpy = vi
+        .spyOn(TestBed.inject(ExportService), 'exportEntityJson')
+        .mockResolvedValue({ format: 'json', blob: new Blob(), fileName: 'scenario.json' });
+
+      await component.onActionRequested({
+        action: 'json',
+        entityKind: 'scenario',
+        entityId: 's-edit',
+      });
+
+      expect(exportSpy).toHaveBeenCalledWith('scenario', 's-edit', {
+        scope: { kind: 'scenario', id: 's-edit', title: 'Existing scenario' },
+      });
     });
   });
 

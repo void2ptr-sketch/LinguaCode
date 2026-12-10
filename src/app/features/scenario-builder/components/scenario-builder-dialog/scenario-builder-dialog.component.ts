@@ -301,12 +301,7 @@ export class ScenarioBuilderDialogComponent implements OnInit {
       // с ID сценария.
       const scenarioTitle = String(this.draft().title ?? '').trim() || scenario.title;
       try {
-        await this.exportService.exportEntityPdf(
-          'scenario',
-          scenario.id,
-          withHints,
-          scenarioTitle,
-        );
+        await this.exportService.exportEntityPdf('scenario', scenario.id, withHints, scenarioTitle);
         this.snackBar.open('PDF успешно выгружен', 'Закрыть', { duration: 3000 });
       } catch (err) {
         // Пользователь закрыл нативный диалог сохранения — это не ошибка.
@@ -315,6 +310,31 @@ export class ScenarioBuilderDialogComponent implements OnInit {
         }
         this.logger.error('PDF export failed', err);
         this.snackBar.open('Ошибка при выгрузке PDF', 'Закрыть', { duration: 5000 });
+      }
+      return;
+    }
+
+    // ── JSON export ──
+    if (event.action === 'json') {
+      const scenario = this.store.editingScenario();
+      if (!scenario) {
+        this.snackBar.open('Сценарий не загружен', 'Закрыть', { duration: 3000 });
+        return;
+      }
+
+      const scenarioTitle = String(this.draft().title ?? '').trim() || scenario.title;
+      try {
+        await this.exportService.exportEntityJson('scenario', scenario.id, {
+          scope: { kind: 'scenario', id: scenario.id, title: scenarioTitle },
+        });
+        this.snackBar.open('JSON пакет успешно выгружен', 'Закрыть', { duration: 3000 });
+      } catch (err) {
+        // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+        if (err instanceof ExportCancelledError) {
+          return;
+        }
+        this.logger.error('JSON export failed', err);
+        this.snackBar.open('Ошибка при выгрузке JSON', 'Закрыть', { duration: 5000 });
       }
       return;
     }

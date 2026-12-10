@@ -158,12 +158,12 @@ export class ExportService {
     const bundleVersion = options.bundleVersion ?? 'v4';
 
     try {
-      // Для PDF нативный диалог «Сохранить как» открывается ДО асинхронной
-      // генерации. Это принципиально: showSaveFilePicker требует user
-      // activation, а сборка PDF для program/lesson делает несколько
+      // Нативный диалог «Сохранить как» (PDF/JSON) открывается ДО
+      // асинхронной генерации. Это принципиально: showSaveFilePicker требует
+      // user activation, а сборка пакета для program/lesson делает несколько
       // последовательных запросов и легко выходит за окно активации —
-      // тогда браузер молча блокирует скачивание (симптом: «PDF успешно
-      // выгружен», но файла нет).
+      // тогда браузер молча блокирует скачивание (симптом: «успешно
+      // выгружен», но файла и диалога сохранения нет).
       const saveHandle = await this.acquireSaveHandle(format, options);
 
       let result: ExportResult;
@@ -1092,12 +1092,18 @@ export class ExportService {
   }
 
   /**
-   * Открывает нативный диалог «Сохранить как» для PDF (если доступен).
+   * Открывает нативный диалог «Сохранить как» для PDF/JSON (если доступен).
    *
    * @remarks
    * Вызывается в самом начале {@link export}, пока user activation от клика
-   * ещё валиден. Для не-PDF форматов, а также в браузерах без File System
-   * Access API возвращает `null` — тогда используется anchor-загрузка.
+   * ещё валиден. Это принципиально и для JSON: anchor-загрузка после
+   * асинхронной сборки пакета не имеет user activation, и браузер может
+   * заблокировать её как «автоматическую» (симптом: «JSON пакет успешно
+   * выгружен», но файла и диалога сохранения нет). Нативный picker
+   * открывается синхронно по клику и гарантирует диалог для всех форматов.
+   *
+   * В браузерах без File System Access API возвращает `null` — тогда
+   * используется anchor-загрузка.
    *
    * @throws {ExportCancelledError} если пользователь закрыл диалог без выбора.
    */
@@ -1105,20 +1111,17 @@ export class ExportService {
     format: ExportFormat,
     options: ExportOptions,
   ): Promise<SaveFilePickerHandle | null> {
-    if (format !== 'pdf') {
-      return null;
-    }
-
     const picker = (globalThis as { showSaveFilePicker?: ShowSaveFilePickerFn }).showSaveFilePicker;
     if (typeof picker !== 'function') {
       return null;
     }
 
-    const suggestedName = this.resolveSuggestedFileName(options);
+    const suggestedName = this.resolveSuggestedFileName(format, options);
+    const types = this.resolvePickerTypes(format);
     try {
       return await picker.call(globalThis, {
         ...(suggestedName ? { suggestedName } : {}),
-        types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }],
+        ...(types ? { types } : {}),
       });
     } catch (error) {
       if ((error as { name?: string } | null)?.name === 'AbortError') {
@@ -1128,6 +1131,19 @@ export class ExportService {
       // деградируем до anchor-загрузки.
       return null;
     }
+  }
+
+  /** Опции `types` для нативного диалога сохранения по формату. */
+  private resolvePickerTypes(
+    format: ExportFormat,
+  ): readonly { description?: string; accept: Record<string, string[]> }[] | undefined {
+    if (format === 'pdf') {
+      return [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }];
+    }
+    if (format === 'json') {
+      return [{ description: 'JSON', accept: { 'application/json': ['.json'] } }];
+    }
+    return undefined;
   }
 
   /** Сохраняет Blob: через выбранный handle либо anchor-загрузкой. */
@@ -1147,13 +1163,16 @@ export class ExportService {
       await writable.close();
     } catch (error) {
       // Не удалось записать по выбранному пути — не теряем результат.
-      this.logger.warn('PDF save to selected handle failed, falling back to download', error);
+      this.logger.warn('Export save to selected handle failed, falling back to download', error);
       this.downloadBlob(blob, fileName);
     }
   }
 
-  /** Формирует имя файла для нативного диалога сохранения PDF. */
-  private resolveSuggestedFileName(options: ExportOptions): string | undefined {
+  /** Формирует имя файла для нативного диалога сохранения (PDF/JSON). */
+  private resolveSuggestedFileName(
+    format: ExportFormat,
+    options: ExportOptions,
+  ): string | undefined {
     const title = String(options.scope?.title ?? '').trim();
     if (title.length === 0) {
       return undefined;
@@ -1162,7 +1181,8 @@ export class ExportService {
       .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
-    return `${cleaned.length > 0 ? cleaned : 'export'}.pdf`;
+    const extension = format === 'json' ? 'json' : 'pdf';
+    return `${cleaned.length > 0 ? cleaned : 'export'}.${extension}`;
   }
 
   /**
