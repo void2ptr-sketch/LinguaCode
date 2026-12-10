@@ -145,6 +145,35 @@ body.card-focus-shell-open {
   }
 }
 
+// В диалогах-билдерах много вкладок (до 7). Дефолтный min-width вкладки
+// (90px) и padding 24px не дают им поместиться в ширину диалога, из-за чего
+// у контента появляется горизонтальная прокрутка. Сжимаем заголовки вкладок.
+.course-builder-dialog,
+.lesson-builder-dialog,
+.lessons-builder-dialog,
+.program-builder-dialog,
+.scenario-builder-dialog {
+  .mat-mdc-tab-labels,
+  .mat-tab-labels {
+    min-width: max-content;
+  }
+
+  .mat-mdc-tab {
+    min-width: auto;
+    padding: 0 0.75rem;
+  }
+
+  .mat-mdc-tab-label-content {
+    white-space: nowrap;
+  }
+
+  @media (max-width: 37.5rem) {
+    .mat-mdc-tab {
+      padding: 0 0.5rem;
+    }
+  }
+}
+
 .card-try-dialog {
   @media (max-width: 47.99rem) {
     width: 100vw !important;

@@ -1,15 +1,23 @@
 .course-form {
   display: grid;
+  min-width: 0;
 }
 
 .course-form__tabs {
   width: 100%;
+  min-width: 0;
 }
 
 .course-form__tab-panel {
   display: grid;
   gap: 0.75rem;
   padding-top: 0.75rem;
+  min-width: 0;
+
+  /* Дочерние блоки не должны раздвигать вкладку шире диалога. */
+  > * {
+    min-width: 0;
+  }
 }
 
 .course-form__idea-hint,
