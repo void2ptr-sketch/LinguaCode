@@ -216,6 +216,10 @@ export class CourseBuilderDialogComponent implements OnInit {
 
     // ── JSON export ──
     if (event.action === 'json') {
+      // Название из формы нужно передать в scope ДО открытия нативного
+      // диалога сохранения: ExportService открывает picker в начале export(),
+      // и только scope.title даёт предзаполненное имя файла.
+      const courseTitle = String(this.draft().title ?? '').trim() || course.title;
       try {
         // Используем общий ExportService (CourseBundle v4), а не legacy v2 из
         // store: он умеет добирать иерархию, если `/courses/{id}/bundle`
@@ -223,7 +227,10 @@ export class CourseBuilderDialogComponent implements OnInit {
         // Сохранение файла (нативный диалог) выполняет сам ExportService —
         // повторно скачивать Blob здесь нельзя: браузер блокирует вторую
         // автоматическую загрузку, и файл «теряется».
-        await this.exportService.exportCourseJson(course.id, 'v4');
+        await this.exportService.exportEntityJson('course', course.id, {
+          bundleVersion: 'v4',
+          scope: { kind: 'course', id: course.id, title: courseTitle },
+        });
         this.snackBar.open('JSON пакет успешно выгружен', 'Закрыть', { duration: 3000 });
       } catch (err) {
         // Пользователь закрыл нативный диалог сохранения — это не ошибка.
