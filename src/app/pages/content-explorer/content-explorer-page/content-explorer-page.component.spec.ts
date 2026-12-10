@@ -1263,6 +1263,7 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
       blob: new Blob(),
       fileName: 'test.json',
     })),
+    error: vi.fn(() => null as string | null),
   };
 
   const mockLogger = {
@@ -1587,6 +1588,17 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
       'lesson',
       'scenario',
     ]);
+  });
+
+  it('shows a success snackbar after JSON export', async () => {
+    mockStore.selectedNode.mockReturnValue(courseNode);
+    mockStore.pathOf.mockReturnValue([courseNode]);
+
+    await component['onExportImportAction']({ action: 'json' });
+
+    expect(mockSnackBar.open).toHaveBeenCalledWith('JSON пакет успешно выгружен', 'Закрыть', {
+      duration: 3000,
+    });
   });
 
   it('does not reject when JSON export fails (error surfaced by ExportService)', async () => {

@@ -28,7 +28,7 @@ import type {
 import { dedupeEntitiesById, toStringIds } from '../core/entity-ordering';
 import { V5SharingService } from './v5-sharing.service';
 import { parseV5Bundle, serializeV5Bundle, getV5ExportFileName } from '../formats/v5';
-import { convertV5ToFlat } from '../formats/v5/v5-to-flat';
+import type { CourseBundleV5 } from '../formats/v5';
 import { AppLoggerService } from '../../logger/app-logger.service';
 import { ErrorToastService } from '../../ui/error-toast/error-toast.service';
 import { CoursesApiService } from '../../../entities/course/api/courses-api.service';
@@ -129,37 +129,41 @@ export class ExportService {
     const bundleVersion = options.bundleVersion ?? 'v4';
 
     try {
-      // ── V5 path: Educational Sharing API ──────────────────────────────
+      let result: ExportResult;
+
+      // ── V5 JSON: локальная сборка из сверенных данных ──────────────────
       if (bundleVersion === 'v5' && format === 'json') {
-        return await this.exportV5Json(entityKind, entityId, options);
+        result = await this.exportV5Json(entityKind, entityId, options);
+      } else {
+        // PDF (в том числе bundleVersion 'v5') и v1–v4 JSON используют один
+        // и тот же pipeline: он грузит dependency closure и сверяет сценарии
+        // через `getByLessonId`. Поэтому PDF-экспорт v5 больше не ходит в
+        // backend-экспорт, который терял GUI-созданные сценарии.
+        // 1. Получаем registry
+        const registry = getRegistry();
+
+        // 2. Загружаем все сущности для dependency closure (+ предков для v3)
+        const allEntities = await this.fetchAllEntities(entityKind, entityId, options.scope);
+
+        // 3. Определяем область экспорта: явная из options либо минимальная,
+        //    выведенная из загруженных сущностей (backward compatible).
+        const scope = options.scope ?? this.deriveScope(entityKind, entityId, allEntities);
+        const resolvedOptions: ExportOptions = { ...options, scope };
+
+        // 4. Запускаем pipeline
+        result = await runExportPipeline(
+          registry,
+          entityKind,
+          entityId,
+          format,
+          resolvedOptions,
+          allEntities,
+        );
       }
 
-      if (bundleVersion === 'v5' && format === 'pdf') {
-        return await this.exportV5Pdf(entityKind, entityId, options);
-      }
-
-      // 1. Получаем registry
-      const registry = getRegistry();
-
-      // 2. Загружаем все сущности для dependency closure (+ предков для v3)
-      const allEntities = await this.fetchAllEntities(entityKind, entityId, options.scope);
-
-      // 3. Определяем область экспорта: явная из options либо минимальная,
-      //    выведенная из загруженных сущностей (backward compatible).
-      const scope = options.scope ?? this.deriveScope(entityKind, entityId, allEntities);
-      const resolvedOptions: ExportOptions = { ...options, scope };
-
-      // 4. Запускаем pipeline
-      const result = await runExportPipeline(
-        registry,
-        entityKind,
-        entityId,
-        format,
-        resolvedOptions,
-        allEntities,
-      );
-
-      // 5. Скачиваем результат
+      // 5. Скачиваем результат — для ВСЕХ путей (v4 pipeline и v5 API).
+      //    Раньше v5-ветки возвращались досрочно, из-за чего Blob
+      //    формировался, но никогда не отдавался пользователю.
       this.downloadBlob(result.blob, result.fileName);
 
       this.progress.set({ percent: 100, status: 'completed' });
@@ -237,11 +241,20 @@ export class ExportService {
   }
 
   /**
-   * Экспортирует через Educational Sharing API v5 (JSON).
+   * Экспортирует сущность в v5 nested-JSON.
    *
    * @remarks
-   * Backend сам собирает иерархию — не нужен dependency closure.
-   * Возвращает Blob с v5 nested-JSON.
+   * Основной путь — локальная сборка документа из тех же сверенных данных,
+   * что и v4-экспорт (`/courses/:id/bundle` + `/scenarios/by-lesson` + `/cards`).
+   *
+   * Это принципиально: backend-экспорт v5 строит дерево по `lesson.scenarioIds`,
+   * который бэкенд не обновляет для сценариев, созданных через GUI
+   * (`scenario.lessonId` — авторитетный источник, см. `loadScenarioChildren`
+   * в `ContentExplorerStore`). Поэтому v5-документ от backend терял такие
+   * сценарии (и их карточки), хотя backend отдаёт их через `/scenarios/by-lesson`.
+   *
+   * Если локальная сборка невозможна (например, registry не инициализирован),
+   * используется прежний путь через Educational Sharing API.
    *
    * @param entityKind — kind сущности.
    * @param entityId — ID сущности.
@@ -253,6 +266,22 @@ export class ExportService {
     entityId: string,
     options: ExportOptions,
   ): Promise<ExportResult> {
+    // ── Основной путь: локальная сборка из сверенных данных ─────────────
+    try {
+      const { bundle, scope } = await this.buildV5BundleFromEntities(entityKind, entityId, options);
+      return {
+        format: 'json',
+        blob: serializeV5Bundle(bundle),
+        fileName: getV5ExportFileName(scope),
+      };
+    } catch (error) {
+      this.logger.warn(
+        `V5 export: local build failed for ${entityKind}(${entityId}), falling back to Educational Sharing API`,
+        error,
+      );
+    }
+
+    // ── Fallback: Educational Sharing API ───────────────────────────────
     let data: unknown;
 
     switch (entityKind) {
@@ -322,129 +351,44 @@ export class ExportService {
   }
 
   /**
-   * Экспортирует через Educational Sharing API v5 (PDF).
+   * Собирает v5-документ локально из сверенных сущностей.
    *
    * @remarks
-   * 1. Получаем v5 JSON через Educational Sharing API
-   * 2. Преобразуем v5 nested → flat entities
-   * 3. Запускаем PDF-пайплайн с flat entities
+   * Переиспользует v4-трансформер (структура nested-документа v4 и v5
+   * совпадает: `course → programs → lessons → scenarios → cards`, `ref` вместо
+   * числовых ID) и только помечает результат `formatVersion: 5`.
    *
-   * @param entityKind — kind сущности.
-   * @param entityId — ID сущности.
+   * `fetchAllEntities` уже мержит сценарии из `lesson.scenarioIds` и
+   * `GET /scenarios/by-lesson/:id`, поэтому GUI-созданные сценарии попадают
+   * в документ, а карточки — по `cardSource.cardIds` / `scenarioId`.
+   *
+   * @param entityKind — kind корневой сущности.
+   * @param entityId — ID корневой сущности.
    * @param options — опции экспорта.
-   * @returns ExportResult с PDF Blob.
+   * @returns v5-документ и вычисленная область экспорта.
    */
-  private async exportV5Pdf(
+  private async buildV5BundleFromEntities(
     entityKind: ExportEntityKind,
     entityId: string,
     options: ExportOptions,
-  ): Promise<ExportResult> {
-    // 1. Получаем v5 JSON через Educational Sharing API
-    let data: unknown;
-
-    switch (entityKind) {
-      case 'course':
-        data = await this.v5Sharing.exportCourse(entityId);
-        break;
-      case 'program':
-        data = await this.v5Sharing.exportProgram(entityId);
-        break;
-      case 'lesson':
-        data = await this.v5Sharing.exportLesson(entityId);
-        break;
-      case 'scenario':
-        data = await this.v5Sharing.exportScenario(entityId);
-        break;
-      case 'card':
-        data = await this.v5Sharing.exportCard(entityId);
-        break;
-      default:
-        throw new Error(`Неподдерживаемый kind для v5-экспорта: ${entityKind}`);
-    }
-
-    if (!data) {
-      throw new Error(`Экспорт v5 вернул пустой ответ для ${entityKind}(${entityId})`);
-    }
-
-    // 2. Парсим v5 bundle
-    const response = { data } as { data: unknown };
-    const bundle = parseV5Bundle(response);
-
-    if (!bundle) {
-      throw new Error(`Не удалось распознать v5-пакет для ${entityKind}(${entityId})`);
-    }
-
-    // 3. Конвертируем v5 nested → flat entities
-    const flatEntities = convertV5ToFlat(bundle);
-
-    // 4. Конвертируем domain entities → NormalizedEntity для ExportContext
-    const normalizeEntity = (
-      entity: unknown,
-      kind: ExportEntityKind,
-    ): import('../core').NormalizedEntity => ({
-      id: String((entity as Record<string, unknown>)['id'] ?? ''),
-      kind,
-      data: entity as Record<string, unknown>,
-    });
-
-    // 5. Запускаем PDF-пайплайн с flat entities
+  ): Promise<{ bundle: CourseBundleV5; scope: ExportScope }> {
     const registry = getRegistry();
+    const allEntities = await this.fetchAllEntities(entityKind, entityId, options.scope);
+    const scope = options.scope ?? this.deriveScope(entityKind, entityId, allEntities);
 
-    const context = {
+    const v4Result = await runExportPipeline(
+      registry,
       entityKind,
       entityId,
-      format: 'pdf' as const,
-      options,
-      scope:
-        options.scope ??
-        this.deriveScope(
-          entityKind,
-          entityId,
-          flatEntities as unknown as Record<string, readonly unknown[]>,
-        ),
-      ancestors: {},
-      entities: {
-        cards: flatEntities.cards.map((c) => normalizeEntity(c, 'card')),
-        scenarios: flatEntities.scenarios.map((s) => normalizeEntity(s, 'scenario')),
-        lessons: flatEntities.lessons.map((l) => normalizeEntity(l, 'lesson')),
-        programs: flatEntities.programs.map((p) => normalizeEntity(p, 'program')),
-        courses: flatEntities.courses.map((c) => normalizeEntity(c, 'course')),
-      },
-      enriched: {},
-      progress: { percent: 50, status: 'enriching' as const },
-    } as import('../core').ExportContext;
+      'json',
+      { ...options, bundleVersion: 'v4', scope },
+      allEntities,
+    );
 
-    const formatAdapter = registry.getFormat('pdf');
-    if (!formatAdapter) {
-      throw new Error('PDF format adapter not found');
-    }
+    const document = JSON.parse(await v4Result.blob.text()) as Record<string, unknown>;
+    document['formatVersion'] = 5;
 
-    const enrichedContext = formatAdapter.enrich(context, options);
-
-    // 5. Генерируем PDF
-    const FONT_PATH = 'assets/fonts/DejaVuSansCondensed.ttf';
-    try {
-      const fontUrl = `${FONT_PATH}`;
-      const fontResponse = await fetch(fontUrl);
-      const fontArrayBuffer = await fontResponse.arrayBuffer();
-      const fontBase64 = this.arrayBufferToBase64(fontArrayBuffer);
-
-      const result = await formatAdapter.serialize(
-        {
-          ...enrichedContext,
-          enriched: {
-            ...((enrichedContext as Record<string, unknown>)['enriched'] as
-              Record<string, unknown> | undefined),
-            fontData: fontBase64,
-          },
-        } as Record<string, unknown>,
-        { fontData: fontBase64 },
-      );
-
-      return result;
-    } catch {
-      throw new Error('Не удалось загрузить шрифт для PDF-экспорта');
-    }
+    return { bundle: document as unknown as CourseBundleV5, scope };
   }
 
   /**
@@ -480,11 +424,35 @@ export class ExportService {
 
     switch (entityKind) {
       case 'course': {
-        const bundle = await this.coursesApi.getBundle(entityId);
-        this.warnings.set(bundle.warnings ?? []);
-        const lessons = dedupeEntitiesById(bundle.lessons);
-        const bundleScenarios = this.normalizeBundleScenarios(bundle.scenarios);
-        const bundleCards = this.normalizeBundleCards(bundle.cards);
+        // `/courses/:id/bundle` — не единственный источник иерархии: для части
+        // курсов endpoint может быть недоступен или отдавать пустые коллекции.
+        // Экспорт не должен из-за этого становиться «пустым» (PDF с одним
+        // заголовком, v5 JSON без уроков), поэтому при ошибке/пустом ответе
+        // иерархия догружается теми же запросами, что и Проводник контента.
+        const bundle = await this.loadCourseBundleOrNull(entityId);
+        this.warnings.set(bundle?.warnings ?? []);
+
+        let courses: readonly unknown[] = bundle ? dedupeEntitiesById(bundle.courses) : [];
+        let programs: readonly unknown[] = bundle ? dedupeEntitiesById(bundle.programs) : [];
+        let lessons: readonly Lesson[] = bundle ? dedupeEntitiesById(bundle.lessons) : [];
+        const bundleScenarios = bundle ? this.normalizeBundleScenarios(bundle.scenarios) : [];
+        const bundleCards = bundle ? this.normalizeBundleCards(bundle.cards) : [];
+
+        // Fallback нужен только если bundle реально пуст (endpoint недоступен
+        // или вернул документ без курсов/программ). Если курсы/программы есть,
+        // доверяем bundle, а сценарии всё равно сверяются через by-lesson.
+        if (
+          !bundle ||
+          (courses.length === 0 && programs.length === 0) ||
+          (programs.length > 0 && lessons.length === 0)
+        ) {
+          const hierarchy = await this.loadCourseHierarchy(entityId);
+          if (hierarchy) {
+            if (courses.length === 0) courses = hierarchy.courses;
+            if (programs.length === 0) programs = hierarchy.programs;
+            lessons = hierarchy.lessons;
+          }
+        }
 
         // `CourseExportBundle` (см. OpenAPI) может содержать сценарии без
         // `lessonId` (ScenarioExport) и уроки с пустым `scenarioIds`: связь
@@ -523,12 +491,12 @@ export class ExportService {
         const apiCards = needsCardFetch ? await this.fetchCardsForScenarios(scenarios) : [];
         const cards = this.mergeCards(bundleCards, apiCards);
 
-        result['course'] = dedupeEntitiesById(bundle.courses);
-        result['program'] = dedupeEntitiesById(bundle.programs);
+        result['course'] = courses;
+        result['program'] = programs;
         result['lesson'] = lessons;
         result['scenario'] = dedupeEntitiesById(scenarios);
         result['card'] = dedupeEntitiesById(
-          this.mergeCardsMeta(cards, bundle.cardIndexMeta, localCardMeta),
+          this.mergeCardsMeta(cards, bundle?.cardIndexMeta, localCardMeta),
         );
         break;
       }
@@ -626,6 +594,89 @@ export class ExportService {
     }
 
     return result;
+  }
+
+  /**
+   * Загружает course-bundle, возвращая `null` вместо исключения.
+   *
+   * @remarks
+   * Если `/courses/:id/bundle` недоступен (404/400/сетевая ошибка), экспорт
+   * переходит на поштучную загрузку иерархии, а не падает и не отдаёт
+   * пустой документ.
+   */
+  private async loadCourseBundleOrNull(
+    courseId: string,
+  ): Promise<Awaited<ReturnType<CoursesApiService['getBundle']>> | null> {
+    try {
+      return await this.coursesApi.getBundle(courseId);
+    } catch (error) {
+      this.logger.warn(
+        `Export: getBundle(${courseId}) failed, falling back to hierarchy endpoints`,
+        error,
+      );
+      return null;
+    }
+  }
+
+  /**
+   * Загружает иерархию курса через поштучные endpoint'ы.
+   *
+   * @remarks
+   * Используется как fallback, когда bundle пуст или недоступен:
+   * `GET /courses/:id` → `GET /lessons/by-program/:id`. Сценарии и карточки
+   * дальше сверяются общим кодом (`getByLessonId` / `getByIds`).
+   */
+  private async loadCourseHierarchy(courseId: string): Promise<{
+    courses: readonly Course[];
+    programs: readonly Program[];
+    lessons: readonly Lesson[];
+  } | null> {
+    try {
+      const course = await this.coursesApi.getById(courseId);
+      const nestedPrograms = (course.programs ?? []) as readonly (Program & {
+        lessons?: readonly Lesson[];
+      })[];
+      // `GET /courses/:id` может не содержать программ (или отдавать их без
+      // уроков). Проводник контента в этом случае использует
+      // `/programs/by-course/:id/with-lessons` — повторяем этот путь.
+      const coursePrograms: readonly (Program & { lessons?: readonly Lesson[] })[] =
+        nestedPrograms.length > 0
+          ? nestedPrograms
+          : await this.safeFetch(() => this.programsApi.getByCourse(courseId));
+
+      const lessonsByProgram = await Promise.all(
+        coursePrograms.map((program) =>
+          program.lessons && program.lessons.length > 0
+            ? Promise.resolve(program.lessons)
+            : this.safeFetch(() => this.lessonsApi.getByProgramId(String(program.id))),
+        ),
+      );
+      const lessons = dedupeEntitiesById(lessonsByProgram.flat());
+
+      const programs = coursePrograms.map((program) => {
+        const programData = this.stripNestedCollections(
+          program as unknown as Record<string, unknown>,
+          ['lessons'],
+        );
+        return {
+          ...programData,
+          courseId: program.courseId ?? courseId,
+          lessonIds: lessons
+            .filter((lesson) => String(lesson.programId) === String(program.id))
+            .map((lesson) => lesson.id),
+        } as unknown as Program;
+      });
+
+      const courseData = this.stripNestedCollections(course as unknown as Record<string, unknown>, [
+        'programs',
+        'lessons',
+      ]);
+
+      return { courses: [courseData as unknown as Course], programs, lessons };
+    } catch (error) {
+      this.logger.warn(`Export: failed to load course hierarchy for ${courseId}`, error);
+      return null;
+    }
   }
 
   /**
@@ -941,18 +992,6 @@ export class ExportService {
   }
 
   /**
-   * Конвертирует ArrayBuffer в base64-строку.
-   */
-  private arrayBufferToBase64(buffer: ArrayBuffer): string {
-    const bytes = new Uint8Array(buffer);
-    let binary = '';
-    for (let i = 0; i < bytes.byteLength; i++) {
-      binary += String.fromCharCode(bytes[i]);
-    }
-    return btoa(binary);
-  }
-
-  /**
    * Выводит минимальную область экспорта из загруженных сущностей.
    *
    * @remarks
@@ -975,14 +1014,28 @@ export class ExportService {
 
   /**
    * Скачивает Blob через временный anchor.
+   *
+   * @remarks
+   * Anchor обязательно добавляется в DOM (в некоторых браузерах `click()`
+   * без подключения к документу игнорируется). Удаление anchor и отзыв
+   * object URL откладываются: синхронное `removeChild`/`revokeObjectURL`
+   * сразу после `click()` может отменить ещё не начавшуюся загрузку
+   * (наблюдается в Safari/Firefox) — в итоге диалог сохранения не появляется.
    */
   private downloadBlob(blob: Blob, filename: string): void {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
     anchor.download = filename;
+    anchor.rel = 'noopener';
+    anchor.style.display = 'none';
+    const host = document.body ?? document.documentElement;
+    host.appendChild(anchor);
     anchor.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => {
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    }, 1000);
   }
 
   /**

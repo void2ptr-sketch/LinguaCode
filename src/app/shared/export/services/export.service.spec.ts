@@ -69,7 +69,10 @@ function makeService(overrides: {
   TestBed.configureTestingModule({
     providers: [
       ExportService,
-      { provide: AppLoggerService, useValue: { info: vi.fn(), error: vi.fn() } },
+      {
+        provide: AppLoggerService,
+        useValue: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
+      },
       { provide: ErrorToastService, useValue: { show: vi.fn() } },
       { provide: CoursesApiService, useValue: coursesApi },
       { provide: ProgramsApiService, useValue: programsApi },
@@ -528,5 +531,70 @@ describe('ExportService — ancestors, options, metadata', () => {
     expect(exportSpy).toHaveBeenLastCalledWith('course', 'course-1', 'json', {
       bundleVersion: 'v3',
     });
+  });
+
+  it('downloadBlob: anchor остаётся в DOM на момент click и удаляется отложенно', () => {
+    vi.useFakeTimers();
+    const { service } = makeService({});
+
+    const createUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
+    const revokeUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      // Синхронное удаление anchor до/во время click отменяет загрузку
+      // в Safari/Firefox — диалог сохранения не появляется.
+      expect(document.body.contains(this)).toBe(true);
+    });
+
+    try {
+      (service as unknown as { downloadBlob: (blob: Blob, fileName: string) => void }).downloadBlob(
+        new Blob(['{}'], { type: 'application/json' }),
+        'course-v5.json',
+      );
+
+      expect(createUrlSpy).toHaveBeenCalledTimes(1);
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+      expect(document.querySelector('a[download="course-v5.json"]')).not.toBeNull();
+      expect(revokeUrlSpy).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(1000);
+
+      expect(document.querySelector('a[download="course-v5.json"]')).toBeNull();
+      expect(revokeUrlSpy).toHaveBeenCalledWith('blob:test');
+    } finally {
+      clickSpy.mockRestore();
+      revokeUrlSpy.mockRestore();
+      createUrlSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('v5 JSON: скачивает Blob и завершает прогресс', async () => {
+    const { service } = makeService({});
+    const blob = new Blob(['{}'], { type: 'application/json' });
+
+    vi.spyOn(
+      service as unknown as {
+        exportV5Json: (
+          kind: string,
+          id: string,
+          options: Record<string, unknown>,
+        ) => Promise<{ format: 'json'; blob: Blob; fileName: string }>;
+      },
+      'exportV5Json',
+    ).mockResolvedValue({ format: 'json', blob, fileName: 'course-Course-v5.json' });
+
+    const downloadSpy = vi
+      .spyOn(service as unknown as { downloadBlob: (b: Blob, f: string) => void }, 'downloadBlob')
+      .mockImplementation(() => undefined);
+
+    const result = await service.export('course', 'course-1', 'json', { bundleVersion: 'v5' });
+
+    expect(downloadSpy).toHaveBeenCalledWith(blob, 'course-Course-v5.json');
+    expect(result.fileName).toBe('course-Course-v5.json');
+    expect(service.progress().percent).toBe(100);
+    expect(service.progress().status).toBe('completed');
+    expect(service.loading()).toBe(false);
   });
 });

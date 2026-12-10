@@ -1059,6 +1059,7 @@ export class ContentExplorerPageComponent implements OnInit {
           scope,
         });
         this.showExportWarnings(result.warnings);
+        this.snackBar.open('PDF успешно выгружен', 'Закрыть', { duration: 3000 });
         break;
       }
       case 'pdf-with-hints': {
@@ -1068,6 +1069,7 @@ export class ContentExplorerPageComponent implements OnInit {
           scope,
         });
         this.showExportWarnings(result.warnings);
+        this.snackBar.open('PDF успешно выгружен', 'Закрыть', { duration: 3000 });
         break;
       }
       case 'json': {
@@ -1075,9 +1077,17 @@ export class ContentExplorerPageComponent implements OnInit {
         try {
           const result = await this.exportService.exportEntityJson(node.kind, node.id, { scope });
           this.showExportWarnings(result.warnings);
+          this.snackBar.open('JSON пакет успешно выгружен', 'Закрыть', { duration: 3000 });
         } catch (error) {
-          // ExportService уже выставил error() и показал error-toast.
-          // Глотаем здесь, чтобы клик по кнопке не порождал unhandled rejection.
+          // ExportService уже выставил error() и показал error-toast, но для
+          // v5-экспорта ошибка могла возникнуть до формирования Blob (например,
+          // не удалось загрузить dependency closure). Показываем причину явно,
+          // чтобы клик не выглядел «ничего не произошло».
+          this.snackBar.open(
+            this.exportService.error() ?? 'Не удалось выгрузить JSON-пакет',
+            'Закрыть',
+            { duration: 5000 },
+          );
           this.logger.debug(
             'ContentExplorer: JSON export failed (handled by ExportService)',
             error,
