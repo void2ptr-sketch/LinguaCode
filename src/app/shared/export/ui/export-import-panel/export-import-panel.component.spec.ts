@@ -170,9 +170,16 @@ describe('ExportImportPanelComponent', () => {
       });
     });
 
-    it('should emit scorm action on fourth button click', () => {
+    it('should render JSON import button after JSON export', () => {
       const buttons = fixture.nativeElement.querySelectorAll('button[mat-icon-button]');
-      buttons[3].click();
+      const importJsonButton = buttons[3] as HTMLButtonElement;
+      expect(importJsonButton.getAttribute('aria-label')).toBe('Импорт JSON');
+      expect(importJsonButton.textContent).toContain('file_upload');
+    });
+
+    it('should emit scorm action on SCORM export button click', () => {
+      const buttons = fixture.nativeElement.querySelectorAll('button[mat-icon-button]');
+      buttons[4].click();
       expect(fixture.componentInstance.onAction).toHaveBeenCalledWith({
         action: 'scorm',
         entityKind: 'course',
@@ -180,9 +187,11 @@ describe('ExportImportPanelComponent', () => {
       });
     });
 
-    it('should render SCORM import button with cloud_upload icon', () => {
+    it('should render SCORM import button right after SCORM export button', () => {
       const buttons = fixture.nativeElement.querySelectorAll('button[mat-icon-button]');
+      const exportScormButton = buttons[4] as HTMLButtonElement;
       const importScormButton = buttons[5] as HTMLButtonElement;
+      expect(exportScormButton.getAttribute('aria-label')).toBe('Экспорт SCORM ZIP');
       expect(importScormButton.getAttribute('aria-label')).toBe('Импорт SCORM');
       expect(importScormButton.textContent).toContain('cloud_upload');
     });
