@@ -36,20 +36,49 @@
         <mat-icon>file_download</mat-icon>
         <span>JSON (CourseBundle)</span>
       </button>
-
-      @if (showScorm()) {
-        <button
-          mat-stroked-button
-          type="button"
-          [disabled]="!canExport()"
-          (click)="onExportAction('scorm')"
-          matTooltip="SCORM/xAPI-пакет (ZIP)"
-        >
-          <mat-icon>cloud_download</mat-icon>
-          <span>SCORM / xAPI (ZIP)</span>
-        </button>
-      }
     </div>
+
+    @if (showScorm()) {
+      <!-- SCORM-кнопки стоят рядом: сначала экспорт, затем импорт -->
+      <div class="export-import-panel__scorm-section">
+        <p class="export-import-panel__scorm-hint">
+          Обмен SCORM/xAPI-пакетом (ZIP) с внешними LMS.
+        </p>
+        <div class="export-import-panel__scorm-actions">
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="!canExport()"
+            (click)="onExportAction('scorm')"
+            matTooltip="Экспортировать SCORM/xAPI-пакет (ZIP)"
+          >
+            <mat-icon>cloud_download</mat-icon>
+            <span>Экспортировать SCORM</span>
+          </button>
+
+          @if (showImportScorm()) {
+            <input
+              #tabScormFileInput
+              type="file"
+              accept=".zip,application/zip"
+              class="export-import-panel__file-input"
+              (change)="onImportScormFile($event)"
+              hidden
+            />
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="!canImport()"
+              (click)="tabScormFileInput.click()"
+              matTooltip="Импортировать SCORM-пакет (ZIP) в новый курс"
+            >
+              <mat-icon>cloud_upload</mat-icon>
+              <span>Импортировать SCORM</span>
+            </button>
+          }
+        </div>
+      </div>
+    }
 
     @if (showImport()) {
       <div class="export-import-panel__import-section">
@@ -74,27 +103,6 @@
             <mat-icon>file_upload</mat-icon>
             <span>Импорт JSON (CourseBundle)</span>
           </button>
-
-          @if (showImportScorm()) {
-            <input
-              #tabScormFileInput
-              type="file"
-              accept=".zip,application/zip"
-              class="export-import-panel__file-input"
-              (change)="onImportScormFile($event)"
-              hidden
-            />
-            <button
-              mat-stroked-button
-              type="button"
-              [disabled]="!canImport()"
-              (click)="tabScormFileInput.click()"
-              matTooltip="Импортировать SCORM-пакет (ZIP) в новый курс"
-            >
-              <mat-icon>cloud_upload</mat-icon>
-              <span>Импорт SCORM (ZIP)</span>
-            </button>
-          }
         </div>
       </div>
     }

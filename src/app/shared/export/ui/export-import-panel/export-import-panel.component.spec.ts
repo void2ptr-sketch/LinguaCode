@@ -231,14 +231,18 @@ describe('ExportImportPanelComponent', () => {
       expect(importSection).toBeDefined();
     });
 
-    it('should render SCORM import button in tab mode for a course', () => {
+    it('should render SCORM export and import buttons side by side in tab mode for a course', () => {
       const buttons = fixture.nativeElement.querySelectorAll(
-        '.export-import-panel__import-section button[mat-stroked-button]',
+        '.export-import-panel__scorm-actions button[mat-stroked-button]',
       );
       const labels = Array.from(buttons as NodeListOf<HTMLButtonElement>).map((b) =>
         b.textContent?.trim(),
       );
-      expect(labels.some((label) => label?.includes('Импорт SCORM'))).toBe(true);
+
+      // Сначала экспорт, затем импорт — кнопки стоят рядом.
+      expect(labels.length).toBe(2);
+      expect(labels[0]).toContain('Экспортировать SCORM');
+      expect(labels[1]).toContain('Импортировать SCORM');
     });
   });
 
