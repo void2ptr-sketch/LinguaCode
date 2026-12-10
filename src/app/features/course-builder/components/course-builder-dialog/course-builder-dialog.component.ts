@@ -194,8 +194,11 @@ export class CourseBuilderDialogComponent implements OnInit {
     // ── PDF export ──
     if (event.action === 'pdf-without-hints' || event.action === 'pdf-with-hints') {
       const withHints = event.action === 'pdf-with-hints';
+      // Название берём из формы (актуальный ввод), fallback — сохранённый курс.
+      // Имя PDF-файла должно совпадать с названием, а не с ID курса.
+      const courseTitle = String(this.draft().title ?? '').trim() || course.title;
       try {
-        await this.exportService.exportCoursePdf(course.id, withHints);
+        await this.exportService.exportCoursePdf(course.id, withHints, courseTitle);
         this.snackBar.open('PDF успешно выгружен', 'Закрыть', { duration: 3000 });
       } catch (err) {
         this.logger.error('PDF export failed', err);

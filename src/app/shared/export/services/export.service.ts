@@ -196,9 +196,24 @@ export class ExportService {
    *
    * @param courseId — ID курса.
    * @param withHints — включать подсказки/ответы.
+   * @param courseTitle — название курса для имени файла (необязательно).
+   *
+   * @remarks
+   * Если название передано явно, оно попадает в `scope.title` и используется
+   * как имя PDF-файла. Это важно для UI, где курс уже загружен: без явного
+   * названия имя файла могло откатиться к ID курса (например, когда bundle
+   * недоступен и заголовок не удалось вывести из загруженных сущностей).
    */
-  async exportCoursePdf(courseId: string, withHints: boolean): Promise<ExportResult> {
-    return this.export('course', courseId, 'pdf', { includeHints: withHints });
+  async exportCoursePdf(
+    courseId: string,
+    withHints: boolean,
+    courseTitle?: string,
+  ): Promise<ExportResult> {
+    const title = String(courseTitle ?? '').trim();
+    return this.export('course', courseId, 'pdf', {
+      includeHints: withHints,
+      ...(title.length > 0 ? { scope: { kind: 'course', id: courseId, title } } : {}),
+    });
   }
 
   /**

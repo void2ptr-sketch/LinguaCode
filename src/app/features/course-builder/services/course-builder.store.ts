@@ -492,7 +492,7 @@ export class CourseBuilderStore {
     }
 
     try {
-      await this.exportService.exportCoursePdf(courseId, showHints);
+      await this.exportService.exportCoursePdf(courseId, showHints, item?.title);
       return true;
     } catch (error) {
       this.logger.error('CourseBuilder: failed to export course PDF', error);

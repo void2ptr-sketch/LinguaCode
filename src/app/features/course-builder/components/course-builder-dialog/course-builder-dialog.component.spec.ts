@@ -244,7 +244,7 @@ describe('CourseBuilderDialogComponent', () => {
     );
 
     const exportService = TestBed.inject(ExportService);
-    vi.spyOn(exportService, 'exportCoursePdf').mockResolvedValue({
+    const exportPdfSpy = vi.spyOn(exportService, 'exportCoursePdf').mockResolvedValue({
       blob: new Blob(),
       fileName: 'test.pdf',
       format: 'pdf',
@@ -252,6 +252,8 @@ describe('CourseBuilderDialogComponent', () => {
 
     await component.onActionRequested({ action: 'pdf-with-hints' } as ExportImportRequestedEvent);
 
+    // Имя PDF-файла строится из названия курса, а не из его ID.
+    expect(exportPdfSpy).toHaveBeenCalledWith('c1', true, 'Test');
     expect(snackBarOpen).toHaveBeenCalledWith('PDF успешно выгружен', 'Закрыть', {
       duration: 3000,
     });
