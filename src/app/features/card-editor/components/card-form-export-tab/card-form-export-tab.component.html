@@ -1,26 +1,7 @@
-<p class="card-form-export-tab__hint">
-  Экспортируйте карточку в формате для передачи maintainer'у или печати. Экспортируется сохранённая
-  версия карточки.
-</p>
-
-<div class="card-form-export-tab__actions">
-  <button mat-stroked-button type="button" (click)="onExportPdfWithoutHints()">
-    <mat-icon>picture_as_pdf</mat-icon>
-    <span>PDF без подсказок</span>
-  </button>
-
-  <button mat-stroked-button type="button" (click)="onExportPdfWithAnswers()">
-    <mat-icon>picture_as_pdf</mat-icon>
-    <span>PDF с ответами</span>
-  </button>
-
-  <button
-    mat-stroked-button
-    type="button"
-    (click)="onExportJson()"
-    matTooltip="JSON-пакет (CourseBundle)"
-  >
-    <mat-icon>file_download</mat-icon>
-    <span>JSON (CourseBundle)</span>
-  </button>
-</div>
+<app-export-import-panel
+  [entityKind]="'card'"
+  [entityId]="entityId() ?? ''"
+  mode="tab"
+  [showImport]="true"
+  (actionRequested)="onActionRequested($event)"
+/>

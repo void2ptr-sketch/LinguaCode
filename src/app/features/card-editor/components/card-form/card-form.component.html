@@ -51,7 +51,14 @@
           <app-card-form-publishing-tab [meta]="meta()" (metaChange)="metaChange.emit($event)" />
         }
         @case ('export') {
-          <app-card-form-export-tab [entityId]="entityId()" [documentTitle]="draft().title" />
+          <app-card-form-export-tab
+            [entityId]="entityId()"
+            [documentTitle]="draft().title"
+            [courseId]="draft().courseId ?? null"
+            [programId]="draft().programId ?? null"
+            [lessonId]="draft().lessonId ?? null"
+            [scenarioId]="draft().scenarioId ?? null"
+          />
         }
         @case ('feedback') {
           <app-feedback-list [entityType]="'CARD'" [entityId]="entityId()" />
