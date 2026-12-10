@@ -13,14 +13,14 @@ describe('CardFormExportTabComponent', () => {
   let component: CardFormExportTabComponent;
   let fixture: ComponentFixture<CardFormExportTabComponent>;
   let exportPdfSpy: ReturnType<typeof vi.fn>;
-  let exportScormSpy: ReturnType<typeof vi.fn>;
+  let exportJsonSpy: ReturnType<typeof vi.fn>;
   let exportErrorSpy: ReturnType<typeof vi.fn>;
   let snackBarOpen: ReturnType<typeof vi.fn>;
   let loggerError: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     exportPdfSpy = vi.fn().mockResolvedValue({ format: 'pdf' });
-    exportScormSpy = vi.fn().mockResolvedValue({ format: 'json' });
+    exportJsonSpy = vi.fn().mockResolvedValue({ format: 'json' });
     exportErrorSpy = vi.fn().mockReturnValue(null);
     snackBarOpen = vi.fn();
     loggerError = vi.fn();
@@ -32,7 +32,7 @@ describe('CardFormExportTabComponent', () => {
           provide: ExportService,
           useValue: {
             exportEntityPdf: exportPdfSpy,
-            exportScorm: exportScormSpy,
+            exportEntityJson: exportJsonSpy,
             error: exportErrorSpy,
           },
         },
@@ -112,56 +112,56 @@ describe('CardFormExportTabComponent', () => {
     expect(loggerError).not.toHaveBeenCalled();
   });
 
-  it('should ask to save an unsaved card before SCORM export', async () => {
+  it('should ask to save an unsaved card before JSON export', async () => {
     fixture.componentRef.setInput('entityId', null);
     fixture.detectChanges();
 
-    component.onExportScorm();
+    component.onExportJson();
     await fixture.whenStable();
 
-    expect(exportScormSpy).not.toHaveBeenCalled();
+    expect(exportJsonSpy).not.toHaveBeenCalled();
     expect(snackBarOpen).toHaveBeenCalledWith('Сначала сохраните карточку', 'Закрыть', {
       duration: 3000,
     });
   });
 
-  it('should export the card to SCORM through the backend', async () => {
+  it('should export the card to JSON', async () => {
     fixture.componentRef.setInput('entityId', 'c1');
     fixture.componentRef.setInput('documentTitle', 'My Card');
     fixture.detectChanges();
 
-    component.onExportScorm();
+    component.onExportJson();
     await fixture.whenStable();
 
-    expect(exportScormSpy).toHaveBeenCalledWith('card', 'c1', {
+    expect(exportJsonSpy).toHaveBeenCalledWith('card', 'c1', {
       scope: { kind: 'card', id: 'c1', title: 'My Card' },
     });
-    expect(snackBarOpen).toHaveBeenCalledWith('SCORM пакет успешно выгружен', 'Закрыть', {
+    expect(snackBarOpen).toHaveBeenCalledWith('JSON пакет успешно выгружен', 'Закрыть', {
       duration: 3000,
     });
   });
 
-  it('should report SCORM export errors', async () => {
-    exportScormSpy.mockRejectedValue(new Error('boom'));
-    exportErrorSpy.mockReturnValue('SCORM недоступен');
+  it('should report JSON export errors', async () => {
+    exportJsonSpy.mockRejectedValue(new Error('boom'));
+    exportErrorSpy.mockReturnValue('JSON недоступен');
     fixture.componentRef.setInput('entityId', 'c1');
     fixture.detectChanges();
 
-    component.onExportScorm();
+    component.onExportJson();
     await fixture.whenStable();
 
-    expect(loggerError).toHaveBeenCalledWith('Card SCORM export failed', expect.any(Error));
-    expect(snackBarOpen).toHaveBeenCalledWith('SCORM недоступен', 'Закрыть', {
+    expect(loggerError).toHaveBeenCalledWith('Card JSON export failed', expect.any(Error));
+    expect(snackBarOpen).toHaveBeenCalledWith('JSON недоступен', 'Закрыть', {
       duration: 5000,
     });
   });
 
-  it('should stay silent when the user cancels the SCORM save dialog', async () => {
-    exportScormSpy.mockRejectedValue(new ExportCancelledError());
+  it('should stay silent when the user cancels the JSON save dialog', async () => {
+    exportJsonSpy.mockRejectedValue(new ExportCancelledError());
     fixture.componentRef.setInput('entityId', 'c1');
     fixture.detectChanges();
 
-    component.onExportScorm();
+    component.onExportJson();
     await fixture.whenStable();
 
     expect(snackBarOpen).not.toHaveBeenCalled();

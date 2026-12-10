@@ -37,16 +37,18 @@
         <span>JSON (CourseBundle)</span>
       </button>
 
-      <button
-        mat-stroked-button
-        type="button"
-        [disabled]="!canExport()"
-        (click)="onExportAction('scorm')"
-        matTooltip="SCORM/xAPI-пакет (ZIP)"
-      >
-        <mat-icon>cloud_download</mat-icon>
-        <span>SCORM / xAPI (ZIP)</span>
-      </button>
+      @if (showScorm()) {
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="!canExport()"
+          (click)="onExportAction('scorm')"
+          matTooltip="SCORM/xAPI-пакет (ZIP)"
+        >
+          <mat-icon>cloud_download</mat-icon>
+          <span>SCORM / xAPI (ZIP)</span>
+        </button>
+      }
     </div>
 
     @if (showImport()) {
@@ -78,15 +80,17 @@
   </div>
 } @else if (mode() === 'dialog') {
   <!-- ── Dialog mode: single button opening export dialog ── -->
-  <button
-    mat-stroked-button
-    type="button"
-    [disabled]="disabled()"
-    (click)="onExportAction('scorm')"
-  >
-    <mat-icon>cloud_download</mat-icon>
-    <span>Экспорт</span>
-  </button>
+  @if (showScorm()) {
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="disabled()"
+      (click)="onExportAction('scorm')"
+    >
+      <mat-icon>cloud_download</mat-icon>
+      <span>Экспорт</span>
+    </button>
+  }
 } @else {
   <!-- ── Inline mode: compact icon buttons in a row ── -->
   <div class="export-import-panel__inline" role="group" aria-label="Экспорт и импорт">
@@ -124,16 +128,18 @@
       <mat-icon>file_download</mat-icon>
     </button>
 
-    <button
-      mat-icon-button
-      type="button"
-      [disabled]="!canExport()"
-      (click)="onExportAction('scorm')"
-      matTooltip="Экспортировать SCORM/xAPI-пакет (ZIP)"
-      aria-label="Экспорт SCORM ZIP"
-    >
-      <mat-icon>cloud_download</mat-icon>
-    </button>
+    @if (showScorm()) {
+      <button
+        mat-icon-button
+        type="button"
+        [disabled]="!canExport()"
+        (click)="onExportAction('scorm')"
+        matTooltip="Экспортировать SCORM/xAPI-пакет (ZIP)"
+        aria-label="Экспорт SCORM ZIP"
+      >
+        <mat-icon>cloud_download</mat-icon>
+      </button>
+    }
 
     @if (showImport()) {
       <input

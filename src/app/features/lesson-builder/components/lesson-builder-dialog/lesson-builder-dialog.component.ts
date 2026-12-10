@@ -353,26 +353,6 @@ export class LessonBuilderDialogComponent implements OnInit {
       return;
     }
 
-    // ── SCORM export (backend) ──
-    if (event.action === 'scorm') {
-      const lessonTitle = String(this.draft().title ?? '').trim() || lesson.title;
-      try {
-        await this.exportService.exportScorm('lesson', lesson.id, {
-          scope: { kind: 'lesson', id: lesson.id, title: lessonTitle },
-        });
-        this.snackBar.open('SCORM пакет успешно выгружен', 'Закрыть', { duration: 3000 });
-      } catch (err) {
-        // Пользователь закрыл нативный диалог сохранения — это не ошибка.
-        if (err instanceof ExportCancelledError) {
-          return;
-        }
-        this.logger.error('SCORM export failed', err);
-        const message = this.exportService.error() || 'Ошибка при выгрузке SCORM';
-        this.snackBar.open(message, 'Закрыть', { duration: 5000 });
-      }
-      return;
-    }
-
     // ── Import — placeholder ──
     if (event.action === 'import') {
       this.snackBar.open('Импорт JSON — в разработке', 'Закрыть', { duration: 3000 });

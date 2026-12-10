@@ -57,6 +57,16 @@ export class ExportImportPanelComponent {
     return this.showImport() && !this.disabled();
   });
 
+  /**
+   * Whether the SCORM/xAPI action is available.
+   *
+   * @remarks
+   * Backend поддерживает SCORM-экспорт только для курса
+   * (`GET /scorm/export/courses/:id`), поэтому для остальных узлов
+   * иерархии кнопка не отображается.
+   */
+  readonly showScorm = computed(() => this.entityKind() === 'course');
+
   /** Human-readable label for the entity kind (used in tab mode hints). */
   readonly entityKindLabel = computed(() => {
     const labels: Record<ExportImportContext['entityKind'], string> = {

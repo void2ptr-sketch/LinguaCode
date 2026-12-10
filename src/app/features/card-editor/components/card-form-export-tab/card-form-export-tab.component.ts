@@ -14,9 +14,10 @@ import {
  * Export tab for card editing.
  *
  * @remarks
- * Delegates PDF and SCORM generation to `ExportService`, matching the
+ * Delegates PDF and JSON generation to `ExportService`, matching the
  * behaviour of the course/program/lesson/scenario dialogs. Exports reflect
  * the saved card, so an unsaved card prompts the user to save first.
+ * SCORM доступен только для курса, поэтому для карточки используется JSON.
  */
 @Component({
   selector: 'app-card-form-export-tab',
@@ -58,19 +59,18 @@ export class CardFormExportTabComponent {
   }
 
   /**
-   * Exports the card via the backend SCORM/xAPI pipeline.
+   * Exports the card to a JSON bundle (CourseBundle).
    *
    * @remarks
-   * The backend exports SCORM for the parent course, so `ExportService`
-   * resolves the card's course (via its placement) before requesting the
-   * package. Unsaved cards cannot be exported.
+   * SCORM доступен только для курса, поэтому карточка выгружается
+   * в JSON-пакете. Несохранённую карточку экспортировать нельзя.
    */
-  onExportScorm(): void {
-    void this.exportScorm();
+  onExportJson(): void {
+    void this.exportJson();
   }
 
-  /** Runs the card SCORM export. */
-  private async exportScorm(): Promise<void> {
+  /** Runs the card JSON export. */
+  private async exportJson(): Promise<void> {
     const cardId = this.entityId();
     if (!cardId) {
       this.snackBar.open('Сначала сохраните карточку', 'Закрыть', { duration: 3000 });
@@ -79,17 +79,17 @@ export class CardFormExportTabComponent {
 
     const title = String(this.documentTitle() ?? '').trim();
     try {
-      await this.exportService.exportScorm('card', cardId, {
+      await this.exportService.exportEntityJson('card', cardId, {
         scope: { kind: 'card', id: cardId, title: title.length > 0 ? title : cardId },
       });
-      this.snackBar.open('SCORM пакет успешно выгружен', 'Закрыть', { duration: 3000 });
+      this.snackBar.open('JSON пакет успешно выгружен', 'Закрыть', { duration: 3000 });
     } catch (err) {
       // Закрытие нативного диалога сохранения — не ошибка.
       if (err instanceof ExportCancelledError) {
         return;
       }
-      this.logger.error('Card SCORM export failed', err);
-      const message = this.exportService.error() || 'Ошибка при выгрузке SCORM';
+      this.logger.error('Card JSON export failed', err);
+      const message = this.exportService.error() || 'Ошибка при выгрузке JSON';
       this.snackBar.open(message, 'Закрыть', { duration: 5000 });
     }
   }

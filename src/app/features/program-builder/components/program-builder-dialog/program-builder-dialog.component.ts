@@ -223,7 +223,8 @@ export class ProgramBuilderDialogComponent implements OnInit {
    *
    * @param event — The action requested via ExportImportPanel.
    * @remarks
-   * PDF, JSON and SCORM exports are implemented; import remains a placeholder.
+   * PDF и JSON экспорт реализованы; импорт остаётся заглушкой.
+   * SCORM доступен только для курса, поэтому здесь не обрабатывается.
    */
   async onActionRequested(event: ExportImportRequestedEvent): Promise<void> {
     const program = this.store.editingProgram();
@@ -269,25 +270,6 @@ export class ProgramBuilderDialogComponent implements OnInit {
           }
           this.logger.error('JSON export failed', err);
           this.snackBar.open('Ошибка при выгрузке JSON', 'Закрыть', { duration: 5000 });
-        }
-        return;
-      }
-
-      case 'scorm': {
-        const programTitle = String(this.draft().title ?? '').trim() || program.title;
-        try {
-          await this.exportService.exportScorm('program', program.id, {
-            scope: { kind: 'program', id: program.id, title: programTitle },
-          });
-          this.snackBar.open('SCORM пакет успешно выгружен', 'Закрыть', { duration: 3000 });
-        } catch (err) {
-          // Пользователь закрыл нативный диалог сохранения — это не ошибка.
-          if (err instanceof ExportCancelledError) {
-            return;
-          }
-          this.logger.error('SCORM export failed', err);
-          const message = this.exportService.error() || 'Ошибка при выгрузке SCORM';
-          this.snackBar.open(message, 'Закрыть', { duration: 5000 });
         }
         return;
       }

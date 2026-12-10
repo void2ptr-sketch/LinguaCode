@@ -14,7 +14,7 @@ import type { ExportImportRequestedEvent } from './export-import-panel.types';
   imports: [ExportImportPanelComponent, MatIconModule, MatButtonModule],
   template: `
     <app-export-import-panel
-      [entityKind]="'course'"
+      [entityKind]="entityKind()"
       [entityId]="entityId()"
       [mode]="mode()"
       [disabled]="disabled()"
@@ -25,6 +25,7 @@ import type { ExportImportRequestedEvent } from './export-import-panel.types';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class TestHostComponent {
+  readonly entityKind = input<'course' | 'program' | 'lesson' | 'scenario' | 'card'>('course');
   readonly entityId = input<string>('test-course-1');
   readonly mode = input<'inline' | 'dialog' | 'tab'>('inline');
   readonly disabled = input<boolean>(false);
@@ -85,6 +86,25 @@ describe('ExportImportPanelComponent', () => {
       fixture.detectChanges();
       const panel = fixture.debugElement.children[0].componentInstance;
       expect(panel.canExport()).toBe(true);
+    });
+
+    it('should not render the SCORM button for non-course entities', () => {
+      fixture.componentRef.setInput('entityKind', 'program');
+      fixture.detectChanges();
+
+      const buttons = fixture.nativeElement.querySelectorAll('button[mat-icon-button]');
+      expect(buttons.length).toBe(4); // 3 export (PDF x2, JSON) + 1 import
+
+      const panel = fixture.debugElement.children[0].componentInstance;
+      expect(panel.showScorm()).toBe(false);
+    });
+
+    it('should render the SCORM button for a course', () => {
+      fixture.componentRef.setInput('entityKind', 'course');
+      fixture.detectChanges();
+
+      const panel = fixture.debugElement.children[0].componentInstance;
+      expect(panel.showScorm()).toBe(true);
     });
   });
 
@@ -160,6 +180,21 @@ describe('ExportImportPanelComponent', () => {
 
       const strokedButtons = fixture.nativeElement.querySelectorAll('button[mat-stroked-button]');
       expect(strokedButtons.length).toBeGreaterThan(0);
+    });
+
+    it('should hide the SCORM button in tab mode for non-course entities', () => {
+      fixture.componentRef.setInput('entityKind', 'lesson');
+      fixture.detectChanges();
+
+      const buttons = fixture.nativeElement.querySelectorAll(
+        '.export-import-panel__actions button[mat-stroked-button]',
+      );
+      expect(buttons.length).toBe(3); // PDF x2 + JSON, без SCORM
+
+      const labels = Array.from(buttons as NodeListOf<HTMLButtonElement>).map((b) =>
+        b.textContent?.trim(),
+      );
+      expect(labels.some((label) => label?.includes('SCORM'))).toBe(false);
     });
 
     it('should render import section when showImport=true in tab mode', () => {
