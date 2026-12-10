@@ -16,7 +16,10 @@ import { ContentHierarchyService } from '../../../../entities/content-hierarchy'
 import { LanguagePairsApiService } from '../../../../entities/language-pair/api';
 import type { LanguagePairDto } from '../../../../entities/language-pair/api';
 import { CourseBuilderStore } from '../../services/course-builder.store';
-import { ExportService } from '../../../../shared/export/services/export.service';
+import {
+  ExportCancelledError,
+  ExportService,
+} from '../../../../shared/export/services/export.service';
 import {
   courseToFormDraft,
   emptyCourseFormDraft,
@@ -201,6 +204,10 @@ export class CourseBuilderDialogComponent implements OnInit {
         await this.exportService.exportCoursePdf(course.id, withHints, courseTitle);
         this.snackBar.open('PDF успешно выгружен', 'Закрыть', { duration: 3000 });
       } catch (err) {
+        // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+        if (err instanceof ExportCancelledError) {
+          return;
+        }
         this.logger.error('PDF export failed', err);
         this.snackBar.open('Ошибка при выгрузке PDF', 'Закрыть', { duration: 5000 });
       }

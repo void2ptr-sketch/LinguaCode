@@ -10,7 +10,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ExportService } from './export.service';
+import { ExportCancelledError, ExportService } from './export.service';
 import { AppLoggerService } from '../../logger/app-logger.service';
 import { ErrorToastService } from '../../ui/error-toast/error-toast.service';
 import { CoursesApiService } from '../../../entities/course/api/courses-api.service';
@@ -568,6 +568,73 @@ describe('ExportService — ancestors, options, metadata', () => {
       createUrlSpy.mockRestore();
       vi.useRealTimers();
     }
+  });
+
+  it('acquireSaveHandle: открывает нативный диалог с именем из scope для PDF', async () => {
+    const { service } = makeService({});
+    const handle = { createWritable: vi.fn() };
+    const picker = vi.fn().mockResolvedValue(handle);
+    (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker = picker;
+
+    try {
+      const result = await (
+        service as unknown as {
+          acquireSaveHandle: (format: string, options: Record<string, unknown>) => Promise<unknown>;
+        }
+      ).acquireSaveHandle('pdf', {
+        scope: { kind: 'program', id: 'p1', title: 'Программа «Основы»' },
+      });
+
+      expect(result).toBe(handle);
+      expect(picker).toHaveBeenCalledWith(
+        expect.objectContaining({ suggestedName: 'Программа «Основы».pdf' }),
+      );
+    } finally {
+      delete (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker;
+    }
+  });
+
+  it('acquireSaveHandle: отмена пользователем бросает ExportCancelledError', async () => {
+    const { service } = makeService({});
+    (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker = vi
+      .fn()
+      .mockRejectedValue(Object.assign(new Error('cancelled'), { name: 'AbortError' }));
+
+    try {
+      await expect(
+        (
+          service as unknown as {
+            acquireSaveHandle: (
+              format: string,
+              options: Record<string, unknown>,
+            ) => Promise<unknown>;
+          }
+        ).acquireSaveHandle('pdf', { scope: { kind: 'program', id: 'p1', title: 'P' } }),
+      ).rejects.toBeInstanceOf(ExportCancelledError);
+    } finally {
+      delete (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker;
+    }
+  });
+
+  it('saveResult: пишет Blob в выбранный handle без anchor-загрузки', async () => {
+    const { service } = makeService({});
+    const write = vi.fn().mockResolvedValue(undefined);
+    const close = vi.fn().mockResolvedValue(undefined);
+    const handle = { createWritable: vi.fn().mockResolvedValue({ write, close }) };
+    const downloadSpy = vi
+      .spyOn(service as unknown as { downloadBlob: (b: Blob, f: string) => void }, 'downloadBlob')
+      .mockImplementation(() => undefined);
+
+    const blob = new Blob(['%PDF'], { type: 'application/pdf' });
+    await (
+      service as unknown as {
+        saveResult: (h: unknown, b: Blob, f: string) => Promise<void>;
+      }
+    ).saveResult(handle, blob, 'program.pdf');
+
+    expect(write).toHaveBeenCalledWith(blob);
+    expect(close).toHaveBeenCalled();
+    expect(downloadSpy).not.toHaveBeenCalled();
   });
 
   it('v5 JSON: скачивает Blob и завершает прогресс', async () => {

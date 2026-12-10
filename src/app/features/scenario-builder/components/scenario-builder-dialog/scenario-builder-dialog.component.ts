@@ -19,6 +19,11 @@ import { firstValueFrom } from 'rxjs';
 
 import { CardCatalogSearchStore } from '../../../../entities/card/lib/store/card-catalog-search.store';
 import { CardEditorDiscardDialogComponent } from '../../../../shared/ui/dialogs';
+import { AppLoggerService } from '../../../../shared/logger/app-logger.service';
+import {
+  ExportCancelledError,
+  ExportService,
+} from '../../../../shared/export/services/export.service';
 import { ContentHierarchyService } from '../../../../entities/content-hierarchy';
 import { UserStore } from '../../../../entities/user/model/user.store';
 import { ProgramsApiService } from '../../../../entities/program/api';
@@ -64,6 +69,8 @@ export class ScenarioBuilderDialogComponent implements OnInit {
     inject<MatDialogRef<ScenarioBuilderDialogComponent, ScenarioBuilderDialogResult>>(MatDialogRef);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly logger = inject(AppLoggerService);
+  private readonly exportService = inject(ExportService);
   readonly data = inject<ScenarioBuilderDialogData>(MAT_DIALOG_DATA);
   readonly store = inject(ScenarioBuilderStore);
   private readonly userStore = inject(UserStore);
@@ -273,22 +280,45 @@ export class ScenarioBuilderDialogComponent implements OnInit {
     return (await firstValueFrom(ref.afterClosed())) === true;
   }
 
-  // ── Export / Import stubs ──
-
   /**
    * Handles export/import requests from the scenario form's ExportImportPanel.
    *
    * @param event — The action requested via ExportImportPanel.
+   * @remarks
+   * PDF export is implemented; JSON/SCORM/import remain placeholders.
    */
-  onActionRequested(event: ExportImportRequestedEvent): void {
-    switch (event.action) {
-      case 'pdf-without-hints':
-      case 'pdf-with-hints':
-      case 'json':
-      case 'scorm':
-      case 'import':
-        this.snackBar.open('Экспорт/Импорт — в разработке', 'Закрыть', { duration: 3000 });
+  async onActionRequested(event: ExportImportRequestedEvent): Promise<void> {
+    if (event.action === 'pdf-without-hints' || event.action === 'pdf-with-hints') {
+      const scenario = this.store.editingScenario();
+      if (!scenario) {
+        this.snackBar.open('Сценарий не загружен', 'Закрыть', { duration: 3000 });
         return;
+      }
+
+      const withHints = event.action === 'pdf-with-hints';
+      // Название берём из формы (актуальный ввод), fallback — сохранённый сценарий.
+      // Имя PDF-файла и заголовок документа должны совпадать с названием, а не
+      // с ID сценария.
+      const scenarioTitle = String(this.draft().title ?? '').trim() || scenario.title;
+      try {
+        await this.exportService.exportEntityPdf(
+          'scenario',
+          scenario.id,
+          withHints,
+          scenarioTitle,
+        );
+        this.snackBar.open('PDF успешно выгружен', 'Закрыть', { duration: 3000 });
+      } catch (err) {
+        // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+        if (err instanceof ExportCancelledError) {
+          return;
+        }
+        this.logger.error('PDF export failed', err);
+        this.snackBar.open('Ошибка при выгрузке PDF', 'Закрыть', { duration: 5000 });
+      }
+      return;
     }
+
+    this.snackBar.open('Экспорт/Импорт — в разработке', 'Закрыть', { duration: 3000 });
   }
 }

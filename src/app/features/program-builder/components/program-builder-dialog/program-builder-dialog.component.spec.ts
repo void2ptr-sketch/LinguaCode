@@ -12,6 +12,7 @@ import type { Program } from '../../../../entities/program/model/program.types';
 import type { ProgramBuilderDialogData } from './program-builder-dialog.types';
 import { CourseSearchService } from '../../../../entities/course';
 import { LanguagePairsApiService } from '../../../../entities/language-pair/api';
+import { ExportService } from '../../../../shared/export/services/export.service';
 
 function createComponent(
   data: ProgramBuilderDialogData,
@@ -21,8 +22,14 @@ function createComponent(
   component: ProgramBuilderDialogComponent;
   store: ProgramBuilderStore;
   closeSpy: ReturnType<typeof vi.fn>;
+  exportPdfSpy: ReturnType<typeof vi.fn>;
 } {
   const closeSpy = vi.fn();
+  const exportPdfSpy = vi.fn().mockResolvedValue({
+    format: 'pdf',
+    blob: new Blob(['%PDF'], { type: 'application/pdf' }),
+    fileName: 'Test Program.pdf',
+  });
 
   TestBed.resetTestingModule();
 
@@ -50,6 +57,10 @@ function createComponent(
         provide: LanguagePairsApiService,
         useValue: { listAll: vi.fn().mockResolvedValue([]) },
       },
+      {
+        provide: ExportService,
+        useValue: { exportEntityPdf: exportPdfSpy },
+      },
     ],
   });
 
@@ -66,7 +77,7 @@ function createComponent(
   const store = TestBed.inject(ProgramBuilderStore);
   fixture.detectChanges();
 
-  return { fixture, component, store, closeSpy };
+  return { fixture, component, store, closeSpy, exportPdfSpy };
 }
 
 const mockProgram: Program = {
@@ -208,6 +219,48 @@ describe('ProgramBuilderDialogComponent', () => {
     );
     await component.saveProgram();
     expect(closeSpy).not.toHaveBeenCalled();
+  });
+
+  // ── onActionRequested (PDF export) ──
+
+  it('should export the program to PDF without hints', async () => {
+    const { component, exportPdfSpy, fixture } = createComponent(
+      { mode: 'edit', programId: 'p1' },
+      {
+        startEdit: async () => undefined,
+        editingProgram: signal(mockProgram),
+        isReadOnly: signal(false),
+      },
+    );
+    await fixture.whenStable();
+
+    await component.onActionRequested({
+      action: 'pdf-without-hints',
+      entityKind: 'program',
+      entityId: 'p1',
+    });
+
+    expect(exportPdfSpy).toHaveBeenCalledWith('program', 'p1', false, 'Test Program');
+  });
+
+  it('should export the program to PDF with hints', async () => {
+    const { component, exportPdfSpy, fixture } = createComponent(
+      { mode: 'edit', programId: 'p1' },
+      {
+        startEdit: async () => undefined,
+        editingProgram: signal(mockProgram),
+        isReadOnly: signal(false),
+      },
+    );
+    await fixture.whenStable();
+
+    await component.onActionRequested({
+      action: 'pdf-with-hints',
+      entityKind: 'program',
+      entityId: 'p1',
+    });
+
+    expect(exportPdfSpy).toHaveBeenCalledWith('program', 'p1', true, 'Test Program');
   });
 
   // ── cancel ──

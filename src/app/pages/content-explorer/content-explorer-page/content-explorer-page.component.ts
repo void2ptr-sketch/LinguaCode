@@ -82,7 +82,10 @@ import {
   readUserContentOverlay,
   writeUserContentOverlay,
 } from '../../../entities/user/overlay/user-content-overlay.storage';
-import { ExportService } from '../../../shared/export/services/export.service';
+import {
+  ExportCancelledError,
+  ExportService,
+} from '../../../shared/export/services/export.service';
 import { ImportDialogService } from '../../../shared/export/ui/import-dialog/import-dialog.service';
 import { ImportService } from '../../../shared/export/services/import.service';
 import type { ExportImportRequestedEvent } from '../../../shared/export/ui/export-import-panel';
@@ -1053,23 +1056,11 @@ export class ContentExplorerPageComponent implements OnInit {
 
     switch (event.action) {
       case 'pdf-without-hints': {
-        const scope = this.buildExportScope(node);
-        const result = await this.exportService.export(node.kind, node.id, 'pdf', {
-          includeHints: false,
-          scope,
-        });
-        this.showExportWarnings(result.warnings);
-        this.snackBar.open('PDF успешно выгружен', 'Закрыть', { duration: 3000 });
+        await this.exportPdf(node, false);
         break;
       }
       case 'pdf-with-hints': {
-        const scope = this.buildExportScope(node);
-        const result = await this.exportService.export(node.kind, node.id, 'pdf', {
-          includeHints: true,
-          scope,
-        });
-        this.showExportWarnings(result.warnings);
-        this.snackBar.open('PDF успешно выгружен', 'Закрыть', { duration: 3000 });
+        await this.exportPdf(node, true);
         break;
       }
       case 'json': {
@@ -1105,6 +1096,37 @@ export class ContentExplorerPageComponent implements OnInit {
         }
         break;
       }
+    }
+  }
+
+  /**
+   * Экспортирует выбранный узел в PDF.
+   *
+   * @param node — узел дерева, для которого строится scope.
+   * @param withHints — включать ли ответы/подсказки.
+   *
+   * @remarks
+   * Отмена нативного диалога сохранения не считается ошибкой и не
+   * показывает сообщение об успехе.
+   */
+  private async exportPdf(node: ExplorerNode, withHints: boolean): Promise<void> {
+    const scope = this.buildExportScope(node);
+    try {
+      const result = await this.exportService.export(node.kind, node.id, 'pdf', {
+        includeHints: withHints,
+        scope,
+      });
+      this.showExportWarnings(result.warnings);
+      this.snackBar.open('PDF успешно выгружен', 'Закрыть', { duration: 3000 });
+    } catch (error) {
+      if (error instanceof ExportCancelledError) {
+        return;
+      }
+      // ExportService уже показал error-toast; дублируем причину в snackbar,
+      // чтобы клик не выглядел как «ничего не произошло».
+      this.snackBar.open(this.exportService.error() ?? 'Не удалось выгрузить PDF', 'Закрыть', {
+        duration: 5000,
+      });
     }
   }
 

@@ -52,6 +52,35 @@ import { loadCardIndexMetaOverrides } from '../../../entities/card/storage/card-
 let _registry: ExportRegistry | null = null;
 
 /**
+ * Ошибка отмены сохранения файла пользователем.
+ *
+ * @remarks
+ * Бросается, когда пользователь закрыл нативный диалог «Сохранить как»
+ * без выбора файла. Вызывающая сторона должна молча прервать обработку —
+ * это не ошибка экспорта.
+ */
+export class ExportCancelledError extends Error {
+  constructor() {
+    super('Экспорт отменён пользователем');
+    this.name = 'ExportCancelledError';
+  }
+}
+
+/** Минимальный контракт File System Access API, нужный для сохранения Blob. */
+type SaveFilePickerHandle = {
+  createWritable(): Promise<{ write(data: Blob): Promise<void>; close(): Promise<void> }>;
+};
+
+/** Опции нативного диалога сохранения файла. */
+type SaveFilePickerOptions = {
+  suggestedName?: string;
+  types?: readonly { description?: string; accept: Record<string, string[]> }[];
+};
+
+/** Функция `window.showSaveFilePicker` (Chromium). */
+type ShowSaveFilePickerFn = (options?: SaveFilePickerOptions) => Promise<SaveFilePickerHandle>;
+
+/**
  * Инициализирует глобальный ExportRegistry.
  *
  * @remarks
@@ -129,6 +158,14 @@ export class ExportService {
     const bundleVersion = options.bundleVersion ?? 'v4';
 
     try {
+      // Для PDF нативный диалог «Сохранить как» открывается ДО асинхронной
+      // генерации. Это принципиально: showSaveFilePicker требует user
+      // activation, а сборка PDF для program/lesson делает несколько
+      // последовательных запросов и легко выходит за окно активации —
+      // тогда браузер молча блокирует скачивание (симптом: «PDF успешно
+      // выгружен», но файла нет).
+      const saveHandle = await this.acquireSaveHandle(format, options);
+
       let result: ExportResult;
 
       // ── V5 JSON: локальная сборка из сверенных данных ──────────────────
@@ -161,10 +198,10 @@ export class ExportService {
         );
       }
 
-      // 5. Скачиваем результат — для ВСЕХ путей (v4 pipeline и v5 API).
+      // 5. Сохраняем результат — для ВСЕХ путей (v4 pipeline и v5 API).
       //    Раньше v5-ветки возвращались досрочно, из-за чего Blob
       //    формировался, но никогда не отдавался пользователю.
-      this.downloadBlob(result.blob, result.fileName);
+      await this.saveResult(saveHandle, result.blob, result.fileName);
 
       this.progress.set({ percent: 100, status: 'completed' });
       this.logger.info(`Export completed: ${result.fileName}`);
@@ -181,6 +218,11 @@ export class ExportService {
 
       return { ...result, warnings: combinedWarnings };
     } catch (error) {
+      // Отмена выбора файла — не ошибка: не показываем toast и пробрасываем
+      // специальный тип, чтобы вызывающая сторона молча завершила обработку.
+      if (error instanceof ExportCancelledError) {
+        throw error;
+      }
       const message = this.getErrorMessage(error);
       this.error.set(message);
       this.errorToast.show(error, message);
@@ -209,10 +251,32 @@ export class ExportService {
     withHints: boolean,
     courseTitle?: string,
   ): Promise<ExportResult> {
-    const title = String(courseTitle ?? '').trim();
-    return this.export('course', courseId, 'pdf', {
+    return this.exportEntityPdf('course', courseId, withHints, courseTitle);
+  }
+
+  /**
+   * Экспортирует любую сущность иерархии в PDF.
+   *
+   * @param entityKind — kind сущности (course, program, lesson, scenario, card).
+   * @param entityId — ID сущности.
+   * @param withHints — включать подсказки/ответы.
+   * @param documentTitle — название документа для заголовка и имени файла
+   *   (необязательно; при отсутствии выводится из загруженных сущностей).
+   *
+   * @remarks
+   * Единая точка входа для PDF-экспорта узлов, отличных от курса
+   * (например, программы в диалоге «Редактирование программы»).
+   */
+  async exportEntityPdf(
+    entityKind: ExportEntityKind,
+    entityId: string,
+    withHints: boolean,
+    documentTitle?: string,
+  ): Promise<ExportResult> {
+    const title = String(documentTitle ?? '').trim();
+    return this.export(entityKind, entityId, 'pdf', {
       includeHints: withHints,
-      ...(title.length > 0 ? { scope: { kind: 'course', id: courseId, title } } : {}),
+      ...(title.length > 0 ? { scope: { kind: entityKind, id: entityId, title } } : {}),
     });
   }
 
@@ -1025,6 +1089,80 @@ export class ExportService {
     ) as { title?: unknown } | undefined;
     const title = typeof root?.title === 'string' ? root.title.trim() : '';
     return { kind: entityKind, id: entityId, title: title.length > 0 ? title : entityId };
+  }
+
+  /**
+   * Открывает нативный диалог «Сохранить как» для PDF (если доступен).
+   *
+   * @remarks
+   * Вызывается в самом начале {@link export}, пока user activation от клика
+   * ещё валиден. Для не-PDF форматов, а также в браузерах без File System
+   * Access API возвращает `null` — тогда используется anchor-загрузка.
+   *
+   * @throws {ExportCancelledError} если пользователь закрыл диалог без выбора.
+   */
+  private async acquireSaveHandle(
+    format: ExportFormat,
+    options: ExportOptions,
+  ): Promise<SaveFilePickerHandle | null> {
+    if (format !== 'pdf') {
+      return null;
+    }
+
+    const picker = (globalThis as { showSaveFilePicker?: ShowSaveFilePickerFn }).showSaveFilePicker;
+    if (typeof picker !== 'function') {
+      return null;
+    }
+
+    const suggestedName = this.resolveSuggestedFileName(options);
+    try {
+      return await picker.call(globalThis, {
+        ...(suggestedName ? { suggestedName } : {}),
+        types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }],
+      });
+    } catch (error) {
+      if ((error as { name?: string } | null)?.name === 'AbortError') {
+        throw new ExportCancelledError();
+      }
+      // API недоступен (нет активации, sandbox, запрет политики) —
+      // деградируем до anchor-загрузки.
+      return null;
+    }
+  }
+
+  /** Сохраняет Blob: через выбранный handle либо anchor-загрузкой. */
+  private async saveResult(
+    handle: SaveFilePickerHandle | null,
+    blob: Blob,
+    fileName: string,
+  ): Promise<void> {
+    if (!handle) {
+      this.downloadBlob(blob, fileName);
+      return;
+    }
+
+    try {
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+    } catch (error) {
+      // Не удалось записать по выбранному пути — не теряем результат.
+      this.logger.warn('PDF save to selected handle failed, falling back to download', error);
+      this.downloadBlob(blob, fileName);
+    }
+  }
+
+  /** Формирует имя файла для нативного диалога сохранения PDF. */
+  private resolveSuggestedFileName(options: ExportOptions): string | undefined {
+    const title = String(options.scope?.title ?? '').trim();
+    if (title.length === 0) {
+      return undefined;
+    }
+    const cleaned = title
+      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return `${cleaned.length > 0 ? cleaned : 'export'}.pdf`;
   }
 
   /**
