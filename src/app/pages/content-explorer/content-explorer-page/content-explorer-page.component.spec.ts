@@ -20,6 +20,7 @@ import { ScenarioSearchService } from '../../../entities/scenario/search/scenari
 import { ScenarioBuilderStore } from '../../../features/scenario-builder/services/scenario-builder.store';
 import { CourseSearchService } from '../../../entities/course/search/course-search.service';
 import { ScormExportService } from '../../../entities/course/api/scorm-export.service';
+import { ScormImportService } from '../../../entities/course/api/scorm-import.service';
 import { AppLoggerService } from '../../../shared/logger/app-logger.service';
 import { ExportService } from '../../../shared/export/services/export.service';
 import { ImportService } from '../../../shared/export/services/import.service';
@@ -172,6 +173,7 @@ describe('ContentExplorerPageComponent — onAddScenarioRequested (scenario bind
         { provide: ProgramBuilderDialogService, useValue: {} },
         { provide: LessonBuilderDialogService, useValue: {} },
         { provide: ScormExportService, useValue: {} },
+        { provide: ScormImportService, useValue: {} },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { queryParamMap: { get: () => null } } },
@@ -551,6 +553,7 @@ describe('ContentExplorerPageComponent — onDeleteScenarioRequested (scenario d
         { provide: ProgramBuilderDialogService, useValue: {} },
         { provide: LessonBuilderDialogService, useValue: {} },
         { provide: ScormExportService, useValue: {} },
+        { provide: ScormImportService, useValue: {} },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { queryParamMap: { get: () => null } } },
@@ -760,6 +763,7 @@ describe('ContentExplorerPageComponent — scenario catalog (stage 4)', () => {
         { provide: ProgramBuilderDialogService, useValue: {} },
         { provide: LessonBuilderDialogService, useValue: {} },
         { provide: ScormExportService, useValue: {} },
+        { provide: ScormImportService, useValue: {} },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { queryParamMap: { get: () => null } } },
@@ -923,6 +927,7 @@ describe('ContentExplorerPageComponent — tree resize handle', () => {
         { provide: ProgramBuilderDialogService, useValue: {} },
         { provide: LessonBuilderDialogService, useValue: {} },
         { provide: ScormExportService, useValue: {} },
+        { provide: ScormImportService, useValue: {} },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { queryParamMap: { get: () => null } } },
@@ -1150,6 +1155,7 @@ describe('ContentExplorerPageComponent — onCreateCardRequested (card creation)
         { provide: ProgramBuilderDialogService, useValue: {} },
         { provide: LessonBuilderDialogService, useValue: {} },
         { provide: ScormExportService, useValue: {} },
+        { provide: ScormImportService, useValue: {} },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { queryParamMap: { get: () => null } } },
@@ -1314,6 +1320,17 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
     })),
   };
 
+  const mockScormImportService = {
+    import: vi.fn(async () => ({
+      courseId: 10,
+      courseTitle: 'SCORM Course',
+      programCount: 1,
+      lessonCount: 2,
+      scenarioCount: 3,
+      cardCount: 4,
+    })),
+  };
+
   const mockSnackBar = {
     open: vi.fn(),
   };
@@ -1379,6 +1396,7 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
         { provide: ProgramBuilderDialogService, useValue: {} },
         { provide: LessonBuilderDialogService, useValue: {} },
         { provide: ScormExportService, useValue: {} },
+        { provide: ScormImportService, useValue: mockScormImportService },
         { provide: ExportService, useValue: mockExportService },
         { provide: ImportService, useValue: mockImportService },
         { provide: ImportDialogService, useValue: mockImportDialog },
@@ -1650,6 +1668,37 @@ describe('ContentExplorerPageComponent — onExportImportAction', () => {
       'ContentExplorer: SCORM export failed (handled by ExportService)',
       expect.any(Error),
     );
+  });
+
+  it('imports a SCORM ZIP package and reloads the course roots', async () => {
+    mockStore.selectedNode.mockReturnValue(courseNode);
+    mockStore.pathOf.mockReturnValue([courseNode]);
+    const file = new File(['zip'], 'course.zip', { type: 'application/zip' });
+
+    await component['onExportImportAction']({ action: 'import-scorm', file });
+
+    expect(mockScormImportService.import).toHaveBeenCalledWith(file);
+    expect(mockSnackBar.open).toHaveBeenCalledWith(
+      'Курс «SCORM Course» импортирован (программ: 1, уроков: 2, сценариев: 3, карточек: 4)',
+      'Закрыть',
+      { duration: 7000 },
+    );
+    expect(mockStore.loadRoots).toHaveBeenCalled();
+  });
+
+  it('shows an error when SCORM import fails', async () => {
+    mockStore.selectedNode.mockReturnValue(courseNode);
+    mockStore.pathOf.mockReturnValue([courseNode]);
+    mockScormImportService.import.mockRejectedValueOnce(new Error('bad zip'));
+    const file = new File(['zip'], 'course.zip', { type: 'application/zip' });
+
+    await component['onExportImportAction']({ action: 'import-scorm', file });
+
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      'ContentExplorer: SCORM import failed',
+      expect.any(Error),
+    );
+    expect(mockStore.loadRoots).not.toHaveBeenCalled();
   });
 
   it('does nothing for virtual nodes', async () => {

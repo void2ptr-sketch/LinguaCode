@@ -67,6 +67,16 @@ export class ExportImportPanelComponent {
    */
   readonly showScorm = computed(() => this.entityKind() === 'course');
 
+  /**
+   * Whether the SCORM import action is available.
+   *
+   * @remarks
+   * Backend импортирует SCORM-пакет только в новый курс
+   * (`POST /scorm/import`), поэтому действие доступно только для курса
+   * и только когда включён импорт.
+   */
+  readonly showImportScorm = computed(() => this.showImport() && this.entityKind() === 'course');
+
   /** Human-readable label for the entity kind (used in tab mode hints). */
   readonly entityKindLabel = computed(() => {
     const labels: Record<ExportImportContext['entityKind'], string> = {
@@ -103,6 +113,31 @@ export class ExportImportPanelComponent {
     // For inline mode, emit the file directly
     this.actionRequested.emit({
       action: 'import',
+      entityKind: this.entityKind(),
+      entityId: this.entityId(),
+      file,
+    });
+
+    // Reset input for re-selection
+    input.value = '';
+  }
+
+  /**
+   * Handles SCORM ZIP file selection for import.
+   *
+   * @remarks
+   * SCORM-импорт создаёт новый курс, поэтому доступен только для
+   * course-контекста (см. {@link showImportScorm}).
+   */
+  async onImportScormFile(event: Event): Promise<void> {
+    if (!this.showImportScorm() || this.disabled()) return;
+
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.actionRequested.emit({
+      action: 'import-scorm',
       entityKind: this.entityKind(),
       entityId: this.entityId(),
       file,

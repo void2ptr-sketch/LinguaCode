@@ -74,6 +74,27 @@
             <mat-icon>file_upload</mat-icon>
             <span>Импорт JSON (CourseBundle)</span>
           </button>
+
+          @if (showImportScorm()) {
+            <input
+              #tabScormFileInput
+              type="file"
+              accept=".zip,application/zip"
+              class="export-import-panel__file-input"
+              (change)="onImportScormFile($event)"
+              hidden
+            />
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="!canImport()"
+              (click)="tabScormFileInput.click()"
+              matTooltip="Импортировать SCORM-пакет (ZIP) в новый курс"
+            >
+              <mat-icon>cloud_upload</mat-icon>
+              <span>Импорт SCORM (ZIP)</span>
+            </button>
+          }
         </div>
       </div>
     }
@@ -160,6 +181,27 @@
       >
         <mat-icon>file_upload</mat-icon>
       </button>
+
+      @if (showImportScorm()) {
+        <input
+          #scormFileInput
+          type="file"
+          accept=".zip,application/zip"
+          class="export-import-panel__file-input"
+          (change)="onImportScormFile($event)"
+          hidden
+        />
+        <button
+          mat-icon-button
+          type="button"
+          [disabled]="!canImport()"
+          (click)="scormFileInput.click()"
+          matTooltip="Импортировать SCORM-пакет (ZIP) в новый курс"
+          aria-label="Импорт SCORM"
+        >
+          <mat-icon>cloud_upload</mat-icon>
+        </button>
+      }
     }
   </div>
 }

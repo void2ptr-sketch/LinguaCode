@@ -45,10 +45,10 @@ describe('ExportImportPanelComponent', () => {
       fixture.detectChanges();
     });
 
-    // 1. Inline mode renders — 5 кнопок (4 export + 1 import) при mode='inline', showImport=true
-    it('should render 5 icon buttons (4 export + 1 import) with showImport=true', () => {
+    // 1. Inline mode renders — 6 кнопок (4 export + 2 import) при mode='inline', showImport=true
+    it('should render 6 icon buttons (4 export + 2 import) with showImport=true', () => {
       const buttons = fixture.nativeElement.querySelectorAll('button[mat-icon-button]');
-      expect(buttons.length).toBe(5);
+      expect(buttons.length).toBe(6);
     });
 
     // 2. Inline mode without import — 4 кнопки при showImport=false
@@ -106,6 +106,26 @@ describe('ExportImportPanelComponent', () => {
       const panel = fixture.debugElement.children[0].componentInstance;
       expect(panel.showScorm()).toBe(true);
     });
+
+    it('should render the SCORM import button only for a course', () => {
+      const panel = fixture.debugElement.children[0].componentInstance;
+      expect(panel.showImportScorm()).toBe(true);
+
+      fixture.componentRef.setInput('entityKind', 'program');
+      fixture.detectChanges();
+      expect(panel.showImportScorm()).toBe(false);
+    });
+
+    it('should hide the SCORM import button when showImport=false', () => {
+      fixture.componentRef.setInput('showImport', false);
+      fixture.detectChanges();
+
+      const panel = fixture.debugElement.children[0].componentInstance;
+      expect(panel.showImportScorm()).toBe(false);
+
+      const buttons = fixture.nativeElement.querySelectorAll('button[mat-icon-button]');
+      expect(buttons.length).toBe(4); // 4 export, без импорта
+    });
   });
 
   describe('actions', () => {
@@ -159,6 +179,13 @@ describe('ExportImportPanelComponent', () => {
         entityId: 'test-course-1',
       });
     });
+
+    it('should render SCORM import button with cloud_upload icon', () => {
+      const buttons = fixture.nativeElement.querySelectorAll('button[mat-icon-button]');
+      const importScormButton = buttons[5] as HTMLButtonElement;
+      expect(importScormButton.getAttribute('aria-label')).toBe('Импорт SCORM');
+      expect(importScormButton.textContent).toContain('cloud_upload');
+    });
   });
 
   describe('tab mode', () => {
@@ -202,6 +229,16 @@ describe('ExportImportPanelComponent', () => {
         '.export-import-panel__import-section',
       );
       expect(importSection).toBeDefined();
+    });
+
+    it('should render SCORM import button in tab mode for a course', () => {
+      const buttons = fixture.nativeElement.querySelectorAll(
+        '.export-import-panel__import-section button[mat-stroked-button]',
+      );
+      const labels = Array.from(buttons as NodeListOf<HTMLButtonElement>).map((b) =>
+        b.textContent?.trim(),
+      );
+      expect(labels.some((label) => label?.includes('Импорт SCORM'))).toBe(true);
     });
   });
 

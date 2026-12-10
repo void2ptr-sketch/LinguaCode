@@ -35,9 +35,9 @@
 
 **События:**
 
-| Событие           | Тип                          | Описание                                                                                                  |
-| ----------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `actionRequested` | `ExportImportRequestedEvent` | Действие: `'pdf-without-hints'`, `'pdf-with-hints'`, `'json'`, `'scorm'`, `'import'` + опционально `file` |
+| Событие           | Тип                          | Описание                                                                                                                    |
+| ----------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `actionRequested` | `ExportImportRequestedEvent` | Действие: `'pdf-without-hints'`, `'pdf-with-hints'`, `'json'`, `'scorm'`, `'import'`, `'import-scorm'` + опционально `file` |
 
 ## Экспорт-закладки в builder-диалогах
 
@@ -54,12 +54,12 @@
 
 **Обработка событий:** каждый диалог получает `ExportImportRequestedEvent` через `(actionRequested)` и делегирует действие `ExportService` или `ImportDialogService`.
 
-| Диалог                    | Обработчик                 | Действия                                                                                                          |
-| ------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `course-builder-dialog`   | `onActionRequested(event)` | PDF → `exportCoursePdf()`, JSON → `exportCourseBundle()`, Import → `importDialog.open()` + `importCourseBundle()` |
-| `program-builder-dialog`  | `onActionRequested(event)` | Placeholder: snackbar «в разработке»                                                                              |
-| `lesson-builder-dialog`   | `onActionRequested(event)` | PDF/JSON → `exportService.export()`, Import → placeholder                                                         |
-| `scenario-builder-dialog` | `onActionRequested(event)` | Placeholder: snackbar «в разработке»                                                                              |
+| Диалог                    | Обработчик                 | Действия                                                                                                                                                 |
+| ------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `course-builder-dialog`   | `onActionRequested(event)` | PDF → `exportCoursePdf()`, JSON → `exportCourseBundle()`, Import → `importDialog.open()` + `importCourseBundle()`, SCORM → `ScormImportService.import()` |
+| `program-builder-dialog`  | `onActionRequested(event)` | Placeholder: snackbar «в разработке»                                                                                                                     |
+| `lesson-builder-dialog`   | `onActionRequested(event)` | PDF/JSON → `exportService.export()`, Import → placeholder                                                                                                |
+| `scenario-builder-dialog` | `onActionRequested(event)` | Placeholder: snackbar «в разработке»                                                                                                                     |
 
 > **Примечание:** CourseImportDialog удалён — используется общий `ImportDialogComponent` из `shared/export/ui/import-dialog/`.
 
@@ -94,13 +94,20 @@
 
 **Поддержка всех entity kinds:**
 
-| Entity kind | PDF | JSON v4 | Импорт (v4, backend) |
-| ----------- | --- | ------- | -------------------- |
-| `course`    | ✅  | ✅      | ✅                   |
-| `program`   | ✅  | ✅      | ✅                   |
-| `lesson`    | ✅  | ✅      | ✅                   |
-| `scenario`  | ✅  | ✅      | ✅                   |
-| `card`      | ✅  | ✅      | ✅                   |
+| Entity kind | PDF | JSON v4 | Импорт (v4, backend) | SCORM-экспорт (ZIP) | SCORM-импорт (ZIP) |
+| ----------- | --- | ------- | -------------------- | ------------------- | ------------------ |
+| `course`    | ✅  | ✅      | ✅                   | ✅                  | ✅                 |
+| `program`   | ✅  | ✅      | ✅                   | —                   | —                  |
+| `lesson`    | ✅  | ✅      | ✅                   | —                   | —                  |
+| `scenario`  | ✅  | ✅      | ✅                   | —                   | —                  |
+| `card`      | ✅  | ✅      | ✅                   | —                   | —                  |
+
+> SCORM-экспорт и импорт доступны только для курса: backend поддерживает
+> `GET /scorm/export/courses/:id` и `POST /scorm/import` (multipart, поле `file`).
+> Импорт **всегда создаёт новый курс** (Course → Program → Lesson → Scenario → Card)
+> и выполняется через `ScormImportService`; кнопка `cloud_upload` показывается
+> в `tab`-режиме (закладка «Экспорт» диалога курса) и в `inline`-режиме
+> (правая панель Проводника) только при `entityKind === 'course'`.
 
 > Импорт из Проводника идёт через `POST /api/v1/content/import` (dry-run → confirm). Скрипты [`json-to-sql.mjs`](../../scripts/import/json-to-sql.mjs:189) и [`generate-import-sql.py`](../../scripts/import/generate-import-sql.py:184) остаются отдельным путём для seed/SQL; см. [Импорт CourseBundle](#импорт-coursebundle).
 

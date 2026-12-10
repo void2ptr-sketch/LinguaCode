@@ -10,7 +10,13 @@ export type ExportImportEntityKind = 'course' | 'program' | 'lesson' | 'scenario
 
 /** Export action type (delegated to ExportService). */
 export type ExportImportAction =
-  'pdf-without-hints' | 'pdf-with-hints' | 'json' | 'scorm' | 'import';
+  | 'pdf-without-hints'
+  | 'pdf-with-hints'
+  | 'json'
+  | 'scorm'
+  | 'import'
+  /** Импорт SCORM-пакета (ZIP) — доступен только для курса. */
+  | 'import-scorm';
 
 /** Context passed to the ExportImportPanel component. */
 export type ExportImportContext = {

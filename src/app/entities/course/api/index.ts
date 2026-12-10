@@ -6,3 +6,5 @@ export { CoursesApiService as CoursesApiServiceGenerated } from './courses-api.g
 // ===== Services =====
 export { CoursesApiService } from './courses-api.service';
 export { ScormExportService } from './scorm-export.service';
+export { ScormImportService } from './scorm-import.service';
+export type { ScormImportOptions } from './scorm-import.service';

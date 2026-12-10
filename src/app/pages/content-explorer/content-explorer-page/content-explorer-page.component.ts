@@ -86,6 +86,8 @@ import {
   ExportCancelledError,
   ExportService,
 } from '../../../shared/export/services/export.service';
+import { ScormImportService } from '../../../entities/course/api/scorm-import.service';
+import { getApiErrorMessage } from '../../../shared/api/api-error.utils';
 import { ImportDialogService } from '../../../shared/export/ui/import-dialog/import-dialog.service';
 import { ImportService } from '../../../shared/export/services/import.service';
 import type { ExportImportRequestedEvent } from '../../../shared/export/ui/export-import-panel';
@@ -139,6 +141,7 @@ export class ContentExplorerPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ngZone = inject(NgZone);
   private readonly exportService = inject(ExportService);
+  private readonly scormImportService = inject(ScormImportService);
   private readonly importDialog = inject(ImportDialogService);
   private readonly importService = inject(ImportService);
 
@@ -237,7 +240,11 @@ export class ContentExplorerPageComponent implements OnInit {
           // forceEdit — курс всегда открывается в режиме редактирования
           // (frontend read-only fallback отключён; права проверяет бэкенд).
           const result = await this.courseBuilderDialog.openEdit(node.id, { forceEdit: true });
-          if (result?.saved) {
+          if (result?.imported) {
+            // SCORM-импорт создал новый курс — перечитываем корни каталога.
+            this.courseSearchService.clearGetByIdCache();
+            await this.store.loadRoots();
+          } else if (result?.saved) {
             await this.store.refreshNode(node);
           }
           break;
@@ -1118,6 +1125,44 @@ export class ContentExplorerPageComponent implements OnInit {
         }
         break;
       }
+      case 'import-scorm': {
+        if (event.file) {
+          await this.handleScormImport(node, event.file);
+        }
+        break;
+      }
+    }
+  }
+
+  /**
+   * Импортирует SCORM ZIP-пакет: backend создаёт новый курс.
+   *
+   * @remarks
+   * После успешного импорта дерево перечитывается с сервера
+   * (`loadRoots`), чтобы новый курс появился в каталоге.
+   */
+  private async handleScormImport(node: ExplorerNode, file: File): Promise<void> {
+    this.acting.set(true);
+    try {
+      const result = await this.scormImportService.import(file);
+      const title = result.courseTitle || node.title();
+      const counts =
+        `программ: ${result.programCount ?? 0}, ` +
+        `уроков: ${result.lessonCount ?? 0}, ` +
+        `сценариев: ${result.scenarioCount ?? 0}, ` +
+        `карточек: ${result.cardCount ?? 0}`;
+      this.snackBar.open(`Курс «${title}» импортирован (${counts})`, 'Закрыть', {
+        duration: 7000,
+      });
+      this.courseSearchService.clearGetByIdCache();
+      await this.store.loadRoots();
+    } catch (error) {
+      this.logger.error('ContentExplorer: SCORM import failed', error);
+      this.snackBar.open(getApiErrorMessage(error, 'Не удалось импортировать SCORM'), 'Закрыть', {
+        duration: 6000,
+      });
+    } finally {
+      this.acting.set(false);
     }
   }
 

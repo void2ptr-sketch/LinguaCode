@@ -38,6 +38,8 @@ import type { Course } from '../../../../entities/course/model';
 import type { ExportImportRequestedEvent } from '../../../../shared/export/ui/export-import-panel';
 import { ImportDialogService } from '../../../../shared/export/ui/import-dialog/import-dialog.service';
 import type { ImportPreview } from '../../../../shared/export/ui/export-dialog/export-dialog.types';
+import { ScormImportService } from '../../../../entities/course/api/scorm-import.service';
+import { getApiErrorMessage } from '../../../../shared/api/api-error.utils';
 
 /**
  * Modal dialog component for creating and editing courses.
@@ -67,6 +69,7 @@ export class CourseBuilderDialogComponent implements OnInit {
   private readonly logger = inject(AppLoggerService);
   private readonly languagePairsApi = inject(LanguagePairsApiService);
   private readonly importDialog = inject(ImportDialogService);
+  private readonly scormImportService = inject(ScormImportService);
   readonly data = inject<CourseBuilderDialogData>(MAT_DIALOG_DATA);
   readonly store = inject(CourseBuilderStore);
 
@@ -267,6 +270,43 @@ export class CourseBuilderDialogComponent implements OnInit {
     // ── Import ──
     if (event.action === 'import' && event.file) {
       await this.handleImport(event.file);
+      return;
+    }
+
+    // ── SCORM import (создаёт новый курс) ──
+    if (event.action === 'import-scorm' && event.file) {
+      await this.handleScormImport(event.file);
+    }
+  }
+
+  /**
+   * Импортирует SCORM ZIP-пакет.
+   *
+   * @param file — ZIP-архив SCORM-пакета.
+   * @remarks
+   * Импорт всегда создаёт **новый** курс, поэтому после успеха диалог
+   * закрывается с `{ saved: true, imported: true }`, а вызывающая сторона
+   * перечитывает список/дерево курсов.
+   */
+  private async handleScormImport(file: File): Promise<void> {
+    try {
+      const result = await this.scormImportService.import(file);
+      const title = result.courseTitle || 'Курс';
+      const counts =
+        `программ: ${result.programCount ?? 0}, ` +
+        `уроков: ${result.lessonCount ?? 0}, ` +
+        `сценариев: ${result.scenarioCount ?? 0}, ` +
+        `карточек: ${result.cardCount ?? 0}`;
+      this.snackBar.open(`Курс «${title}» импортирован из SCORM (${counts})`, 'Закрыть', {
+        duration: 7000,
+      });
+      await this.store.loadList();
+      this.dialogRef.close({ saved: true, imported: true });
+    } catch (error) {
+      this.logger.error('SCORM import failed', error);
+      this.snackBar.open(getApiErrorMessage(error, 'Ошибка при импорте SCORM'), 'Закрыть', {
+        duration: 6000,
+      });
     }
   }
 
