@@ -136,9 +136,7 @@ export class LayoutStore {
     // При выборе режима подсвечиваем его пункт по умолчанию. Нужно и для
     // случая повторного клика по уже активному режиму (URL не меняется,
     // NavigationEnd не приходит).
-    this.activeNavItem.set(
-      mode.items.find((item) => item.route === mode.defaultRoute) ?? null,
-    );
+    this.activeNavItem.set(mode.items.find((item) => item.route === mode.defaultRoute) ?? null);
     void this.router.navigate([mode.defaultRoute]);
   }
 

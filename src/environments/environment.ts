@@ -34,7 +34,7 @@ export const environment: Environment = {
   useLanguagePairsApiMock: false,
   useAuthApiMock: false,
   useReferenceSettingsApiMock: false,
-  useFeedbackApiMock: false,  
+  useFeedbackApiMock: false,
   // Hanzi glyph API is opt-in: keep static assets as the default source until
   // the backend glyph context is verified end-to-end.
   useHanziApi: true,

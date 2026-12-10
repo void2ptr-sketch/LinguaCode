@@ -931,7 +931,8 @@ describe('ContentExplorerStore', () => {
     const scenario2: Scenario = { ...scenario, id: 'scenario-2', title: 'Второй', order: 2 };
 
     store = setup({
-      scenarioById: (id) => (id === 'scenario-1' ? scenario1 : id === 'scenario-2' ? scenario2 : undefined),
+      scenarioById: (id) =>
+        id === 'scenario-1' ? scenario1 : id === 'scenario-2' ? scenario2 : undefined,
     });
 
     const twoScenarioLesson = {

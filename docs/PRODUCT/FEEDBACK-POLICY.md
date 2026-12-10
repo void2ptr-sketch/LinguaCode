@@ -198,12 +198,12 @@ stateDiagram-v2
 
 ## 7. UI и маршруты
 
-| Маршрут           | Компонент                   | Роли                        | Назначение                                                    |
-| ----------------- | --------------------------- | --------------------------- | ------------------------------------------------------------- |
-| `/help/feedback`  | `HelpFeedbackPageComponent` | все авторизованные          | Ролевой реестр: свои / по контенту автора / все + фильтры     |
-| `/tools/feedback` | —                           | `ROLE_AUTHOR`, `ROLE_ADMIN` | `redirectTo: '/help/feedback'`                                |
-| `/admin/feedback` | —                           | `ROLE_ADMIN`                | `redirectTo: '/help/feedback'`                                |
-| карточки практики | `FeedbackWidgetComponent`   | все авторизованные          | Inline-отправка и уточнение по сущности                       |
+| Маршрут           | Компонент                   | Роли                        | Назначение                                                |
+| ----------------- | --------------------------- | --------------------------- | --------------------------------------------------------- |
+| `/help/feedback`  | `HelpFeedbackPageComponent` | все авторизованные          | Ролевой реестр: свои / по контенту автора / все + фильтры |
+| `/tools/feedback` | —                           | `ROLE_AUTHOR`, `ROLE_ADMIN` | `redirectTo: '/help/feedback'`                            |
+| `/admin/feedback` | —                           | `ROLE_ADMIN`                | `redirectTo: '/help/feedback'`                            |
+| карточки практики | `FeedbackWidgetComponent`   | все авторизованные          | Inline-отправка и уточнение по сущности                   |
 
 Scope страницы `/help/feedback` определяется сервером по JWT: пользователь видит
 свои обращения, автор — по своему контенту, администратор — все. Фильтры:
@@ -221,20 +221,20 @@ Scope страницы `/help/feedback` определяется серверо�
 
 ### 8.1. Существующие эндпоинты
 
-| Метод   | Путь                     | Назначение                              |
-| ------- | ------------------------ | --------------------------------------- |
-| `POST`  | `/feedback`              | Создать обращение (`409` при активном)  |
-| `GET`   | `/feedback/:id`          | Детали обращения                        |
-| `PUT`   | `/feedback/:id`          | Редактировать содержимое (автор, `NEW`) |
-| `GET`   | `/feedback/my`           | Свои обращения (paginated, фильтры)     |
-| `GET`   | `/feedback`              | Все обращения (автор/админ)             |
-| `GET`   | `/feedback/active`       | Активное обращение по сущности          |
-| `PATCH` | `/feedback/:id`          | Сменить статус и `authorReply`          |
-| `GET`   | `/feedback/:id/comments` | Уточнения обращения                     |
-| `POST`  | `/feedback/:id/comments` | Добавить уточнение                      |
-| `GET`   | `/feedback/types`        | Справочник типов                        |
-| `GET`   | `/feedback/statuses`     | Справочник статусов                     |
-| `GET`   | `/feedback/severities`   | Справочник серьёзности                  |
+| Метод   | Путь                     | Назначение                                |
+| ------- | ------------------------ | ----------------------------------------- |
+| `POST`  | `/feedback`              | Создать обращение (`409` при активном)    |
+| `GET`   | `/feedback/:id`          | Детали обращения                          |
+| `PUT`   | `/feedback/:id`          | Редактировать содержимое (автор, `NEW`)   |
+| `GET`   | `/feedback/my`           | Свои обращения (paginated, фильтры)       |
+| `GET`   | `/feedback`              | Все обращения (автор/админ)               |
+| `GET`   | `/feedback/active`       | Активное обращение по сущности            |
+| `PATCH` | `/feedback/:id`          | Сменить статус и `authorReply`            |
+| `GET`   | `/feedback/:id/comments` | Уточнения обращения                       |
+| `POST`  | `/feedback/:id/comments` | Добавить уточнение                        |
+| `GET`   | `/feedback/types`        | Справочник типов                          |
+| `GET`   | `/feedback/statuses`     | Справочник статусов                       |
+| `GET`   | `/feedback/severities`   | Справочник серьёзности                    |
 | `GET`   | `/feedback/count`        | Счётчик `NEW + UNDER_REVIEW` в scope роли |
 
 Особенности контракта:
@@ -275,10 +275,10 @@ Scope страницы `/help/feedback` определяется серверо�
 | Разбор автором только своего контента             | ✅ да             | Серверная фильтрация по `contentAuthorId` через JWT                    |
 | Разбор всех обращений админом                     | ✅ да             | `/admin/feedback` под `adminGuard`                                     |
 | Разделение обязанностей (своё обращение)          | ✅ да             | Сервер возвращает `403`; список скрывает действия для своего обращения |
-| Аудит (`resolvedBy`, `resolvedAt`, `authorReply`) | ✅ да             | Поля заполняются при смене статуса     |
-| Уведомления о результате                          | ✅ да             | `feedbackResultChannel`; UI — `IN_APP` / `NONE` |
-| `version` опционален в `PATCH`                    | ✅ да             | При передаче — `STALE_VERSION` + `currentVersion` |
-| Ролевой реестр `/help/feedback`                   | ✅ да             | Scope по JWT, мульти-фильтры, пагинация |
+| Аудит (`resolvedBy`, `resolvedAt`, `authorReply`) | ✅ да             | Поля заполняются при смене статуса                                     |
+| Уведомления о результате                          | ✅ да             | `feedbackResultChannel`; UI — `IN_APP` / `NONE`                        |
+| `version` опционален в `PATCH`                    | ✅ да             | При передаче — `STALE_VERSION` + `currentVersion`                      |
+| Ролевой реестр `/help/feedback`                   | ✅ да             | Scope по JWT, мульти-фильтры, пагинация                                |
 
 ## 10. Аудит и метрики
 
