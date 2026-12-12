@@ -44,24 +44,32 @@
       </div>
 
       <!-- Переключатель режима отображения -->
-      <button
-        mat-icon-button
-        matTooltip="Режим карты"
-        [class.journey-map__view-btn--active]="viewMode() === 'map'"
-        (click)="onViewModeChange('map')"
-        aria-label="Режим карты"
-      >
-        <mat-icon aria-hidden="true">map</mat-icon>
-      </button>
-      <button
-        mat-icon-button
-        matTooltip="Режим списка"
-        [class.journey-map__view-btn--active]="viewMode() === 'list'"
-        (click)="onViewModeChange('list')"
-        aria-label="Режим списка"
-      >
-        <mat-icon aria-hidden="true">list</mat-icon>
-      </button>
+      <div class="journey-map__view-toggle" role="group" aria-label="Режим отображения">
+        <button
+          type="button"
+          mat-icon-button
+          class="journey-map__view-btn"
+          matTooltip="Режим карты"
+          [class.journey-map__view-btn--active]="viewMode() === 'map'"
+          [attr.aria-pressed]="viewMode() === 'map'"
+          (click)="onViewModeChange('map')"
+          aria-label="Режим карты"
+        >
+          <mat-icon aria-hidden="true">map</mat-icon>
+        </button>
+        <button
+          type="button"
+          mat-icon-button
+          class="journey-map__view-btn"
+          matTooltip="Режим списка"
+          [class.journey-map__view-btn--active]="viewMode() === 'list'"
+          [attr.aria-pressed]="viewMode() === 'list'"
+          (click)="onViewModeChange('list')"
+          aria-label="Режим списка"
+        >
+          <mat-icon aria-hidden="true">list</mat-icon>
+        </button>
+      </div>
 
       <!-- Переключатель избранного -->
       <button

@@ -189,12 +189,34 @@ describe('LearningJourneyMapComponent', () => {
     expect(labels).toContain('Тесты');
   });
 
-  it('should toggle view mode', () => {
-    const mapBtn = fixture.nativeElement.querySelector('button[aria-label="Режим карты"]');
-    const listBtn = fixture.nativeElement.querySelector('button[aria-label="Режим списка"]');
+  it('should toggle view mode and apply the list layout class', () => {
+    const mapBtn = fixture.nativeElement.querySelector(
+      'button[aria-label="Режим карты"]',
+    ) as HTMLButtonElement;
+    const listBtn = fixture.nativeElement.querySelector(
+      'button[aria-label="Режим списка"]',
+    ) as HTMLButtonElement;
 
     expect(mapBtn).toBeTruthy();
     expect(listBtn).toBeTruthy();
+
+    const nodesEl = () => fixture.nativeElement.querySelector('.journey-map__nodes');
+
+    // По умолчанию активен режим карты.
+    expect(nodesEl().classList.contains('journey-map__nodes--list')).toBe(false);
+    expect(mapBtn.getAttribute('aria-pressed')).toBe('true');
+
+    listBtn.click();
+    fixture.detectChanges();
+
+    expect(nodesEl().classList.contains('journey-map__nodes--list')).toBe(true);
+    expect(listBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(mapBtn.getAttribute('aria-pressed')).toBe('false');
+
+    mapBtn.click();
+    fixture.detectChanges();
+
+    expect(nodesEl().classList.contains('journey-map__nodes--list')).toBe(false);
   });
 
   it('should show empty state when no nodes', () => {

@@ -120,12 +120,21 @@
   }
 }
 
+.journey-map__view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 20px;
+  background: var(--mat-sys-surface-container-high);
+}
+
 .journey-map__view-btn,
 .journey-map__fav-filter,
 .journey-map__fog-btn {
   &--active {
-    color: var(--mat-sys-primary);
-    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container) !important;
+    background: var(--mat-sys-primary-container) !important;
   }
 }
 
@@ -164,12 +173,6 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-
-  &--list {
-    .journey-map__lesson-group {
-      max-width: 480px;
-    }
-  }
 }
 
 .journey-map__lesson-group {
@@ -190,9 +193,29 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+/*
+ * Режим «карта»: узлы раскладываются сеткой карточек,
+ * чтобы визуально отличаться от одноколоночного списка.
+ */
+.journey-map__nodes:not(.journey-map__nodes--list) .journey-map__lesson-nodes {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+/*
+ * Режим «список»: одна колонка на всю ширину, компактные отступы.
+ */
+.journey-map__nodes--list {
+  max-width: 720px;
+
+  .journey-map__lesson-nodes {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
 }
 
 /* ===== Screen reader only ===== */
@@ -233,25 +256,8 @@
     font-size: 24px;
   }
 
-  .journey-map__lesson-nodes {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-
-  .journey-map__lesson-node-item {
-    flex: 1 1 calc(50% - 8px);
-    min-width: 200px;
-  }
-}
-
-@media (min-width: 960px) {
-  .journey-map__lesson-nodes {
-    flex-wrap: nowrap;
-  }
-
-  .journey-map__lesson-node-item {
-    flex: 1 1 calc(33.33% - 8px);
-    min-width: 180px;
+  .journey-map__nodes:not(.journey-map__nodes--list) .journey-map__lesson-nodes {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   }
 }
 
