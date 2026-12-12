@@ -59,6 +59,19 @@ body.card-focus-shell-open {
   }
 }
 
+.motivational-completion-dialog-panel {
+  @media (max-width: 47.99rem) {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh;
+    max-height: 100dvh !important;
+  }
+
+  .mat-mdc-dialog-content {
+    max-height: calc(100dvh - 12rem);
+  }
+}
+
 .card-editor-dialog .mat-mdc-dialog-content {
   max-height: calc(90vh - 8rem);
 

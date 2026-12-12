@@ -5,6 +5,10 @@ export { CoursePickerSectionComponent } from './course-picker-section/course-pic
 export { LessonPickerSectionComponent } from './lesson-picker-section/lesson-picker-section.component';
 export { ScenarioPickerSectionComponent } from './scenario-picker-section/scenario-picker-section.component';
 export { LearningZoneComponent } from './learning-zone/learning-zone.component';
+export {
+  MotivationalCompletionDialogComponent,
+  MotivationalCompletionDialogService,
+} from './motivational-completion-dialog';
 
 // ===== Existing components (keep for backward compatibility) =====
 export {

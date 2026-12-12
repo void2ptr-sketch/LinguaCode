@@ -85,6 +85,48 @@ export class CardSelectStore {
   readonly completed = signal(false);
 
   /**
+   * ISO timestamp of the current session start.
+   *
+   * @remarks
+   * Used to derive session duration and to distinguish the current run from
+   * historical results stored in `LearningResultsStore`.
+   */
+  readonly sessionStartedAt = signal<string | null>(null);
+
+  /**
+   * Answers recorded during the current session: `cardId → correct`.
+   *
+   * @remarks
+   * A repeated answer for the same card overwrites the previous value, so the
+   * map always reflects the latest attempt. Cleared on `setScenario()` and
+   * `reset()` — this is session-scoped state, not persistent history.
+   */
+  readonly sessionAnswers = signal<ReadonlyMap<string, boolean>>(new Map());
+
+  /** Number of distinct cards answered in the current session. */
+  readonly sessionAnsweredCount = computed(() => this.sessionAnswers().size);
+
+  /** Number of distinct cards answered correctly in the current session. */
+  readonly sessionCorrectCount = computed(() => {
+    let correct = 0;
+    for (const value of this.sessionAnswers().values()) {
+      if (value) {
+        correct += 1;
+      }
+    }
+    return correct;
+  });
+
+  /** Accuracy percentage for the current session (0 when nothing is answered). */
+  readonly sessionAccuracyPercent = computed(() => {
+    const answered = this.sessionAnsweredCount();
+    if (answered === 0) {
+      return 0;
+    }
+    return Math.round((this.sessionCorrectCount() / answered) * 100);
+  });
+
+  /**
    * Nonce for deterministic option shuffling across all option-based cards.
    *
    * @remarks
@@ -149,6 +191,8 @@ export class CardSelectStore {
   setScenario(scenarioId: string, allCardIds: readonly string[]): Promise<void> {
     this.scenarioId.set(scenarioId);
     this.allCardIds.set(allCardIds);
+    this.sessionStartedAt.set(new Date().toISOString());
+    this.sessionAnswers.set(new Map());
     this.currentPage.set(0);
     this.cards.set([]);
     this.loadedPages.set(new Set());
@@ -403,6 +447,7 @@ export class CardSelectStore {
     }
 
     this.feedback.set(isCorrect ? 'correct' : 'incorrect');
+    this.recordSessionAnswer(card.id, isCorrect);
     return isCorrect;
   }
 
@@ -476,6 +521,8 @@ export class CardSelectStore {
     this.allCardIds.set([]);
     this.cards.set([]);
     this.scenarioId.set('demo-scenario');
+    this.sessionStartedAt.set(null);
+    this.sessionAnswers.set(new Map());
     this.currentPage.set(0);
     this.loadedPages.set(new Set());
     this.sessionDirection.set('known-to-learning');
@@ -484,6 +531,19 @@ export class CardSelectStore {
     this.currentIndex.set(0);
     this.resetInteraction();
     this.completed.set(false);
+  }
+
+  /**
+   * Records the latest answer for a card in the current session map.
+   *
+   * @param cardId - The answered card ID.
+   * @param isCorrect - Whether the answer was correct.
+   * @private
+   */
+  private recordSessionAnswer(cardId: string, isCorrect: boolean): void {
+    const next = new Map(this.sessionAnswers());
+    next.set(cardId, isCorrect);
+    this.sessionAnswers.set(next);
   }
 
   /**

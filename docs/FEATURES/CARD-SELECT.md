@@ -103,38 +103,43 @@ CardSelectPageComponent
 
 ### Состояние
 
-| Сигнал             | Тип                         | Назначение                                             |
-| ------------------ | --------------------------- | ------------------------------------------------------ |
-| `cards`            | `readonly Card[]`           | Карточки текущей сессии                                |
-| `allCardIds`       | `readonly string[]`         | Все ID карточек сценария (пагинация)                   |
-| `scenarioId`       | `string`                    | ID текущего сценария                                   |
-| `sessionDirection` | `CardDirection`             | Направление: `known-to-learning` / `learning-to-known` |
-| `loading`          | `boolean`                   | Загрузка                                               |
-| `error`            | `string \| null`            | Ошибка                                                 |
-| `currentIndex`     | `number`                    | Индекс текущей карточки                                |
-| `currentPage`      | `number`                    | Индекс текущей страницы                                |
-| `loadedPages`      | `Set<number>`               | Кэш загруженных страниц                                |
-| `pageSize`         | `25`                        | Карточек на страницу                                   |
-| `selectedIndex`    | `number \| null`            | Выбранный вариант (multiple-choice)                    |
-| `answerText`       | `string`                    | Введённый текст (keyboard)                             |
-| `memoryComplete`   | `boolean`                   | Memory board complete                                  |
-| `flipKnown`        | `boolean \| null`           | Flip card self-report                                  |
-| `drawSubmitted`    | `boolean`                   | Draw answer submitted                                  |
-| `drawAnswer`       | `DrawAnswerPayload \| null` | Payload draw-ответа                                    |
-| `feedback`         | `CardFeedback`              | `'correct' \| 'incorrect' \| null`                     |
-| `completed`        | `boolean`                   | Сессия завершена                                       |
-| `shuffleNonce`     | `number`                    | Nonce для shuffle вариантов                            |
-| `memoryBoardNonce` | `number`                    | Nonce для рандомизации memory board                    |
+| Сигнал             | Тип                            | Назначение                                             |
+| ------------------ | ------------------------------ | ------------------------------------------------------ |
+| `cards`            | `readonly Card[]`              | Карточки текущей сессии                                |
+| `allCardIds`       | `readonly string[]`            | Все ID карточек сценария (пагинация)                   |
+| `scenarioId`       | `string`                       | ID текущего сценария                                   |
+| `sessionDirection` | `CardDirection`                | Направление: `known-to-learning` / `learning-to-known` |
+| `loading`          | `boolean`                      | Загрузка                                               |
+| `error`            | `string \| null`               | Ошибка                                                 |
+| `currentIndex`     | `number`                       | Индекс текущей карточки                                |
+| `currentPage`      | `number`                       | Индекс текущей страницы                                |
+| `loadedPages`      | `Set<number>`                  | Кэш загруженных страниц                                |
+| `pageSize`         | `25`                           | Карточек на страницу                                   |
+| `selectedIndex`    | `number \| null`               | Выбранный вариант (multiple-choice)                    |
+| `answerText`       | `string`                       | Введённый текст (keyboard)                             |
+| `memoryComplete`   | `boolean`                      | Memory board complete                                  |
+| `flipKnown`        | `boolean \| null`              | Flip card self-report                                  |
+| `drawSubmitted`    | `boolean`                      | Draw answer submitted                                  |
+| `drawAnswer`       | `DrawAnswerPayload \| null`    | Payload draw-ответа                                    |
+| `feedback`         | `CardFeedback`                 | `'correct' \| 'incorrect' \| null`                     |
+| `completed`        | `boolean`                      | Сессия завершена                                       |
+| `sessionStartedAt` | `string \| null`               | ISO-время старта текущей сессии                        |
+| `sessionAnswers`   | `ReadonlyMap<string, boolean>` | Ответы текущей сессии: `cardId → correct`              |
+| `shuffleNonce`     | `number`                       | Nonce для shuffle вариантов                            |
+| `memoryBoardNonce` | `number`                       | Nonce для рандомизации memory board                    |
 
 ### Derived signals
 
-| Сигнал           | Тип            | Вычисление                                            |
-| ---------------- | -------------- | ----------------------------------------------------- |
-| `currentCard`    | `Card \| null` | `cards()[currentIndex]`                               |
-| `progressLabel`  | `string`       | `"3 / 10"`                                            |
-| `isLastCard`     | `boolean`      | `currentIndex >= allCardIds.length - 1`               |
-| `canCheckAnswer` | `boolean`      | Card exists, no feedback, not completed, valid answer |
-| `canGoNext`      | `boolean`      | `feedback !== null && !completed`                     |
+| Сигнал                   | Тип            | Вычисление                                            |
+| ------------------------ | -------------- | ----------------------------------------------------- |
+| `currentCard`            | `Card \| null` | `cards()[currentIndex]`                               |
+| `progressLabel`          | `string`       | `"3 / 10"`                                            |
+| `isLastCard`             | `boolean`      | `currentIndex >= allCardIds.length - 1`               |
+| `canCheckAnswer`         | `boolean`      | Card exists, no feedback, not completed, valid answer |
+| `canGoNext`              | `boolean`      | `feedback !== null && !completed`                     |
+| `sessionAnsweredCount`   | `number`       | `sessionAnswers().size`                               |
+| `sessionCorrectCount`    | `number`       | число `true` в `sessionAnswers`                       |
+| `sessionAccuracyPercent` | `number`       | `correct / answered * 100`                            |
 
 ### Методы
 
@@ -174,6 +179,56 @@ const isCorrect = checkCardAnswer(
 );
 ```
 
+## Мотивационное окно завершения
+
+При `store.completed() === true` страница собирает `CompletionSummary` и открывает
+`MatDialog` с результатами сессии, подсказками и CTA «следующий шаг». Автоперехода
+на `/journey` больше нет — навигацию выбирает пользователь.
+
+### Триггер и уровни
+
+- Триггер: `CardSelectStore.completed` (последняя карточка + «Далее»).
+- Окно показывает **один** максимальный достигнутый уровень:
+  `course > program > lesson > scenario`.
+- Блоки результатов строятся по всем завершённым уровням (сценарий, урок, программа, курс).
+
+### Сборка сводки
+
+`CompletionSummaryService.build()` объединяет:
+
+| Источник                | Что берётся                                                    |
+| ----------------------- | -------------------------------------------------------------- |
+| `CardSelectStore`       | `sessionAnswers`, точность и количество ответов                |
+| `LearningResultsStore`  | история ответов, `scenarioSetProgress`, `isLessonCompleted`    |
+| `CardSelectFlowService` | выбранные курс/урок/сценарий, `currentCourse`, `courseLessons` |
+| `ScenarioSearchService` | заголовки сценариев для attention (с кэшем)                    |
+
+`AttentionItem` формируется по правилам: точность сессии `< 70%`, концентрация
+ошибок в одном `card.kind` (≥ 50% и ≥ 2), слабый сценарий внутри завершённого
+уровня (`< 70%`), до 3 конкретных ошибочных карточек, либо информационный пункт
+при отсутствии ошибок.
+
+`nextAction` приоритетно предлагает: следующий сценарий → следующий урок в
+программе → следующую программу → `/journey` (если курс выбран) → `/courses`
+(свободная практика). Кнопка «Начать заново» доступна всегда.
+
+### Действия диалога
+
+| Действие  | Реакция страницы                                      |
+| --------- | ----------------------------------------------------- |
+| `next`    | следующий сценарий / урок / программа из `nextAction` |
+| `restart` | `loadCards()` — перезапуск текущего сценария          |
+| `journey` | `/journey?courseId=…`                                 |
+| `catalog` | `/courses`                                            |
+| `close`   | остаёмся на инлайн-экране завершения (fallback)       |
+
+### Запись результатов
+
+Ответы пишутся через `LearningResultRecorderService`: сначала в
+`LearningResultsStore` (localStorage, источник истины), затем fire-and-forget
+`POST /learning/results` с `clientResultId = result.id`. Ошибки сети только
+логируются и не блокируют практику.
+
 ## Зависимости
 
 | Слой                   | Зависимости                                                                             |
@@ -193,13 +248,17 @@ src/app/features/card-select/
 │   ├── lesson-picker-section/       # Выбор урока
 │   ├── scenario-picker-section/     # Выбор сценария
 │   ├── learning-zone/               # Learning zone с quiz-карточками
+│   ├── motivational-completion-dialog/  # Мотивационное окно завершения
 │   ├── practice-session-bar/        # Верхняя панель сессии
 │   └── practice-stepper/            # Индикатор прогресса
 ├── services/
 │   ├── card-select.store.ts         # Store сессии
 │   ├── card-select.service.ts       # API load by IDs
-│   └── card-select-flow.service.ts  # Flow orchestration
+│   ├── card-select-flow.service.ts  # Flow orchestration
+│   └── completion-summary.service.ts # Сборка CompletionSummary
 ├── types/
+│   └── completion-summary.types.ts  # Модель окна завершения
 ├── utils/
+│   └── completion-levels.utils.ts   # Поиск уровней и next-step
 └── index.ts
 ```

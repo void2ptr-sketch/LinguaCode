@@ -10,6 +10,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { CardSelectPageComponent } from './card-select-page.component';
@@ -21,6 +22,10 @@ import { CourseSearchService } from '../../../entities/course';
 import { CardSearchService } from '../../../entities/card';
 import { ScenarioSearchService } from '../../../entities/scenario';
 import { LearningResultsStore } from '../../../entities/learning/model/learning-results.store';
+import { LearningResultRecorderService } from '../../../entities/learning/services/learning-result-recorder.service';
+import { CompletionSummaryService } from '../../../features/card-select/services/completion-summary.service';
+import { MotivationalCompletionDialogService } from '../../../features/card-select/components/motivational-completion-dialog';
+import type { CompletionSummary } from '../../../features/card-select/types';
 import { UserStore } from '../../../entities/user/model/user.store';
 import { AppLoggerService } from '../../../shared/logger/app-logger.service';
 import { cardsApiMockInterceptor } from '../../../entities/card/api/mock/cards-api.mock.interceptor';
@@ -40,11 +45,24 @@ import { PracticeStepperComponent } from '../../../features/card-select/componen
 })
 class TestHostComponent {}
 
+const COMPLETION_SUMMARY: CompletionSummary = {
+  maxLevel: 'scenario',
+  levelBlocks: [],
+  session: { answered: 1, correct: 1, accuracyPercent: 100 },
+  attention: [],
+  motivation: { headline: 'Сценарий завершён', body: 'Молодец!' },
+  nextAction: null,
+};
+
 describe('CardSelectPageComponent', () => {
   let fixture: ComponentFixture<TestHostComponent>;
   let component: CardSelectPageComponent;
+  let openCompletionDialog: ReturnType<typeof vi.fn>;
+  let recordResult: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
+    openCompletionDialog = vi.fn().mockReturnValue(of('close'));
+    recordResult = vi.fn();
     TestBed.configureTestingModule({
       imports: [
         TestHostComponent,
@@ -76,6 +94,15 @@ describe('CardSelectPageComponent', () => {
         CardSelectStore,
         CardSelectService,
         CardSelectFlowService,
+        { provide: LearningResultRecorderService, useValue: { record: recordResult } },
+        {
+          provide: CompletionSummaryService,
+          useValue: { build: vi.fn().mockResolvedValue(COMPLETION_SUMMARY) },
+        },
+        {
+          provide: MotivationalCompletionDialogService,
+          useValue: { open: openCompletionDialog },
+        },
         CourseSearchService,
         CardSearchService,
         ScenarioSearchService,
@@ -425,42 +452,62 @@ describe('CardSelectPageComponent', () => {
     expect(component.loadCards).not.toHaveBeenCalled();
   });
 
-  // ─── Scenario completion → learning path ─────────────────────────────
+  // ─── Scenario completion → motivational dialog ───────────────────────
 
-  it('should navigate to journey map when a course scenario completes', async () => {
+  it('opens the completion dialog when a course scenario completes', async () => {
     const router = TestBed.inject(Router);
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     component.selectedCourseId.set('course-1');
     await startSingleCardScenario();
-
-    component.store.setFlipKnown(true);
-    component.store.checkAnswer();
-    await component.store.nextCard();
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await completeSingleCardScenario();
 
     expect(component.store.completed()).toBe(true);
-    expect(navigateSpy).toHaveBeenCalledWith(['/journey'], {
-      queryParams: { courseId: 'course-1' },
-    });
+    expect(openCompletionDialog).toHaveBeenCalledWith(COMPLETION_SUMMARY);
+    // No automatic navigation — the dialog owns the next step.
+    expect(navigateSpy).not.toHaveBeenCalled();
   });
 
-  it('should keep the completion screen for free practice without a course', async () => {
+  it('keeps the completion screen for free practice when the dialog is dismissed', async () => {
     const router = TestBed.inject(Router);
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     await startSingleCardScenario();
+    await completeSingleCardScenario();
 
+    expect(component.store.completed()).toBe(true);
+    expect(openCompletionDialog).toHaveBeenCalled();
+    expect(navigateSpy).not.toHaveBeenCalled();
+  });
+
+  it('restarts the session when the restart action is chosen', async () => {
+    openCompletionDialog.mockReturnValue(of('restart'));
+    await startSingleCardScenario();
+    const loadCardsSpy = vi.spyOn(component, 'loadCards').mockResolvedValue(undefined);
+
+    await completeSingleCardScenario();
+
+    expect(loadCardsSpy).toHaveBeenCalled();
+  });
+
+  it('records answers through the learning result recorder', async () => {
+    await startSingleCardScenario();
+    component.store.setFlipKnown(true);
+    component.checkAnswer();
+
+    expect(recordResult).toHaveBeenCalledWith(
+      expect.objectContaining({ cardId: 'c1', scenarioId: 'scenario-1', correct: true }),
+    );
+  });
+
+  /** Answers the single card and advances, completing the session. */
+  async function completeSingleCardScenario(): Promise<void> {
     component.store.setFlipKnown(true);
     component.store.checkAnswer();
     await component.store.nextCard();
     fixture.detectChanges();
     await fixture.whenStable();
-
-    expect(component.store.completed()).toBe(true);
-    expect(navigateSpy).not.toHaveBeenCalled();
-  });
+  }
 
   /**
    * Starts a one-card scenario: mocks `loadPageByIds` (pagination) and waits

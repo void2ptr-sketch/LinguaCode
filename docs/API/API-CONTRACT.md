@@ -923,13 +923,39 @@ Scope определяется сервером по JWT: `ROLE_AUTHOR` — то
 
 ## Обучение (`/learning`)
 
-Реализация: `LearningApiService` · порт `LearningCatalogPort` · mock `learningApiMockInterceptor`.
+Реализация: `LearningApiService` (orval-обёртка) · порт `LearningCatalogPort` ·
+запись через `LearningResultRecorderService` · mock `learningApiMockInterceptor`
+(в dev не зарегистрирован — запросы идут в реальный backend).
 
 | Метод | Путь                                 | Описание                                  |
 | ----- | ------------------------------------ | ----------------------------------------- |
 | POST  | `/learning/results`                  | Запись результата (`LearningResult`)      |
 | GET   | `/learning/results/:userId`          | Результаты пользователя (пагинация)       |
 | GET   | `/learning/accuracy/:userId/:cardId` | Точность по карточке (`CardAccuracyData`) |
+
+### Тело `POST /learning/results`
+
+`LearningResultRequest` (все поля кроме `correct` опциональны):
+
+| Поле                                  | Тип                                        | Назначение                                        |
+| ------------------------------------- | ------------------------------------------ | ------------------------------------------------- |
+| `clientResultId`                      | `string` (≤ 36)                            | Ключ идемпотентности (фронт передаёт `result.id`) |
+| `cardId`                              | `number`                                   | Числовой ID карточки                              |
+| `cardRef`                             | `string`                                   | Slug карточки (если ID не числовой)               |
+| `scenarioId`                          | `number`                                   | Числовой ID сценария                              |
+| `scenarioRef`                         | `string`                                   | Slug сценария                                     |
+| `lessonId` / `programId` / `courseId` | `number`                                   | Иерархия (сервер может вывести из карточки)       |
+| `languagePairId`                      | `number`                                   | ID языковой пары                                  |
+| `direction`                           | `KNOWN_TO_LEARNING` \| `LEARNING_TO_KNOWN` | Направление сессии                                |
+| `correct`                             | `boolean`                                  | Результат ответа (обязателен)                     |
+| `answeredAt`                          | ISO 8601                                   | Клиентское время ответа                           |
+| `timeSpentMs`                         | `number`                                   | Время на ответ                                    |
+| `attemptNumber`                       | `number`                                   | Номер попытки                                     |
+| `hintUsed`                            | `boolean`                                  | Использована ли подсказка                         |
+| `optionIndex`                         | `number`                                   | Выбранный вариант                                 |
+
+`LearningResult` в ответе содержит иерархию (`lessonId`, `programId`, `courseId`,
+`languagePairId`), `clientResultId`, метрики и `createdAt`.
 
 > **Важно:** эндпоинт `POST /learning/results` извлекает `userId` из JWT-токена — поле `userId` не должно передаваться в теле запроса. Эндпоинты `GET /learning/results/{userId}` и `GET /learning/accuracy/{userId}/{cardId}` принимают `userId` в URL; бэкенд проверяет ownership через `@PreAuthorize` (только владелец может читать свои результаты). Тип точности: `CardAccuracyData` (`cardId`, `totalAttempts`, `correctAttempts`, `accuracy`).
 

@@ -4,6 +4,7 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { LearningResultDirection } from './learningResultDirection';
 
 /**
  * Learning result entity
@@ -19,4 +20,11 @@ export interface LearningResult {
   attemptNumber?: number;
   hintUsed?: boolean;
   optionIndex?: number;
+  clientResultId?: string;
+  lessonId?: number;
+  programId?: number;
+  courseId?: number;
+  languagePairId?: number;
+  direction?: LearningResultDirection;
+  createdAt?: string;
 }

@@ -18,6 +18,11 @@ entities/learning/model/
 ├── learning-session.types.ts   # типы сессии обучения
 └── index.ts                    # barrel-экспорт
 
+entities/learning/services/
+├── learning-result-recorder.service.ts  # локальная запись + синхронизация в БД
+├── learning-dashboard.service.ts
+└── index.ts
+
 entities/learning/lib/
 ├── learning-proficiency.utils.ts  # утилиты профайшенса
 ├── learning-resume.utils.ts       # утилиты продолжения обучения
@@ -34,14 +39,21 @@ type LearningResult = {
   id: string;
   userId: string;
   cardId: string;
-  scenarioId: string;
+  scenarioId?: string;
   correct: boolean;
   answeredAt: string; // ISO 8601
-  languagePair: LanguagePair;
+  languagePair?: LanguagePair;
   direction?: CardDirection;
-  programId?: string; // G17 — опционально для агрегации прогресса по треку
-  lessonId?: string; // G11 — опционально для агрегации прогресса по уроку
-  courseId?: string; // G11 — опционально для агрегации прогресса по каталогу
+  programId?: string; // опционально для агрегации прогресса по треку
+  lessonId?: string; // опционально для агрегации прогресса по уроку
+  courseId?: string; // опционально для агрегации прогресса по каталогу
+  clientResultId?: string; // ключ идемпотентности для POST /learning/results
+  languagePairId?: string; // числовой ID пары из ответа backend
+  createdAt?: string; // серверное время создания
+  timeSpentMs?: number; // время на ответ
+  attemptNumber?: number; // номер попытки
+  hintUsed?: boolean; // использована подсказка
+  optionIndex?: number; // выбранный вариант
 };
 ```
 
@@ -49,7 +61,10 @@ type LearningResult = {
 
 ```mermaid
 flowchart LR
-  CardSelectPage -->|checkAnswer| LearningResultsStore
+  CardSelectPage -->|checkAnswer| Recorder[LearningResultRecorderService]
+  Recorder --> LearningResultsStore
+  Recorder -.fire-and-forget.-> LearningApiService
+  LearningApiService -->|POST /learning/results| Backend[(Backend)]
   LearningResultsStore --> LocalStorage
   HomeLearningTab --> LearningResultsStore
   LearningProgress --> LearningResultsStore
@@ -63,11 +78,22 @@ flowchart LR
   LearningResultsStore --> isCourseCompleted
 ```
 
+## Запись результата
+
+- `LearningResultRecorderService.record()` сначала пишет в `LearningResultsStore`
+  (localStorage) — это источник истины и офлайн-fallback.
+- Затем без ожидания вызывает `LearningApiService.record()`, передавая
+  `clientResultId = result.id` для идемпотентности.
+- Ошибка backend логируется через `AppLoggerService.warn` и не пробрасывается в UI.
+- `LearningApiService` (orval-обёртка) маппит строковые ID в `cardId`/`scenarioId`
+  при числовом формате и в `cardRef`/`scenarioRef` для slug, плюс `direction`
+  (`known-to-learning → KNOWN_TO_LEARNING`).
+
 ## API store (ключевые методы)
 
 | Метод                 | Назначение                                |
 | --------------------- | ----------------------------------------- |
-| `addResult`           | Запись ответа                             |
+| `addResult`           | Запись ответа (вызывается из recorder)    |
 | `resultsForScenario`  | История по сценарию                       |
 | `scenarioSetProgress` | completed/total по списку scenarioIds     |
 | `lessonProgress`      | прогресс урока (lessonId + stats)         |
@@ -90,6 +116,21 @@ flowchart LR
 | `accuracyPercent`  | процент точности (0–100)              |
 | `recentResults`    | последние 10 результатов (сортировка) |
 | `scenarioProgress` | агрегация по scenarioId               |
+
+## Статистика текущей сессии
+
+Сессионная статистика живёт в `CardSelectStore` и не смешивается с историей:
+
+| Сигнал                   | Назначение                                          |
+| ------------------------ | --------------------------------------------------- |
+| `sessionStartedAt`       | ISO-время старта сессии                             |
+| `sessionAnswers`         | `cardId → correct` (повторный ответ перезаписывает) |
+| `sessionAnsweredCount`   | число отвеченных карточек                           |
+| `sessionCorrectCount`    | число верных ответов                                |
+| `sessionAccuracyPercent` | точность сессии, %                                  |
+
+`CompletionSummaryService` использует эти сигналы для блока «сценарий» и
+историю `LearningResultsStore` — для агрегатов урока/программы/курса.
 
 ## Связанные документы
 

@@ -12,6 +12,7 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { buildApiUrl } from '../../../shared/api/api-url';
 import type { LearningResult } from '../model';
+import type { CardDirection } from '../../language-pair/model/language-pair.types';
 import type { CardAccuracyData, LearningCatalogPort } from '../repository/learning-catalog.port';
 import type {
   LearningResultRequest,
@@ -22,16 +23,73 @@ import type {
 export type { LearningResult } from '../model';
 export type { CardAccuracyData, LearningCatalogPort } from '../repository/learning-catalog.port';
 
+/** Matches purely numeric identifiers that the backend accepts as numeric IDs. */
+const NUMERIC_ID_PATTERN = /^\d+$/;
+
+/** Converts a frontend string ID to a numeric ID when possible. */
+function toNumericId(value: string | undefined): number | undefined {
+  if (!value || !NUMERIC_ID_PATTERN.test(value)) {
+    return undefined;
+  }
+  return Number(value);
+}
+
+/** Converts a frontend direction to the backend enum value. */
+function toRequestDirection(
+  direction: CardDirection | undefined,
+): LearningResultRequest['direction'] | undefined {
+  switch (direction) {
+    case 'known-to-learning':
+      return 'KNOWN_TO_LEARNING';
+    case 'learning-to-known':
+      return 'LEARNING_TO_KNOWN';
+    default:
+      return undefined;
+  }
+}
+
+/** Converts a backend direction enum value to the frontend type. */
+function fromRequestDirection(value: unknown): CardDirection | undefined {
+  switch (value) {
+    case 'KNOWN_TO_LEARNING':
+      return 'known-to-learning';
+    case 'LEARNING_TO_KNOWN':
+      return 'learning-to-known';
+    default:
+      return undefined;
+  }
+}
+
+/** Returns the string form of a DTO field when present. */
+function optionalString(value: unknown): string | undefined {
+  return value !== null && value !== undefined ? String(value) : undefined;
+}
+
+/** Returns a numeric DTO field when it is a number. */
+function optionalNumber(value: unknown): number | undefined {
+  return typeof value === 'number' ? value : undefined;
+}
+
 /** Maps backend learning result DTO to frontend type. */
 function mapResult(dto: any): LearningResult {
   return {
     id: String(dto.id),
     userId: String(dto.userId),
     cardId: String(dto.cardId),
-    scenarioId:
-      dto.scenarioId !== null && dto.scenarioId !== undefined ? String(dto.scenarioId) : undefined,
+    scenarioId: optionalString(dto.scenarioId),
     correct: dto.correct,
     answeredAt: dto.answeredAt,
+    clientResultId: optionalString(dto.clientResultId),
+    lessonId: optionalString(dto.lessonId),
+    programId: optionalString(dto.programId),
+    courseId: optionalString(dto.courseId),
+    languagePairId: optionalString(dto.languagePairId),
+    direction: fromRequestDirection(dto.direction),
+    createdAt: optionalString(dto.createdAt),
+    timeSpentMs: optionalNumber(dto.timeSpentMs),
+    attemptNumber: optionalNumber(dto.attemptNumber),
+    hintUsed: typeof dto.hintUsed === 'boolean' ? dto.hintUsed : undefined,
+    optionIndex: optionalNumber(dto.optionIndex),
   };
 }
 
@@ -41,12 +99,50 @@ export class LearningApiService implements LearningCatalogPort {
 
   record(result: Omit<LearningResult, 'id' | 'userId'>): Promise<LearningResult> {
     return firstValueFrom(
-      this.http.post<LearningResultResponse>(buildApiUrl('/learning/results'), {
-        cardId: result.cardId,
-        scenarioId: result.scenarioId ?? null,
-        correct: result.correct,
-      } as unknown as LearningResultRequest),
+      this.http.post<LearningResultResponse>(
+        buildApiUrl('/learning/results'),
+        this.toRequestBody(result),
+      ),
     ).then((response) => mapResult(response.data));
+  }
+
+  /**
+   * Builds the backend request body from a frontend learning result.
+   *
+   * @remarks
+   * Numeric IDs are sent as `cardId`/`scenarioId`; slugs fall back to
+   * `cardRef`/`scenarioRef`. Hierarchy IDs are optional — the server resolves
+   * them from the card when omitted. `clientResultId` provides idempotency.
+   */
+  private toRequestBody(result: Omit<LearningResult, 'id' | 'userId'>): LearningResultRequest {
+    const cardId = toNumericId(result.cardId);
+    const scenarioId = toNumericId(result.scenarioId);
+    const lessonId = toNumericId(result.lessonId);
+    const programId = toNumericId(result.programId);
+    const courseId = toNumericId(result.courseId);
+    const languagePairId = toNumericId(result.languagePairId);
+    const direction = toRequestDirection(result.direction);
+
+    return {
+      correct: result.correct,
+      answeredAt: result.answeredAt,
+      ...(result.clientResultId ? { clientResultId: result.clientResultId } : {}),
+      ...(cardId !== undefined ? { cardId } : { cardRef: result.cardId }),
+      ...(scenarioId !== undefined
+        ? { scenarioId }
+        : result.scenarioId
+          ? { scenarioRef: result.scenarioId }
+          : {}),
+      ...(lessonId !== undefined ? { lessonId } : {}),
+      ...(programId !== undefined ? { programId } : {}),
+      ...(courseId !== undefined ? { courseId } : {}),
+      ...(languagePairId !== undefined ? { languagePairId } : {}),
+      ...(direction ? { direction } : {}),
+      ...(typeof result.timeSpentMs === 'number' ? { timeSpentMs: result.timeSpentMs } : {}),
+      ...(typeof result.attemptNumber === 'number' ? { attemptNumber: result.attemptNumber } : {}),
+      ...(typeof result.hintUsed === 'boolean' ? { hintUsed: result.hintUsed } : {}),
+      ...(typeof result.optionIndex === 'number' ? { optionIndex: result.optionIndex } : {}),
+    };
   }
 
   findByUser(userId: string, page = 0, pageSize = 20): Promise<readonly LearningResult[]> {
