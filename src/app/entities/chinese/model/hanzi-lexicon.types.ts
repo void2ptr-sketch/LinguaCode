@@ -15,6 +15,7 @@ import type {
   HanziLexeme,
   HanziLexemeGlyphResponse,
   HanziLexemeLevelResponse,
+  HanziLexemeSummary,
   HanziLevelResponse,
   HanziLicenseResponse,
   HanziRadicalResponse,
@@ -39,6 +40,7 @@ export const HANZI_TOKENIZE_MAX_GRAPHEMES = 2000;
 // ===== DTO aliases =====
 export type HanziEntryDto = HanziEntry;
 export type HanziLexemeDto = HanziLexeme;
+export type HanziLexemeSummaryDto = HanziLexemeSummary;
 export type HanziEntryManifestDto = HanziEntryManifestResponse;
 export type HanziSearchItemDto = HanziSearchItemResponse;
 export type HanziSearchResponseDto = HanziSearchResponse;
@@ -87,10 +89,26 @@ export type HanziSearchResult = {
   sort: string | null;
 };
 
+/** Режим сопоставления текста в `/hanzi/lexeme`. */
+export type HanziLexemeMatch = 'exact' | 'contains' | 'pinyin';
+
+/** Параметры поиска слов и фраз (`GET /hanzi/lexeme`). */
+export type HanziLexemeSearchQuery = {
+  text?: string;
+  glyph?: string;
+  match?: HanziLexemeMatch;
+  sort?: string;
+  page?: number;
+  pageSize?: number;
+};
+
 /** Нормализованный результат поиска лексем. */
 export type HanziLexemeSearchResult = {
-  items: HanziLexemeDto[];
+  items: HanziLexemeSummaryDto[];
   total: number;
+  page: number;
+  pageSize: number;
+  sort: string | null;
 };
 
 /** Нормализованный результат батч-запроса статей. */

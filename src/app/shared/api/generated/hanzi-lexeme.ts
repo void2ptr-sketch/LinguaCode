@@ -23,8 +23,8 @@ import type {
 } from 'rxjs';
 
 import type {
-  HanziLexemeList,
   HanziLexemeResponse,
+  HanziLexemeSearch,
   HanziLexemeSearchParams,
   HanziLexemeUpsertRequest
 } from './models';
@@ -230,13 +230,13 @@ export class HanziLexemeService {
     );
   }
 /**
- * Searches lexemes by exact text or pinyin fragment; a blank query is empty.
+ * Searches lexemes by text (exact, contains or pinyin fragment) and/or by a glyph in their composition. Supports frequency/pinyin/text ordering and 0-based pagination. A blank text and glyph yields an empty page.
  * @summary Search Hanzi lexemes
  */
- hanziLexemeSearch<TData = HanziLexemeList>(params?: HanziLexemeSearchParams, options?: HttpClientBodyOptions): Observable<TData>;
- hanziLexemeSearch<TData = HanziLexemeList>(params?: HanziLexemeSearchParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- hanziLexemeSearch<TData = HanziLexemeList>(params?: HanziLexemeSearchParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  hanziLexemeSearch<TData = HanziLexemeList>(
+ hanziLexemeSearch<TData = HanziLexemeSearch>(params?: HanziLexemeSearchParams, options?: HttpClientBodyOptions): Observable<TData>;
+ hanziLexemeSearch<TData = HanziLexemeSearch>(params?: HanziLexemeSearchParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ hanziLexemeSearch<TData = HanziLexemeSearch>(params?: HanziLexemeSearchParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  hanziLexemeSearch<TData = HanziLexemeSearch>(
     params?: HanziLexemeSearchParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     const filteredParams = filterParams({...params, ...options?.params}, new Set<string>([]));
 
@@ -269,4 +269,4 @@ export class HanziLexemeService {
 
 export type HanziLexemeGetClientResult = NonNullable<HanziLexemeResponse>
 export type HanziLexemeUpdateClientResult = NonNullable<HanziLexemeResponse>
-export type HanziLexemeSearchClientResult = NonNullable<HanziLexemeList>
+export type HanziLexemeSearchClientResult = NonNullable<HanziLexemeSearch>

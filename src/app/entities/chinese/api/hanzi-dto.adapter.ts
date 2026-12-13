@@ -5,7 +5,7 @@ import type {
   HanziItemsResponseHanziReadingResponse,
   HanziItemsResponseHanziRelationResponse,
   HanziItemsResponseHanziVariantResponse,
-  HanziLexemeList,
+  HanziLexemeSearch,
   HanziLicenseResponseList,
   HanziRadicalResponseList,
   HanziReferenceSystemsResponse,
@@ -85,12 +85,15 @@ export const normalizeSearchResponse = (
   };
 };
 
-/** Нормализует ответ `/hanzi/lexeme` (`{ data, total }`). */
+/** Нормализует ответ `/hanzi/lexeme` (`{ data, total, page, pageSize, sort }`). */
 export const normalizeLexemeSearchResponse = (
-  response: HanziLexemeList | null | undefined,
+  response: HanziLexemeSearch | null | undefined,
 ): HanziLexemeSearchResult => ({
   items: response?.data ?? [],
   total: response?.total ?? 0,
+  page: response?.page ?? 0,
+  pageSize: response?.pageSize ?? 0,
+  sort: response?.sort ?? null,
 });
 
 /** Нормализует ответ `/hanzi/entry/batch` (`{ data: { items, order, missing } }`). */

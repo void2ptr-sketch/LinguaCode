@@ -12,7 +12,7 @@ import {
   type DictionarySearchMode,
 } from '../../../features/hanzi-dictionary';
 import type {
-  HanziLexemeDto,
+  HanziLexemeSummaryDto,
   HanziSearchFilters,
   HanziSearchItemDto,
 } from '../../../entities/chinese/model';
@@ -60,9 +60,9 @@ const parseNumber = (value: string | null): number | undefined => {
             <app-dictionary-search-results
               [state]="store.searchState()"
               [cyrillic]="store.cyrillicHint()"
-              [cyrillic]="store.cyrillicHint()"
               (openGlyph)="openGlyph($event)"
               (openLexeme)="openLexeme($event)"
+              (loadMore)="onLoadMore()"
             />
           </aside>
         }
@@ -187,13 +187,18 @@ export class DictionaryShellComponent {
     });
   }
 
-  openLexeme(item: HanziLexemeDto): void {
+  openLexeme(item: HanziLexemeSummaryDto): void {
     if (!item.id) {
       return;
     }
     void this.router.navigate(['/dictionary/lexeme', item.id], {
       queryParamsHandling: 'preserve',
     });
+  }
+
+  /** Догружает следующую страницу слов. */
+  onLoadMore(): void {
+    void this.store.loadMoreLexemes();
   }
 
   commitSearch(): void {

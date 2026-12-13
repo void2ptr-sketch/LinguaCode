@@ -1,4 +1,4 @@
-import type { HanziLexemeDto, HanziSearchItemDto } from '../../../entities/chinese/model';
+import type { HanziLexemeSummaryDto, HanziSearchItemDto } from '../../../entities/chinese/model';
 
 /** Режим поиска. `auto` определяет письменность по вводу. */
 export type DictionarySearchMode = 'auto' | 'glyph' | 'pinyin' | 'definition';
@@ -15,11 +15,13 @@ export type DictionarySearchState = {
   query: string;
   mode: DictionarySearchMode;
   glyphs: HanziSearchItemDto[];
-  lexemes: HanziLexemeDto[];
+  lexemes: HanziLexemeSummaryDto[];
   totalGlyphs: number;
   totalLexemes: number;
   page: number;
   pageSize: number;
+  lexemePage: number;
+  lexemePageSize: number;
   error: string | null;
   datasetNotReady: boolean;
 };
@@ -44,6 +46,8 @@ export const EMPTY_DICTIONARY_SEARCH_STATE: DictionarySearchState = {
   totalLexemes: 0,
   page: 0,
   pageSize: 50,
+  lexemePage: 0,
+  lexemePageSize: 50,
   error: null,
   datasetNotReady: false,
 };

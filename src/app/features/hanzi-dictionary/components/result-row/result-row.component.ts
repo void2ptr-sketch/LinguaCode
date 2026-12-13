@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 
-import type { HanziLexemeDto, HanziSearchItemDto } from '../../../../entities/chinese/model';
+import type { HanziLexemeSummaryDto, HanziSearchItemDto } from '../../../../entities/chinese/model';
 
 /** Компактная строка результата поиска: иероглиф. */
 @Component({
@@ -112,10 +112,13 @@ export class ResultRowComponent {
       <span class="result-row__glyph">{{ item().text }}</span>
       <span class="result-row__body">
         <span class="result-row__reading">{{ item().pinyin }}</span>
-        <span class="result-row__gloss">{{ item().glossLearning || item().glossKnown }}</span>
+        <span class="result-row__gloss">{{ item().glossLearning || item().definitionEn }}</span>
         <span class="result-row__meta">
           @for (level of item().levels ?? []; track $index) {
             <span class="result-row__badge">{{ level.system }} {{ level.level }}</span>
+          }
+          @if (item().frequencyRank !== undefined) {
+            <span class="result-row__frequency">#{{ item().frequencyRank }}</span>
           }
         </span>
       </span>
@@ -185,6 +188,6 @@ export class ResultRowComponent {
   `,
 })
 export class LexemeRowComponent {
-  readonly item = input.required<HanziLexemeDto>();
-  readonly open = output<HanziLexemeDto>();
+  readonly item = input.required<HanziLexemeSummaryDto>();
+  readonly open = output<HanziLexemeSummaryDto>();
 }

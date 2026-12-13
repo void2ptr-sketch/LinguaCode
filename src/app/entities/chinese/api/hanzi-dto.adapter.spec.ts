@@ -1,6 +1,6 @@
 import type {
   HanziEntryBatchResponse,
-  HanziLexemeList,
+  HanziLexemeSearch,
   HanziLicenseResponseList,
   HanziReferenceSystemsResponse,
   HanziSearchResponse,
@@ -90,13 +90,28 @@ describe('hanzi-dto.adapter', () => {
     });
   });
 
-  it('normalises the lexeme list', () => {
-    const response: HanziLexemeList = { data: [{ id: 'l1', text: '你好' }], total: 1 };
+  it('normalises the lexeme search response', () => {
+    const response: HanziLexemeSearch = {
+      data: [{ id: 'l1', text: '撒谎', frequencyRank: 3120 }],
+      total: 42,
+      page: 0,
+      pageSize: 50,
+      sort: 'frequency',
+    };
     expect(normalizeLexemeSearchResponse(response)).toEqual({
-      items: [{ id: 'l1', text: '你好' }],
-      total: 1,
+      items: [{ id: 'l1', text: '撒谎', frequencyRank: 3120 }],
+      total: 42,
+      page: 0,
+      pageSize: 50,
+      sort: 'frequency',
     });
-    expect(normalizeLexemeSearchResponse({})).toEqual({ items: [], total: 0 });
+    expect(normalizeLexemeSearchResponse({})).toEqual({
+      items: [],
+      total: 0,
+      page: 0,
+      pageSize: 0,
+      sort: null,
+    });
   });
 
   it('normalises the entry batch response', () => {

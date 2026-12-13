@@ -5,7 +5,9 @@ import { HanziEntryApiService, HanziLexiconApiService } from '../../../entities/
 import type {
   HanziEntryDto,
   HanziLexemeDto,
+  HanziLexemeSearchQuery,
   HanziLexemeSearchResult,
+  HanziLexemeSummaryDto,
   HanziRadicalDto,
   HanziReferenceSystemDto,
   HanziSearchFilters,
@@ -18,7 +20,7 @@ import type {
   DictionaryScript,
 } from '../types/dictionary-search.types';
 import { EMPTY_DICTIONARY_SEARCH_STATE } from '../types/dictionary-search.types';
-import { buildSearchQueries } from '../utils/search-input.utils';
+import { buildSearchQueries, countHanziGraphemes } from '../utils/search-input.utils';
 
 /** Ключ локальной истории просмотров. */
 export const DICTIONARY_HISTORY_STORAGE_KEY = 'lingua-code.hanzi-dictionary.history';
@@ -80,6 +82,14 @@ const uniqueBy = <T>(items: readonly T[], key: (item: T) => string): T[] => {
   return result;
 };
 
+/** Сортировка слов по частоте (меньше — чаще), затем по тексту. */
+const byFrequencyThenText = (a: HanziLexemeSummaryDto, b: HanziLexemeSummaryDto): number =>
+  (a.frequencyRank ?? Number.MAX_SAFE_INTEGER) - (b.frequencyRank ?? Number.MAX_SAFE_INTEGER) ||
+  (a.text ?? '').localeCompare(b.text ?? '');
+
+/** Ключ дедупликации лексем: текст уникален в БД. */
+const lexemeKey = (item: HanziLexemeSummaryDto): string => item.text ?? item.id ?? '';
+
 /**
  * Store словарной подсистемы Hanzi.
  *
@@ -106,6 +116,12 @@ export class DictionaryStore {
   readonly hasResults = computed(() => {
     const state = this.searchState();
     return state.glyphs.length > 0 || state.lexemes.length > 0;
+  });
+
+  /** Есть ли ещё слова, которые можно догрузить. */
+  readonly hasMoreLexemes = computed(() => {
+    const state = this.searchState();
+    return state.lexemes.length > 0 && state.lexemes.length < state.totalLexemes;
   });
 
   readonly cyrillicHint = computed(() => this.script() === 'cyrillic');
@@ -138,13 +154,26 @@ export class DictionaryStore {
     }));
 
     const filters = this.filters();
+    const pageSize = filters.pageSize ?? 50;
+    const sort = filters.sort ?? 'frequency';
+    const singleGlyph =
+      script === 'hanzi' && countHanziGraphemes(query) === 1 ? query.trim() : null;
     const glyphResults: HanziSearchResult[] = [];
     const lexemeResults: HanziLexemeSearchResult[] = [];
 
     try {
       for (const searchQuery of queries) {
         glyphResults.push(await this.lexiconApi.searchGlyphs({ ...filters, query: searchQuery }));
-        lexemeResults.push(await this.lexiconApi.searchLexemes(searchQuery));
+        const lexemeQuery: HanziLexemeSearchQuery = singleGlyph
+          ? { glyph: singleGlyph, sort, page: 0, pageSize }
+          : {
+              text: searchQuery,
+              match: script === 'hanzi' ? 'contains' : 'pinyin',
+              sort,
+              page: 0,
+              pageSize,
+            };
+        lexemeResults.push(await this.lexiconApi.searchLexemes(lexemeQuery));
       }
 
       if (token !== this.searchToken) {
@@ -157,10 +186,10 @@ export class DictionaryStore {
       );
       const lexemes = uniqueBy(
         lexemeResults.flatMap((result) => result.items),
-        (item) => item.id ?? item.text ?? '',
-      );
+        lexemeKey,
+      ).sort(byFrequencyThenText);
       const totalGlyphs = glyphResults.reduce((sum, result) => sum + result.total, 0);
-      const totalLexemes = lexemeResults.reduce((sum, result) => sum + result.total, 0);
+      const totalLexemes = lexemeResults.reduce((max, result) => Math.max(max, result.total), 0);
 
       this.searchState.update((state) => ({
         ...state,
@@ -171,6 +200,8 @@ export class DictionaryStore {
         totalLexemes,
         page: glyphResults[0]?.page ?? 0,
         pageSize: filters.pageSize ?? glyphResults[0]?.pageSize ?? 50,
+        lexemePage: 0,
+        lexemePageSize: pageSize,
         error: null,
         datasetNotReady: false,
       }));
@@ -187,6 +218,54 @@ export class DictionaryStore {
           ? 'Датасет словаря ещё не собран на сервере.'
           : 'Не удалось выполнить поиск. Попробуйте позже.',
         datasetNotReady,
+      }));
+    }
+  }
+
+  /** Догружает следующую страницу слов и фраз. */
+  async loadMoreLexemes(): Promise<void> {
+    const state = this.searchState();
+    if (state.status !== 'ready' || state.lexemes.length >= state.totalLexemes) {
+      return;
+    }
+
+    const token = this.searchToken;
+    const page = state.lexemePage + 1;
+    const pageSize = state.lexemePageSize || 50;
+    const singleGlyph = countHanziGraphemes(state.query) === 1 ? state.query : null;
+
+    try {
+      const result = await this.lexiconApi.searchLexemes({
+        ...(singleGlyph
+          ? { glyph: singleGlyph }
+          : {
+              text: state.query,
+              match: this.script() === 'hanzi' ? 'contains' : 'pinyin',
+            }),
+        sort: this.filters().sort ?? 'frequency',
+        page,
+        pageSize,
+      });
+
+      if (token !== this.searchToken) {
+        return;
+      }
+
+      this.searchState.update((current) => ({
+        ...current,
+        lexemes: uniqueBy([...current.lexemes, ...result.items], lexemeKey).sort(
+          byFrequencyThenText,
+        ),
+        totalLexemes: Math.max(current.totalLexemes, result.total),
+        lexemePage: page,
+      }));
+    } catch {
+      if (token !== this.searchToken) {
+        return;
+      }
+      this.searchState.update((current) => ({
+        ...current,
+        error: 'Не удалось загрузить ещё слова.',
       }));
     }
   }

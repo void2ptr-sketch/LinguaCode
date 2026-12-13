@@ -64,19 +64,65 @@ describe('HanziLexiconApiService', () => {
   });
 
   it('returns an empty lexeme result for a blank query', async () => {
-    await expect(service.searchLexemes('  ')).resolves.toEqual({ items: [], total: 0 });
+    await expect(service.searchLexemes({ text: '  ' })).resolves.toEqual({
+      items: [],
+      total: 0,
+      page: 0,
+      pageSize: 0,
+      sort: null,
+    });
     httpMock.expectNone((req) => req.url.endsWith('/hanzi/lexeme'));
   });
 
-  it('searches lexemes by text and unwraps { data, total }', async () => {
-    const promise = service.searchLexemes('你好');
+  it('searches lexemes with match/sort/pagination and normalises the page', async () => {
+    const promise = service.searchLexemes({
+      text: '撒',
+      match: 'contains',
+      sort: 'frequency',
+      page: 0,
+      pageSize: 50,
+    });
     const request = httpMock.expectOne(
       (req) => req.url.endsWith('/hanzi/lexeme') && req.method === 'GET',
     );
-    expect(request.request.params.get('text')).toBe('你好');
-    request.flush({ data: [{ id: 'l1', text: '你好' }], total: 1 });
+    expect(request.request.params.get('text')).toBe('撒');
+    expect(request.request.params.get('match')).toBe('contains');
+    expect(request.request.params.get('sort')).toBe('frequency');
+    expect(request.request.params.get('page')).toBe('0');
+    expect(request.request.params.get('pageSize')).toBe('50');
+    request.flush({
+      data: [{ id: 'l1', text: '撒谎', frequencyRank: 3120 }],
+      total: 1,
+      page: 0,
+      pageSize: 50,
+      sort: 'frequency',
+    });
 
-    await expect(promise).resolves.toEqual({ items: [{ id: 'l1', text: '你好' }], total: 1 });
+    await expect(promise).resolves.toEqual({
+      items: [{ id: 'l1', text: '撒谎', frequencyRank: 3120 }],
+      total: 1,
+      page: 0,
+      pageSize: 50,
+      sort: 'frequency',
+    });
+  });
+
+  it('searches lexemes by glyph in their composition', async () => {
+    const promise = service.searchLexemes({ glyph: '撒', sort: 'frequency', pageSize: 50 });
+    const request = httpMock.expectOne(
+      (req) => req.url.endsWith('/hanzi/lexeme') && req.method === 'GET',
+    );
+    expect(request.request.params.get('glyph')).toBe('撒');
+    expect(request.request.params.get('text')).toBeNull();
+    request.flush({ data: [], total: 0, page: 0, pageSize: 50, sort: 'frequency' });
+
+    await expect(promise).resolves.toEqual({
+      items: [],
+      total: 0,
+      page: 0,
+      pageSize: 50,
+      sort: 'frequency',
+    });
   });
 
   it('loads a lexeme and maps 404 to null', async () => {

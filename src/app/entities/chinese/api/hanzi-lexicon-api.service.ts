@@ -10,6 +10,7 @@ import { HanziTokenizationService } from '../../../shared/api/generated/hanzi-to
 import {
   HANZI_TOKENIZE_MAX_GRAPHEMES,
   type HanziLexemeDto,
+  type HanziLexemeSearchQuery,
   type HanziLexemeSearchResult,
   type HanziRadicalDto,
   type HanziReferenceSystemDto,
@@ -77,15 +78,37 @@ export class HanziLexiconApiService {
     return normalizeSearchResponse(response);
   }
 
-  /** Поиск лексем по точному тексту или фрагменту пиньиня. */
-  async searchLexemes(text: string): Promise<HanziLexemeSearchResult> {
-    const query = text.trim();
-    if (!query) {
-      return { items: [], total: 0 };
+  /**
+   * Поиск слов и фраз по тексту, пиньиню или графеме в составе.
+   *
+   * @remarks
+   * `match=contains` ищет подстроку (например, `撒` → `撒谎`, `撒娇`);
+   * `glyph` возвращает слова, в состав которых входит указанная графема.
+   */
+  async searchLexemes(params: HanziLexemeSearchQuery): Promise<HanziLexemeSearchResult> {
+    const text = params.text?.trim();
+    const glyph = params.glyph?.trim();
+    if (!text && !glyph) {
+      return {
+        items: [],
+        total: 0,
+        page: params.page ?? 0,
+        pageSize: params.pageSize ?? 0,
+        sort: params.sort ?? null,
+      };
     }
 
     const response = await firstValueFrom(
-      this.lexemeService.hanziLexemeSearch({ text: query }).pipe(timeout(HANZI_REQUEST_TIMEOUT_MS)),
+      this.lexemeService
+        .hanziLexemeSearch({
+          ...(text ? { text } : {}),
+          ...(glyph ? { glyph } : {}),
+          ...(params.match ? { match: params.match } : {}),
+          ...(params.sort ? { sort: params.sort } : {}),
+          ...(params.page !== undefined ? { page: params.page } : {}),
+          ...(params.pageSize !== undefined ? { pageSize: params.pageSize } : {}),
+        })
+        .pipe(timeout(HANZI_REQUEST_TIMEOUT_MS)),
     );
     return normalizeLexemeSearchResponse(response);
   }

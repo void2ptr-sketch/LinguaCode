@@ -4,7 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
 
-import type { HanziLexemeDto, HanziSearchItemDto } from '../../../../entities/chinese/model';
+import type { HanziLexemeSummaryDto, HanziSearchItemDto } from '../../../../entities/chinese/model';
 import type { DictionarySearchState } from '../../types/dictionary-search.types';
 import { LexemeRowComponent, ResultRowComponent } from '../result-row/result-row.component';
 
@@ -79,10 +79,15 @@ import { LexemeRowComponent, ResultRowComponent } from '../result-row/result-row
             <span class="results__count">{{ state().totalLexemes }}</span>
           </h2>
           <div class="results__list">
-            @for (item of state().lexemes; track item.id) {
+            @for (item of state().lexemes; track item.text ?? item.id) {
               <app-dictionary-lexeme-row [item]="item" (open)="openLexeme.emit($event)" />
             }
           </div>
+          @if (state().lexemes.length < state().totalLexemes) {
+            <button mat-stroked-button type="button" (click)="loadMore.emit()">
+              Показать ещё ({{ state().lexemes.length }} из {{ state().totalLexemes }})
+            </button>
+          }
         </section>
       }
     }
@@ -142,5 +147,6 @@ export class SearchResultsComponent {
   readonly state = input.required<DictionarySearchState>();
   readonly cyrillic = input(false);
   readonly openGlyph = output<HanziSearchItemDto>();
-  readonly openLexeme = output<HanziLexemeDto>();
+  readonly openLexeme = output<HanziLexemeSummaryDto>();
+  readonly loadMore = output<void>();
 }

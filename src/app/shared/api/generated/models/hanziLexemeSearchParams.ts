@@ -6,5 +6,16 @@
  */
 
 export type HanziLexemeSearchParams = {
+  /** Text query */
   text?: string;
+  /** Glyph contained in the lexeme */
+  glyph?: string;
+  /** Text match mode: exact | contains | pinyin */
+  match?: string;
+  /** 0-based page number */
+  page?: number;
+  /** Page size (1..100) */
+  pageSize?: number;
+  /** Sort order: frequency | pinyin | text | level */
+  sort?: string;
 };
