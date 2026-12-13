@@ -2,11 +2,34 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
-import type { HanziLevelDto, HanziReadingDto } from '../../../../entities/chinese/model';
+import type {
+  HanziLexemeDto,
+  HanziLevelDto,
+  HanziReadingDto,
+} from '../../../../entities/chinese/model';
 import { ToneColoredTextComponent } from '../../../../entities/chinese/ui';
 import type { DictionarySubject } from '../../types/dictionary-article.types';
 
-/** Шапка статьи: глиф/слово, чтения, уровни и кнопка аудио. */
+/** Короткие метки схем чтения для таблицы в шапке. */
+const READING_LABELS: Readonly<Record<string, string>> = {
+  pinyin: 'py',
+  zhuyin: 'zh',
+  palladius: 'pl',
+};
+
+const readingLabel = (scheme: string | undefined): string =>
+  (scheme ? READING_LABELS[scheme.toLowerCase()] : undefined) ?? scheme ?? '';
+
+/** Строка таблицы: чтение и/или бейдж метаданных (уровень, частота). */
+type HeaderReadingRow = {
+  label: string;
+  value: string;
+  primary?: boolean;
+  pinyin?: boolean;
+  meta?: string;
+};
+
+/** Шапка статьи: глиф/слово, таблица чтений, уровни и кнопка аудио. */
 @Component({
   selector: 'app-dictionary-article-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -15,43 +38,24 @@ import type { DictionarySubject } from '../../types/dictionary-article.types';
     <header class="article-header">
       <div class="article-header__headword">{{ headword() }}</div>
 
-      <div
-        class="article-header__readings"
-        [class.article-header__readings--table]="isLexeme()"
-      >
-        @for (reading of readings(); track reading.readingKey ?? reading.value) {
-          @if (reading.value) {
-            <span
-              class="article-header__reading"
-              [class.article-header__reading--primary]="reading.primary"
-            >
-              <app-tone-colored-text [text]="reading.value" mode="pinyin" [inline]="true" />
-              @if (reading.scheme) {
-                <span class="article-header__scheme">{{ reading.scheme }}</span>
-              }
-            </span>
-          }
-        }
-        @if (lexemePinyin(); as pinyin) {
-          <span class="article-header__reading article-header__reading--primary">
-            <span class="article-header__scheme">py:</span>
-            <app-tone-colored-text [text]="pinyin" mode="pinyin" [inline]="true" />
+      <div class="article-header__details">
+        @for (row of readingRows(); track $index) {
+          <span class="article-header__label">{{ row.label }}{{ row.label ? ':' : '' }}</span>
+          <span
+            class="article-header__value"
+            [class.article-header__value--primary]="row.primary"
+          >
+            @if (row.pinyin) {
+              <app-tone-colored-text [text]="row.value" mode="pinyin" [inline]="true" />
+            } @else {
+              {{ row.value }}
+            }
           </span>
-        }
-        @if (lexemePalladius(); as palladius) {
-          <span class="article-header__reading">
-            <span class="article-header__scheme">pl:</span>
-            <span>{{ palladius }}</span>
+          <span class="article-header__meta">
+            @if (row.meta) {
+              <span class="article-header__badge">{{ row.meta }}</span>
+            }
           </span>
-        }
-      </div>
-
-      <div class="article-header__meta">
-        @for (level of levels(); track $index) {
-          <span class="article-header__badge">{{ level.system }} {{ level.level }}</span>
-        }
-        @if (frequencyRank(); as rank) {
-          <span class="article-header__badge">Частота #{{ rank }}</span>
         }
       </div>
 
@@ -63,10 +67,8 @@ import type { DictionarySubject } from '../../types/dictionary-article.types';
   styles: `
     .article-header {
       display: grid;
-      grid-template-columns: auto 1fr auto;
-      grid-template-areas:
-        'headword readings audio'
-        'headword meta audio';
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'headword details audio';
       gap: 0.25rem 1rem;
       align-items: center;
       padding: 1rem;
@@ -82,49 +84,31 @@ import type { DictionarySubject } from '../../types/dictionary-article.types';
       text-align: center;
     }
 
-    .article-header__readings {
-      grid-area: readings;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      align-items: baseline;
-    }
-
-    .article-header__readings--table {
+    .article-header__details {
+      grid-area: details;
       display: grid;
-      grid-template-columns: auto 1fr;
-      gap: 0.125rem 0.5rem;
-    }
-
-    .article-header__readings--table .article-header__reading {
-      display: contents;
-    }
-
-    .article-header__readings--table .article-header__scheme {
-      text-align: right;
-    }
-
-    .article-header__reading {
-      display: inline-flex;
+      grid-template-columns: auto auto minmax(0, 1fr);
+      gap: 0.125rem 0.75rem;
       align-items: baseline;
-      gap: 0.25rem;
-      opacity: 0.85;
     }
 
-    .article-header__reading--primary {
-      font-size: 1.25rem;
-      font-weight: 600;
-      opacity: 1;
-    }
-
-    .article-header__scheme {
+    .article-header__label {
       font-size: 0.65rem;
       text-transform: uppercase;
       opacity: 0.6;
+      text-align: right;
+    }
+
+    .article-header__value {
+      font-size: 1rem;
+      line-height: 1.25;
+    }
+
+    .article-header__value--primary {
+      font-weight: 600;
     }
 
     .article-header__meta {
-      grid-area: meta;
       display: flex;
       flex-wrap: wrap;
       gap: 0.375rem;
@@ -147,21 +131,9 @@ export class ArticleHeaderComponent {
   readonly levels = input<readonly HanziLevelDto[]>([]);
   readonly playAudio = output<void>();
 
-  readonly isLexeme = computed(() => this.subject().kind === 'lexeme');
-
   readonly headword = computed(() => {
     const subject = this.subject();
     return subject.kind === 'glyph' ? (subject.entry.glyph ?? '') : (subject.lexeme.text ?? '');
-  });
-
-  readonly lexemePinyin = computed(() => {
-    const subject = this.subject();
-    return subject.kind === 'lexeme' ? subject.lexeme.pinyin : undefined;
-  });
-
-  readonly lexemePalladius = computed(() => {
-    const subject = this.subject();
-    return subject.kind === 'lexeme' ? subject.lexeme.palladius : undefined;
   });
 
   readonly readings = computed((): HanziReadingDto[] => {
@@ -181,4 +153,48 @@ export class ArticleHeaderComponent {
     const subject = this.subject();
     return subject.kind === 'glyph' ? subject.entry.frequencyRank : subject.lexeme.frequencyRank;
   });
+
+  /** Бейджи метаданных: уровни в исходном порядке, затем частота. */
+  readonly metaItems = computed((): string[] => {
+    const items = this.levels().map((level) => `${level.system} ${level.level}`.trim());
+    const rank = this.frequencyRank();
+    if (rank !== undefined && rank !== null) {
+      items.push(`Частота #${rank}`);
+    }
+    return items;
+  });
+
+  /** Строки таблицы: чтение в левой колонке, бейдж метаданных — в правой. */
+  readonly readingRows = computed((): HeaderReadingRow[] => {
+    const subject = this.subject();
+    const readings =
+      subject.kind === 'lexeme'
+        ? this.lexemeReadingRows(subject.lexeme)
+        : this.readings().map(
+            (reading): HeaderReadingRow => ({
+              label: readingLabel(reading.scheme),
+              value: reading.value ?? '',
+              primary: reading.primary,
+              pinyin: reading.scheme?.toLowerCase() === 'pinyin',
+            }),
+          );
+
+    const meta = this.metaItems();
+    const length = Math.max(readings.length, meta.length);
+    return Array.from({ length }, (_, index) => ({
+      ...(readings[index] ?? { label: '', value: '' }),
+      ...(meta[index] ? { meta: meta[index] } : {}),
+    }));
+  });
+
+  private lexemeReadingRows(lexeme: HanziLexemeDto): HeaderReadingRow[] {
+    const rows: HeaderReadingRow[] = [];
+    if (lexeme.pinyin) {
+      rows.push({ label: 'py', value: lexeme.pinyin, primary: true, pinyin: true });
+    }
+    if (lexeme.palladius) {
+      rows.push({ label: 'pl', value: lexeme.palladius });
+    }
+    return rows;
+  }
 }
