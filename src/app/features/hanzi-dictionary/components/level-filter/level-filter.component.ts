@@ -9,6 +9,17 @@ import type {
 
 type SortOption = { value: string; label: string };
 
+type SystemOption = {
+  /** Уникальное значение опции: код + версия (у TOCFL бывает несколько версий). */
+  value: string;
+  label: string;
+  system: HanziReferenceSystemDto;
+};
+
+/** Ключ системы: код + версия, чтобы не терять системы с одинаковым кодом. */
+const systemOptionValue = (system: HanziReferenceSystemDto): string =>
+  `${system.code ?? ''}\u0000${system.version ?? ''}`;
+
 const SORT_OPTIONS: readonly SortOption[] = [
   { value: 'frequency', label: 'По частоте' },
   { value: 'score', label: 'По релевантности' },
@@ -23,10 +34,10 @@ const SORT_OPTIONS: readonly SortOption[] = [
     <div class="level-filter">
       <mat-form-field appearance="outline">
         <mat-label>Система</mat-label>
-        <mat-select [value]="filters().system ?? ''" (valueChange)="onSystemChange($event)">
+        <mat-select [value]="selectedSystemValue()" (valueChange)="onSystemChange($event)">
           <mat-option value="">Все</mat-option>
-          @for (system of systemOptions(); track system.code) {
-            <mat-option [value]="system.code">{{ system.name || system.code }}</mat-option>
+          @for (option of systemOptions(); track option.value) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
           }
         </mat-select>
       </mat-form-field>
@@ -86,28 +97,50 @@ export class LevelFilterComponent {
   readonly sortOptions = SORT_OPTIONS;
   readonly pageSizes = [25, 50, 100] as const;
 
-  readonly systemOptions = computed(() => {
+  readonly systemOptions = computed<readonly SystemOption[]>(() => {
     const seen = new Set<string>();
-    return this.systems().filter((system) => {
+    const options: SystemOption[] = [];
+    for (const system of this.systems()) {
       const code = system.code ?? '';
-      if (!code || seen.has(code)) {
-        return false;
+      if (!code) {
+        continue;
       }
-      seen.add(code);
-      return true;
-    });
+      const value = systemOptionValue(system);
+      if (seen.has(value)) {
+        continue;
+      }
+      seen.add(value);
+      options.push({ value, label: system.name || code, system });
+    }
+    return options;
   });
 
-  readonly levelOptions = computed(() => {
-    const selected = this.systemOptions().find((system) => system.code === this.filters().system);
-    return selected?.levels ?? [];
+  /** Значение селекта: точное совпадение по коду и версии, иначе — первая система с этим кодом. */
+  readonly selectedSystemValue = computed(() => {
+    const { system, version } = this.filters();
+    if (!system) {
+      return '';
+    }
+    const options = this.systemOptions();
+    const exact = options.find(
+      (option) =>
+        option.system.code === system && (option.system.version ?? '') === (version ?? ''),
+    );
+    return exact?.value ?? options.find((option) => option.system.code === system)?.value ?? '';
   });
 
-  onSystemChange(code: string): void {
-    const system = this.systemOptions().find((item) => item.code === code);
+  private readonly selectedSystem = computed(
+    () =>
+      this.systemOptions().find((option) => option.value === this.selectedSystemValue())?.system,
+  );
+
+  readonly levelOptions = computed(() => this.selectedSystem()?.levels ?? []);
+
+  onSystemChange(value: string): void {
+    const option = this.systemOptions().find((item) => item.value === value);
     this.filtersChange.emit({
-      system: code || undefined,
-      version: system?.version,
+      system: option?.system.code || undefined,
+      version: option?.system.version,
       level: undefined,
     });
   }

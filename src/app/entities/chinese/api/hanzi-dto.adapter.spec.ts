@@ -42,6 +42,11 @@ describe('hanzi-dto.adapter', () => {
     expect(unwrapSystems({})).toEqual([]);
   });
 
+  it('unwraps nested { data: { systems } }', () => {
+    expect(unwrapSystems({ data: { systems: ['HSK'] } })).toEqual(['HSK']);
+    expect(unwrapSystems({ data: {} })).toEqual([]);
+  });
+
   it('normalises the flat search response', () => {
     const response: HanziSearchResponse = {
       items: [{ glyph: '人' }],

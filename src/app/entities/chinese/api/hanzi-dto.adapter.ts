@@ -8,7 +8,6 @@ import type {
   HanziLexemeSearch,
   HanziLicenseResponseList,
   HanziRadicalResponseList,
-  HanziReferenceSystemsResponse,
   HanziSearchResponse,
   HanziTokenizeResponse,
 } from '../../../shared/api/generated/models';
@@ -39,6 +38,12 @@ export type ItemsEnvelope<T> = { items?: T[] };
 /** Обёртка справочника систем `{ systems: T[] }`. */
 export type SystemsEnvelope<T> = { systems?: T[] };
 
+/**
+ * Ответ справочника систем: плоский `{ systems }` либо конверт
+ * `{ data: { systems } }` — backend оборачивает ответ в общий `ApiResponse`.
+ */
+export type SystemsResponse<T> = SystemsEnvelope<T> & DataEnvelope<SystemsEnvelope<T>>;
+
 /** Разворачивает `{ data: T }`; отсутствующее значение — `null`. */
 export const unwrapData = <T>(response: DataEnvelope<T> | null | undefined): T | null =>
   response?.data ?? null;
@@ -51,9 +56,9 @@ export const unwrapDataList = <T>(response: DataListEnvelope<T> | null | undefin
 export const unwrapItems = <T>(response: ItemsEnvelope<T> | null | undefined): T[] =>
   response?.items ?? [];
 
-/** Разворачивает `{ systems: T[] }`; отсутствующее значение — пустой массив. */
-export const unwrapSystems = <T>(response: SystemsEnvelope<T> | null | undefined): T[] =>
-  response?.systems ?? [];
+/** Разворачивает `{ systems }` или `{ data: { systems } }`; иначе — пустой массив. */
+export const unwrapSystems = <T>(response: SystemsResponse<T> | null | undefined): T[] =>
+  response?.systems ?? response?.data?.systems ?? [];
 
 /**
  * Достаёт полезную нагрузку `/hanzi/search` из плоского ответа или обёртки `{ data }`.
@@ -147,7 +152,7 @@ export const toRadicals = (
   response: HanziRadicalResponseList | null | undefined,
 ): HanziRadicalDto[] => unwrapDataList(response);
 
-/** Разворачивает справочник систем `{ systems }`. */
+/** Разворачивает справочник систем `{ systems }` или `{ data: { systems } }`. */
 export const toReferenceSystems = (
-  response: HanziReferenceSystemsResponse | null | undefined,
+  response: SystemsResponse<HanziReferenceSystemDto> | null | undefined,
 ): HanziReferenceSystemDto[] => unwrapSystems(response);
