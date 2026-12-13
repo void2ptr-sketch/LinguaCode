@@ -17,7 +17,7 @@ import { DictionaryStore, RadicalPickerComponent } from '../../../features/hanzi
       <header class="radicals__header">
         <div>
           <h1>Радикалы Канси</h1>
-          <p>Выберите радикал, чтобы открыть его статью.</p>
+          <p>Выберите радикал, чтобы подставить его глиф в строку поиска.</p>
         </div>
         <span class="radicals__count">{{ store.radicals().length }} / 214</span>
       </header>
@@ -101,8 +101,10 @@ export class HanziRadicalsPageComponent {
       return;
     }
     this.selected.set(radical.glyph);
-    void this.router.navigate(['/dictionary/entry', radical.glyph], {
-      queryParams: { from: 'radical' },
+    // Выбор радикала подставляет его глиф в строку поиска и запускает поиск:
+    // DictionaryShell читает `q`/`mode` из query params.
+    void this.router.navigate(['/dictionary'], {
+      queryParams: { q: radical.glyph, mode: 'glyph' },
     });
   }
 

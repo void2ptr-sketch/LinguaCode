@@ -60,6 +60,26 @@ describe('hanzi-dto.adapter', () => {
     });
   });
 
+  it('normalises the search response wrapped in { data }', () => {
+    const response = {
+      data: {
+        items: [{ glyph: '衣' }],
+        page: 0,
+        pageSize: 50,
+        total: 1,
+        sort: 'frequency',
+      },
+    };
+
+    expect(normalizeSearchResponse(response)).toEqual({
+      items: [{ glyph: '衣' }],
+      page: 0,
+      pageSize: 50,
+      total: 1,
+      sort: 'frequency',
+    });
+  });
+
   it('normalises the search response with defaults', () => {
     expect(normalizeSearchResponse(undefined)).toEqual({
       items: [],

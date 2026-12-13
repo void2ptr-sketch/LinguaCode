@@ -55,16 +55,35 @@ export const unwrapItems = <T>(response: ItemsEnvelope<T> | null | undefined): T
 export const unwrapSystems = <T>(response: SystemsEnvelope<T> | null | undefined): T[] =>
   response?.systems ?? [];
 
-/** Нормализует «плоский» ответ `/hanzi/search`. */
+/**
+ * Достаёт полезную нагрузку `/hanzi/search` из плоского ответа или обёртки `{ data }`.
+ *
+ * @remarks
+ * Контракт описывает плоский ответ, но backend может возвращать его в общем
+ * конверте `ApiResponse` — поддерживаем обе формы.
+ */
+const resolveSearchPayload = (
+  response: HanziSearchResponse | DataEnvelope<HanziSearchResponse> | null | undefined,
+): HanziSearchResponse | null | undefined => {
+  if (!response) {
+    return response;
+  }
+  return (response as DataEnvelope<HanziSearchResponse>).data ?? (response as HanziSearchResponse);
+};
+
+/** Нормализует ответ `/hanzi/search` (плоский или обёрнутый в `{ data }`). */
 export const normalizeSearchResponse = (
-  response: HanziSearchResponse | null | undefined,
-): HanziSearchResult => ({
-  items: response?.items ?? [],
-  page: response?.page ?? 0,
-  pageSize: response?.pageSize ?? 0,
-  total: response?.total ?? 0,
-  sort: response?.sort ?? null,
-});
+  response: HanziSearchResponse | DataEnvelope<HanziSearchResponse> | null | undefined,
+): HanziSearchResult => {
+  const payload = resolveSearchPayload(response);
+  return {
+    items: payload?.items ?? [],
+    page: payload?.page ?? 0,
+    pageSize: payload?.pageSize ?? 0,
+    total: payload?.total ?? 0,
+    sort: payload?.sort ?? null,
+  };
+};
 
 /** Нормализует ответ `/hanzi/lexeme` (`{ data, total }`). */
 export const normalizeLexemeSearchResponse = (
