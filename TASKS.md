@@ -1127,6 +1127,59 @@ Definition of Done:
 
 - [ ] Не смешивать с `ContentLanguage` / `LanguagePair`
 
+### H16. Словарь Hanzi — Pleco-паритет (BACKLOG)
+
+Контекст: read-only словарь `/dictionary/**` в Pleco-парадигме: search-first, master-detail, вкладки статьи, система ввода. Макет: [`docs/DESIGN/hanzi-dictionary-screens.md`](./docs/DESIGN/hanzi-dictionary-screens.md:1). План: [`PLAN-FRONTEND.hanzi-dictionary.md`](./plans/PLAN-FRONTEND.hanzi-dictionary.md:1). Техдолг: [`hanzi-dictionary-tech-debt.md`](./docs/DESIGN/hanzi-dictionary-tech-debt.md:1).
+
+> **Статус:** не начато. Сначала H16a, затем H16b/H16c по приоритетам P0/P1.
+
+#### H16a. Каркас и данные (MVP)
+
+- [ ] `dictionary-shell`: toolbar, master-detail, вкладки, URL `tab`
+- [ ] `dictionary-toolbar` + `result-row`: компактные результаты
+- [ ] `article-tabs`: `DICT` / `STROKE` / `CHARS` / `SENTS`
+- [ ] `popup-definition` через `POST /hanzi/entry/batch`
+- [ ] `HanziEntryApiService` + `HanziLexiconApiService` + адаптеры всех форм ответов
+- [ ] История просмотров в `localStorage`
+- [ ] Адаптивность: mobile — отдельные маршруты, tablet/desktop — master-detail
+- [ ] Radical input: 214 радикалов → иероглифы с радикалом → статья
+- [ ] Аудио `audio[]` + `speechSynthesis` fallback
+- [ ] Порядок черт через `HanziDataService`, без автоплея
+
+#### H16b. Недостающие вкладки Pleco
+
+- [!] `WORDS`: коллокации и слова с глифом — нет API (BD-01, P0)
+- [!] `CHARS`: иероглифы, содержащие глиф — нет API (BD-02, P1)
+- [!] `SENTS`: cross-dictionary примеры — только `senses[].examples[]` (FD-17, P2)
+- [ ] `STROKE`: показывать только при `graphicsAvailable`
+- [ ] `SENTS`: скрывать без примеров
+- [ ] `WORDS`: не рендерить и не занимать место до BD-01
+- [ ] `DICT`: сохранить динамические карточки и правило «нет данных — нет карточки»
+
+#### H16c. Система ввода
+
+- [ ] Системная клавиатура и пиньинь-клавиатура (`app-pinyin-keyboard`)
+- [ ] Radical input: сетка радикалов и список иероглифов
+- [ ] Режимы поиска `auto` / `hanzi` / `pinyin` / `definition`
+- [!] Handwriting input — нет движка распознавания (FD-01, P1)
+- [!] OCR / камера — нет нативной интеграции (FD-02, P2)
+- [!] Голосовой поиск — нет сценария и разрешений (FD-03, P2)
+- [!] Wildcard `?` / `*` — контракт поиска не описывает (FD-04, BD-07, P1)
+- [!] Mixed pinyin + character — бэкенд не гарантирует (FD-05, BD-07, P1)
+- [ ] Вставка из буфера при старте (FD-11, P2)
+
+#### H16d. Прочее из Pleco
+
+- [!] Dictionary groups / переключатель источника — нет источника в результатах (FD-07, BD-03, P2)
+- [!] Flashcards из словаря — нет связи статьи с карточками (FD-09, P2)
+- [!] Traditional / simplified toggle — неполные `variants[]` (FD-12, BD-09, P1)
+- [!] Cantonese / Jyutping — нет данных (FD-13, BD-12, P3)
+- [!] Настройки списка и шрифтов — частично `UserPreferences` (FD-11, P2)
+- [!] Аудио для каждого примера — нет поля в DTO (FD-16, BD-08, P2)
+- [!] User dictionaries, Reader, OCR-модули — вне границ (FD-08, FD-10, P3)
+- [ ] Tap-hold меню результата: открыть, искать, копировать
+- [ ] Popup definition вне словаря — после стабилизации batch (FD-14, P2)
+
 ## D. Документация
 
 - [x] Все файлы должны быть связаны через линки (для удобного перехода по документации).
