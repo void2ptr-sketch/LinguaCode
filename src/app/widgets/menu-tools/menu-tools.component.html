@@ -31,6 +31,10 @@
         matBadgeColor="warn"
         matBadgeSize="small"
         [matBadgeHidden]="pendingFeedback() === 0"
+        aria-hidden="false"
+        [attr.aria-label]="
+          pendingFeedback() > 0 ? 'Новых отзывов: ' + pendingFeedback() : 'Обратная связь'
+        "
       >
         feedback
       </mat-icon>
