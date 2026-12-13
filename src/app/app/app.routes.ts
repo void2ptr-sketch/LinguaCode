@@ -1,5 +1,9 @@
 import { Routes } from '@angular/router';
 import { authGuard, authorGuard, adminGuard, notAuthGuard } from '../entities/auth';
+import { environment } from '../../environments/environment';
+
+/** Флаг словаря Hanzi: при выключенном датасете маршруты не матчатся. */
+const hanziDictionaryEnabled = (): boolean => environment.useHanziDictionary;
 
 /**
  * Корневые маршруты приложения.
@@ -201,6 +205,55 @@ export const routes: Routes = [
       {
         path: 'settings/languages',
         redirectTo: 'user',
+      },
+
+      // ── Hanzi Dictionary ──────────────────────────────────
+      {
+        path: 'dictionary',
+        canMatch: [hanziDictionaryEnabled],
+        loadComponent: () =>
+          import('../pages/dictionary/dictionary-shell/dictionary-shell.component').then(
+            (m) => m.DictionaryShellComponent,
+          ),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            loadComponent: () =>
+              import('../pages/dictionary/dictionary-page/dictionary-page.component').then(
+                (m) => m.DictionaryPageComponent,
+              ),
+          },
+          {
+            path: 'entry/:glyph',
+            loadComponent: () =>
+              import('../pages/dictionary/hanzi-entry-page/hanzi-entry-page.component').then(
+                (m) => m.HanziEntryPageComponent,
+              ),
+          },
+          {
+            path: 'lexeme/:id',
+            loadComponent: () =>
+              import('../pages/dictionary/hanzi-lexeme-page/hanzi-lexeme-page.component').then(
+                (m) => m.HanziLexemePageComponent,
+              ),
+          },
+          {
+            path: 'phrase',
+            loadComponent: () =>
+              import('../pages/dictionary/hanzi-phrase-page/hanzi-phrase-page.component').then(
+                (m) => m.HanziPhrasePageComponent,
+              ),
+          },
+          {
+            path: 'radicals',
+            loadComponent: () =>
+              import('../pages/dictionary/hanzi-radicals-page/hanzi-radicals-page.component').then(
+                (m) => m.HanziRadicalsPageComponent,
+              ),
+          },
+          { path: '**', redirectTo: '', pathMatch: 'full' },
+        ],
       },
 
       // ── Legacy redirects ──────────────────────────────────

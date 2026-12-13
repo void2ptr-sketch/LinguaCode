@@ -5,6 +5,10 @@
   </button>
 
   <mat-menu #toolsMenu="matMenu">
+    <a mat-menu-item routerLink="/dictionary" routerLinkActive="menu-link--active">
+      <mat-icon>menu_book</mat-icon>
+      <span>Словарь Hanzi</span>
+    </a>
     <a mat-menu-item routerLink="/tools/content" routerLinkActive="menu-link--active">
       <mat-icon>account_tree</mat-icon>
       <span>Проводник контента</span>

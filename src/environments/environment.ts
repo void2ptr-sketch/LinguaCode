@@ -38,5 +38,7 @@ export const environment: Environment = {
   // Hanzi glyph API is opt-in: keep static assets as the default source until
   // the backend glyph context is verified end-to-end.
   useHanziApi: true,
+  // Словарь доступен в dev, пока датасет не подтверждён для prod.
+  useHanziDictionary: true,
   authEnabled: true,
 };

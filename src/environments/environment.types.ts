@@ -32,4 +32,12 @@ export type Environment = {
    * `true` — API-режим с батч-загрузкой и immutable-кэшем по `?v={checksum}`.
    */
   useHanziApi: boolean;
+  /**
+   * Включает словарную подсистему Hanzi (`/dictionary`).
+   *
+   * @remarks
+   * `true` — маршруты и пункт меню словаря доступны;
+   * `false` — словарь скрыт до готовности датасета (по умолчанию в prod).
+   */
+  useHanziDictionary: boolean;
 };

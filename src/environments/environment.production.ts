@@ -18,4 +18,5 @@ export const environment: Environment = {
   useFeedbackApiMock: false,
   authEnabled: true,
   useHanziApi: false,
+  useHanziDictionary: false,
 };
