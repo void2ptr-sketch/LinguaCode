@@ -15,7 +15,10 @@ import type { DictionarySubject } from '../../types/dictionary-article.types';
     <header class="article-header">
       <div class="article-header__headword">{{ headword() }}</div>
 
-      <div class="article-header__readings">
+      <div
+        class="article-header__readings"
+        [class.article-header__readings--table]="isLexeme()"
+      >
         @for (reading of readings(); track reading.readingKey ?? reading.value) {
           @if (reading.value) {
             <span
@@ -31,7 +34,14 @@ import type { DictionarySubject } from '../../types/dictionary-article.types';
         }
         @if (lexemePinyin(); as pinyin) {
           <span class="article-header__reading article-header__reading--primary">
+            <span class="article-header__scheme">py:</span>
             <app-tone-colored-text [text]="pinyin" mode="pinyin" [inline]="true" />
+          </span>
+        }
+        @if (lexemePalladius(); as palladius) {
+          <span class="article-header__reading">
+            <span class="article-header__scheme">pl:</span>
+            <span>{{ palladius }}</span>
           </span>
         }
       </div>
@@ -80,6 +90,20 @@ import type { DictionarySubject } from '../../types/dictionary-article.types';
       align-items: baseline;
     }
 
+    .article-header__readings--table {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.125rem 0.5rem;
+    }
+
+    .article-header__readings--table .article-header__reading {
+      display: contents;
+    }
+
+    .article-header__readings--table .article-header__scheme {
+      text-align: right;
+    }
+
     .article-header__reading {
       display: inline-flex;
       align-items: baseline;
@@ -123,6 +147,8 @@ export class ArticleHeaderComponent {
   readonly levels = input<readonly HanziLevelDto[]>([]);
   readonly playAudio = output<void>();
 
+  readonly isLexeme = computed(() => this.subject().kind === 'lexeme');
+
   readonly headword = computed(() => {
     const subject = this.subject();
     return subject.kind === 'glyph' ? (subject.entry.glyph ?? '') : (subject.lexeme.text ?? '');
@@ -131,6 +157,11 @@ export class ArticleHeaderComponent {
   readonly lexemePinyin = computed(() => {
     const subject = this.subject();
     return subject.kind === 'lexeme' ? subject.lexeme.pinyin : undefined;
+  });
+
+  readonly lexemePalladius = computed(() => {
+    const subject = this.subject();
+    return subject.kind === 'lexeme' ? subject.lexeme.palladius : undefined;
   });
 
   readonly readings = computed((): HanziReadingDto[] => {
