@@ -29,6 +29,23 @@ export const MODES: readonly ModeDefinition[] = [
     alwaysAvailable: true,
   },
 
+  // ── Словари (всегда доступен) ───────────────────────────────────
+  {
+    code: 'dictionaries',
+    label: 'Словари',
+    panelTitle: 'Словари',
+    defaultRoute: '/dictionary',
+    redirectRoute: '/dictionary',
+    icon: 'translate',
+    roles: [],
+    routePrefixes: ['/dictionary'],
+    items: [
+      { id: 'chinese', label: 'Китайский', route: '/dictionary', icon: 'translate' },
+    ],
+    group: 'top',
+    alwaysAvailable: true,
+  },
+
   // ── Создание (ROLE_AUTHOR, ROLE_ADMIN) ──────────────────────────
   {
     code: 'authoring',

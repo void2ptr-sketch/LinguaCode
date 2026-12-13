@@ -7,7 +7,7 @@
  */
 
 /** Уникальный код режима. */
-export type ModeCode = 'learning' | 'authoring' | 'admin' | 'settings' | 'help';
+export type ModeCode = 'learning' | 'dictionaries' | 'authoring' | 'admin' | 'settings' | 'help';
 
 /** Иконка Material Symbols для пункта режима. */
 export type ModeIcon = string;
