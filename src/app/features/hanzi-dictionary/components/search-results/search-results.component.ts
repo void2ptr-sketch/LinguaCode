@@ -37,11 +37,11 @@ import { LexemeRowComponent, ResultRowComponent } from '../result-row/result-row
     } @else if (state().status === 'empty' && state().query) {
       <div class="results__status">
         <mat-icon>search_off</mat-icon>
-        @if (cyrillic()) {
-          <span>Поиск по кириллице не поддерживается.</span>
+        @if (palladius()) {
+          <span>Ничего не найдено по палладице «{{ state().query }}».</span>
           <span class="results__hint">
-            Введите иероглиф или пиньинь — например, <code>人</code>, <code>ren</code>,
-            <code>rén</code> или <code>ren2</code>.
+            Проверьте написание — например, <code>ни хао</code>, <code>чжан</code> или
+            <code>го</code>.
           </span>
         } @else {
           <span>Ничего не найдено для «{{ state().query }}».</span>
@@ -145,7 +145,7 @@ import { LexemeRowComponent, ResultRowComponent } from '../result-row/result-row
 })
 export class SearchResultsComponent {
   readonly state = input.required<DictionarySearchState>();
-  readonly cyrillic = input(false);
+  readonly palladius = input(false);
   readonly openGlyph = output<HanziSearchItemDto>();
   readonly openLexeme = output<HanziLexemeSummaryDto>();
   readonly loadMore = output<void>();

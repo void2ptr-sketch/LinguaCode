@@ -1,3 +1,4 @@
+import { normalizePalladiusAnswer } from '../../../entities/chinese';
 import {
   applyToneToPinyinSyllable,
   stripPinyinTones,
@@ -60,7 +61,9 @@ export const normalizePinyinInput = (value: string): string =>
  * @remarks
  * Для пиньиня отправляем и тонированную форму, и форму без тонов, чтобы
  * покрыть оба варианта индекса; результаты дедуплицируются в store.
- * Для кириллицы запросов нет — UI показывает подсказку.
+ * Для кириллицы (система Палладия) отправляем один нормализованный запрос —
+ * бэкенд сам ищет подстроку по сохранённым palladius-чтениям, игнорируя
+ * регистр, `ё` и пробелы. Остальные не-пиньиньские сценарии запросов не дают.
  */
 export const buildSearchQueries = (
   value: string,
@@ -74,7 +77,17 @@ export const buildSearchQueries = (
   }
 
   if (mode === 'glyph' || mode === 'definition') {
+    if (mode === 'glyph' && script === 'cyrillic') {
+      return { script, queries: [] };
+    }
     return { script, queries: [trimmed] };
+  }
+
+  if (script === 'cyrillic') {
+    if (mode === 'auto' || mode === 'pinyin') {
+      return { script, queries: [normalizePalladiusAnswer(trimmed)] };
+    }
+    return { script, queries: [] };
   }
 
   const isPinyin = mode === 'pinyin' || (mode === 'auto' && script === 'latin');

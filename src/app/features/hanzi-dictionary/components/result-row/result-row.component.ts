@@ -111,7 +111,12 @@ export class ResultRowComponent {
     >
       <span class="result-row__glyph">{{ item().text }}</span>
       <span class="result-row__body">
-        <span class="result-row__reading">{{ item().pinyin }}</span>
+        <span class="result-row__reading">
+          {{ item().pinyin }}
+          @if (item().palladius) {
+            <span class="result-row__palladius">· {{ item().palladius }}</span>
+          }
+        </span>
         <span class="result-row__gloss">{{ item().glossLearning || item().definitionEn }}</span>
         <span class="result-row__meta">
           @for (level of item().levels ?? []; track $index) {
@@ -160,6 +165,12 @@ export class ResultRowComponent {
 
     .result-row__reading {
       font-weight: 600;
+    }
+
+    .result-row__palladius {
+      margin-left: 0.25rem;
+      font-weight: 400;
+      opacity: 0.75;
     }
 
     .result-row__gloss {

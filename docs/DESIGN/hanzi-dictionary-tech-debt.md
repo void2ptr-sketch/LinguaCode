@@ -32,6 +32,7 @@
 | Pinyin keyboard                                      | Существующий `app-pinyin-keyboard`                 | `entities/chinese/ui`                               |
 | Tap-hold menu                                        | Контекстное меню результата                        | frontend                                            |
 | Режимы поиска                                        | `hanzi / pinyin / definition`                      | `GET /hanzi/search`                                 |
+| Поиск по палладице                                   | `match=palladius` (кириллица → слова)              | `GET /hanzi/lexeme`                                 |
 
 ## 3. Вкладки статьи: что показываем
 

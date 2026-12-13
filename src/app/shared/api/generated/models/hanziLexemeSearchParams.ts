@@ -10,7 +10,7 @@ export type HanziLexemeSearchParams = {
   text?: string;
   /** Glyph contained in the lexeme */
   glyph?: string;
-  /** Text match mode: exact | contains | pinyin */
+  /** Text match mode: exact | contains | pinyin | palladius */
   match?: string;
   /** 0-based page number */
   page?: number;

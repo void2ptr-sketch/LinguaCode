@@ -41,10 +41,25 @@ describe('search-input.utils', () => {
     });
   });
 
-  it('returns no queries for cyrillic input', () => {
-    expect(buildSearchQueries('человек', 'auto')).toEqual({
+  it('builds a normalised palladius query for cyrillic input', () => {
+    expect(buildSearchQueries('ни хао', 'auto')).toEqual({
       script: 'cyrillic',
-      queries: [],
+      queries: ['ни хао'],
+    });
+    expect(buildSearchQueries('Ни Хао', 'pinyin')).toEqual({
+      script: 'cyrillic',
+      queries: ['ни хао'],
+    });
+    expect(buildSearchQueries('чжё', 'auto')).toEqual({
+      script: 'cyrillic',
+      queries: ['чже'],
+    });
+  });
+
+  it('keeps unspaced cyrillic input and does not add variants', () => {
+    expect(buildSearchQueries('нихао', 'auto')).toEqual({
+      script: 'cyrillic',
+      queries: ['нихао'],
     });
   });
 
@@ -56,6 +71,10 @@ describe('search-input.utils', () => {
     expect(buildSearchQueries('человек', 'definition')).toEqual({
       script: 'cyrillic',
       queries: ['человек'],
+    });
+    expect(buildSearchQueries('ни хао', 'glyph')).toEqual({
+      script: 'cyrillic',
+      queries: [],
     });
   });
 });

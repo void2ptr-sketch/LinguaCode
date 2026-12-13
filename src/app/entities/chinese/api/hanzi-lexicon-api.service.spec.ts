@@ -32,6 +32,7 @@ describe('HanziLexiconApiService', () => {
     });
 
     const request = httpMock.expectOne((req) => req.url.endsWith('/hanzi/search'));
+    expect(request.request.headers.get('Cache-Control')).toBe('no-cache');
     expect(request.request.params.get('query')).toBe('ren');
     expect(request.request.params.get('scheme')).toBe('pinyin');
     expect(request.request.params.get('level')).toBe('HSK1');
@@ -85,6 +86,7 @@ describe('HanziLexiconApiService', () => {
     const request = httpMock.expectOne(
       (req) => req.url.endsWith('/hanzi/lexeme') && req.method === 'GET',
     );
+    expect(request.request.headers.get('Cache-Control')).toBe('no-cache');
     expect(request.request.params.get('text')).toBe('撒');
     expect(request.request.params.get('match')).toBe('contains');
     expect(request.request.params.get('sort')).toBe('frequency');

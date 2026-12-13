@@ -59,7 +59,7 @@ const parseNumber = (value: string | null): number | undefined => {
           <aside class="dictionary-shell__results">
             <app-dictionary-search-results
               [state]="store.searchState()"
-              [cyrillic]="store.cyrillicHint()"
+              [palladius]="store.palladiusQuery()"
               (openGlyph)="openGlyph($event)"
               (openLexeme)="openLexeme($event)"
               (loadMore)="onLoadMore()"

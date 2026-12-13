@@ -39,9 +39,7 @@ export const MODES: readonly ModeDefinition[] = [
     icon: 'translate',
     roles: [],
     routePrefixes: ['/dictionary'],
-    items: [
-      { id: 'chinese', label: 'Китайский', route: '/dictionary', icon: 'translate' },
-    ],
+    items: [{ id: 'chinese', label: 'Китайский', route: '/dictionary', icon: 'translate' }],
     group: 'top',
     alwaysAvailable: true,
   },

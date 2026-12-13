@@ -16,6 +16,7 @@ export interface HanziLexeme {
   id?: string;
   text?: string;
   pinyin?: string;
+  palladius?: string;
   wordType?: string;
   frequencyRank?: number;
   glossKnown?: string;

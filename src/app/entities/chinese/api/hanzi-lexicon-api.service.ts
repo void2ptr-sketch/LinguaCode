@@ -30,6 +30,20 @@ import {
 /** Таймаут одного запроса (мс). */
 const HANZI_REQUEST_TIMEOUT_MS = 10_000;
 
+/**
+ * Заголовки, запрещающие браузеру отдавать закешированный ответ поиска.
+ *
+ * @remarks
+ * Бэкенд помечает ответы `/hanzi/search` и `/hanzi/lexeme` как
+ * `Cache-Control: max-age=3600, public`, но не отдаёт валидаторов (ETag/Last-Modified).
+ * После импорта данных браузер до часа показывает старую выдачу (например, пустую),
+ * поэтому поиск принудительно ревалидируется.
+ */
+const NO_CACHE_HEADERS = {
+  'Cache-Control': 'no-cache',
+  Pragma: 'no-cache',
+} as const;
+
 /** Код программной ошибки: текст для токенизации слишком длинный. */
 export const HANZI_TOKENIZE_TOO_LONG = 'HANZI_TOKENIZE_TOO_LONG';
 
@@ -62,17 +76,20 @@ export class HanziLexiconApiService {
   async searchGlyphs(params: HanziSearchQuery): Promise<HanziSearchResult> {
     const response = await firstValueFrom(
       this.searchService
-        .hanziSearch({
-          ...(params.query?.trim() ? { query: params.query.trim() } : {}),
-          ...(params.scheme ? { scheme: params.scheme } : {}),
-          ...(params.system ? { system: params.system } : {}),
-          ...(params.version ? { version: params.version } : {}),
-          ...(params.level ? { level: params.level } : {}),
-          ...(params.radical ? { radical: params.radical } : {}),
-          ...(params.page !== undefined ? { page: params.page } : {}),
-          ...(params.pageSize !== undefined ? { pageSize: params.pageSize } : {}),
-          ...(params.sort ? { sort: params.sort } : {}),
-        })
+        .hanziSearch(
+          {
+            ...(params.query?.trim() ? { query: params.query.trim() } : {}),
+            ...(params.scheme ? { scheme: params.scheme } : {}),
+            ...(params.system ? { system: params.system } : {}),
+            ...(params.version ? { version: params.version } : {}),
+            ...(params.level ? { level: params.level } : {}),
+            ...(params.radical ? { radical: params.radical } : {}),
+            ...(params.page !== undefined ? { page: params.page } : {}),
+            ...(params.pageSize !== undefined ? { pageSize: params.pageSize } : {}),
+            ...(params.sort ? { sort: params.sort } : {}),
+          },
+          { headers: NO_CACHE_HEADERS },
+        )
         .pipe(timeout(HANZI_REQUEST_TIMEOUT_MS)),
     );
     return normalizeSearchResponse(response);
@@ -100,14 +117,17 @@ export class HanziLexiconApiService {
 
     const response = await firstValueFrom(
       this.lexemeService
-        .hanziLexemeSearch({
-          ...(text ? { text } : {}),
-          ...(glyph ? { glyph } : {}),
-          ...(params.match ? { match: params.match } : {}),
-          ...(params.sort ? { sort: params.sort } : {}),
-          ...(params.page !== undefined ? { page: params.page } : {}),
-          ...(params.pageSize !== undefined ? { pageSize: params.pageSize } : {}),
-        })
+        .hanziLexemeSearch(
+          {
+            ...(text ? { text } : {}),
+            ...(glyph ? { glyph } : {}),
+            ...(params.match ? { match: params.match } : {}),
+            ...(params.sort ? { sort: params.sort } : {}),
+            ...(params.page !== undefined ? { page: params.page } : {}),
+            ...(params.pageSize !== undefined ? { pageSize: params.pageSize } : {}),
+          },
+          { headers: NO_CACHE_HEADERS },
+        )
         .pipe(timeout(HANZI_REQUEST_TIMEOUT_MS)),
     );
     return normalizeLexemeSearchResponse(response);

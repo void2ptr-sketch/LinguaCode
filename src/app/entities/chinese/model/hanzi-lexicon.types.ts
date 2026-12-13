@@ -90,7 +90,7 @@ export type HanziSearchResult = {
 };
 
 /** Режим сопоставления текста в `/hanzi/lexeme`. */
-export type HanziLexemeMatch = 'exact' | 'contains' | 'pinyin';
+export type HanziLexemeMatch = 'exact' | 'contains' | 'pinyin' | 'palladius';
 
 /** Параметры поиска слов и фраз (`GET /hanzi/lexeme`). */
 export type HanziLexemeSearchQuery = {

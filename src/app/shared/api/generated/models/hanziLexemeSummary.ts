@@ -13,6 +13,7 @@ export interface HanziLexemeSummary {
   id?: string;
   text?: string;
   pinyin?: string;
+  palladius?: string;
   wordType?: string;
   frequencyRank?: number;
   glossLearning?: string;

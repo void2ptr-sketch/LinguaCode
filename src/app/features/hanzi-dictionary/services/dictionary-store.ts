@@ -5,6 +5,7 @@ import { HanziEntryApiService, HanziLexiconApiService } from '../../../entities/
 import type {
   HanziEntryDto,
   HanziLexemeDto,
+  HanziLexemeMatch,
   HanziLexemeSearchQuery,
   HanziLexemeSearchResult,
   HanziLexemeSummaryDto,
@@ -91,6 +92,26 @@ const byFrequencyThenText = (a: HanziLexemeSummaryDto, b: HanziLexemeSummaryDto)
 const lexemeKey = (item: HanziLexemeSummaryDto): string => item.text ?? item.id ?? '';
 
 /**
+ * Режим сопоставления текста для `/hanzi/lexeme`.
+ *
+ * @remarks
+ * Кириллица ищется по сохранённым palladius-чтениям; для режима `definition`
+ * это неверно — там русский текст уходит в gloss-поиск иероглифов.
+ */
+const resolveLexemeMatch = (
+  script: DictionaryScript,
+  mode: DictionarySearchMode,
+): HanziLexemeMatch => {
+  if (script === 'hanzi') {
+    return 'contains';
+  }
+  if (script === 'cyrillic' && mode !== 'definition') {
+    return 'palladius';
+  }
+  return 'pinyin';
+};
+
+/**
  * Store словарной подсистемы Hanzi.
  *
  * @remarks
@@ -124,7 +145,17 @@ export class DictionaryStore {
     return state.lexemes.length > 0 && state.lexemes.length < state.totalLexemes;
   });
 
-  readonly cyrillicHint = computed(() => this.script() === 'cyrillic');
+  /**
+   * Ввод распознан как кириллица и поиск идёт по системе Палладия.
+   *
+   * @remarks
+   * В режимах `definition` и `glyph` кириллица не ищется по palladius-чтениям,
+   * поэтому подсказка про палладицу не показывается.
+   */
+  readonly palladiusQuery = computed(() => {
+    const mode = this.searchState().mode;
+    return this.script() === 'cyrillic' && (mode === 'auto' || mode === 'pinyin');
+  });
 
   /** Выполняет поиск с отменой устаревших ответов. */
   async search(query: string, mode: DictionarySearchMode): Promise<void> {
@@ -158,17 +189,23 @@ export class DictionaryStore {
     const sort = filters.sort ?? 'frequency';
     const singleGlyph =
       script === 'hanzi' && countHanziGraphemes(query) === 1 ? query.trim() : null;
+    const match = resolveLexemeMatch(script, mode);
+    // `/hanzi/search` не умеет искать по palladius (scheme≠pinyin → пусто), поэтому
+    // для кириллицы ищем только слова.
+    const shouldSearchGlyphs = script !== 'cyrillic';
     const glyphResults: HanziSearchResult[] = [];
     const lexemeResults: HanziLexemeSearchResult[] = [];
 
     try {
       for (const searchQuery of queries) {
-        glyphResults.push(await this.lexiconApi.searchGlyphs({ ...filters, query: searchQuery }));
+        if (shouldSearchGlyphs) {
+          glyphResults.push(await this.lexiconApi.searchGlyphs({ ...filters, query: searchQuery }));
+        }
         const lexemeQuery: HanziLexemeSearchQuery = singleGlyph
           ? { glyph: singleGlyph, sort, page: 0, pageSize }
           : {
               text: searchQuery,
-              match: script === 'hanzi' ? 'contains' : 'pinyin',
+              match,
               sort,
               page: 0,
               pageSize,
@@ -240,7 +277,7 @@ export class DictionaryStore {
           ? { glyph: singleGlyph }
           : {
               text: state.query,
-              match: this.script() === 'hanzi' ? 'contains' : 'pinyin',
+              match: resolveLexemeMatch(this.script(), state.mode),
             }),
         sort: this.filters().sort ?? 'frequency',
         page,

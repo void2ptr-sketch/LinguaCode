@@ -93,6 +93,49 @@ describe('DictionaryStore', () => {
     expect(store.searchState().totalLexemes).toBe(1);
   });
 
+  it('uses palladius match for cyrillic input and skips glyph search', async () => {
+    lexiconApi.searchLexemes.mockResolvedValue(
+      lexemePage(
+        [
+          {
+            id: 'l1',
+            text: '你好',
+            pinyin: 'nǐ hǎo',
+            palladius: 'ни хао',
+            frequencyRank: 10,
+          },
+        ],
+        1,
+      ),
+    );
+
+    await store.search('Ни Хао', 'auto');
+
+    expect(lexiconApi.searchGlyphs).not.toHaveBeenCalled();
+    expect(lexiconApi.searchLexemes).toHaveBeenCalledWith({
+      text: 'ни хао',
+      match: 'palladius',
+      sort: 'frequency',
+      page: 0,
+      pageSize: 50,
+    });
+    expect(store.searchState().lexemes).toHaveLength(1);
+    expect(store.palladiusQuery()).toBe(true);
+  });
+
+  it('keeps palladius match when loading more lexemes', async () => {
+    lexiconApi.searchLexemes
+      .mockResolvedValueOnce(lexemePage([{ id: 'l1', text: '你好', frequencyRank: 10 }], 2))
+      .mockResolvedValueOnce(lexemePage([{ id: 'l2', text: '你们好', frequencyRank: 20 }], 2, 1));
+
+    await store.search('ни хао', 'auto');
+    await store.loadMoreLexemes();
+
+    expect(lexiconApi.searchLexemes).toHaveBeenLastCalledWith(
+      expect.objectContaining({ text: 'ни хао', match: 'palladius', page: 1 }),
+    );
+  });
+
   it('appends the next lexeme page and keeps frequency order', async () => {
     lexiconApi.searchLexemes
       .mockResolvedValueOnce(
