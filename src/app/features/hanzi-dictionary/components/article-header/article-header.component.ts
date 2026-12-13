@@ -17,8 +17,18 @@ const READING_LABELS: Readonly<Record<string, string>> = {
   palladius: 'pl',
 };
 
+/** Порядок отображения схем чтения: py → zh → pl. */
+const READING_ORDER: Readonly<Record<string, number>> = {
+  pinyin: 0,
+  zhuyin: 1,
+  palladius: 2,
+};
+
 const readingLabel = (scheme: string | undefined): string =>
   (scheme ? READING_LABELS[scheme.toLowerCase()] : undefined) ?? scheme ?? '';
+
+const readingOrder = (scheme: string | undefined): number =>
+  (scheme ? READING_ORDER[scheme.toLowerCase()] : undefined) ?? Number.MAX_SAFE_INTEGER;
 
 /** Строка таблицы: чтение и/или бейдж метаданных (уровень, частота). */
 type HeaderReadingRow = {
@@ -143,6 +153,7 @@ export class ArticleHeaderComponent {
     }
     return [...(subject.entry.readings ?? [])].sort(
       (a, b) =>
+        readingOrder(a.scheme) - readingOrder(b.scheme) ||
         Number(b.primary ?? false) - Number(a.primary ?? false) ||
         Number(b.common ?? false) - Number(a.common ?? false) ||
         (a.tone ?? 0) - (b.tone ?? 0),
