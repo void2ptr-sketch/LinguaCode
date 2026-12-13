@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MenuCardsComponent } from '../menu-cards/menu-cards.component';
+import { MenuDictionariesComponent } from '../menu-dictionaries/menu-dictionaries.component';
 import { MenuToolsComponent } from '../menu-tools/menu-tools.component';
 import { MenuHelpComponent } from '../menu-help/menu-help.component';
 import { MenuUserComponent } from '../menu-user/menu-user.component';
@@ -17,6 +18,7 @@ import { MenuUserComponent } from '../menu-user/menu-user.component';
     RouterLink,
     MatToolbarModule,
     MenuCardsComponent,
+    MenuDictionariesComponent,
     MenuToolsComponent,
     MenuHelpComponent,
     MenuUserComponent,
