@@ -2,11 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
-import type {
-  HanziLexemeDto,
-  HanziLevelDto,
-  HanziReadingDto,
-} from '../../../../entities/chinese/model';
+import type { HanziLexemeDto, HanziReadingDto } from '../../../../entities/chinese/model';
 import { ToneColoredTextComponent } from '../../../../entities/chinese/ui';
 import type { DictionarySubject } from '../../types/dictionary-article.types';
 
@@ -30,16 +26,15 @@ const readingLabel = (scheme: string | undefined): string =>
 const readingOrder = (scheme: string | undefined): number =>
   (scheme ? READING_ORDER[scheme.toLowerCase()] : undefined) ?? Number.MAX_SAFE_INTEGER;
 
-/** Строка таблицы: чтение и/или бейдж метаданных (уровень, частота). */
+/** Строка таблицы чтений. */
 type HeaderReadingRow = {
   label: string;
   value: string;
   primary?: boolean;
   pinyin?: boolean;
-  meta?: string;
 };
 
-/** Шапка статьи: глиф/слово, таблица чтений, уровни и кнопка аудио. */
+/** Шапка статьи: глиф/слово, таблица чтений и кнопка аудио. */
 @Component({
   selector: 'app-dictionary-article-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,11 +54,6 @@ type HeaderReadingRow = {
               <app-tone-colored-text [text]="row.value" mode="pinyin" [inline]="true" />
             } @else {
               {{ row.value }}
-            }
-          </span>
-          <span class="article-header__meta">
-            @if (row.meta) {
-              <span class="article-header__badge">{{ row.meta }}</span>
             }
           </span>
         }
@@ -97,7 +87,7 @@ type HeaderReadingRow = {
     .article-header__details {
       grid-area: details;
       display: grid;
-      grid-template-columns: auto auto minmax(0, 1fr);
+      grid-template-columns: auto minmax(0, 1fr);
       gap: 0.125rem 0.75rem;
       align-items: baseline;
     }
@@ -118,19 +108,6 @@ type HeaderReadingRow = {
       font-weight: 600;
     }
 
-    .article-header__meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.375rem;
-      font-size: 0.75rem;
-    }
-
-    .article-header__badge {
-      padding: 0.125rem 0.5rem;
-      border-radius: 999px;
-      background: var(--mat-sys-surface-container, #ececec);
-    }
-
     button {
       grid-area: audio;
     }
@@ -138,7 +115,6 @@ type HeaderReadingRow = {
 })
 export class ArticleHeaderComponent {
   readonly subject = input.required<DictionarySubject>();
-  readonly levels = input<readonly HanziLevelDto[]>([]);
   readonly playAudio = output<void>();
 
   readonly headword = computed(() => {
@@ -160,42 +136,19 @@ export class ArticleHeaderComponent {
     );
   });
 
-  readonly frequencyRank = computed(() => {
-    const subject = this.subject();
-    return subject.kind === 'glyph' ? subject.entry.frequencyRank : subject.lexeme.frequencyRank;
-  });
-
-  /** Бейджи метаданных: уровни в исходном порядке, затем частота. */
-  readonly metaItems = computed((): string[] => {
-    const items = this.levels().map((level) => `${level.system} ${level.level}`.trim());
-    const rank = this.frequencyRank();
-    if (rank !== undefined && rank !== null) {
-      items.push(`Частота #${rank}`);
-    }
-    return items;
-  });
-
-  /** Строки таблицы: чтение в левой колонке, бейдж метаданных — в правой. */
+  /** Строки таблицы чтений. */
   readonly readingRows = computed((): HeaderReadingRow[] => {
     const subject = this.subject();
-    const readings =
-      subject.kind === 'lexeme'
-        ? this.lexemeReadingRows(subject.lexeme)
-        : this.readings().map(
-            (reading): HeaderReadingRow => ({
-              label: readingLabel(reading.scheme),
-              value: reading.value ?? '',
-              primary: reading.primary,
-              pinyin: reading.scheme?.toLowerCase() === 'pinyin',
-            }),
-          );
-
-    const meta = this.metaItems();
-    const length = Math.max(readings.length, meta.length);
-    return Array.from({ length }, (_, index) => ({
-      ...(readings[index] ?? { label: '', value: '' }),
-      ...(meta[index] ? { meta: meta[index] } : {}),
-    }));
+    return subject.kind === 'lexeme'
+      ? this.lexemeReadingRows(subject.lexeme)
+      : this.readings().map(
+          (reading): HeaderReadingRow => ({
+            label: readingLabel(reading.scheme),
+            value: reading.value ?? '',
+            primary: reading.primary,
+            pinyin: reading.scheme?.toLowerCase() === 'pinyin',
+          }),
+        );
   });
 
   private lexemeReadingRows(lexeme: HanziLexemeDto): HeaderReadingRow[] {

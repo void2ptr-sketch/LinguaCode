@@ -30,6 +30,7 @@ export type DictionaryArticleContext = {
 /** Динамическая карточка статьи. */
 export type DictionaryCard =
   | { kind: 'meanings'; senses: HanziSenseDto[] }
+  | { kind: 'frequency'; rank: number }
   | { kind: 'examples'; examples: HanziSenseExampleDto[] }
   | { kind: 'composition'; components: HanziComponentDto[] }
   | { kind: 'glyph'; entry: HanziEntryDto }

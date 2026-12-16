@@ -12,7 +12,6 @@ import {
   ArticleTabsComponent,
   DictionaryAudioService,
   DictionaryStore,
-  articleLevels,
   buildArticle,
   type DictionaryArticleContext,
   type DictionaryArticleOrigin,
@@ -64,11 +63,7 @@ const ORIGINS: readonly DictionaryArticleOrigin[] = [
       </div>
     } @else if (subject(); as current) {
       <div class="entry">
-        <app-dictionary-article-header
-          [subject]="current"
-          [levels]="levels()"
-          (playAudio)="playHeaderAudio()"
-        />
+        <app-dictionary-article-header [subject]="current" (playAudio)="playHeaderAudio()" />
         <app-dictionary-article-tabs
           [active]="activeTab()"
           [available]="availableTabs()"
@@ -120,11 +115,6 @@ export class HanziEntryPageComponent {
     return entry ? { kind: 'glyph', entry } : null;
   });
 
-  readonly levels = computed(() => {
-    const subject = this.subject();
-    return subject ? articleLevels(subject) : [];
-  });
-
   readonly cards = computed((): DictionaryCard[] => {
     const subject = this.subject();
     if (!subject || subject.kind !== 'glyph') {
@@ -157,7 +147,7 @@ export class HanziEntryPageComponent {
   readonly visibleCards = computed((): DictionaryCard[] => {
     const tab = this.activeTab();
     const kindsByTab: Record<DictionaryArticleTab, readonly DictionaryCard['kind'][]> = {
-      dict: ['meanings', 'levels', 'audio', 'license', 'history'],
+      dict: ['meanings', 'frequency', 'levels', 'audio', 'license', 'history'],
       stroke: ['glyph'],
       chars: ['composition', 'variants', 'relations'],
       sents: ['examples'],

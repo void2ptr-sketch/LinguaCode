@@ -31,6 +31,12 @@ import { LicenseAttributionComponent } from '../license-attribution/license-attr
           </section>
         }
 
+        @case ('frequency') {
+          <section class="card card--frequency">
+            <span class="card__frequency">Частота #{{ card.rank }}</span>
+          </section>
+        }
+
         @case ('examples') {
           <section class="card">
             <h2 class="card__title">Примеры</h2>
@@ -321,6 +327,14 @@ import { LicenseAttributionComponent } from '../license-attribution/license-attr
       display: flex;
       flex-wrap: wrap;
       gap: 0.5rem;
+    }
+
+    .card--frequency {
+      padding: 0.5rem 1rem;
+    }
+
+    .card__frequency {
+      font-size: 0.875rem;
     }
 
     .card__history {

@@ -12,7 +12,6 @@ import {
   ArticleTabsComponent,
   DictionaryAudioService,
   DictionaryStore,
-  articleLevels,
   buildArticle,
   type DictionaryArticleContext,
   type DictionaryArticleStatus,
@@ -53,11 +52,7 @@ import {
       </div>
     } @else if (subject(); as current) {
       <div class="lexeme">
-        <app-dictionary-article-header
-          [subject]="current"
-          [levels]="levels()"
-          (playAudio)="playHeaderAudio()"
-        />
+        <app-dictionary-article-header [subject]="current" (playAudio)="playHeaderAudio()" />
         <app-dictionary-article-tabs
           [active]="activeTab()"
           [available]="availableTabs()"
@@ -108,11 +103,6 @@ export class HanziLexemePageComponent {
     return lexeme ? { kind: 'lexeme', lexeme } : null;
   });
 
-  readonly levels = computed(() => {
-    const subject = this.subject();
-    return subject ? articleLevels(subject) : [];
-  });
-
   readonly cards = computed((): DictionaryCard[] => {
     const subject = this.subject();
     if (!subject || subject.kind !== 'lexeme') {
@@ -137,7 +127,7 @@ export class HanziLexemePageComponent {
   readonly visibleCards = computed((): DictionaryCard[] => {
     const tab = this.activeTab();
     const kindsByTab: Record<DictionaryArticleTab, readonly DictionaryCard['kind'][]> = {
-      dict: ['meanings', 'levels', 'audio', 'license', 'history'],
+      dict: ['meanings', 'frequency', 'levels', 'audio', 'license', 'history'],
       stroke: [],
       chars: ['composition', 'variants', 'relations'],
       sents: ['examples'],

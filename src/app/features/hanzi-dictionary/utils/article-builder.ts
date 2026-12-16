@@ -78,6 +78,9 @@ export const collectLicenseSources = (subject: DictionarySubject): HanziLicenseS
   return [...result.values()];
 };
 
+const frequencyRank = (subject: DictionarySubject): number | undefined =>
+  subject.kind === 'glyph' ? subject.entry.frequencyRank : subject.lexeme.frequencyRank;
+
 const lexemeComponents = (subject: Extract<DictionarySubject, { kind: 'lexeme' }>) =>
   (subject.lexeme.glyphs ?? [])
     .filter((glyph): glyph is { glyph: string; position?: number } => Boolean(glyph.glyph))
@@ -111,6 +114,11 @@ export const buildArticle = (
 
   if (senses.length > 0) {
     cards.push({ kind: 'meanings', senses });
+  }
+
+  const rank = frequencyRank(subject);
+  if (rank !== undefined && rank !== null) {
+    cards.push({ kind: 'frequency', rank });
   }
 
   if (examples.length > 0) {

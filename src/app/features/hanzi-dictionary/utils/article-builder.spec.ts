@@ -112,6 +112,28 @@ describe('article-builder', () => {
     expect(kinds[0]).toBe('glyph');
   });
 
+  it('places frequency card after meanings and before levels', () => {
+    const subject: DictionarySubject = {
+      kind: 'glyph',
+      entry: {
+        glyph: '人',
+        frequencyRank: 141,
+        senses: [{ definitionRu: 'человек' }],
+        levels: [{ system: 'HSK', level: '1' }],
+      },
+    };
+
+    const cards = buildArticle(subject, { origin: 'search-glyph' });
+    const kinds = cards.map((card) => card.kind);
+
+    expect(cards.find((card) => card.kind === 'frequency')).toEqual({
+      kind: 'frequency',
+      rank: 141,
+    });
+    expect(kinds.indexOf('frequency')).toBeGreaterThan(kinds.indexOf('meanings'));
+    expect(kinds.indexOf('frequency')).toBeLessThan(kinds.indexOf('levels'));
+  });
+
   it('adds history card when visitedAt is present', () => {
     const cards = buildArticle(lexemeSubject, { origin: 'history' }, '2026-12-13T10:00:00.000Z');
     expect(cards.at(-1)).toEqual({ kind: 'history', visitedAt: '2026-12-13T10:00:00.000Z' });
