@@ -184,6 +184,22 @@ const heightHint = (height: string): string => {
       gap: 0.75rem;
     }
 
+    .ipa-table {
+      border-collapse: collapse;
+    }
+
+    /* Символы и прочерки выравниваем по центру ячейки. */
+    .ipa-table td {
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    /* Шапка и первый столбец чуть темнее фона таблицы. */
+    .ipa-table thead th,
+    .ipa-table tbody th {
+      background: var(--mat-sys-surface-container, #f3edf7);
+    }
+
     .ipa-help-card__extra {
       margin-top: 0.25rem;
     }
