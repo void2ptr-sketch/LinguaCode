@@ -36,20 +36,21 @@ type Voicing = 'Vl' | 'Vd';
 type PlaceColumn = {
   readonly key: PlaceKey;
   readonly label: string;
+  readonly hint: string;
 };
 
 const PLACES: readonly PlaceColumn[] = [
-  { key: 'bilabial', label: 'Губно-губные' },
-  { key: 'labiodental', label: 'Губно-зубные' },
-  { key: 'dental', label: 'Зубные' },
-  { key: 'alveolar', label: 'Альвеолярные' },
-  { key: 'postalveolar', label: 'Постальвеолярные' },
-  { key: 'retroflex', label: 'Ретрофлексные' },
-  { key: 'palatal', label: 'Палатальные' },
-  { key: 'velar', label: 'Велярные' },
-  { key: 'uvular', label: 'Увулярные' },
-  { key: 'pharyngeal', label: 'Фарингальные' },
-  { key: 'glottal', label: 'Глоттальные' },
+  { key: 'bilabial', label: 'Губно-губные', hint: 'губы' },
+  { key: 'labiodental', label: 'Губно-зубные', hint: 'губы и зубы' },
+  { key: 'dental', label: 'Зубные', hint: 'зубы' },
+  { key: 'alveolar', label: 'Альвеолярные', hint: 'альвеолы за зубами' },
+  { key: 'postalveolar', label: 'Постальвеолярные', hint: 'за альвеолами' },
+  { key: 'retroflex', label: 'Ретрофлексные', hint: 'язык загнут назад' },
+  { key: 'palatal', label: 'Палатальные', hint: 'нёбо' },
+  { key: 'velar', label: 'Велярные', hint: 'мягкое нёбо' },
+  { key: 'uvular', label: 'Увулярные', hint: 'язычок' },
+  { key: 'pharyngeal', label: 'Фарингальные', hint: 'глотка' },
+  { key: 'glottal', label: 'Глоттальные', hint: 'гортань' },
 ];
 
 const cellKey = (place: PlaceKey, voicing: Voicing): keyof IpaConsonantPivotRow =>
@@ -80,6 +81,12 @@ const rowValues = (row: IpaConsonantPivotRow): readonly string[] =>
       Строки — <strong>способ образования</strong> (как воздух встречает преграду), столбцы —
       <strong>место</strong> во рту. В каждой паре слева <strong>глухой</strong> звук, справа
       <strong>звонкий</strong>. «—» — такого звука в эталонной таблице нет.
+      @if (mode() === 'simple') {
+        <span class="ipa-table__hint ipa-help-card__extra">
+          Под названиями столбцов — подсказки, где именно во рту образуется звук; в
+          профессиональном режиме остаются только термины.
+        </span>
+      }
     </app-ipa-help-card>
 
     <div class="ipa-toolbar">
@@ -104,13 +111,18 @@ const rowValues = (row: IpaConsonantPivotRow): readonly string[] =>
             <tr>
               <th scope="col" rowspan="2" class="ipa-table__sticky-col">Способ</th>
               @for (place of places(); track place.key) {
-                <th scope="col" colspan="2">{{ place.label }}</th>
+                <th scope="col" colspan="2">
+                  {{ place.label }}
+                  @if (mode() === 'simple') {
+                    <span class="ipa-table__hint">{{ place.hint }}</span>
+                  }
+                </th>
               }
             </tr>
             <tr>
               @for (place of places(); track place.key) {
-                <th scope="col">Глух.</th>
-                <th scope="col">Звон.</th>
+                <th scope="col">{{ mode() === 'simple' ? 'Глухой' : 'Глух.' }}</th>
+                <th scope="col">{{ mode() === 'simple' ? 'Звонкий' : 'Звон.' }}</th>
               }
             </tr>
           </thead>
@@ -145,6 +157,20 @@ const rowValues = (row: IpaConsonantPivotRow): readonly string[] =>
       gap: 0.75rem;
     }
 
+    .ipa-help-card__extra {
+      margin-top: 0.25rem;
+    }
+
+    .ipa-table__hint {
+      display: block;
+      font-weight: 400;
+      font-size: 0.6875rem;
+      line-height: 1.2;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--mat-sys-on-surface-variant, #49454f);
+    }
+
     .ipa-toolbar {
       display: flex;
       align-items: center;
@@ -156,6 +182,7 @@ export class IpaConsonantPivotComponent implements OnInit {
   readonly store = inject(IpaDictionaryStore);
   readonly state = this.store.consonantPivot;
   readonly selected = this.store.selectedSymbol;
+  readonly mode = this.store.mode;
 
   /** Показывать только строки с заполненными клетками. */
   readonly onlyFilled = signal(false);

@@ -78,7 +78,11 @@ import { readIpaListParam, readIpaStringParam, toggleIpaValue } from '../../util
       <app-ipa-state-block status="empty" (resetRequested)="reset()" />
     } @else {
       <cdk-virtual-scroll-viewport itemSize="72" class="ipa-phoneme-viewport">
-        <div class="ipa-phoneme-row" *cdkVirtualFor="let row of filtered(); trackBy: trackByIpa">
+        <div
+          class="ipa-phoneme-row"
+          [class.is-simple]="mode() !== 'pro'"
+          *cdkVirtualFor="let row of filtered(); trackBy: trackByIpa"
+        >
           <app-ipa-symbol
             [symbol]="row.ipa"
             [selected]="row.ipa === selected()"
@@ -121,6 +125,18 @@ import { readIpaListParam, readIpaStringParam, toggleIpaValue } from '../../util
       padding: 0 0.75rem;
       border-bottom: 1px solid var(--mat-sys-outline-variant, #cac4d0);
       font-size: 0.8125rem;
+    }
+
+    /* В простом режиме колонка номера не выводится — сетка без неё. */
+    .ipa-phoneme-row.is-simple {
+      grid-template-columns: auto 8rem 9rem 9rem 7rem minmax(0, 1fr) auto;
+    }
+
+    .ipa-phoneme-row > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .ipa-phoneme-row__number {
@@ -175,7 +191,8 @@ import { readIpaListParam, readIpaStringParam, toggleIpaValue } from '../../util
     }
 
     @media (max-width: 767px) {
-      .ipa-phoneme-row {
+      .ipa-phoneme-row,
+      .ipa-phoneme-row.is-simple {
         grid-template-columns: auto 1fr auto;
         grid-template-rows: auto auto;
         height: 96px;
