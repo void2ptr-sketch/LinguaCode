@@ -135,6 +135,45 @@ import { IpaSymbolCardsComponent } from '../ipa-symbol-cards/ipa-symbol-cards.co
       gap: 0.75rem;
     }
 
+    /*
+     * См. ipa-vowel-grid: длинные заметки не должны сжимать остальные колонки.
+     * Остальные ячейки идут по содержимому, заметки переносятся в пределах
+     * max-width, а при нехватке места включается горизонтальный скролл обёртки.
+     */
+    .ipa-table {
+      width: 100%;
+      min-width: 44rem;
+      border-collapse: collapse;
+      font-size: 0.9375rem;
+    }
+
+    .ipa-table th,
+    .ipa-table td {
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--mat-sys-outline-variant, #cac4d0);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .ipa-table thead th {
+      background: var(--mat-sys-surface-container, #f3edf7);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .ipa-table tbody td {
+      white-space: nowrap;
+    }
+
+    .ipa-table__notes {
+      min-width: 12rem;
+      max-width: 24rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      hyphens: auto;
+    }
+
     .ipa-filter-groups {
       display: flex;
       flex-wrap: wrap;

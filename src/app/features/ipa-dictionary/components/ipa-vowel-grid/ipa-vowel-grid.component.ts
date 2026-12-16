@@ -142,6 +142,46 @@ import {
       gap: 0.75rem;
     }
 
+    /*
+     * Длинные «Заметки» раньше растягивали одну колонку и сжимали остальные.
+     * Держим остальные колонки по содержимому (nowrap), а заметки переносим
+     * внутри ограниченной по ширине ячейки. Если места всё равно не хватает,
+     * таблица уходит в горизонтальный скролл внутри app-ipa-table-shell.
+     */
+    .ipa-table {
+      width: 100%;
+      min-width: 44rem;
+      border-collapse: collapse;
+      font-size: 0.9375rem;
+    }
+
+    .ipa-table th,
+    .ipa-table td {
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--mat-sys-outline-variant, #cac4d0);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .ipa-table thead th {
+      background: var(--mat-sys-surface-container, #f3edf7);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .ipa-table tbody td {
+      white-space: nowrap;
+    }
+
+    .ipa-table__notes {
+      min-width: 12rem;
+      max-width: 24rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      hyphens: auto;
+    }
+
     .ipa-filter-groups {
       display: flex;
       flex-wrap: wrap;

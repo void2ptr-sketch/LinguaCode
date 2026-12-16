@@ -1,0 +1,119 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>probe</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+      }
+      #frame {
+        border: 0;
+        display: block;
+      }
+      #out {
+        white-space: pre-wrap;
+        font: 15px/1.35 monospace;
+        background: #111;
+        color: #0f0;
+        padding: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <pre id="out">pending</pre>
+    <iframe id="frame"></iframe>
+    <script>
+      const params = new URLSearchParams(location.search);
+      const path = params.get('path') || '/dictionary/ipa/vowels/pivot?mode=simple&symbol=%7C';
+      const w = Number(params.get('w') || 1440);
+      const h = Number(params.get('h') || 900);
+      const frame = document.getElementById('frame');
+      frame.style.width = w + 'px';
+      frame.style.height = h + 'px';
+      frame.src = path;
+
+      const selectors = [
+        'html',
+        'body',
+        'app-root',
+        'app-main-layout',
+        'app-desktop-layout',
+        'app-tablet-layout',
+        'app-mobile-layout',
+        '.shell',
+        '.shell__main',
+        '.rail-layout',
+        '.mobile-shell',
+        '.main-content',
+        'app-ipa-shell',
+        '.ipa-shell',
+        '.ipa-shell__top',
+        '.ipa-shell__body',
+      ];
+
+      function measure(win, doc) {
+        const lines = [];
+        const se = doc.scrollingElement;
+        lines.push(
+          'SCROLLING ' +
+            (se ? se.tagName : '?') +
+            ' scrollH=' +
+            (se ? se.scrollHeight : '?') +
+            ' clientH=' +
+            (se ? se.clientHeight : '?') +
+            ' over=' +
+            (se ? se.scrollHeight - se.clientHeight : '?') +
+            ' | viewport=' +
+            win.innerWidth +
+            'x' +
+            win.innerHeight,
+        );
+        for (const sel of selectors) {
+          const el = doc.querySelector(sel);
+          if (!el) {
+            lines.push(sel + ': MISSING');
+            continue;
+          }
+          const cs = win.getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          lines.push(
+            sel +
+              ': disp=' +
+              cs.display +
+              ' ovY=' +
+              cs.overflowY +
+              ' h=' +
+              cs.height +
+              ' minH=' +
+              cs.minHeight +
+              ' box=' +
+              Math.round(r.top) +
+              '..' +
+              Math.round(r.bottom) +
+              ' scrollH=' +
+              el.scrollHeight +
+              ' clientH=' +
+              el.clientHeight +
+              ' over=' +
+              (el.scrollHeight - el.clientHeight),
+          );
+        }
+        return lines.join('\n');
+      }
+
+      frame.addEventListener('load', () => {
+        setTimeout(() => {
+          try {
+            const doc = frame.contentDocument;
+            const win = frame.contentWindow;
+            document.getElementById('out').textContent = measure(win, doc);
+          } catch (e) {
+            document.getElementById('out').textContent = 'ERROR ' + e;
+          }
+        }, 4000);
+      });
+    </script>
+  </body>
+</html>
