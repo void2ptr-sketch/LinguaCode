@@ -6,6 +6,7 @@
  * Режимы отсортированы в порядке отображения в primary rail.
  */
 
+import { environment } from '../../../../environments/environment';
 import type { ModeDefinition } from './layout.types';
 
 export const MODES: readonly ModeDefinition[] = [
@@ -39,7 +40,14 @@ export const MODES: readonly ModeDefinition[] = [
     icon: 'translate',
     roles: [],
     routePrefixes: ['/dictionary'],
-    items: [{ id: 'chinese', label: 'Китайский', route: '/dictionary', icon: 'translate' }],
+    items: [
+      { id: 'chinese', label: 'Китайский', route: '/dictionary', icon: 'translate' },
+      // IPA-словарь включается только при активном флаге окружения,
+      // иначе маршруты `/dictionary/ipa` не матчатся (см. app.routes.ts).
+      ...(environment.useIpaDictionary
+        ? [{ id: 'ipa', label: 'IPA', route: '/dictionary/ipa', icon: 'record_voice_over' }]
+        : []),
+    ],
     group: 'top',
     alwaysAvailable: true,
   },
