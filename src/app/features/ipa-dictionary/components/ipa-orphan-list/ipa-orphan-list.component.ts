@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
@@ -31,6 +32,7 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
   selector: 'app-ipa-orphan-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
     MatButtonModule,
     MatIconModule,
     IpaFilterBarComponent,
@@ -92,7 +94,18 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
             <tr>
               <td>{{ row.langBcp47 || '—' }}</td>
               <td>{{ row.phonemeId ?? '—' }}</td>
-              <td class="ipa-orphan__ipa">{{ row.ipa || '—' }}</td>
+              <td class="ipa-orphan__ipa">
+                {{ row.ipa || '—' }}
+                @if (row.ipa) {
+                  <a
+                    class="ipa-orphan__link"
+                    [routerLink]="'/dictionary/ipa/phonemes'"
+                    [queryParams]="{ q: row.ipa }"
+                  >
+                    Найти в каталоге фонем
+                  </a>
+                }
+              </td>
               <td>
                 @if (row.unknownSymbols) {
                   <span class="ipa-orphan__unknown">
@@ -156,6 +169,18 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
     .ipa-orphan__ipa {
       font-family: 'Charis SIL', 'Gentium Plus', 'Noto Sans', serif;
       font-size: 1.125rem;
+    }
+
+    .ipa-orphan__link {
+      display: block;
+      font-family: inherit;
+      font-size: 0.75rem;
+      color: var(--mat-sys-primary, #6750a4);
+      text-decoration: none;
+    }
+
+    .ipa-orphan__link:hover {
+      text-decoration: underline;
     }
 
     .ipa-orphan__unknown {

@@ -7,7 +7,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
@@ -62,6 +62,7 @@ export const tierAdvice = (tier: string): string => {
   selector: 'app-ipa-check-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
     MatButtonModule,
     MatIconModule,
     IpaFilterBarComponent,
@@ -159,6 +160,26 @@ export const tierAdvice = (tier: string): string => {
             </header>
             <p><strong>Что не так:</strong> {{ current.analysis || '—' }}</p>
             <p><strong>Что сделать:</strong> {{ tierAdvice(current.tier) }}</p>
+            <div class="ipa-check-panel__actions">
+              @if (current.langBcp47) {
+                <a
+                  mat-stroked-button
+                  [routerLink]="'/dictionary/ipa/tools/check/orphans'"
+                  [queryParams]="{ lang: current.langBcp47 }"
+                >
+                  Показать символы вне инвентаря
+                </a>
+              }
+              @if (current.ipa) {
+                <a
+                  mat-button
+                  [routerLink]="'/dictionary/ipa/phonemes'"
+                  [queryParams]="{ q: current.ipa }"
+                >
+                  Найти в каталоге фонем
+                </a>
+              }
+            </div>
             @if (mode() === 'pro') {
               <dl class="ipa-check-panel__details">
                 <dt>tier</dt>
@@ -255,6 +276,13 @@ export const tierAdvice = (tier: string): string => {
       justify-content: space-between;
       gap: 0.5rem;
       margin-bottom: 0.5rem;
+    }
+
+    .ipa-check-panel__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0.5rem 0;
     }
 
     .ipa-check-panel__details {

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import {
   IpaStateBlockComponent,
@@ -17,7 +18,7 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
 @Component({
   selector: 'app-ipa-check-summary',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IpaStateBlockComponent, IpaTermComponent],
+  imports: [RouterLink, IpaStateBlockComponent, IpaTermComponent],
   template: `
     @if (state().status === 'error') {
       <app-ipa-state-block status="error" [error]="state().error" (retry)="reload()" />
@@ -66,11 +67,34 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
         <tbody>
           @for (row of rows(); track row.langBcp47) {
             <tr>
-              <td>{{ row.langBcp47 || '—' }}</td>
+              <td>
+                @if (row.langBcp47) {
+                  <a
+                    class="ipa-table__link"
+                    [routerLink]="'/dictionary/ipa/tools/check'"
+                    [queryParams]="{ lang: row.langBcp47 }"
+                  >
+                    {{ row.langBcp47 }}
+                  </a>
+                } @else {
+                  —
+                }
+              </td>
               <td>{{ row.total }}</td>
               <td>{{ row.exact }}</td>
               <td>{{ row.composite }}</td>
-              <td>{{ row.orphan }}</td>
+              <td>
+                {{ row.orphan }}
+                @if (row.langBcp47) {
+                  <a
+                    class="ipa-table__link ipa-table__link--inline"
+                    [routerLink]="'/dictionary/ipa/tools/check/orphans'"
+                    [queryParams]="{ lang: row.langBcp47 }"
+                  >
+                    Вне инвентаря
+                  </a>
+                }
+              </td>
               <td>
                 <div class="ipa-progress-cell">
                   <div
@@ -128,6 +152,21 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
     .ipa-metric__value {
       font-size: 1.5rem;
       font-weight: 600;
+    }
+
+    .ipa-table__link {
+      color: var(--mat-sys-primary, #6750a4);
+      text-decoration: none;
+    }
+
+    .ipa-table__link:hover {
+      text-decoration: underline;
+    }
+
+    .ipa-table__link--inline {
+      display: block;
+      margin-top: 0.125rem;
+      font-size: 0.75rem;
     }
 
     .ipa-progress-cell {

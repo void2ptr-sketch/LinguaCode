@@ -122,6 +122,21 @@ export const IPA_ROUTES: Routes = [
           },
         ],
       },
+      // Без роли автора/администратора защищённый маршрут не матчится, и сюда
+      // попадает прямой заход на `/tools/**`: показываем «Нет доступа» без
+      // запросов вместо редиректа на `vowels/pivot`.
+      {
+        path: 'tools',
+        children: [
+          {
+            path: '**',
+            loadComponent: () =>
+              import('../pages/dictionary/ipa-tools-denied-page/ipa-tools-denied-page.component').then(
+                (m) => m.IpaToolsDeniedPageComponent,
+              ),
+          },
+        ],
+      },
       { path: '**', redirectTo: 'vowels/pivot' },
     ],
   },

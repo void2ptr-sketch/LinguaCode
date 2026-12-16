@@ -95,6 +95,8 @@ import type { IpaDisplayMode, IpaSymbolDetails } from '../../model';
       gap: 0.75rem;
       width: 22rem;
       max-width: 100%;
+      /* Ширина 22rem — это ширина колонки сетки вместе с padding и border. */
+      box-sizing: border-box;
       padding: 1rem;
       border: 1px solid var(--mat-sys-outline-variant, #cac4d0);
       border-radius: 0.75rem;

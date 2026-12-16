@@ -963,22 +963,22 @@ Scope определяется сервером по JWT: `ROLE_AUTHOR` — то
 
 Реализация: сгенерированный [`IpaNotationService`](../../src/app/shared/api/generated/ipa-notation.ts:166) (Orval, тег `IPA Notation`). Все эндпоинты требуют авторизации; без токена — `401`.
 
-| Метод | Путь | Ответ | Назначение |
-| ----- | ---- | ----- | ---------- |
-| GET | `/alphabet/ipa/vowel/pivot` | `IpaVowelPivotViewList` | Гласные: подъём × ряд, пары неогубленный/огубленный |
-| GET | `/alphabet/ipa/vowel/grid` | `IpaVowelGridViewList` | Гласные построчно с признаками |
-| GET | `/alphabet/ipa/consonant/pivot` | `IpaConsonantPivotViewList` | Согласные: способ × место, пары глухой/звонкий |
-| GET | `/alphabet/ipa/consonant/grid` | `IpaConsonantGridViewList` | Согласные построчно с признаками |
-| GET | `/alphabet/ipa/consonant/other-symbols` | `IpaOtherSymbolsViewList` | Знаки вне стандартных осей таблицы |
-| GET | `/alphabet/ipa/consonant/nonpulmonic` | `IpaNonpulmonicViewList` | Имплозивы, кликсы, эективы |
-| GET | `/alphabet/ipa/suprasegmental` | `IpaSuprasegmentalViewList` | Тоны и супрасегменталы |
-| GET | `/alphabet/ipa/phoneme` | `IpaPhonemeViewList` | Полный каталог фонем |
-| GET | `/alphabet/ipa/inventory` | `IpaGlyphViewList` | Графемы эталонной орфографии `und-Latn-fonipa` (NFC) |
-| GET | `/alphabet/ipa/segment?ipa=` | `IpaSegmentViewList` | Сегментация IPA-строки по longest-match |
-| GET | `/alphabet/ipa/check` | `IpaCheckViewList` | Сверка фонем по орфографиям |
-| GET | `/alphabet/ipa/check/summary` | `IpaOrthographyReportViewList` | Сводка exact/composite/orphan и well-formed % |
-| GET | `/alphabet/ipa/check/orphans` | `IpaOrphanViewList` | Фонемы с символами вне инвентаря |
-| GET | `/alphabet/ipa/check/coverage` | `IpaCoverageViewList` | Частота использования глифов инвентаря |
+| Метод | Путь                                    | Ответ                          | Назначение                                           |
+| ----- | --------------------------------------- | ------------------------------ | ---------------------------------------------------- |
+| GET   | `/alphabet/ipa/vowel/pivot`             | `IpaVowelPivotViewList`        | Гласные: подъём × ряд, пары неогубленный/огубленный  |
+| GET   | `/alphabet/ipa/vowel/grid`              | `IpaVowelGridViewList`         | Гласные построчно с признаками                       |
+| GET   | `/alphabet/ipa/consonant/pivot`         | `IpaConsonantPivotViewList`    | Согласные: способ × место, пары глухой/звонкий       |
+| GET   | `/alphabet/ipa/consonant/grid`          | `IpaConsonantGridViewList`     | Согласные построчно с признаками                     |
+| GET   | `/alphabet/ipa/consonant/other-symbols` | `IpaOtherSymbolsViewList`      | Знаки вне стандартных осей таблицы                   |
+| GET   | `/alphabet/ipa/consonant/nonpulmonic`   | `IpaNonpulmonicViewList`       | Имплозивы, кликсы, эективы                           |
+| GET   | `/alphabet/ipa/suprasegmental`          | `IpaSuprasegmentalViewList`    | Тоны и супрасегменталы                               |
+| GET   | `/alphabet/ipa/phoneme`                 | `IpaPhonemeViewList`           | Полный каталог фонем                                 |
+| GET   | `/alphabet/ipa/inventory`               | `IpaGlyphViewList`             | Графемы эталонной орфографии `und-Latn-fonipa` (NFC) |
+| GET   | `/alphabet/ipa/segment?ipa=`            | `IpaSegmentViewList`           | Сегментация IPA-строки по longest-match              |
+| GET   | `/alphabet/ipa/check`                   | `IpaCheckViewList`             | Сверка фонем по орфографиям                          |
+| GET   | `/alphabet/ipa/check/summary`           | `IpaOrthographyReportViewList` | Сводка exact/composite/orphan и well-formed %        |
+| GET   | `/alphabet/ipa/check/orphans`           | `IpaOrphanViewList`            | Фонемы с символами вне инвентаря                     |
+| GET   | `/alphabet/ipa/check/coverage`          | `IpaCoverageViewList`          | Частота использования глифов инвентаря               |
 
 Особенности контракта:
 

@@ -46,10 +46,7 @@ type HeaderReadingRow = {
       <div class="article-header__details">
         @for (row of readingRows(); track $index) {
           <span class="article-header__label">{{ row.label }}{{ row.label ? ':' : '' }}</span>
-          <span
-            class="article-header__value"
-            [class.article-header__value--primary]="row.primary"
-          >
+          <span class="article-header__value" [class.article-header__value--primary]="row.primary">
             @if (row.pinyin) {
               <app-tone-colored-text [text]="row.value" mode="pinyin" [inline]="true" />
             } @else {
@@ -141,14 +138,12 @@ export class ArticleHeaderComponent {
     const subject = this.subject();
     return subject.kind === 'lexeme'
       ? this.lexemeReadingRows(subject.lexeme)
-      : this.readings().map(
-          (reading): HeaderReadingRow => ({
-            label: readingLabel(reading.scheme),
-            value: reading.value ?? '',
-            primary: reading.primary,
-            pinyin: reading.scheme?.toLowerCase() === 'pinyin',
-          }),
-        );
+      : this.readings().map((reading): HeaderReadingRow => ({
+          label: readingLabel(reading.scheme),
+          value: reading.value ?? '',
+          primary: reading.primary,
+          pinyin: reading.scheme?.toLowerCase() === 'pinyin',
+        }));
   });
 
   private lexemeReadingRows(lexeme: HanziLexemeDto): HeaderReadingRow[] {

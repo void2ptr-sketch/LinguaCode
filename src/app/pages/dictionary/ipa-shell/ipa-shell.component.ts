@@ -27,6 +27,75 @@ type IpaTab = {
   readonly authorOnly?: boolean;
 };
 
+/** Подпункт второго уровня навигации. */
+export type IpaSubTab = {
+  readonly id: string;
+  readonly label: string;
+  readonly path: string;
+};
+
+/** Второй уровень навигации: подпункты каждой верхней вкладки. */
+export const SUBTABS: Record<IpaTabId, readonly IpaSubTab[]> = {
+  vowels: [
+    { id: 'vowels/pivot', label: 'Настенная таблица', path: '/dictionary/ipa/vowels/pivot' },
+    { id: 'vowels/grid', label: 'Сетка', path: '/dictionary/ipa/vowels/grid' },
+  ],
+  consonants: [
+    {
+      id: 'consonants/pivot',
+      label: 'Настенная таблица',
+      path: '/dictionary/ipa/consonants/pivot',
+    },
+    { id: 'consonants/grid', label: 'Сетка', path: '/dictionary/ipa/consonants/grid' },
+    { id: 'consonants/other', label: 'Прочие знаки', path: '/dictionary/ipa/consonants/other' },
+    {
+      id: 'consonants/nonpulmonic',
+      label: 'Непульмонические',
+      path: '/dictionary/ipa/consonants/nonpulmonic',
+    },
+  ],
+  suprasegmental: [],
+  catalog: [
+    { id: 'catalog/phonemes', label: 'Все фонемы', path: '/dictionary/ipa/phonemes' },
+    { id: 'catalog/inventory', label: 'Инвентарь', path: '/dictionary/ipa/inventory' },
+    { id: 'catalog/segment', label: 'Сегментация', path: '/dictionary/ipa/segment' },
+  ],
+  tools: [
+    { id: 'tools/check', label: 'Сверка', path: '/dictionary/ipa/tools/check' },
+    { id: 'tools/check/summary', label: 'Сводка', path: '/dictionary/ipa/tools/check/summary' },
+    {
+      id: 'tools/check/orphans',
+      label: 'Вне инвентаря',
+      path: '/dictionary/ipa/tools/check/orphans',
+    },
+    {
+      id: 'tools/check/coverage',
+      label: 'Покрытие',
+      path: '/dictionary/ipa/tools/check/coverage',
+    },
+  ],
+};
+
+/**
+ * Выбирает активный подпункт по URL методом самого длинного совпадения.
+ *
+ * @remarks
+ * Без выбора самого длинного пути на `/tools/check/summary` активной была бы
+ * «Сверка», потому что её путь — префикс остальных диагностических страниц.
+ */
+export const selectActiveSubTab = (url: string, subTabs: readonly IpaSubTab[]): string | null => {
+  const path = url.split(/[?#]/, 1)[0] ?? url;
+  let match: IpaSubTab | null = null;
+  for (const sub of subTabs) {
+    if (path === sub.path || path.startsWith(`${sub.path}/`)) {
+      if (!match || sub.path.length > match.path.length) {
+        match = sub;
+      }
+    }
+  }
+  return match?.id ?? null;
+};
+
 const TABS: readonly IpaTab[] = [
   {
     id: 'vowels',
@@ -90,31 +159,55 @@ const CATALOG_PREFIXES = [
   providers: [{ provide: IPA_HELP_CONTROLLER, useExisting: IpaHelpStore }],
   template: `
     <div class="ipa-shell">
-      <header class="ipa-shell__header">
-        <div class="ipa-shell__titles">
-          <p class="ipa-shell__eyebrow">Словари</p>
-          <h1 class="ipa-shell__title">IPA</h1>
-        </div>
-        <div class="ipa-shell__actions">
-          <app-ipa-mode-toggle [mode]="mode()" (modeChange)="onModeChange($event)" />
-          <button mat-icon-button type="button" aria-label="Глоссарий IPA" (click)="openGlossary()">
-            <mat-icon>help_outline</mat-icon>
-          </button>
-        </div>
-      </header>
+      <div class="ipa-shell__top">
+        <header class="ipa-shell__header">
+          <div class="ipa-shell__titles">
+            <p class="ipa-shell__eyebrow">Словари</p>
+            <h1 class="ipa-shell__title">IPA</h1>
+          </div>
+          <div class="ipa-shell__actions">
+            <app-ipa-mode-toggle [mode]="mode()" (modeChange)="onModeChange($event)" />
+            <button
+              mat-icon-button
+              type="button"
+              aria-label="Глоссарий IPA"
+              (click)="openGlossary()"
+            >
+              <mat-icon>help_outline</mat-icon>
+            </button>
+          </div>
+        </header>
 
-      <nav class="ipa-shell__tabs" aria-label="Разделы IPA">
-        @for (tab of tabs(); track tab.id) {
-          <a
-            class="ipa-shell__tab"
-            [class.is-active]="activeTab() === tab.id"
-            [routerLink]="tab.path"
-            [attr.aria-current]="activeTab() === tab.id ? 'page' : null"
-          >
-            {{ tab.label }}
-          </a>
+        <nav class="ipa-shell__tabs" aria-label="Разделы IPA">
+          @for (tab of tabs(); track tab.id) {
+            <a
+              class="ipa-shell__tab"
+              [class.is-active]="activeTab() === tab.id"
+              [routerLink]="tab.path"
+              queryParamsHandling="merge"
+              [attr.aria-current]="activeTab() === tab.id ? 'page' : null"
+            >
+              {{ tab.label }}
+            </a>
+          }
+        </nav>
+
+        @if (subTabs().length) {
+          <nav class="ipa-shell__subnav" aria-label="Подразделы">
+            @for (sub of subTabs(); track sub.id) {
+              <a
+                class="ipa-shell__subtab"
+                [class.is-active]="activeSubTab() === sub.id"
+                [routerLink]="sub.path"
+                queryParamsHandling="merge"
+                [attr.aria-current]="activeSubTab() === sub.id ? 'page' : null"
+              >
+                {{ sub.label }}
+              </a>
+            }
+          </nav>
         }
-      </nav>
+      </div>
 
       <div class="ipa-shell__body" [class.ipa-shell__body--panel]="details()">
         <main class="ipa-shell__content">
@@ -140,6 +233,18 @@ const CATALOG_PREFIXES = [
     </div>
   `,
   styles: `
+    /*
+     * Вариант 2: верхний блок (шапка, вкладки, поднавигация) не скроллится,
+     * а контент прокручивается в отдельном контейнере. Это исключает
+     * «наезд» таблиц и панели символа на шапку, а также даёт правой панели
+     * корректную точку привязки для position: sticky.
+     */
+    :host {
+      display: block;
+      height: 100%;
+      min-height: 0;
+    }
+
     .ipa-shell {
       display: flex;
       flex-direction: column;
@@ -147,19 +252,28 @@ const CATALOG_PREFIXES = [
       padding: 1rem;
       max-width: 1500px;
       margin: 0 auto;
+      height: 100%;
+      min-height: 0;
+      box-sizing: border-box;
+    }
+
+    .ipa-shell__top {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding-bottom: 0.125rem;
+      background: var(--mat-sys-surface, #fff);
+      z-index: 2;
     }
 
     .ipa-shell__header {
-      position: sticky;
-      top: 0;
-      z-index: 5;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
       padding: 0.5rem 0;
-      background: var(--mat-sys-surface, #fff);
     }
 
     .ipa-shell__eyebrow {
@@ -204,7 +318,41 @@ const CATALOG_PREFIXES = [
       font-weight: 600;
     }
 
+    .ipa-shell__subnav {
+      display: flex;
+      gap: 0.375rem;
+      overflow-x: auto;
+      padding-bottom: 0.125rem;
+      scrollbar-width: thin;
+    }
+
+    .ipa-shell__subtab {
+      flex: 0 0 auto;
+      padding: 0.25rem 0.75rem;
+      border: 1px solid var(--mat-sys-outline-variant, #cac4d0);
+      border-radius: 999px;
+      color: var(--mat-sys-on-surface-variant, #49454f);
+      text-decoration: none;
+      font-size: 0.8125rem;
+      white-space: nowrap;
+    }
+
+    .ipa-shell__subtab:hover {
+      background: var(--mat-sys-surface-container, #f3edf7);
+    }
+
+    .ipa-shell__subtab.is-active {
+      border-color: var(--mat-sys-primary, #6750a4);
+      background: var(--mat-sys-primary-container, #eaddff);
+      color: var(--mat-sys-on-primary-container, #21005d);
+      font-weight: 600;
+    }
+
     .ipa-shell__body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: 1rem;
@@ -212,7 +360,16 @@ const CATALOG_PREFIXES = [
     }
 
     .ipa-shell__body--panel {
-      grid-template-columns: minmax(0, 1fr) 22rem;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+    }
+
+    /*
+     * Растягиваем хост панели на высоту строки сетки, чтобы её внутренний
+     * position: sticky мог «ездить» внутри скролл-контейнера .ipa-shell__body
+     * и панель оставалась доступной, не уходя под верхний блок.
+     */
+    .ipa-shell__body--panel app-ipa-symbol-panel {
+      align-self: stretch;
     }
 
     .ipa-shell__content {
@@ -256,6 +413,23 @@ export class IpaShellComponent {
       startWith(this.router.url),
     ),
     { initialValue: this.router.url },
+  );
+
+  /** Подпункты активной вкладки с учётом роли. */
+  readonly subTabs = computed<readonly IpaSubTab[]>(() => {
+    const tab = this.activeTab();
+    if (!tab) {
+      return [];
+    }
+    if (tab === 'tools' && !this.roles.canCreateContent()) {
+      return [];
+    }
+    return SUBTABS[tab];
+  });
+
+  /** Активный подпункт по текущему URL. */
+  readonly activeSubTab = computed<string | null>(() =>
+    selectActiveSubTab(this.url(), this.subTabs()),
   );
 
   /** Активная вкладка по текущему URL. */

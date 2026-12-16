@@ -6,7 +6,6 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 
 import {
@@ -69,7 +68,6 @@ const rowValues = (row: IpaConsonantPivotRow): readonly string[] =>
   selector: 'app-ipa-consonant-pivot',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    MatButtonModule,
     MatCheckboxModule,
     IpaHelpCardComponent,
     IpaStateBlockComponent,
@@ -83,8 +81,8 @@ const rowValues = (row: IpaConsonantPivotRow): readonly string[] =>
       <strong>звонкий</strong>. «—» — такого звука в эталонной таблице нет.
       @if (mode() === 'simple') {
         <span class="ipa-table__hint ipa-help-card__extra">
-          Под названиями столбцов — подсказки, где именно во рту образуется звук; в
-          профессиональном режиме остаются только термины.
+          Под названиями столбцов — подсказки, где именно во рту образуется звук; в профессиональном
+          режиме остаются только термины.
         </span>
       }
     </app-ipa-help-card>

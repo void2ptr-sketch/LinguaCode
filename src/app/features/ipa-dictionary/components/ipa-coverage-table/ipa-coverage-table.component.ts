@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 
@@ -27,7 +28,13 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
 @Component({
   selector: 'app-ipa-coverage-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatCheckboxModule, IpaFilterBarComponent, IpaStateBlockComponent],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatCheckboxModule,
+    IpaFilterBarComponent,
+    IpaStateBlockComponent,
+  ],
   template: `
     <app-ipa-filter-bar
       [query]="query()"
@@ -68,7 +75,18 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
         <tbody>
           @for (row of filtered(); track row.glyph) {
             <tr>
-              <td class="ipa-coverage__glyph">{{ row.glyph || '—' }}</td>
+              <td class="ipa-coverage__glyph">
+                {{ row.glyph || '—' }}
+                @if (row.glyph) {
+                  <a
+                    class="ipa-coverage__link"
+                    [routerLink]="'/dictionary/ipa/inventory'"
+                    [queryParams]="{ q: row.glyph }"
+                  >
+                    Открыть в инвентаре
+                  </a>
+                }
+              </td>
               <td>{{ row.letterClass || '—' }}</td>
               <td>
                 @if (row.usedTimes > 0) {
@@ -105,6 +123,18 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
     .ipa-coverage__glyph {
       font-family: 'Charis SIL', 'Gentium Plus', 'Noto Sans', serif;
       font-size: 1.25rem;
+    }
+
+    .ipa-coverage__link {
+      display: block;
+      font-family: inherit;
+      font-size: 0.75rem;
+      color: var(--mat-sys-primary, #6750a4);
+      text-decoration: none;
+    }
+
+    .ipa-coverage__link:hover {
+      text-decoration: underline;
     }
 
     .ipa-coverage__unused {

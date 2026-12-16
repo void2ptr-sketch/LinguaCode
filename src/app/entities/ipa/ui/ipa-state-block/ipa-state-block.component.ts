@@ -37,6 +37,12 @@ import type { IpaLoadStatus } from '../../model';
           }
         </div>
       }
+      @case ('denied') {
+        <div class="ipa-state ipa-state--denied" role="status">
+          <mat-icon>lock</mat-icon>
+          <p>{{ deniedText() }}</p>
+        </div>
+      }
     }
   `,
   styles: `
@@ -62,14 +68,17 @@ import type { IpaLoadStatus } from '../../model';
   `,
 })
 export class IpaStateBlockComponent {
-  /** Состояние: `loading` / `error` / `empty`. */
-  readonly status = input<IpaLoadStatus | 'empty'>('loading');
+  /** Состояние: `loading` / `error` / `empty` / `denied`. */
+  readonly status = input<IpaLoadStatus | 'empty' | 'denied'>('loading');
 
   /** Текст ошибки. */
   readonly error = input<string | null>(null);
 
   /** Текст пустой выдачи. */
   readonly emptyText = input('Нет данных для выбранных фильтров.');
+
+  /** Текст состояния «нет доступа». */
+  readonly deniedText = input('Нет доступа: раздел доступен только авторам и администраторам.');
 
   /** Показывать ли кнопку сброса фильтров. */
   readonly showReset = input(true);

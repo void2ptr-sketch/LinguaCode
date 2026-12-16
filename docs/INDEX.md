@@ -121,24 +121,24 @@
 
 ## Дизайн словаря IPA (wireframes)
 
-| Документ                                                                  | Описание                                                                 |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [ipa-dictionary-screens.md](./DESIGN/ipa-dictionary-screens.md)           | Карта экранов `/dictionary/ipa`, каркас, вкладки, роли, адаптивность      |
-| [ipa-dictionary-legend.md](./DESIGN/ipa-dictionary-legend.md)             | Легенда: термины, поясняющий слой, простые объяснения и синонимы поиска  |
-| [ipa-dictionary-vowel-pivot.md](./DESIGN/ipa-dictionary-vowel-pivot.md)   | Гласные, настенная таблица `/vowel/pivot`                                |
-| [ipa-dictionary-vowel-grid.md](./DESIGN/ipa-dictionary-vowel-grid.md)     | Гласные, сетка `/vowel/grid`                                             |
-| [ipa-dictionary-consonant-pivot.md](./DESIGN/ipa-dictionary-consonant-pivot.md) | Согласные, настенная таблица `/consonant/pivot`                    |
-| [ipa-dictionary-consonant-grid.md](./DESIGN/ipa-dictionary-consonant-grid.md)   | Согласные, сетка `/consonant/grid`                                  |
-| [ipa-dictionary-other-symbols.md](./DESIGN/ipa-dictionary-other-symbols.md)     | Прочие знаки `/consonant/other-symbols`                             |
-| [ipa-dictionary-nonpulmonic.md](./DESIGN/ipa-dictionary-nonpulmonic.md)         | Непульмонические согласные `/consonant/nonpulmonic`                 |
-| [ipa-dictionary-suprasegmental.md](./DESIGN/ipa-dictionary-suprasegmental.md)   | Тоны и супрасегменталы `/suprasegmental`                            |
-| [ipa-dictionary-phonemes.md](./DESIGN/ipa-dictionary-phonemes.md)               | Все фонемы `/phoneme`                                               |
-| [ipa-dictionary-inventory.md](./DESIGN/ipa-dictionary-inventory.md)             | Инвентарь глифов `/inventory`                                       |
-| [ipa-dictionary-segment.md](./DESIGN/ipa-dictionary-segment.md)                 | Сегментация IPA `/segment`                                          |
-| [ipa-dictionary-check.md](./DESIGN/ipa-dictionary-check.md)                     | Сверка фонем `/check` для авторов и админов                         |
-| [ipa-dictionary-check-summary.md](./DESIGN/ipa-dictionary-check-summary.md)     | Сводка сверки `/check/summary`                                      |
-| [ipa-dictionary-orphans.md](./DESIGN/ipa-dictionary-orphans.md)                 | Символы вне инвентаря `/check/orphans`                              |
-| [ipa-dictionary-coverage.md](./DESIGN/ipa-dictionary-coverage.md)               | Покрытие инвентаря `/check/coverage`                                |
+| Документ                                                                        | Описание                                                                |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [ipa-dictionary-screens.md](./DESIGN/ipa-dictionary-screens.md)                 | Карта экранов `/dictionary/ipa`, каркас, вкладки, роли, адаптивность    |
+| [ipa-dictionary-legend.md](./DESIGN/ipa-dictionary-legend.md)                   | Легенда: термины, поясняющий слой, простые объяснения и синонимы поиска |
+| [ipa-dictionary-vowel-pivot.md](./DESIGN/ipa-dictionary-vowel-pivot.md)         | Гласные, настенная таблица `/vowel/pivot`                               |
+| [ipa-dictionary-vowel-grid.md](./DESIGN/ipa-dictionary-vowel-grid.md)           | Гласные, сетка `/vowel/grid`                                            |
+| [ipa-dictionary-consonant-pivot.md](./DESIGN/ipa-dictionary-consonant-pivot.md) | Согласные, настенная таблица `/consonant/pivot`                         |
+| [ipa-dictionary-consonant-grid.md](./DESIGN/ipa-dictionary-consonant-grid.md)   | Согласные, сетка `/consonant/grid`                                      |
+| [ipa-dictionary-other-symbols.md](./DESIGN/ipa-dictionary-other-symbols.md)     | Прочие знаки `/consonant/other-symbols`                                 |
+| [ipa-dictionary-nonpulmonic.md](./DESIGN/ipa-dictionary-nonpulmonic.md)         | Непульмонические согласные `/consonant/nonpulmonic`                     |
+| [ipa-dictionary-suprasegmental.md](./DESIGN/ipa-dictionary-suprasegmental.md)   | Тоны и супрасегменталы `/suprasegmental`                                |
+| [ipa-dictionary-phonemes.md](./DESIGN/ipa-dictionary-phonemes.md)               | Все фонемы `/phoneme`                                                   |
+| [ipa-dictionary-inventory.md](./DESIGN/ipa-dictionary-inventory.md)             | Инвентарь глифов `/inventory`                                           |
+| [ipa-dictionary-segment.md](./DESIGN/ipa-dictionary-segment.md)                 | Сегментация IPA `/segment`                                              |
+| [ipa-dictionary-check.md](./DESIGN/ipa-dictionary-check.md)                     | Сверка фонем `/check` для авторов и админов                             |
+| [ipa-dictionary-check-summary.md](./DESIGN/ipa-dictionary-check-summary.md)     | Сводка сверки `/check/summary`                                          |
+| [ipa-dictionary-orphans.md](./DESIGN/ipa-dictionary-orphans.md)                 | Символы вне инвентаря `/check/orphans`                                  |
+| [ipa-dictionary-coverage.md](./DESIGN/ipa-dictionary-coverage.md)               | Покрытие инвентаря `/check/coverage`                                    |
 
 ## Контент и локализация
 
