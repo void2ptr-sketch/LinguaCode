@@ -1,0 +1,151 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+
+import {
+  IpaFilterBarComponent,
+  IpaStateBlockComponent,
+  matchesIpaQuery,
+  type IpaCoverageRow,
+} from '../../../../entities/ipa';
+import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
+
+/**
+ * Диагностика: покрытие глифов инвентаря.
+ *
+ * @remarks
+ * Сортировка по возрастанию `usedTimes`; фильтр «Только неиспользуемые»
+ * оставляет глифы с нулевым покрытием.
+ */
+@Component({
+  selector: 'app-ipa-coverage-table',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatButtonModule, MatCheckboxModule, IpaFilterBarComponent, IpaStateBlockComponent],
+  template: `
+    <app-ipa-filter-bar
+      [query]="query()"
+      [count]="filtered().length"
+      [total]="state().total"
+      placeholder="Поиск по глифу или классу"
+      (queryChange)="query.set($event)"
+      (resetRequested)="reset()"
+    />
+
+    <div class="ipa-toolbar">
+      <mat-checkbox [checked]="onlyUnused()" (change)="onlyUnused.set($event.checked)">
+        Только неиспользуемые
+      </mat-checkbox>
+      <span class="ipa-toolbar__summary">
+        Используется {{ usedCount() }} из {{ state().items.length }} глифов
+      </span>
+    </div>
+
+    @if (state().status === 'error') {
+      <app-ipa-state-block status="error" [error]="state().error" (retry)="reload()" />
+    } @else if (state().status === 'loading' || state().status === 'idle') {
+      <app-ipa-state-block status="loading" />
+    } @else if (!filtered().length) {
+      <app-ipa-state-block status="empty" (resetRequested)="reset()" />
+    } @else {
+      <table class="ipa-table">
+        <caption>
+          Покрытие глифов инвентаря
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Глиф</th>
+            <th scope="col">Класс</th>
+            <th scope="col">Использований</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of filtered(); track row.glyph) {
+            <tr>
+              <td class="ipa-coverage__glyph">{{ row.glyph || '—' }}</td>
+              <td>{{ row.letterClass || '—' }}</td>
+              <td>
+                @if (row.usedTimes > 0) {
+                  {{ row.usedTimes }}
+                } @else {
+                  <span class="ipa-coverage__unused">0 · не используется</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  `,
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .ipa-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .ipa-toolbar__summary {
+      font-size: 0.8125rem;
+      color: var(--mat-sys-on-surface-variant, #49454f);
+    }
+
+    .ipa-coverage__glyph {
+      font-family: 'Charis SIL', 'Gentium Plus', 'Noto Sans', serif;
+      font-size: 1.25rem;
+    }
+
+    .ipa-coverage__unused {
+      color: var(--mat-sys-error, #b3261e);
+    }
+  `,
+})
+export class IpaCoverageTableComponent implements OnInit {
+  readonly store = inject(IpaDictionaryStore);
+  readonly state = this.store.coverage;
+
+  readonly query = signal('');
+  readonly onlyUnused = signal(false);
+
+  /** Отфильтрованные и отсортированные строки. */
+  readonly filtered = computed<IpaCoverageRow[]>(() => {
+    const query = this.query();
+    return this.state()
+      .items.filter(
+        (row) =>
+          (!this.onlyUnused() || row.usedTimes === 0) &&
+          matchesIpaQuery([row.glyph, row.letterClass].join(' '), query),
+      )
+      .sort((a, b) => a.usedTimes - b.usedTimes || a.glyph.localeCompare(b.glyph));
+  });
+
+  /** Сколько глифов реально используется. */
+  readonly usedCount = computed(() => this.state().items.filter((row) => row.usedTimes > 0).length);
+
+  ngOnInit(): void {
+    void this.store.loadCoverage();
+  }
+
+  /** Сбрасывает фильтры. */
+  reset(): void {
+    this.query.set('');
+    this.onlyUnused.set(false);
+  }
+
+  /** Перезагрузка ресурса. */
+  reload(): void {
+    void this.store.loadCoverage(true);
+  }
+}

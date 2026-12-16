@@ -40,4 +40,12 @@ export type Environment = {
    * `false` — словарь скрыт до готовности датасета (по умолчанию в prod).
    */
   useHanziDictionary: boolean;
+  /**
+   * Включает раздел IPA-словаря (`/dictionary/ipa`).
+   *
+   * @remarks
+   * `true` — маршруты и пункт меню IPA доступны;
+   * `false` — раздел не матчится (например, до smoke-проверки backend).
+   */
+  useIpaDictionary: boolean;
 };

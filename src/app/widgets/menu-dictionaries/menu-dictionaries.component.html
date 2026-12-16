@@ -10,9 +10,17 @@
   </button>
 
   <mat-menu #dictionariesMenu="matMenu">
-    <a mat-menu-item routerLink="/dictionary" routerLinkActive="menu-link--active">
-      <mat-icon>translate</mat-icon>
-      <span>Китайский</span>
-    </a>
+    @if (isHanziEnabled) {
+      <a mat-menu-item routerLink="/dictionary" routerLinkActive="menu-link--active">
+        <mat-icon>translate</mat-icon>
+        <span>Китайский</span>
+      </a>
+    }
+    @if (isIpaEnabled) {
+      <a mat-menu-item routerLink="/dictionary/ipa" routerLinkActive="menu-link--active">
+        <mat-icon>record_voice_over</mat-icon>
+        <span>IPA</span>
+      </a>
+    }
   </mat-menu>
 }

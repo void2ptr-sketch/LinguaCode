@@ -19,4 +19,6 @@ export const environment: Environment = {
   authEnabled: true,
   useHanziApi: false,
   useHanziDictionary: false,
+  // Включается после smoke-проверки `/api/v1/alphabet/ipa/vowel/pivot`.
+  useIpaDictionary: false,
 };

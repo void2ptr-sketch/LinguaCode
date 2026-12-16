@@ -1,6 +1,6 @@
 # План фронтенда: IPA-словарь `/dictionary/ipa`
 
-> **Статус:** план реализации, код не начат.
+> **Статус:** реализовано (этапы 1–8), этап 9 — QA и приёмка.
 > **Дизайн:** [`ipa-dictionary-screens.md`](../docs/DESIGN/ipa-dictionary-screens.md:1) · [`ipa-dictionary-legend.md`](../docs/DESIGN/ipa-dictionary-legend.md:1)
 > **Контракт:** [`ipa-notation.ts`](../src/app/shared/api/generated/ipa-notation.ts:166) · [`API-CONTRACT.md`](../docs/API/API-CONTRACT.md:962)
 > **Ресурсы:** 14 документов в [`docs/DESIGN/`](../docs/DESIGN/ipa-dictionary-vowel-pivot.md:1)
@@ -20,22 +20,22 @@
 
 ## 2. Исходные данные
 
-| Ресурс | Метод сервиса | Модель |
-| --- | --- | --- |
-| Гласные pivot | `listIpaVowelPivot()` | `IpaVowelPivotViewList` |
-| Гласные grid | `listIpaVowelGrid()` | `IpaVowelGridViewList` |
-| Согласные pivot | `listIpaConsonantPivot()` | `IpaConsonantPivotViewList` |
-| Согласные grid | `listIpaConsonantGrid()` | `IpaConsonantGridViewList` |
-| Прочие знаки | `listIpaOtherSymbols()` | `IpaOtherSymbolsViewList` |
-| Непульмонические | `listIpaNonpulmonic()` | `IpaNonpulmonicViewList` |
-| Супрасегменталы | `listIpaSuprasegmental()` | `IpaSuprasegmentalViewList` |
-| Все фонемы | `listIpaPhonemes()` | `IpaPhonemeViewList` |
-| Инвентарь | `listIpaInventory()` | `IpaGlyphViewList` |
-| Сегментация | `segmentIpa({ ipa })` | `IpaSegmentViewList` |
-| Сверка | `listIpaChecks()` | `IpaCheckViewList` |
-| Сводка | `getIpaCheckSummary()` | `IpaOrthographyReportViewList` |
-| Сироты | `listIpaOrphans()` | `IpaOrphanViewList` |
-| Покрытие | `listIpaCoverage()` | `IpaCoverageViewList` |
+| Ресурс           | Метод сервиса             | Модель                         |
+| ---------------- | ------------------------- | ------------------------------ |
+| Гласные pivot    | `listIpaVowelPivot()`     | `IpaVowelPivotViewList`        |
+| Гласные grid     | `listIpaVowelGrid()`      | `IpaVowelGridViewList`         |
+| Согласные pivot  | `listIpaConsonantPivot()` | `IpaConsonantPivotViewList`    |
+| Согласные grid   | `listIpaConsonantGrid()`  | `IpaConsonantGridViewList`     |
+| Прочие знаки     | `listIpaOtherSymbols()`   | `IpaOtherSymbolsViewList`      |
+| Непульмонические | `listIpaNonpulmonic()`    | `IpaNonpulmonicViewList`       |
+| Супрасегменталы  | `listIpaSuprasegmental()` | `IpaSuprasegmentalViewList`    |
+| Все фонемы       | `listIpaPhonemes()`       | `IpaPhonemeViewList`           |
+| Инвентарь        | `listIpaInventory()`      | `IpaGlyphViewList`             |
+| Сегментация      | `segmentIpa({ ipa })`     | `IpaSegmentViewList`           |
+| Сверка           | `listIpaChecks()`         | `IpaCheckViewList`             |
+| Сводка           | `getIpaCheckSummary()`    | `IpaOrthographyReportViewList` |
+| Сироты           | `listIpaOrphans()`        | `IpaOrphanViewList`            |
+| Покрытие         | `listIpaCoverage()`       | `IpaCoverageViewList`          |
 
 Все ответы — `{ data?, total? }`. `data ?? []`, `total ?? data.length`.
 
@@ -55,14 +55,14 @@ flowchart TD
 
 ### 3.1. Слои FSD
 
-| Слой | Что добавляем |
-| --- | --- |
-| `shared` | ничего нового; используем Material, CDK Overlay/Scrolling, `PhoneticIpaComponent` |
-| `entities/ipa` | типы, API-обёртка, адаптер, глоссарий, режим отображения, UI-примитивы символа и термина |
-| `features/ipa-dictionary` | store, компоненты 14 ресурсов, типы состояния, утилиты фильтрации/сортировки/поиска |
-| `pages/dictionary` | `ipa-shell` и 14 тонких страниц с lazy `loadComponent` |
-| `widgets` | пункт меню «IPA» в [`menu-dictionaries.component.html`](../src/app/widgets/menu-dictionaries/menu-dictionaries.component.html:12) |
-| `app` | маршруты, env-флаг, guard для `tools/check*` |
+| Слой                      | Что добавляем                                                                                                                     |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `shared`                  | ничего нового; используем Material, CDK Overlay/Scrolling, `PhoneticIpaComponent`                                                 |
+| `entities/ipa`            | типы, API-обёртка, адаптер, глоссарий, режим отображения, UI-примитивы символа и термина                                          |
+| `features/ipa-dictionary` | store, компоненты 14 ресурсов, типы состояния, утилиты фильтрации/сортировки/поиска                                               |
+| `pages/dictionary`        | `ipa-shell` и 14 тонких страниц с lazy `loadComponent`                                                                            |
+| `widgets`                 | пункт меню «IPA» в [`menu-dictionaries.component.html`](../src/app/widgets/menu-dictionaries/menu-dictionaries.component.html:12) |
+| `app`                     | маршруты, env-флаг, guard для `tools/check*`                                                                                      |
 
 Правила: импорты только вниз, публичные API через `index.ts`, standalone + `OnPush`, signal `input()`/`output()`, `inject()`, `@if`/`@for`.
 
@@ -316,68 +316,68 @@ src/app/pages/dictionary/
 
 ## 6. Маршруты
 
-| Путь | Компонент | Guard |
-| --- | --- | --- |
-| `dictionary/ipa` | redirect `vowels/pivot` | `ipaDictionaryEnabled` |
-| `dictionary/ipa/vowels/pivot` | `IpaVowelPivotPageComponent` | — |
-| `dictionary/ipa/vowels/grid` | `IpaVowelGridPageComponent` | — |
-| `dictionary/ipa/consonants/pivot` | `IpaConsonantPivotPageComponent` | — |
-| `dictionary/ipa/consonants/grid` | `IpaConsonantGridPageComponent` | — |
-| `dictionary/ipa/consonants/other` | `IpaOtherSymbolsPageComponent` | — |
-| `dictionary/ipa/consonants/nonpulmonic` | `IpaNonpulmonicPageComponent` | — |
-| `dictionary/ipa/suprasegmental` | `IpaSuprasegmentalPageComponent` | — |
-| `dictionary/ipa/phonemes` | `IpaPhonemesPageComponent` | — |
-| `dictionary/ipa/inventory` | `IpaInventoryPageComponent` | — |
-| `dictionary/ipa/segment` | `IpaSegmentPageComponent` | — |
-| `dictionary/ipa/tools/check` | `IpaCheckPageComponent` | `authorGuard` |
-| `dictionary/ipa/tools/check/summary` | `IpaCheckSummaryPageComponent` | `authorGuard` |
-| `dictionary/ipa/tools/check/orphans` | `IpaOrphansPageComponent` | `authorGuard` |
-| `dictionary/ipa/tools/check/coverage` | `IpaCoveragePageComponent` | `authorGuard` |
+| Путь                                    | Компонент                        | Guard                  |
+| --------------------------------------- | -------------------------------- | ---------------------- |
+| `dictionary/ipa`                        | redirect `vowels/pivot`          | `ipaDictionaryEnabled` |
+| `dictionary/ipa/vowels/pivot`           | `IpaVowelPivotPageComponent`     | —                      |
+| `dictionary/ipa/vowels/grid`            | `IpaVowelGridPageComponent`      | —                      |
+| `dictionary/ipa/consonants/pivot`       | `IpaConsonantPivotPageComponent` | —                      |
+| `dictionary/ipa/consonants/grid`        | `IpaConsonantGridPageComponent`  | —                      |
+| `dictionary/ipa/consonants/other`       | `IpaOtherSymbolsPageComponent`   | —                      |
+| `dictionary/ipa/consonants/nonpulmonic` | `IpaNonpulmonicPageComponent`    | —                      |
+| `dictionary/ipa/suprasegmental`         | `IpaSuprasegmentalPageComponent` | —                      |
+| `dictionary/ipa/phonemes`               | `IpaPhonemesPageComponent`       | —                      |
+| `dictionary/ipa/inventory`              | `IpaInventoryPageComponent`      | —                      |
+| `dictionary/ipa/segment`                | `IpaSegmentPageComponent`        | —                      |
+| `dictionary/ipa/tools/check`            | `IpaCheckPageComponent`          | `authorGuard`          |
+| `dictionary/ipa/tools/check/summary`    | `IpaCheckSummaryPageComponent`   | `authorGuard`          |
+| `dictionary/ipa/tools/check/orphans`    | `IpaOrphansPageComponent`        | `authorGuard`          |
+| `dictionary/ipa/tools/check/coverage`   | `IpaCoveragePageComponent`       | `authorGuard`          |
 
 Важно: маршрут `dictionary/ipa` объявить раньше `dictionary`, иначе `**` внутри Hanzi-словаря перехватит путь.
 
 ## 7. Состояние и URL
 
-| Параметр | Где | Смысл |
-| --- | --- | --- |
-| `symbol` | pivot/grid/phoneme/inventory | выбранный символ |
-| `q` | grid/phoneme/inventory | поиск |
-| `height`, `backness`, `roundedness` | `vowels/grid` | фильтры гласных |
-| `manner`, `place`, `voicing` | `consonants/grid` | фильтры согласных |
-| `type`, `tone` | `phonemes` | фильтры каталога |
-| `ipa` | `segment` | входная строка |
-| `lang`, `tier` | `tools/check` | фильтры сверки |
-| `mode` | все | `simple` / `pro` |
-| `help` | все | открытый термин глоссария |
+| Параметр                            | Где                          | Смысл                     |
+| ----------------------------------- | ---------------------------- | ------------------------- |
+| `symbol`                            | pivot/grid/phoneme/inventory | выбранный символ          |
+| `q`                                 | grid/phoneme/inventory       | поиск                     |
+| `height`, `backness`, `roundedness` | `vowels/grid`                | фильтры гласных           |
+| `manner`, `place`, `voicing`        | `consonants/grid`            | фильтры согласных         |
+| `type`, `tone`                      | `phonemes`                   | фильтры каталога          |
+| `ipa`                               | `segment`                    | входная строка            |
+| `lang`, `tier`                      | `tools/check`                | фильтры сверки            |
+| `mode`                              | все                          | `simple` / `pro`          |
+| `help`                              | все                          | открытый термин глоссария |
 
 Store не пишет в URL напрямую: shell/page синхронизирует query params через `Router.navigate(..., { replaceUrl: true })` и подписывается на `ActivatedRoute.queryParamMap`.
 
 ## 8. Тесты
 
-| Уровень | Что проверяем |
-| --- | --- |
-| API-адаптер | `{data,total}` → `{items,total}`, пустые значения, `null` |
-| API-сервис | таймаут, пустой `segment`, ошибки 401/403, отсутствие запроса без роли |
-| Store | загрузка, кэш, повторный вызов, ошибка и retry, выбор символа, режим |
-| Компоненты | рендер из мока, пусто/ошибка, фильтры, сортировка, мобильный режим |
-| Help layer | глоссарий, синонимы, режим, onboarding, клавиатура |
-| Маршруты | guard `authorGuard`, редирект `/dictionary/ipa`, активная вкладка |
+| Уровень     | Что проверяем                                                          |
+| ----------- | ---------------------------------------------------------------------- |
+| API-адаптер | `{data,total}` → `{items,total}`, пустые значения, `null`              |
+| API-сервис  | таймаут, пустой `segment`, ошибки 401/403, отсутствие запроса без роли |
+| Store       | загрузка, кэш, повторный вызов, ошибка и retry, выбор символа, режим   |
+| Компоненты  | рендер из мока, пусто/ошибка, фильтры, сортировка, мобильный режим     |
+| Help layer  | глоссарий, синонимы, режим, onboarding, клавиатура                     |
+| Маршруты    | guard `authorGuard`, редирект `/dictionary/ipa`, активная вкладка      |
 
 Требование проекта — покрытие ≥ 80% по statements/branches/functions/lines. Для компонентов использовать Vitest + `TestBed`, мокать store/API, не ходить в реальный HTTP.
 
 ## 9. Риски
 
-| Риск | Решение |
-| --- | --- |
-| `/dictionary` перехватывает `/dictionary/ipa` | объявить `dictionary/ipa` раньше |
-| Pivot не влезает на планшет | sticky-колонки, «Только заполненные», горизонтальный скролл |
-| Нет endpoint символа | панель из загруженного списка + переход в каталог |
-| Нет аудио | не показывать плеер; примеры текстом |
-| Большой `/phoneme` | виртуальный скролл CDK |
-| Неизвестные значения DTO | показывать как есть, «—» для пустых |
-| `check*` доступны не тем | guard + отсутствие запроса без роли |
-| IPA-глифы «тофу» | Charis SIL уже подключён; проверить fallback |
-| Combining marks теряются | не нормализовать визуально, тесты на диакритику |
+| Риск                                          | Решение                                                     |
+| --------------------------------------------- | ----------------------------------------------------------- |
+| `/dictionary` перехватывает `/dictionary/ipa` | объявить `dictionary/ipa` раньше                            |
+| Pivot не влезает на планшет                   | sticky-колонки, «Только заполненные», горизонтальный скролл |
+| Нет endpoint символа                          | панель из загруженного списка + переход в каталог           |
+| Нет аудио                                     | не показывать плеер; примеры текстом                        |
+| Большой `/phoneme`                            | виртуальный скролл CDK                                      |
+| Неизвестные значения DTO                      | показывать как есть, «—» для пустых                         |
+| `check*` доступны не тем                      | guard + отсутствие запроса без роли                         |
+| IPA-глифы «тофу»                              | Charis SIL уже подключён; проверить fallback                |
+| Combining marks теряются                      | не нормализовать визуально, тесты на диакритику             |
 
 ## 10. Definition of Done
 

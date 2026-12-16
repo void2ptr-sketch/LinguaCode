@@ -40,5 +40,7 @@ export const environment: Environment = {
   useHanziApi: true,
   // Словарь доступен в dev, пока датасет не подтверждён для prod.
   useHanziDictionary: true,
+  // IPA-раздел включён в dev: backend `/alphabet/ipa/*` проверен вручную.
+  useIpaDictionary: true,
   authEnabled: true,
 };

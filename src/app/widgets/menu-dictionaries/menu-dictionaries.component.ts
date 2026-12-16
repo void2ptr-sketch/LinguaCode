@@ -13,9 +13,9 @@ function isDictionariesRoute(url: string): boolean {
 
 /**
  * Navigation menu component for the dictionaries section. Provides access to
- * language dictionaries (currently Chinese/Hanzi).
- * @remarks Hidden when the Hanzi dictionary feature flag is disabled, because
- * the corresponding routes are not matched in that case.
+ * language dictionaries (Chinese/Hanzi and IPA).
+ * @remarks Hidden when both dictionary feature flags are disabled, because the
+ * corresponding routes are not matched in that case.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,8 +27,14 @@ function isDictionariesRoute(url: string): boolean {
 export class MenuDictionariesComponent {
   private readonly router = inject(Router);
 
-  /** Whether the dictionary section is available (driven by the feature flag). */
-  readonly isDictionariesEnabled = environment.useHanziDictionary;
+  /** Whether the Hanzi dictionary entry is available. */
+  readonly isHanziEnabled = environment.useHanziDictionary;
+
+  /** Whether the IPA dictionary entry is available. */
+  readonly isIpaEnabled = environment.useIpaDictionary;
+
+  /** Whether the dictionaries section is available (driven by feature flags). */
+  readonly isDictionariesEnabled = environment.useHanziDictionary || environment.useIpaDictionary;
 
   /**
    * Reactive signal indicating whether the current route belongs to the dictionaries section.

@@ -5,6 +5,9 @@ import { environment } from '../../environments/environment';
 /** Флаг словаря Hanzi: при выключенном датасете маршруты не матчатся. */
 const hanziDictionaryEnabled = (): boolean => environment.useHanziDictionary;
 
+/** Флаг IPA-словаря: при выключенном разделе маршруты не матчатся. */
+const ipaDictionaryEnabled = (): boolean => environment.useIpaDictionary;
+
 /**
  * Корневые маршруты приложения.
  * Все фичи загружаются лениво через `loadComponent` — ни один
@@ -205,6 +208,16 @@ export const routes: Routes = [
       {
         path: 'settings/languages',
         redirectTo: 'user',
+      },
+
+      // ── IPA Dictionary ────────────────────────────────────
+      // Вся конфигурация раздела вынесена в ленивый чанк (ipa.routes.ts),
+      // чтобы не увеличивать initial bundle. Маршрут объявлен раньше
+      // `dictionary`, иначе `**` Hanzi-словаря перехватит путь.
+      {
+        path: 'dictionary/ipa',
+        canMatch: [ipaDictionaryEnabled],
+        loadChildren: () => import('./ipa.routes').then((m) => m.IPA_ROUTES),
       },
 
       // ── Hanzi Dictionary ──────────────────────────────────
