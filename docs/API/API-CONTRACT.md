@@ -959,6 +959,36 @@ Scope определяется сервером по JWT: `ROLE_AUTHOR` — то
 
 > **Важно:** эндпоинт `POST /learning/results` извлекает `userId` из JWT-токена — поле `userId` не должно передаваться в теле запроса. Эндпоинты `GET /learning/results/{userId}` и `GET /learning/accuracy/{userId}/{cardId}` принимают `userId` в URL; бэкенд проверяет ownership через `@PreAuthorize` (только владелец может читать свои результаты). Тип точности: `CardAccuracyData` (`cardId`, `totalAttempts`, `correctAttempts`, `accuracy`).
 
+## IPA Notation (`/alphabet/ipa`)
+
+Реализация: сгенерированный [`IpaNotationService`](../../src/app/shared/api/generated/ipa-notation.ts:166) (Orval, тег `IPA Notation`). Все эндпоинты требуют авторизации; без токена — `401`.
+
+| Метод | Путь | Ответ | Назначение |
+| ----- | ---- | ----- | ---------- |
+| GET | `/alphabet/ipa/vowel/pivot` | `IpaVowelPivotViewList` | Гласные: подъём × ряд, пары неогубленный/огубленный |
+| GET | `/alphabet/ipa/vowel/grid` | `IpaVowelGridViewList` | Гласные построчно с признаками |
+| GET | `/alphabet/ipa/consonant/pivot` | `IpaConsonantPivotViewList` | Согласные: способ × место, пары глухой/звонкий |
+| GET | `/alphabet/ipa/consonant/grid` | `IpaConsonantGridViewList` | Согласные построчно с признаками |
+| GET | `/alphabet/ipa/consonant/other-symbols` | `IpaOtherSymbolsViewList` | Знаки вне стандартных осей таблицы |
+| GET | `/alphabet/ipa/consonant/nonpulmonic` | `IpaNonpulmonicViewList` | Имплозивы, кликсы, эективы |
+| GET | `/alphabet/ipa/suprasegmental` | `IpaSuprasegmentalViewList` | Тоны и супрасегменталы |
+| GET | `/alphabet/ipa/phoneme` | `IpaPhonemeViewList` | Полный каталог фонем |
+| GET | `/alphabet/ipa/inventory` | `IpaGlyphViewList` | Графемы эталонной орфографии `und-Latn-fonipa` (NFC) |
+| GET | `/alphabet/ipa/segment?ipa=` | `IpaSegmentViewList` | Сегментация IPA-строки по longest-match |
+| GET | `/alphabet/ipa/check` | `IpaCheckViewList` | Сверка фонем по орфографиям |
+| GET | `/alphabet/ipa/check/summary` | `IpaOrthographyReportViewList` | Сводка exact/composite/orphan и well-formed % |
+| GET | `/alphabet/ipa/check/orphans` | `IpaOrphanViewList` | Фонемы с символами вне инвентаря |
+| GET | `/alphabet/ipa/check/coverage` | `IpaCoverageViewList` | Частота использования глифов инвентаря |
+
+Особенности контракта:
+
+- все ответы — обёртка `{ data, total }`, без параметров пагинации;
+- `segment` обязателен параметр `ipa`; пустая строка не отправляется;
+- отдельного эндпоинта «одна фонема по id/символу» нет — детали берутся из загруженного списка;
+- аудио и озвучка в контракте отсутствуют;
+- `check*` — диагностика для авторов и админов, в UI скрыта от обычных пользователей;
+- дизайн раздела: [`ipa-dictionary-screens.md`](../DESIGN/ipa-dictionary-screens.md:1).
+
 ## Mock vs реальный бэкенд
 
 - Dev: `useCardsApiMock` / `useScenariosApiMock` / `useCoursesApiMock` / `useProgramsApiMock` / `useLessonsApiMock` / `useUsersApiMock` / `useLearningApiMock` / `useScormMock` = `true` — ответы отдают mock-интерсепторы (данные: content seed + user overlay в `localStorage`).
