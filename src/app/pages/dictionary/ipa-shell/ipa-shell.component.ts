@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterOutlet,
+} from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -455,8 +461,6 @@ export class IpaShellComponent {
   });
 
   constructor() {
-    const route = this.router.routerState.root;
-
     // Восстановление состояния из URL (deep link и back/forward).
     this.router.events
       .pipe(
@@ -465,7 +469,7 @@ export class IpaShellComponent {
         takeUntilDestroyed(),
       )
       .subscribe(() => {
-        const params = this.deepestRoute(route).snapshot.queryParamMap;
+        const params = this.deepestRoute(this.router.routerState.snapshot.root).queryParamMap;
         const mode = params.get('mode');
         if (mode === 'simple' || mode === 'pro') {
           this.store.setMode(mode);
@@ -513,8 +517,15 @@ export class IpaShellComponent {
     });
   }
 
-  /** Возвращает самый глубокий активированный маршрут. */
-  private deepestRoute(route: ActivatedRoute): ActivatedRoute {
+  /**
+   * Возвращает снимок самого глубокого маршрута.
+   *
+   * @remarks
+   * Используется `RouterStateSnapshot`, а не `ActivatedRoute`: в конструкторе
+   * компонента активация дочерних маршрутов ещё не завершена, и у самого
+   * глубокого `ActivatedRoute` поле `snapshot` может быть `undefined`.
+   */
+  private deepestRoute(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {
     let current = route;
     while (current.firstChild) {
       current = current.firstChild;
