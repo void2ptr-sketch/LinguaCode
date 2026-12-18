@@ -213,11 +213,13 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
       text-decoration: underline;
     }
 
+    /* Действие стоит в одной строке со значением, а не под ним. */
     .ipa-table__link--inline {
-      display: block;
-      margin-top: 0.125rem;
+      display: inline-block;
+      margin-left: 0.375rem;
       font-size: 0.75rem;
       white-space: nowrap;
+      vertical-align: baseline;
     }
 
     .ipa-progress-cell {

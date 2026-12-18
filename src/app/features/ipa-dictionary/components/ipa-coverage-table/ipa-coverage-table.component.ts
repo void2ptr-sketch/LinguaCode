@@ -164,12 +164,15 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
       font-size: 1.25rem;
     }
 
+    /* Действие стоит в одной строке с глифом, а не под ним. */
     .ipa-coverage__link {
-      display: block;
+      display: inline-block;
+      margin-left: 0.375rem;
       font-family: inherit;
       font-size: 0.75rem;
       color: var(--mat-sys-primary, #6750a4);
       text-decoration: none;
+      vertical-align: baseline;
     }
 
     .ipa-coverage__link:hover {

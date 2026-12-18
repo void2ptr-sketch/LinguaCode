@@ -214,12 +214,15 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
       font-size: 1.125rem;
     }
 
+    /* Действие стоит в одной строке с IPA-символом, а не под ним. */
     .ipa-orphan__link {
-      display: block;
+      display: inline-block;
+      margin-left: 0.375rem;
       font-family: inherit;
       font-size: 0.75rem;
       color: var(--mat-sys-primary, #6750a4);
       text-decoration: none;
+      vertical-align: baseline;
     }
 
     .ipa-orphan__link:hover {
