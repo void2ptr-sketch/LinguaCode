@@ -108,6 +108,45 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
       gap: 0.75rem;
     }
 
+    /*
+     * Единая сетка таблицы: у th и td одинаковые паддинги и выравнивание.
+     * Без этих правил браузер центрирует th и прижимает td влево — шапка
+     * визуально «разъезжается» с данными колонок.
+     */
+    .ipa-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    .ipa-table caption {
+      padding: 0.75rem;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .ipa-table th,
+    .ipa-table td {
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .ipa-table thead th {
+      background: var(--mat-sys-surface-container, #f3edf7);
+      border-bottom: 1px solid var(--mat-sys-outline-variant, #cac4d0);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--mat-sys-on-surface-variant, #49454f);
+      white-space: nowrap;
+    }
+
+    .ipa-table tbody tr + tr td {
+      border-top: 1px solid var(--mat-sys-outline-variant, #cac4d0);
+    }
+
     .ipa-toolbar {
       display: flex;
       flex-wrap: wrap;

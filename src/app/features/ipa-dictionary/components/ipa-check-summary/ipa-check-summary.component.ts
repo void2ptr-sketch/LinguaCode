@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import {
   IpaStateBlockComponent,
+  IpaTableShellComponent,
   IpaTermComponent,
   type IpaOrthographyReportRow,
 } from '../../../../entities/ipa';
@@ -18,7 +19,7 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
 @Component({
   selector: 'app-ipa-check-summary',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, IpaStateBlockComponent, IpaTermComponent],
+  imports: [RouterLink, IpaStateBlockComponent, IpaTableShellComponent, IpaTermComponent],
   template: `
     @if (state().status === 'error') {
       <app-ipa-state-block status="error" [error]="state().error" (retry)="reload()" />
@@ -50,70 +51,74 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
         </article>
       </section>
 
-      <table class="ipa-table">
-        <caption>
-          Сводка сверки по языкам
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Язык</th>
-            <th scope="col">Всего</th>
-            <th scope="col">Точных</th>
-            <th scope="col">Составных</th>
-            <th scope="col">Вне инвентаря</th>
-            <th scope="col"><app-ipa-term label="Well-formed" termId="tier" /></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of rows(); track row.langBcp47) {
+      <app-ipa-table-shell caption="Сводка сверки по языкам">
+        <table class="ipa-table">
+          <caption>
+            Сводка сверки по языкам
+          </caption>
+          <thead>
             <tr>
-              <td>
-                @if (row.langBcp47) {
-                  <a
-                    class="ipa-table__link"
-                    [routerLink]="'/dictionary/ipa/tools/check'"
-                    [queryParams]="{ lang: row.langBcp47 }"
-                  >
-                    {{ row.langBcp47 }}
-                  </a>
-                } @else {
-                  —
-                }
-              </td>
-              <td>{{ row.total }}</td>
-              <td>{{ row.exact }}</td>
-              <td>{{ row.composite }}</td>
-              <td>
-                {{ row.orphan }}
-                @if (row.langBcp47) {
-                  <a
-                    class="ipa-table__link ipa-table__link--inline"
-                    [routerLink]="'/dictionary/ipa/tools/check/orphans'"
-                    [queryParams]="{ lang: row.langBcp47 }"
-                  >
-                    Вне инвентаря
-                  </a>
-                }
-              </td>
-              <td>
-                <div class="ipa-progress-cell">
-                  <div
-                    class="ipa-progress"
-                    role="progressbar"
-                    [attr.aria-valuemin]="0"
-                    [attr.aria-valuemax]="100"
-                    [attr.aria-valuenow]="round(row.wellFormedPct)"
-                    [attr.aria-label]="'Доля well-formed для ' + row.langBcp47"
-                  >
-                    <span class="ipa-progress__bar" [style.width.%]="row.wellFormedPct"></span>
-                  </div>
-                  <span class="ipa-progress-cell__value">{{ round(row.wellFormedPct) }}%</span>
-                </div>
-              </td>
+              <th scope="col">Язык</th>
+              <th scope="col" class="ipa-table__num">Всего</th>
+              <th scope="col" class="ipa-table__num">Точных</th>
+              <th scope="col" class="ipa-table__num">Составных</th>
+              <th scope="col" class="ipa-table__num">Вне инвентаря</th>
+              <th scope="col" class="ipa-table__num">
+                <app-ipa-term label="Well-formed" termId="tier" />
+              </th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.langBcp47) {
+              <tr>
+                <td>
+                  @if (row.langBcp47) {
+                    <a
+                      class="ipa-table__link"
+                      [routerLink]="'/dictionary/ipa/tools/check'"
+                      [queryParams]="{ lang: row.langBcp47 }"
+                    >
+                      {{ row.langBcp47 }}
+                    </a>
+                  } @else {
+                    —
+                  }
+                </td>
+                <td class="ipa-table__num">{{ row.total }}</td>
+                <td class="ipa-table__num">{{ row.exact }}</td>
+                <td class="ipa-table__num">{{ row.composite }}</td>
+                <td class="ipa-table__num">
+                  {{ row.orphan }}
+                  @if (row.langBcp47) {
+                    <a
+                      class="ipa-table__link ipa-table__link--inline"
+                      [routerLink]="'/dictionary/ipa/tools/check/orphans'"
+                      [queryParams]="{ lang: row.langBcp47 }"
+                    >
+                      Вне инвентаря
+                    </a>
+                  }
+                </td>
+                <td class="ipa-table__num">
+                  <div class="ipa-progress-cell">
+                    <div
+                      class="ipa-progress"
+                      role="progressbar"
+                      [attr.aria-valuemin]="0"
+                      [attr.aria-valuemax]="100"
+                      [attr.aria-valuenow]="round(row.wellFormedPct)"
+                      [attr.aria-label]="'Доля well-formed для ' + row.langBcp47"
+                    >
+                      <span class="ipa-progress__bar" [style.width.%]="row.wellFormedPct"></span>
+                    </div>
+                    <span class="ipa-progress-cell__value">{{ round(row.wellFormedPct) }}%</span>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-ipa-table-shell>
     }
   `,
   styles: `
@@ -154,6 +159,51 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
       font-weight: 600;
     }
 
+    /*
+     * Единая сетка таблицы: у th и td одинаковые паддинги и выравнивание,
+     * поэтому подписи шапки стоят ровно над своими значениями.
+     */
+    .ipa-table {
+      width: 100%;
+      min-width: 40rem;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    .ipa-table caption {
+      padding: 0.75rem;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .ipa-table th,
+    .ipa-table td {
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .ipa-table thead th {
+      background: var(--mat-sys-surface-container, #f3edf7);
+      border-bottom: 1px solid var(--mat-sys-outline-variant, #cac4d0);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--mat-sys-on-surface-variant, #49454f);
+      white-space: nowrap;
+    }
+
+    .ipa-table tbody tr + tr td {
+      border-top: 1px solid var(--mat-sys-outline-variant, #cac4d0);
+    }
+
+    /* Числовые столбцы и их заголовки выровнены одинаково — по правому краю. */
+    .ipa-table .ipa-table__num {
+      text-align: right;
+      white-space: nowrap;
+    }
+
     .ipa-table__link {
       color: var(--mat-sys-primary, #6750a4);
       text-decoration: none;
@@ -167,6 +217,7 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
       display: block;
       margin-top: 0.125rem;
       font-size: 0.75rem;
+      white-space: nowrap;
     }
 
     .ipa-progress-cell {

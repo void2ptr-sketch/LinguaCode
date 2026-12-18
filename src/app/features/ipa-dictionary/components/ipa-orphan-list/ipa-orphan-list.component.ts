@@ -13,6 +13,7 @@ import { MatIconModule } from '@angular/material/icon';
 import {
   IpaFilterBarComponent,
   IpaStateBlockComponent,
+  IpaTableShellComponent,
   IpaTermComponent,
   matchesIpaFilter,
   matchesIpaQuery,
@@ -37,6 +38,7 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
     MatIconModule,
     IpaFilterBarComponent,
     IpaStateBlockComponent,
+    IpaTableShellComponent,
     IpaTermComponent,
   ],
   template: `
@@ -76,57 +78,59 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
         [showReset]="false"
       />
     } @else {
-      <table class="ipa-table">
-        <caption>
-          Символы вне инвентаря
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Язык</th>
-            <th scope="col">ID фонемы</th>
-            <th scope="col">IPA</th>
-            <th scope="col"><app-ipa-term label="Неизвестные символы" termId="orphan" /></th>
-            <th scope="col"><app-ipa-term label="Разложение" termId="decomposition" /></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of filtered(); track row.langBcp47 + row.phonemeId + row.ipa) {
+      <app-ipa-table-shell caption="Символы вне инвентаря">
+        <table class="ipa-table">
+          <caption>
+            Символы вне инвентаря
+          </caption>
+          <thead>
             <tr>
-              <td>{{ row.langBcp47 || '—' }}</td>
-              <td>{{ row.phonemeId ?? '—' }}</td>
-              <td class="ipa-orphan__ipa">
-                {{ row.ipa || '—' }}
-                @if (row.ipa) {
-                  <a
-                    class="ipa-orphan__link"
-                    [routerLink]="'/dictionary/ipa/phonemes'"
-                    [queryParams]="{ q: row.ipa }"
-                  >
-                    Найти в каталоге фонем
-                  </a>
-                }
-              </td>
-              <td>
-                @if (row.unknownSymbols) {
-                  <span class="ipa-orphan__unknown">
-                    <mat-icon aria-hidden="true">warning</mat-icon>
-                    <span class="ipa-orphan__symbols">{{ row.unknownSymbols }}</span>
-                  </span>
-                } @else {
-                  —
-                }
-              </td>
-              <td>
-                @for (token of decompositionTokens(row); track $index) {
-                  <span class="ipa-orphan__token">{{ token }}</span>
-                } @empty {
-                  —
-                }
-              </td>
+              <th scope="col">Язык</th>
+              <th scope="col">ID фонемы</th>
+              <th scope="col">IPA</th>
+              <th scope="col"><app-ipa-term label="Неизвестные символы" termId="orphan" /></th>
+              <th scope="col"><app-ipa-term label="Разложение" termId="decomposition" /></th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (row of filtered(); track row.langBcp47 + row.phonemeId + row.ipa) {
+              <tr>
+                <td>{{ row.langBcp47 || '—' }}</td>
+                <td>{{ row.phonemeId ?? '—' }}</td>
+                <td class="ipa-orphan__ipa">
+                  {{ row.ipa || '—' }}
+                  @if (row.ipa) {
+                    <a
+                      class="ipa-orphan__link"
+                      [routerLink]="'/dictionary/ipa/phonemes'"
+                      [queryParams]="{ q: row.ipa }"
+                    >
+                      Найти в каталоге фонем
+                    </a>
+                  }
+                </td>
+                <td>
+                  @if (row.unknownSymbols) {
+                    <span class="ipa-orphan__unknown">
+                      <mat-icon aria-hidden="true">warning</mat-icon>
+                      <span class="ipa-orphan__symbols">{{ row.unknownSymbols }}</span>
+                    </span>
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>
+                  @for (token of decompositionTokens(row); track $index) {
+                    <span class="ipa-orphan__token">{{ token }}</span>
+                  } @empty {
+                    —
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-ipa-table-shell>
     }
   `,
   styles: `
@@ -134,6 +138,45 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
+    }
+
+    /*
+     * Единая сетка таблицы: у th и td одинаковые паддинги и выравнивание.
+     * Без этих правил браузер центрирует th и прижимает td влево — шапка
+     * визуально «разъезжается» с данными колонок.
+     */
+    .ipa-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    .ipa-table caption {
+      padding: 0.75rem;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .ipa-table th,
+    .ipa-table td {
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .ipa-table thead th {
+      background: var(--mat-sys-surface-container, #f3edf7);
+      border-bottom: 1px solid var(--mat-sys-outline-variant, #cac4d0);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--mat-sys-on-surface-variant, #49454f);
+      white-space: nowrap;
+    }
+
+    .ipa-table tbody tr + tr td {
+      border-top: 1px solid var(--mat-sys-outline-variant, #cac4d0);
     }
 
     .ipa-filter-group {
