@@ -1,5 +1,6 @@
 export * from './ipa-symbol/ipa-symbol.component';
 export * from './ipa-symbol-panel/ipa-symbol-panel.component';
+export * from './ipa-detail-panel/ipa-detail-panel.component';
 export * from './ipa-table-shell/ipa-table-shell.component';
 export * from './ipa-state-block/ipa-state-block.component';
 export * from './ipa-filter-bar/ipa-filter-bar.component';

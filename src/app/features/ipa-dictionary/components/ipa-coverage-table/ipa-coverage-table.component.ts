@@ -11,6 +11,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 
 import {
+  IpaDetailPanelComponent,
   IpaFilterBarComponent,
   IpaStateBlockComponent,
   matchesIpaQuery,
@@ -23,7 +24,8 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
  *
  * @remarks
  * Сортировка по возрастанию `usedTimes`; фильтр «Только неиспользуемые»
- * оставляет глифы с нулевым покрытием.
+ * оставляет глифы с нулевым покрытием. Клик по строке открывает правую
+ * панель с разбором — как на странице «Сверка».
  */
 @Component({
   selector: 'app-ipa-coverage-table',
@@ -32,6 +34,7 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
     RouterLink,
     MatButtonModule,
     MatCheckboxModule,
+    IpaDetailPanelComponent,
     IpaFilterBarComponent,
     IpaStateBlockComponent,
   ],
@@ -61,44 +64,98 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
     } @else if (!filtered().length) {
       <app-ipa-state-block status="empty" (resetRequested)="reset()" />
     } @else {
-      <table class="ipa-table">
-        <caption>
-          Покрытие глифов инвентаря
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Глиф</th>
-            <th scope="col">Класс</th>
-            <th scope="col">Использований</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of filtered(); track row.glyph) {
-            <tr>
-              <td class="ipa-coverage__glyph">
-                {{ row.glyph || '—' }}
-                @if (row.glyph) {
-                  <a
-                    class="ipa-coverage__link"
-                    [routerLink]="'/dictionary/ipa/inventory'"
-                    [queryParams]="{ q: row.glyph }"
-                  >
-                    Открыть в инвентаре
-                  </a>
-                }
-              </td>
-              <td>{{ row.letterClass || '—' }}</td>
-              <td>
-                @if (row.usedTimes > 0) {
-                  {{ row.usedTimes }}
+      <div class="ipa-tools-layout" [class.ipa-tools-layout--panel]="selected()">
+        <div class="ipa-tools-layout__main">
+          <table class="ipa-table">
+            <caption>
+              Покрытие глифов инвентаря
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Глиф</th>
+                <th scope="col">Класс</th>
+                <th scope="col">Использований</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of filtered(); track row.glyph) {
+                <tr
+                  class="ipa-coverage__row"
+                  [class.is-selected]="isSelected(row)"
+                  tabindex="0"
+                  (click)="selectRow(row)"
+                  (keydown.enter)="selectRow(row)"
+                  (keydown.space)="$event.preventDefault(); selectRow(row)"
+                >
+                  <td class="ipa-coverage__glyph">
+                    {{ row.glyph || '—' }}
+                    @if (row.glyph) {
+                      <a
+                        class="ipa-coverage__link"
+                        [routerLink]="'/dictionary/ipa/inventory'"
+                        [queryParams]="{ q: row.glyph }"
+                        (click)="$event.stopPropagation()"
+                      >
+                        Открыть в инвентаре
+                      </a>
+                    }
+                  </td>
+                  <td>{{ row.letterClass || '—' }}</td>
+                  <td>
+                    @if (row.usedTimes > 0) {
+                      {{ row.usedTimes }}
+                    } @else {
+                      <span class="ipa-coverage__unused">0 · не используется</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (selected(); as current) {
+          <app-ipa-detail-panel
+            eyebrow="ГЛИФ"
+            [title]="current.glyph || '—'"
+            [subtitle]="current.letterClass || 'Класс не указан'"
+            ariaLabel="Детали глифа"
+            (closed)="selectRow(null)"
+          >
+            <dl class="ipa-detail-list">
+              <dt>Класс</dt>
+              <dd>{{ current.letterClass || '—' }}</dd>
+              <dt>Использований</dt>
+              <dd>
+                @if (current.usedTimes > 0) {
+                  {{ current.usedTimes }}
                 } @else {
-                  <span class="ipa-coverage__unused">0 · не используется</span>
+                  0 · не используется
                 }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+              </dd>
+            </dl>
+
+            <div class="ipa-detail-actions">
+              @if (current.glyph) {
+                <a
+                  mat-stroked-button
+                  [routerLink]="'/dictionary/ipa/inventory'"
+                  [queryParams]="{ q: current.glyph }"
+                >
+                  Открыть в инвентаре
+                </a>
+                <a
+                  mat-button
+                  [routerLink]="'/dictionary/ipa/phonemes'"
+                  [queryParams]="{ q: current.glyph }"
+                >
+                  Найти в каталоге фонем
+                </a>
+              }
+            </div>
+          </app-ipa-detail-panel>
+        }
+      </div>
     }
   `,
   styles: `
@@ -147,6 +204,24 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
       border-top: 1px solid var(--mat-sys-outline-variant, #cac4d0);
     }
 
+    /* Клик по строке открывает правую панель с разбором. */
+    .ipa-coverage__row {
+      cursor: pointer;
+    }
+
+    .ipa-coverage__row:hover {
+      background: var(--mat-sys-surface-container-high, #ece6f0);
+    }
+
+    .ipa-coverage__row.is-selected {
+      background: var(--mat-sys-secondary-container, #e8def8);
+    }
+
+    .ipa-coverage__row:focus-visible {
+      outline: 2px solid var(--mat-sys-primary, #6750a4);
+      outline-offset: -2px;
+    }
+
     .ipa-toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -182,6 +257,49 @@ import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
     .ipa-coverage__unused {
       color: var(--mat-sys-error, #b3261e);
     }
+
+    .ipa-tools-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .ipa-tools-layout--panel {
+      grid-template-columns: minmax(0, 1fr) 22rem;
+    }
+
+    .ipa-tools-layout__main {
+      min-width: 0;
+      overflow-x: auto;
+    }
+
+    .ipa-detail-list {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.25rem 0.75rem;
+      margin: 0;
+    }
+
+    .ipa-detail-list dt {
+      color: var(--mat-sys-on-surface-variant, #49454f);
+    }
+
+    .ipa-detail-list dd {
+      margin: 0;
+    }
+
+    .ipa-detail-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    @media (max-width: 1199px) {
+      .ipa-tools-layout--panel {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
   `,
 })
 export class IpaCoverageTableComponent implements OnInit {
@@ -190,6 +308,9 @@ export class IpaCoverageTableComponent implements OnInit {
 
   readonly query = signal('');
   readonly onlyUnused = signal(false);
+
+  /** Выбранная строка для правой панели. */
+  readonly selected = signal<IpaCoverageRow | null>(null);
 
   /** Отфильтрованные и отсортированные строки. */
   readonly filtered = computed<IpaCoverageRow[]>(() => {
@@ -207,7 +328,20 @@ export class IpaCoverageTableComponent implements OnInit {
   readonly usedCount = computed(() => this.state().items.filter((row) => row.usedTimes > 0).length);
 
   ngOnInit(): void {
+    // Детали строки показывает локальная панель — глобальная панель символа
+    // на этой странице не нужна.
+    this.store.clearSymbol();
     void this.store.loadCoverage();
+  }
+
+  /** Выбирает строку для панели разбора. */
+  selectRow(row: IpaCoverageRow | null): void {
+    this.selected.set(row);
+  }
+
+  /** Проверяет, выбрана ли строка. */
+  isSelected(row: IpaCoverageRow): boolean {
+    return this.selected()?.glyph === row.glyph;
   }
 
   /** Сбрасывает фильтры. */
