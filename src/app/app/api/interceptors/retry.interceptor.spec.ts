@@ -1,25 +1,89 @@
-import { describe, expect, it } from 'vitest';
+import {
+  HttpClient,
+  HttpErrorResponse,
+  provideHttpClient,
+  withInterceptors,
+} from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it, vi } from 'vitest';
+import { environment } from '../../../../environments/environment';
 import { retryInterceptor } from './retry.interceptor';
-import { isRetryableError } from '../../../shared/api/api-error.utils';
-import { isApiRequest } from '../../../shared/api/api-url';
 
 describe('retryInterceptor', () => {
-  it('should be defined', () => {
-    expect(retryInterceptor).toBeDefined();
-    expect(typeof retryInterceptor).toBe('function');
+  let http: HttpClient;
+  let httpMock: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([retryInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+
+    http = TestBed.inject(HttpClient);
+    httpMock = TestBed.inject(HttpTestingController);
   });
 
-  it('should handle retryable errors', () => {
-    expect(isRetryableError).toBeDefined();
+  afterEach(() => {
+    httpMock.verify();
+    TestBed.resetTestingModule();
   });
 
-  it('should recognize API requests', () => {
-    expect(isApiRequest('/api/v1/cards')).toBe(true);
-    expect(isApiRequest('/api/v1/scenarios')).toBe(true);
+  it('should pass through non-GET requests without retry', () => {
+    let caught: unknown;
+
+    http.post(`${environment.apiUrl}/cards`, {}).subscribe({
+      next: () => { throw new Error('expected an error, not success'); },
+      error: (error) => {
+        caught = error;
+      },
+    });
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/cards`);
+    req.flush(null, { status: 500, statusText: 'Server Error' });
+
+    // Non-GET requests should not be retried — single 500 error
+    expect(caught).toBeInstanceOf(HttpErrorResponse);
+    expect((caught as HttpErrorResponse).status).toBe(500);
   });
 
-  it('should not recognize non-API URLs', () => {
-    expect(isApiRequest('/assets/data.json')).toBe(false);
-    expect(isApiRequest('https://example.com/api')).toBe(false);
+  it('should pass through non-API requests without retry', () => {
+    let caught: unknown;
+
+    http.get('/assets/data.json').subscribe({
+      next: () => { throw new Error('expected an error, not success'); },
+      error: (error) => {
+        caught = error;
+      },
+    });
+
+    const req = httpMock.expectOne('/assets/data.json');
+    req.flush(null, { status: 500, statusText: 'Server Error' });
+
+    expect(caught).toBeInstanceOf(HttpErrorResponse);
+    expect((caught as HttpErrorResponse).status).toBe(500);
+  });
+
+  it('should NOT retry GET on non-retryable 4xx error', () => {
+    let caught: unknown;
+
+    http.get(`${environment.apiUrl}/cards`).subscribe({
+      next: () => { throw new Error('expected an error, not success'); },
+      error: (error) => {
+        caught = error;
+      },
+    });
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/cards`);
+    // 4xx is not retryable — should fail immediately
+    req.flush(
+      { message: 'Bad request' },
+      { status: 400, statusText: 'Bad Request' },
+    );
+
+    expect(caught).toBeInstanceOf(HttpErrorResponse);
+    expect((caught as HttpErrorResponse).status).toBe(400);
   });
 });

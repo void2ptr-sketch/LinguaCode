@@ -17,6 +17,12 @@ describe('ipa-search.utils', () => {
     expect(resolveIpaSynonyms('')).toEqual([]);
   });
 
+  it('resolves partial matches in synonym keys', () => {
+    // 'гласный' should partially match 'верхний гласный' and return its values
+    const result = resolveIpaSynonyms('гласный');
+    expect(result.length).toBeGreaterThan(0);
+  });
+
   it('matches a symbol directly and through synonyms', () => {
     expect(matchesIpaQuery('θ', 'θ')).toBe(true);
     expect(matchesIpaQuery('θ фрикативный', 'звук th')).toBe(true);
