@@ -305,7 +305,7 @@ const CATALOG_PREFIXES = [
     .ipa-shell__tabs {
       display: flex;
       gap: 0.25rem;
-//      overflow-x: auto;
+      //      overflow-x: auto;
       border-bottom: 1px solid var(--mat-sys-outline-variant, #cac4d0);
     }
 
@@ -358,7 +358,7 @@ const CATALOG_PREFIXES = [
     .ipa-shell__body {
       flex: 1 1 auto;
       min-height: 0;
-//      overflow: auto;
+      //      overflow: auto;
       overscroll-behavior: contain;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
