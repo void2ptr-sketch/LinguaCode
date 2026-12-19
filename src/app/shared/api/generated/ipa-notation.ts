@@ -508,7 +508,7 @@ export class IpaNotationService {
     );
   }
 /**
- * Результат сверки по каждой фонеме всех орфографий, кроме эталона.
+ * Результат сверки по каждой фонеме всех орфографий, кроме эталона und-Latn-fonipa. Параметра lang нет: эндпоинт всегда отдаёт все орфографии, у которых есть фонемные записи, поэтому фильтрация по языку выполняется на клиенте.
  * @summary Сверка фонем
  */
  listIpaChecks<TData = IpaCheckViewList>( options?: HttpClientBodyOptions): Observable<TData>;
@@ -542,7 +542,7 @@ export class IpaNotationService {
     );
   }
 /**
- * Общая сводка по всем орфографиям: exact/composite/orphan и well-formed %.
+ * Сводка по всем орфографиям, кроме эталона und-Latn-fonipa: exact/composite/orphan и well-formed %. Орфографии без фонемных записей присутствуют со значением phonemes_total = 0. Параметра lang нет — фильтрация по языку на клиенте.
  * @summary Сводка сверки
  */
  getIpaCheckSummary<TData = IpaOrthographyReportViewList>( options?: HttpClientBodyOptions): Observable<TData>;

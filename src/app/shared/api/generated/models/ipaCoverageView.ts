@@ -4,9 +4,11 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { IpaCoverageViewUsageByOrthography } from './ipaCoverageViewUsageByOrthography';
 
 export interface IpaCoverageView {
   glyph?: string;
   letterClass?: string;
   usedTimes?: number;
+  usageByOrthography?: IpaCoverageViewUsageByOrthography;
 }
