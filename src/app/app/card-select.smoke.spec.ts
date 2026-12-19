@@ -104,16 +104,17 @@ describe('Card select smoke', () => {
       const scenarioSearchService = TestBed.inject(ScenarioSearchService);
       const cardSelectService = TestBed.inject(CardSelectService);
 
+      // Derive the real lesson id from the seeded demo course so the deep link
+      // selects an existing lesson (the course is mocked below regardless of id).
+      const demoCourse = getTestDemoCourseWithLessons();
+      const lessonId = demoCourse.programs[0]?.lessons?.[0]?.id ?? '';
+
       // Mock resolveCourseId to return numeric ID for demo-course
       vi.spyOn(courseSearchService, 'resolveCourseId').mockResolvedValue('1');
       // Mock getById to return demo course
-      vi.spyOn(courseSearchService, 'getById').mockResolvedValue(
-        getTestDemoCourseWithLessons() as never,
-      );
+      vi.spyOn(courseSearchService, 'getById').mockResolvedValue(demoCourse as never);
       // Mock getByIdOrNull to return demo course
-      vi.spyOn(courseSearchService, 'getByIdOrNull').mockResolvedValue(
-        getTestDemoCourseWithLessons() as never,
-      );
+      vi.spyOn(courseSearchService, 'getByIdOrNull').mockResolvedValue(demoCourse as never);
 
       // Mock scenario search — return a scenario with cards
       vi.spyOn(scenarioSearchService, 'getById').mockResolvedValue({
@@ -136,13 +137,28 @@ describe('Card select smoke', () => {
         missingCardIds: [],
       } as never);
 
-      // Mock loadPageByIds — the store calls this internally via loadPage(0)
-      vi.spyOn(cardSelectService, 'loadPageByIds').mockResolvedValue([]);
+      // Mock loadPageByIds — the store calls this internally via loadPage(0).
+      // Cards are fetched from the API in production, so provide fixtures here
+      // instead of relying on the seed cache.
+      const demoSelectCard = (id: string) => ({
+        id,
+        kind: 'select' as const,
+        title: 'Приветствие',
+        appearance: { theme: 'azure-blue' as const, fontSize: 'md' as const },
+        direction: 'known-to-learning' as const,
+        promptKnown: 'Как сказать «Привет» по-английски?',
+        optionsLearning: ['Hello', 'Goodbye', 'Thanks', 'Please'],
+        optionsKnown: ['Привет', 'Пока', 'Спасибо', 'Пожалуйста'],
+        correctIndex: 0,
+      });
+      vi.spyOn(cardSelectService, 'loadPageByIds').mockImplementation(async (ids) =>
+        ids.map((id) => demoSelectCard(id) as never),
+      );
 
       await router.navigate(['cards', 'select'], {
         queryParams: {
           courseId: 'demo-course',
-          lessonId: 'demo-lesson-1',
+          lessonId,
           scenarioId: 'demo-scenario',
           tab: 'learning',
         },
