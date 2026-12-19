@@ -1,3 +1,4 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
@@ -64,6 +65,7 @@ describe('Card select smoke', () => {
         provideRouter(routes),
         provideNoopAnimations(),
         provideApiHttpTesting(),
+        provideHttpClientTesting(),
         {
           provide: AuthStore,
           useValue: {
@@ -97,6 +99,7 @@ describe('Card select smoke', () => {
     async () => {
       const fixture = TestBed.createComponent(AppComponent);
       const router = TestBed.inject(Router);
+      const httpMock = TestBed.inject(HttpTestingController);
       const courseSearchService = TestBed.inject(CourseSearchService);
       const scenarioSearchService = TestBed.inject(ScenarioSearchService);
       const cardSelectService = TestBed.inject(CardSelectService);
@@ -133,6 +136,9 @@ describe('Card select smoke', () => {
         missingCardIds: [],
       } as never);
 
+      // Mock loadPageByIds — the store calls this internally via loadPage(0)
+      vi.spyOn(cardSelectService, 'loadPageByIds').mockResolvedValue([]);
+
       await router.navigate(['cards', 'select'], {
         queryParams: {
           courseId: 'demo-course',
@@ -142,6 +148,11 @@ describe('Card select smoke', () => {
         },
       });
       fixture.detectChanges();
+
+      // Flush any pending HTTP requests (seed loading, etc.)
+      for (const request of httpMock.match(() => true)) {
+        request.flush({});
+      }
 
       await settle(fixture);
       fixture.detectChanges();
@@ -156,6 +167,7 @@ describe('Card select smoke', () => {
       expect(text).toMatch(/Как сказать.*по-английски/i);
       expect(text).toContain('Hello');
 
+      httpMock.verify();
       fixture.destroy();
     },
     ROUTE_TEST_TIMEOUT_MS,
