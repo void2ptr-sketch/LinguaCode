@@ -62,7 +62,7 @@ describe('IpaConsonantGridComponent', () => {
               queryParamMap: {
                 get: () => null,
                 getAll: () => [],
-              } as any,
+              } as unknown as never,
             },
           },
         },

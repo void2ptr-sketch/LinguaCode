@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ExportEntityKind } from '../../../shared/export/types/export.types';
+import type { Lesson } from '../../course/model';
 import { LessonAdapter } from './export.adapter';
 
 type AllEntities = Record<ExportEntityKind, unknown>;
@@ -114,5 +115,66 @@ describe('LessonAdapter.collectDependencyClosure', () => {
       programs: [],
       courses: [],
     });
+  });
+
+  it('обрабатывает сценарии с cardSource.mode === "snapshot"', () => {
+    const snapshotScenario = {
+      id: 'scenario-snapshot',
+      lessonId: 'lesson-a',
+      cardSource: { mode: 'snapshot' as const, cardIds: ['card-snap'] },
+    };
+    const snapCard = {
+      id: 'card-snap',
+      kind: 'flip',
+      title: 'Snap',
+      scenarioId: 'scenario-snapshot',
+    };
+
+    const closure = LessonAdapter.collectDependencyClosure(
+      'lesson-a',
+      makeAll({
+        lesson: [lessonA],
+        scenario: [snapshotScenario],
+        card: [snapCard],
+      }),
+    );
+
+    expect(ids(closure.scenarios)).toEqual(['scenario-snapshot']);
+    expect(ids(closure.cards)).toEqual(['card-snap']);
+  });
+
+  it('обрабатывает сценарии с cardSource.mode === "dynamic"', () => {
+    const dynamicScenario = {
+      id: 'scenario-dynamic',
+      lessonId: 'lesson-a',
+      cardSource: { mode: 'dynamic' as const },
+    };
+
+    const closure = LessonAdapter.collectDependencyClosure(
+      'lesson-a',
+      makeAll({
+        lesson: [lessonA],
+        scenario: [dynamicScenario],
+        card: [cardA],
+      }),
+    );
+
+    expect(ids(closure.scenarios)).toEqual(['scenario-dynamic']);
+    // Динамические сценарии не включают карточки из cardSource
+    expect(ids(closure.cards)).toEqual([]);
+  });
+
+  it('извлекает уроки через extract', () => {
+    const result = LessonAdapter.extract('lesson-a', makeAll({ lesson: [lessonA] }));
+    expect(Array.isArray(result)).toBe(true);
+    const lessons = result as Lesson[];
+    expect(lessons.map((l) => l.id)).toContain('lesson-a');
+  });
+
+  it('нормализует урок', () => {
+    const normalized = LessonAdapter.normalize(lessonA as unknown as Lesson);
+    expect(normalized.id).toBe('lesson-a');
+    expect(normalized.kind).toBe('lesson');
+    expect(normalized.data).toEqual(lessonA);
   });
 });

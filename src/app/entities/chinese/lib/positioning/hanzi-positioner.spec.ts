@@ -96,6 +96,30 @@ describe('parseHanziMedianPoints', () => {
     const result = parseHanziMedianPoints([]);
     expect(result).toEqual([]);
   });
+
+  it('should return empty array when medians is not an array', () => {
+    const result = parseHanziMedianPoints('not-an-array' as never);
+    expect(result).toEqual([]);
+  });
+
+  it('should handle mixed object and tuple points in strokes', () => {
+    const medians = [[{ x: 10, y: 20 }], [[30, 40] as [number, number]]];
+
+    const result = parseHanziMedianPoints(medians as never);
+
+    expect(result).toHaveLength(2);
+    expect(result[0]).toEqual([{ x: 10, y: 20 }]);
+    expect(result[1]).toEqual([{ x: 30, y: 40 }]);
+  });
+
+  it('should handle non-array stroke as empty array', () => {
+    const medians = ['not-a-stroke' as never];
+
+    const result = parseHanziMedianPoints(medians as never);
+
+    expect(result).toHaveLength(1);
+    expect(result[0]).toEqual([]);
+  });
 });
 
 describe('mapPointsToCanvas', () => {

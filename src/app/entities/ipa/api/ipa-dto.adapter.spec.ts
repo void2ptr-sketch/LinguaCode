@@ -1,7 +1,18 @@
 import {
+  adaptCheckRow,
+  adaptConsonantGridRow,
+  adaptConsonantPivotRow,
   adaptCoverageRow,
+  adaptGlyphRow,
+  adaptNonpulmonicRow,
+  adaptOtherSymbolRow,
+  adaptOrthographyReportRow,
+  adaptPhonemeRow,
   adaptSegmentRow,
+  adaptSuprasegmentalRow,
+  adaptVowelGridRow,
   adaptVowelPivotRow,
+  ipaBoolean,
   ipaNumber,
   ipaText,
   unwrapIpaList,
@@ -34,6 +45,15 @@ describe('ipa-dto.adapter', () => {
     expect(ipaNumber(undefined)).toBeNull();
   });
 
+  it('coerces boolean values strictly', () => {
+    expect(ipaBoolean(true)).toBe(true);
+    expect(ipaBoolean(false)).toBe(false);
+    expect(ipaBoolean(1)).toBe(false);
+    expect(ipaBoolean('true')).toBe(false);
+    expect(ipaBoolean(null)).toBe(false);
+    expect(ipaBoolean(undefined)).toBe(false);
+  });
+
   it('adapts a vowel pivot row with empty fallbacks', () => {
     const row = adaptVowelPivotRow({
       rowOrder: 2,
@@ -45,6 +65,11 @@ describe('ipa-dto.adapter', () => {
     expect(row.height).toBe('Верхний');
     expect(row.frontUnr).toBe('i');
     expect(row.backRnd).toBe('');
+  });
+
+  it('adapts a vowel pivot row with zero rowOrder fallback', () => {
+    const row = adaptVowelPivotRow({});
+    expect(row.rowOrder).toBe(0);
   });
 
   it('adapts a segment row and coerces inInventory to boolean', () => {
@@ -63,5 +88,73 @@ describe('ipa-dto.adapter', () => {
       letterClass: '',
       usedTimes: 0,
     });
+  });
+
+  it('adapts consonant pivot rows', () => {
+    const row = adaptConsonantPivotRow({ manner: 'Plosive' });
+    expect(row.manner).toBe('Plosive');
+    expect(row.bilabialVl).toBe('');
+    expect(row.rowOrder).toBe(0);
+  });
+
+  it('adapts consonant grid rows', () => {
+    const row = adaptConsonantGridRow({ ipa: 'p', manner: 'Plosive' });
+    expect(row.ipa).toBe('p');
+    expect(row.manner).toBe('Plosive');
+    expect(row.xsampa).toBe('');
+  });
+
+  it('adapts vowel grid rows', () => {
+    const row = adaptVowelGridRow({ ipa: 'i', height: 'Close' });
+    expect(row.ipa).toBe('i');
+    expect(row.height).toBe('Close');
+    expect(row.ipaNumber).toBeNull();
+  });
+
+  it('adapts other symbol rows', () => {
+    const row = adaptOtherSymbolRow({ ipa: "'" });
+    expect(row.ipa).toBe("'");
+    expect(row.manner).toBe('');
+  });
+
+  it('adapts nonpulmonic rows', () => {
+    const row = adaptNonpulmonicRow({ ipa: 'ʔ' });
+    expect(row.ipa).toBe('ʔ');
+    expect(row.place).toBe('');
+  });
+
+  it('adapts suprasegmental rows', () => {
+    const row = adaptSuprasegmentalRow({ ipa: 'ˈ', phonemeType: 'stress' });
+    expect(row.ipa).toBe('ˈ');
+    expect(row.phonemeType).toBe('stress');
+    expect(row.tonalValue).toBe('');
+  });
+
+  it('adapts phoneme rows', () => {
+    const row = adaptPhonemeRow({ ipa: 'ʃ', phonemeType: 'consonant' });
+    expect(row.ipa).toBe('ʃ');
+    expect(row.phonemeType).toBe('consonant');
+    expect(row.nasalization).toBe('');
+  });
+
+  it('adapts glyph rows', () => {
+    const row = adaptGlyphRow({ glyph: 'a', letterClass: 'letter' });
+    expect(row.glyph).toBe('a');
+    expect(row.letterClass).toBe('letter');
+  });
+
+  it('adapts check rows', () => {
+    const row = adaptCheckRow({ langBcp47: 'en', ipa: 'ʃiːp' });
+    expect(row.langBcp47).toBe('en');
+    expect(row.ipa).toBe('ʃiːp');
+    expect(row.phonemeId).toBeNull();
+  });
+
+  it('adapts orthography report rows with zero defaults', () => {
+    const row = adaptOrthographyReportRow({ langBcp47: 'en' });
+    expect(row.langBcp47).toBe('en');
+    expect(row.total).toBe(0);
+    expect(row.exact).toBe(0);
+    expect(row.wellFormedPct).toBe(0);
   });
 });

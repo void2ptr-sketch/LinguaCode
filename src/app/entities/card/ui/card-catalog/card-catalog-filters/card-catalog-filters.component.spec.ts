@@ -7,6 +7,7 @@ import { CardSearchService } from '../../../search/card-search.service';
 import { CatalogService } from '../../../api/catalog.service';
 import { TagsService } from '../../../api/tags.service';
 import { UserStore } from '../../../../user/model/user.store';
+import { LanguageService } from '../../../../language-pair/services/language.service';
 import type { ContentLanguage } from '../../../model';
 
 describe('CardCatalogFiltersComponent', () => {
@@ -70,6 +71,18 @@ describe('CardCatalogFiltersComponent', () => {
                 createdAt: '2024-01-02T00:00:00Z',
               },
             ]),
+          },
+        },
+        {
+          provide: LanguageService,
+          useValue: {
+            findByCode: (code: string) => {
+              const names: Record<string, { displayName: string }> = {
+                ru: { displayName: 'Русский' },
+                en: { displayName: 'English' },
+              };
+              return names[code] ?? null;
+            },
           },
         },
       ],
@@ -253,6 +266,36 @@ describe('CardCatalogFiltersComponent', () => {
       const pairs = component.userLanguagePairs();
       expect(pairs).toHaveLength(2);
       expect(pairs[0].id).toBe('pair-1');
+    });
+  });
+
+  describe('getPairLabel', () => {
+    it('should return formatted label when languages are found', () => {
+      const label = component.getPairLabel({
+        pair: { known: 'ru', learning: 'en' },
+      });
+      expect(label).toBe('Русский → English');
+    });
+
+    it('should fallback to code when language is not found', () => {
+      const label = component.getPairLabel({
+        pair: { known: 'xx', learning: 'yy' },
+      });
+      expect(label).toBe('xx → yy');
+    });
+
+    it('should fallback known language when only known is not found', () => {
+      const label = component.getPairLabel({
+        pair: { known: 'xx', learning: 'en' },
+      });
+      expect(label).toBe('xx → English');
+    });
+
+    it('should fallback learning language when only learning is not found', () => {
+      const label = component.getPairLabel({
+        pair: { known: 'ru', learning: 'yy' },
+      });
+      expect(label).toBe('Русский → yy');
     });
   });
 });

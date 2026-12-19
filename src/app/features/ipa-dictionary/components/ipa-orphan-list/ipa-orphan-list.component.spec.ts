@@ -54,10 +54,7 @@ describe('IpaOrphanListComponent', () => {
         IpaTableShellComponent,
         IpaTermComponent,
       ],
-      providers: [
-        { provide: IpaDictionaryStore, useValue: store },
-        provideRouter([]),
-      ],
+      providers: [{ provide: IpaDictionaryStore, useValue: store }, provideRouter([])],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(IpaOrphanListComponent);

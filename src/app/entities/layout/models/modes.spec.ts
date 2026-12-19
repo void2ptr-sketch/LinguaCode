@@ -49,4 +49,16 @@ describe('MODES', () => {
       }),
     );
   });
+
+  it('should include IPA in dictionaries panel when useIpaDictionary is true', () => {
+    const dictionaries = modeByCode('dictionaries');
+    expect(dictionaries).toBeDefined();
+    const ids = dictionaries!.items.map((item) => item.id);
+    expect(ids).toContain('ipa');
+  });
+
+  it('should have all expected modes', () => {
+    const codes = MODES.map((m) => m.code);
+    expect(codes).toEqual(['learning', 'dictionaries', 'authoring', 'admin', 'settings', 'help']);
+  });
 });

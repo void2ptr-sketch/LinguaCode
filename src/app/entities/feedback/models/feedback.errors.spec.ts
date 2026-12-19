@@ -5,6 +5,8 @@ import {
   FEEDBACK_ERROR_MESSAGES,
   isFeedbackApiError,
   readCurrentVersion,
+  readExistingFeedbackId,
+  readFeedbackErrorCode,
   toFeedbackApiError,
   toFeedbackConflictError,
 } from './feedback.errors';
@@ -84,5 +86,43 @@ describe('feedback errors', () => {
     expect(
       toFeedbackConflictError(makeError(409, { error: 'FEEDBACK_CLOSED', message: 'x' }))?.code,
     ).toBe('FEEDBACK_CLOSED');
+  });
+
+  it('falls back to generic message for 400 without known code', () => {
+    const typed = toFeedbackApiError(makeError(400, { message: 'bad request' }));
+
+    expect(typed?.status).toBe(400);
+    expect(typed?.code).toBeNull();
+    expect(typed?.message).toBe('Некорректный запрос');
+  });
+
+  it('returns null for unknown error codes', () => {
+    const error = makeError(409, { error: 'UNKNOWN_CODE', message: 'x' });
+
+    expect(readFeedbackErrorCode(error)).toBeNull();
+  });
+
+  it('returns null when error body has no existingFeedbackId', () => {
+    const error = makeError(409, { error: 'STALE_VERSION', message: 'x' });
+
+    expect(readExistingFeedbackId(error)).toBeNull();
+  });
+
+  it('returns null when existingFeedbackId is not a number', () => {
+    const error = makeError(409, { existingFeedbackId: 'not-a-number' });
+
+    expect(readExistingFeedbackId(error)).toBeNull();
+  });
+
+  it('returns null when currentVersion is not a number', () => {
+    const error = makeError(409, { currentVersion: 'not-a-number' });
+
+    expect(readCurrentVersion(error)).toBeNull();
+  });
+
+  it('returns null for non-string error field', () => {
+    const error = makeError(409, { error: 123 });
+
+    expect(readFeedbackErrorCode(error)).toBeNull();
   });
 });

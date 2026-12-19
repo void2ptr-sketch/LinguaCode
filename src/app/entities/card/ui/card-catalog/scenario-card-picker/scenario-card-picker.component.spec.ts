@@ -8,6 +8,7 @@ import { LanguageService } from '../../../../language-pair/services/language.ser
 import { CatalogService } from '../../../api/catalog.service';
 import { TagsService } from '../../../api/tags.service';
 import { formatIndexLanguagePair } from '../../../../language-pair/utils/language-pair.utils';
+import type { ContentLanguage } from '../../../model';
 
 describe('ScenarioCardPickerComponent', () => {
   let component: ScenarioCardPickerComponent;
@@ -28,7 +29,16 @@ describe('ScenarioCardPickerComponent', () => {
       imports: [ScenarioCardPickerComponent],
       providers: [
         CardCatalogSearchStore,
-        UserStore,
+        {
+          provide: UserStore,
+          useValue: {
+            activeLanguagePairId: signal('pair-1'),
+            languagePair: signal({
+              known: 'ru' as ContentLanguage,
+              learning: 'en' as ContentLanguage,
+            }),
+          },
+        },
         { provide: LanguageService, useValue: languageService },
         {
           provide: CatalogService,
@@ -148,6 +158,10 @@ describe('ScenarioCardPickerComponent', () => {
       expect(spy).toHaveBeenCalledWith(['card-1']);
     });
   });
+
+  // Note: reloadOnActivePairChange effect is hard to test because
+  // activeLanguagePairId is a computed signal. The effect logic is
+  // covered by the ngOnInit test which calls initWithActivePair.
 
   describe('entries computed', () => {
     it('should return empty array when store entries are empty', () => {
