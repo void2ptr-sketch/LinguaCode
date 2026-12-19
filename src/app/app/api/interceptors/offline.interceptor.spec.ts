@@ -1,11 +1,6 @@
-import {
-  HttpClient,
-  provideHttpClient,
-  withInterceptors,
-} from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
 import { environment } from '../../../../environments/environment';
 import { offlineInterceptor } from './offline.interceptor';
 import { NetworkStatusService } from '../../../shared/api/network-status.service';
@@ -37,7 +32,9 @@ describe('offlineInterceptor', () => {
     networkStatus.online.set(true);
 
     http.get(`${environment.apiUrl}/cards`).subscribe({
-      next: () => { throw new Error('expected an error, not success'); },
+      next: () => {
+        throw new Error('expected an error, not success');
+      },
       error: (error) => {
         // Request reaches the backend mock (which has no handler)
         expect(error.status).toBe(0);
@@ -54,7 +51,9 @@ describe('offlineInterceptor', () => {
     let caught: unknown;
 
     http.get(`${environment.apiUrl}/cards`).subscribe({
-      next: () => { throw new Error('expected an error, not success'); },
+      next: () => {
+        throw new Error('expected an error, not success');
+      },
       error: (error) => {
         caught = error;
       },
@@ -73,7 +72,9 @@ describe('offlineInterceptor', () => {
     networkStatus.online.set(false);
 
     http.get('/assets/data.json').subscribe({
-      next: () => { throw new Error('expected an error, not success'); },
+      next: () => {
+        throw new Error('expected an error, not success');
+      },
       error: (error) => {
         expect(error.status).toBe(0);
       },

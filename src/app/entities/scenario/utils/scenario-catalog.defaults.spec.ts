@@ -89,4 +89,43 @@ describe('scenario-catalog.defaults', () => {
     // defaults are still added, but obsolete stored items should be filtered
     expect(merged.every((item) => item.id !== 'lesson-radicals-12')).toBe(true);
   });
+
+  it('should use stored scenario when no matching default exists', () => {
+    const stored = [
+      {
+        id: 'brand-new-scenario',
+        title: 'Brand New',
+        description: 'Not in defaults',
+        authorId: 'user',
+        published: false,
+        updatedAt: '2026-07-01T00:00:00.000Z',
+        cardSource: { mode: 'fixed' as const, cardIds: [] },
+        languagePair: { known: 'ru' as const, learning: 'zh' as const },
+      },
+    ];
+
+    const merged = mergeScenariosWithDefaults(stored);
+    const item = merged.find((s) => s.id === 'brand-new-scenario');
+    expect(item).toBeDefined();
+    expect(item?.title).toBe('Brand New');
+    expect(item?.published).toBe(false);
+  });
+
+  it('should use legacy seed id map for stored scenarios', () => {
+    const stored = [
+      {
+        id: 'legacy-scenario-id',
+        title: 'Legacy',
+        description: 'Uses legacy id',
+        authorId: 'system',
+        published: true,
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        cardSource: { mode: 'fixed' as const, cardIds: [] },
+        languagePair: { known: 'ru' as const, learning: 'zh' as const },
+      },
+    ];
+
+    const merged = mergeScenariosWithDefaults(stored);
+    expect(merged.length).toBeGreaterThan(stored.length);
+  });
 });

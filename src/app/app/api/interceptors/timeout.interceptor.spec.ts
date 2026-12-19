@@ -6,7 +6,7 @@ import {
 } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { timeoutInterceptor } from './timeout.interceptor';
 import { isApiRequest } from '../../../shared/api/api-url';
@@ -55,7 +55,9 @@ describe('timeoutInterceptor', () => {
     let caught: unknown;
 
     http.get('/assets/data.json').subscribe({
-      next: () => { throw new Error('expected an error, not success'); },
+      next: () => {
+        throw new Error('expected an error, not success');
+      },
       error: (error) => {
         caught = error;
       },
@@ -99,10 +101,7 @@ describe('timeoutInterceptor', () => {
     });
 
     const req = httpMock.expectOne(`${environment.apiUrl}/cards`);
-    req.flush(
-      { message: 'Server error' },
-      { status: 500, statusText: 'Server Error' },
-    );
+    req.flush({ message: 'Server error' }, { status: 500, statusText: 'Server Error' });
 
     expect(caught).toBeInstanceOf(HttpErrorResponse);
     const httpErr = caught as HttpErrorResponse;

@@ -85,6 +85,18 @@ describe('shouldReloadForStaleChunk', () => {
 
     expect(shouldReloadForStaleChunk(1_000, storage)).toBe(false);
   });
+
+  it('should allow reload when stored value is not a finite number', () => {
+    const storage = createStorage({ [CHUNK_RELOAD_STORAGE_KEY]: 'not-a-number' });
+
+    expect(shouldReloadForStaleChunk(1_000, storage)).toBe(true);
+  });
+
+  it('should allow reload when stored value is zero', () => {
+    const storage = createStorage({ [CHUNK_RELOAD_STORAGE_KEY]: '0' });
+
+    expect(shouldReloadForStaleChunk(1_000, storage)).toBe(true);
+  });
 });
 
 describe('recoverFromChunkLoadError', () => {

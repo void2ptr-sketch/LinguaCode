@@ -6,7 +6,7 @@ import {
 } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { retryInterceptor } from './retry.interceptor';
 
@@ -35,7 +35,9 @@ describe('retryInterceptor', () => {
     let caught: unknown;
 
     http.post(`${environment.apiUrl}/cards`, {}).subscribe({
-      next: () => { throw new Error('expected an error, not success'); },
+      next: () => {
+        throw new Error('expected an error, not success');
+      },
       error: (error) => {
         caught = error;
       },
@@ -53,7 +55,9 @@ describe('retryInterceptor', () => {
     let caught: unknown;
 
     http.get('/assets/data.json').subscribe({
-      next: () => { throw new Error('expected an error, not success'); },
+      next: () => {
+        throw new Error('expected an error, not success');
+      },
       error: (error) => {
         caught = error;
       },
@@ -70,7 +74,9 @@ describe('retryInterceptor', () => {
     let caught: unknown;
 
     http.get(`${environment.apiUrl}/cards`).subscribe({
-      next: () => { throw new Error('expected an error, not success'); },
+      next: () => {
+        throw new Error('expected an error, not success');
+      },
       error: (error) => {
         caught = error;
       },
@@ -78,10 +84,7 @@ describe('retryInterceptor', () => {
 
     const req = httpMock.expectOne(`${environment.apiUrl}/cards`);
     // 4xx is not retryable — should fail immediately
-    req.flush(
-      { message: 'Bad request' },
-      { status: 400, statusText: 'Bad Request' },
-    );
+    req.flush({ message: 'Bad request' }, { status: 400, statusText: 'Bad Request' });
 
     expect(caught).toBeInstanceOf(HttpErrorResponse);
     expect((caught as HttpErrorResponse).status).toBe(400);

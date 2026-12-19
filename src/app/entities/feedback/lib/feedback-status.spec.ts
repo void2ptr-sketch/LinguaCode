@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   FEEDBACK_STATUS_CONFIG,
   FEEDBACK_STATUS_ORDER,
@@ -44,7 +44,19 @@ describe('feedback-status', () => {
 
   describe('sortFeedbacks', () => {
     const makeFeedback = (status: string, severity: string): Feedback =>
-      ({ id: 'f1', status: status as Feedback['status'], severity: severity as Feedback['severity'], title: '', body: '', createdAt: new Date().toISOString(), userId: '', entityType: '', entityId: '', feedbackType: '', updatedAt: '' }) as unknown as Feedback;
+      ({
+        id: 'f1',
+        status: status as Feedback['status'],
+        severity: severity as Feedback['severity'],
+        title: '',
+        body: '',
+        createdAt: new Date().toISOString(),
+        userId: '',
+        entityType: '',
+        entityId: '',
+        feedbackType: '',
+        updatedAt: '',
+      }) as unknown as Feedback;
 
     it('should sort by status order', () => {
       const items = [
@@ -69,20 +81,14 @@ describe('feedback-status', () => {
     });
 
     it('should handle unknown statuses (push to end)', () => {
-      const items = [
-        makeFeedback('NEW', 'HIGH'),
-        makeFeedback('UNKNOWN_STATUS' as never, 'LOW'),
-      ];
+      const items = [makeFeedback('NEW', 'HIGH'), makeFeedback('UNKNOWN_STATUS' as never, 'LOW')];
       const sorted = sortFeedbacks(items);
       expect(sorted[0].status).toBe('NEW');
       expect(sorted[1].status).toBe('UNKNOWN_STATUS');
     });
 
     it('should handle unknown severities (default to 5)', () => {
-      const items = [
-        makeFeedback('NEW', 'UNKNOWN_SEVERITY' as never),
-        makeFeedback('NEW', 'HIGH'),
-      ];
+      const items = [makeFeedback('NEW', 'UNKNOWN_SEVERITY' as never), makeFeedback('NEW', 'HIGH')];
       const sorted = sortFeedbacks(items);
       // HIGH (2) < UNKNOWN (5), so HIGH comes first
       expect(sorted[0].severity).toBe('HIGH');

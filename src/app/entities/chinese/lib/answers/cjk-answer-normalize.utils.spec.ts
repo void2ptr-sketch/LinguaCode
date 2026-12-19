@@ -97,6 +97,12 @@ describe('cjk-answer-normalize.utils', () => {
     it('should delegate to normalizeZhuyinAnswer for zhuyin system', () => {
       expect(normalizeRomanizationAnswer('ㄋ  ㄧ', 'zhuyin')).toBe('ㄋㄧ');
     });
+
+    it('should fall through for unknown systems', () => {
+      // When system doesn't match any case, the function returns undefined implicitly
+      const result = normalizeRomanizationAnswer('test', 'unknown' as never);
+      expect(result).toBeUndefined();
+    });
   });
 
   describe('answersMatchRomanization', () => {

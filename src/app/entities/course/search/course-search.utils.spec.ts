@@ -102,7 +102,11 @@ describe('course-search.utils — multi-pair criteria', () => {
   });
 
   it('filters out courses not matching authorId criteria', () => {
-    const matches = matchesCourseIndexEntry(ruEn, { scope: 'all', authorId: 'other-author' }, 'user-1');
+    const matches = matchesCourseIndexEntry(
+      ruEn,
+      { scope: 'all', authorId: 'other-author' },
+      'user-1',
+    );
     expect(matches).toBe(false);
   });
 
