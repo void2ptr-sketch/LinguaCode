@@ -1,4 +1,4 @@
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
@@ -11,6 +11,8 @@ import { provideApiHttpTesting } from './api/provide-api.http';
 import { AuthStore } from '../entities/auth/services/auth.store';
 import { LanguageService } from '../entities/language-pair/services/language.service';
 import { AvailablePairsService } from '../entities/language-pair/services/available-pairs.service';
+import { UserApiService } from '../entities/user/api/user-api.service';
+import { UserPreferencesApiService } from '../entities/user/api/user-preferences-api.service';
 
 // Warm the lazily loaded route chunks before the tests run.
 //
@@ -27,6 +29,9 @@ import '../pages/user/user-page/user-page.component';
 
 /** Upper bound for a single `whenStable()` wait (see {@link settle}). */
 const STABLE_TIMEOUT_MS = 2000;
+
+/** Upper bound for a single `router.navigate()` wait (see {@link navigate}). */
+const NAVIGATION_TIMEOUT_MS = 10_000;
 
 /** Explicit timeout for route-render tests (cold chunk loading on CI is slower than 5 s). */
 const ROUTE_TEST_TIMEOUT_MS = 20_000;
@@ -58,6 +63,85 @@ async function settle(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Navigates to `url` with a bounded wait and then lets the app settle.
+ *
+ * @param fixture - Fixture rendering the router outlet.
+ * @param router - Application router.
+ * @param url - Target URL passed to `router.navigate`.
+ * @param timeoutMs - Maximum time to wait for the navigation to complete.
+ *
+ * @remarks
+ * `router.navigate()` resolves only after the lazily loaded route chunk has
+ * been imported and the route has been activated. On a cold CI worker that
+ * `import()` can occasionally stall (or a leaked pending task can keep the
+ * router busy), which used to surface as `Test timed out in 20000ms` because
+ * the await was unbounded. Racing it against a timeout guarantees that the
+ * test fails with a descriptive error instead of consuming its whole budget,
+ * and the subsequent `settle()` gives the rendered DOM a chance to flush.
+ */
+async function navigate(
+  fixture: ComponentFixture<unknown>,
+  router: Router,
+  url: string,
+  timeoutMs = NAVIGATION_TIMEOUT_MS,
+): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), timeoutMs);
+  });
+
+  try {
+    const result = await Promise.race([router.navigate([url]), timeout]);
+    if (result === 'timeout') {
+      throw new Error(`Navigation to "${url}" did not complete within ${timeoutMs}ms`);
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+
+  await settle(fixture);
+}
+
+/**
+ * Answers every still-open HTTP request with an error.
+ *
+ * @remarks
+ * Route pages issue background requests on init (for example the home page
+ * pulls `/data/content-manifest.json`). Under `provideHttpClientTesting()`
+ * such a request stays open forever unless a test responds to it, and an open
+ * request keeps the Angular zone unstable — which is exactly what made
+ * `whenStable()` hang. Failing the requests is safe: the callers treat it as
+ * best-effort and fall back to empty content.
+ */
+function flushPendingRequests(): void {
+  const httpMock = TestBed.inject(HttpTestingController);
+
+  for (const request of httpMock.match(() => true)) {
+    request.flush('{}', { status: 404, statusText: 'Not Found' });
+  }
+}
+
+/**
+ * Navigates to `url`, renders the route and drains leftover HTTP work.
+ *
+ * @param fixture - Fixture rendering the router outlet.
+ * @param router - Application router.
+ * @param url - Target URL passed to `router.navigate`.
+ */
+async function renderRoute(
+  fixture: ComponentFixture<unknown>,
+  router: Router,
+  url: string,
+): Promise<void> {
+  await navigate(fixture, router, url);
+  fixture.detectChanges();
+  flushPendingRequests();
+  await settle(fixture);
+  fixture.detectChanges();
+  flushPendingRequests();
 }
 
 describe('App smoke', () => {
@@ -115,6 +199,28 @@ describe('App smoke', () => {
             invalidate: () => void 0,
           },
         },
+        // The `/user` page tree (notifications tab + profile drafts) performs
+        // real HTTP calls on init. With `provideHttpClientTesting()` those
+        // requests never complete unless a test flushes them, which keeps the
+        // Angular zone permanently unstable and makes `whenStable()` hang.
+        // Stub the API layer so the page resolves immediately.
+        {
+          provide: UserPreferencesApiService,
+          useValue: {
+            load: () => Promise.resolve(null),
+            save: () => Promise.resolve(),
+            patch: () => Promise.resolve(),
+            reset: () => Promise.resolve(),
+          },
+        },
+        {
+          provide: UserApiService,
+          useValue: {
+            getMe: () => Promise.resolve(null),
+            updateMe: () => Promise.resolve(null),
+            patchUserPreferences: () => Promise.resolve(),
+          },
+        },
       ],
     }).compileComponents();
   });
@@ -129,10 +235,7 @@ describe('App smoke', () => {
       const fixture = TestBed.createComponent(AppComponent);
       const router = TestBed.inject(Router);
 
-      await router.navigate(['home']);
-      fixture.detectChanges();
-      await settle(fixture);
-      fixture.detectChanges();
+      await renderRoute(fixture, router, 'home');
 
       const text = fixture.nativeElement.textContent as string;
       expect(text).toContain('Привет');
@@ -149,10 +252,7 @@ describe('App smoke', () => {
       const fixture = TestBed.createComponent(AppComponent);
       const router = TestBed.inject(Router);
 
-      await router.navigate(['user']);
-      fixture.detectChanges();
-      await settle(fixture);
-      fixture.detectChanges();
+      await renderRoute(fixture, router, 'user');
 
       expect(fixture.nativeElement.textContent).toContain('Профиль пользователя');
 
@@ -167,10 +267,7 @@ describe('App smoke', () => {
       const fixture = TestBed.createComponent(AppComponent);
       const router = TestBed.inject(Router);
 
-      await router.navigate(['unknown-route']);
-      fixture.detectChanges();
-      await settle(fixture);
-      fixture.detectChanges();
+      await renderRoute(fixture, router, 'unknown-route');
 
       expect(router.url).toBe('/home');
       expect(fixture.nativeElement.textContent).toContain('Привет');
