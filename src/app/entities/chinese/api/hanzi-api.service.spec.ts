@@ -134,6 +134,9 @@ describe('HanziApiService', () => {
       expect((first.request.body as { glyphs: string[] }).glyphs.length).toBe(100);
       first.flush({ data: { items: {}, order: [], missing: [] } });
 
+      // Flush microtasks so the service processes the first response,
+      // then yield to the macrotask queue so the second chunk fires.
+      await Promise.resolve();
       await new Promise((resolve) => setTimeout(resolve, 0));
 
       const second = httpMock.expectOne(
