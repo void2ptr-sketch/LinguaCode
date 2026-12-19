@@ -319,10 +319,10 @@ export class IpaPhonemesComponent implements OnInit {
   showInTable(row: IpaPhonemeRow): void {
     const type = row.phonemeType.toLowerCase();
     const path =
-      type.includes('гласн') || type.includes('vowel')
-        ? '/dictionary/ipa/vowels/grid'
-        : type.includes('согласн') || type.includes('consonant')
-          ? '/dictionary/ipa/consonants/grid'
+      type.includes('согласн') || type.includes('consonant')
+        ? '/dictionary/ipa/consonants/grid'
+        : type.includes('гласн') || type.includes('vowel')
+          ? '/dictionary/ipa/vowels/grid'
           : '/dictionary/ipa/suprasegmental';
     void this.router.navigate([path], { queryParams: { symbol: row.ipa } });
   }
