@@ -3,13 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { IpaCheckSummaryComponent } from './ipa-check-summary.component';
-import {
-  IpaDetailPanelComponent,
-  IpaStateBlockComponent,
-  IpaTableShellComponent,
-  IpaTermComponent,
-  type IpaOrthographyReportRow,
-} from '../../../../entities/ipa';
+import { type IpaOrthographyReportRow } from '../../../../entities/ipa';
 import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
 
 const mockRows: IpaOrthographyReportRow[] = [
@@ -37,10 +31,7 @@ describe('IpaCheckSummaryComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [IpaCheckSummaryComponent],
-      providers: [
-        { provide: IpaDictionaryStore, useValue: store },
-        provideRouter([]),
-      ],
+      providers: [{ provide: IpaDictionaryStore, useValue: store }, provideRouter([])],
     });
   });
 

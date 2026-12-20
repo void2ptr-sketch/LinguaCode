@@ -5,10 +5,7 @@ import { FeedbackPanelComponent } from './feedback-panel.component';
 import { AuthStore } from '../../entities/auth/services/auth.store';
 import { RoleService } from '../../entities/auth/services/role.service';
 import { FeedbackStore } from '../../entities/feedback/models/feedback.store';
-import {
-  FeedbackListComponent,
-  type FeedbackListStatusChange,
-} from '../../entities/feedback/components/feedback-list.component';
+import { type FeedbackListStatusChange } from '../../entities/feedback/components/feedback-list.component';
 import type {
   FeedbackSeverity,
   FeedbackStatus,
@@ -55,7 +52,12 @@ describe('FeedbackPanelComponent', () => {
       loadReferences: vi.fn(),
       loadAllFeedbacks: vi.fn(),
       loadCommentsFor: vi.fn(),
-      statuses: signal(['NEW', 'UNDER_REVIEW', 'RESOLVED', 'REJECTED'] as readonly FeedbackStatus[]),
+      statuses: signal([
+        'NEW',
+        'UNDER_REVIEW',
+        'RESOLVED',
+        'REJECTED',
+      ] as readonly FeedbackStatus[]),
       severities: signal(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as readonly FeedbackSeverity[]),
       types: signal(['CARD', 'SCENARIO', 'LESSON'] as unknown as readonly FeedbackType[]),
       loading: signal(false),

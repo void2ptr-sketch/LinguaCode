@@ -21,7 +21,9 @@ const mockLexemeItem: HanziLexemeSummaryDto = {
   levels: [{ system: 'HSK', level: '1' }],
 };
 
-const createBaseState = (overrides: Partial<DictionarySearchState> = {}): DictionarySearchState => ({
+const createBaseState = (
+  overrides: Partial<DictionarySearchState> = {},
+): DictionarySearchState => ({
   status: 'idle',
   query: '',
   mode: 'auto',
@@ -75,7 +77,10 @@ describe('SearchResultsComponent', () => {
   });
 
   it('shows error state with error message', () => {
-    fixture.componentRef.setInput('state', createBaseState({ status: 'error', error: 'Network error' }));
+    fixture.componentRef.setInput(
+      'state',
+      createBaseState({ status: 'error', error: 'Network error' }),
+    );
     fixture.detectChanges();
 
     const status = fixture.nativeElement.querySelector('.results__status--error');
@@ -84,7 +89,10 @@ describe('SearchResultsComponent', () => {
   });
 
   it('shows radical link when dataset not ready', () => {
-    fixture.componentRef.setInput('state', createBaseState({ status: 'error', error: 'Dataset not ready', datasetNotReady: true }));
+    fixture.componentRef.setInput(
+      'state',
+      createBaseState({ status: 'error', error: 'Dataset not ready', datasetNotReady: true }),
+    );
     fixture.detectChanges();
 
     const link = fixture.nativeElement.querySelector('a[mat-stroked-button]');
@@ -113,11 +121,14 @@ describe('SearchResultsComponent', () => {
   });
 
   it('renders glyphs section when available', () => {
-    fixture.componentRef.setInput('state', createBaseState({
-      status: 'ready',
-      glyphs: [mockGlyphItem],
-      totalGlyphs: 1,
-    }));
+    fixture.componentRef.setInput(
+      'state',
+      createBaseState({
+        status: 'ready',
+        glyphs: [mockGlyphItem],
+        totalGlyphs: 1,
+      }),
+    );
     fixture.detectChanges();
 
     const sections = fixture.nativeElement.querySelectorAll('.results__section');
@@ -128,24 +139,32 @@ describe('SearchResultsComponent', () => {
   });
 
   it('renders lexemes section when available', () => {
-    fixture.componentRef.setInput('state', createBaseState({
-      status: 'ready',
-      lexemes: [mockLexemeItem],
-      totalLexemes: 1,
-    }));
+    fixture.componentRef.setInput(
+      'state',
+      createBaseState({
+        status: 'ready',
+        lexemes: [mockLexemeItem],
+        totalLexemes: 1,
+      }),
+    );
     fixture.detectChanges();
 
     const titles = fixture.nativeElement.querySelectorAll('.results__title');
-    const lexemeTitle = Array.from(titles).find((t) => (t as HTMLElement).textContent.includes('Слова'));
+    const lexemeTitle = Array.from(titles).find((t) =>
+      (t as HTMLElement).textContent.includes('Слова'),
+    );
     expect(lexemeTitle).toBeTruthy();
   });
 
   it('shows "load more" button when more lexemes available', () => {
-    fixture.componentRef.setInput('state', createBaseState({
-      status: 'ready',
-      lexemes: [mockLexemeItem],
-      totalLexemes: 10,
-    }));
+    fixture.componentRef.setInput(
+      'state',
+      createBaseState({
+        status: 'ready',
+        lexemes: [mockLexemeItem],
+        totalLexemes: 10,
+      }),
+    );
     fixture.detectChanges();
 
     const button = fixture.nativeElement.querySelector('button[mat-stroked-button]');
@@ -154,11 +173,14 @@ describe('SearchResultsComponent', () => {
   });
 
   it('hides "load more" button when all lexemes shown', () => {
-    fixture.componentRef.setInput('state', createBaseState({
-      status: 'ready',
-      lexemes: [mockLexemeItem],
-      totalLexemes: 1,
-    }));
+    fixture.componentRef.setInput(
+      'state',
+      createBaseState({
+        status: 'ready',
+        lexemes: [mockLexemeItem],
+        totalLexemes: 1,
+      }),
+    );
     fixture.detectChanges();
 
     const button = fixture.nativeElement.querySelector('button[mat-stroked-button]');
@@ -166,11 +188,14 @@ describe('SearchResultsComponent', () => {
   });
 
   it('emits openGlyph when glyph row is clicked', () => {
-    fixture.componentRef.setInput('state', createBaseState({
-      status: 'ready',
-      glyphs: [mockGlyphItem],
-      totalGlyphs: 1,
-    }));
+    fixture.componentRef.setInput(
+      'state',
+      createBaseState({
+        status: 'ready',
+        glyphs: [mockGlyphItem],
+        totalGlyphs: 1,
+      }),
+    );
     fixture.detectChanges();
 
     const emitted: HanziSearchItemDto[] = [];
@@ -184,11 +209,14 @@ describe('SearchResultsComponent', () => {
   });
 
   it('emits openLexeme when lexeme row is clicked', () => {
-    fixture.componentRef.setInput('state', createBaseState({
-      status: 'ready',
-      lexemes: [mockLexemeItem],
-      totalLexemes: 1,
-    }));
+    fixture.componentRef.setInput(
+      'state',
+      createBaseState({
+        status: 'ready',
+        lexemes: [mockLexemeItem],
+        totalLexemes: 1,
+      }),
+    );
     fixture.detectChanges();
 
     const emitted: HanziLexemeSummaryDto[] = [];
@@ -202,11 +230,14 @@ describe('SearchResultsComponent', () => {
   });
 
   it('emits loadMore when load more button is clicked', () => {
-    fixture.componentRef.setInput('state', createBaseState({
-      status: 'ready',
-      lexemes: [mockLexemeItem],
-      totalLexemes: 10,
-    }));
+    fixture.componentRef.setInput(
+      'state',
+      createBaseState({
+        status: 'ready',
+        lexemes: [mockLexemeItem],
+        totalLexemes: 10,
+      }),
+    );
     fixture.detectChanges();
 
     const emitted: unknown[] = [];
@@ -219,11 +250,14 @@ describe('SearchResultsComponent', () => {
   });
 
   it('shows correct glyph count in title', () => {
-    fixture.componentRef.setInput('state', createBaseState({
-      status: 'ready',
-      glyphs: [mockGlyphItem, { ...mockGlyphItem, glyph: '好' }],
-      totalGlyphs: 2,
-    }));
+    fixture.componentRef.setInput(
+      'state',
+      createBaseState({
+        status: 'ready',
+        glyphs: [mockGlyphItem, { ...mockGlyphItem, glyph: '好' }],
+        totalGlyphs: 2,
+      }),
+    );
     fixture.detectChanges();
 
     const count = fixture.nativeElement.querySelector('.results__count');
@@ -231,11 +265,14 @@ describe('SearchResultsComponent', () => {
   });
 
   it('renders result rows for glyphs', () => {
-    fixture.componentRef.setInput('state', createBaseState({
-      status: 'ready',
-      glyphs: [mockGlyphItem],
-      totalGlyphs: 1,
-    }));
+    fixture.componentRef.setInput(
+      'state',
+      createBaseState({
+        status: 'ready',
+        glyphs: [mockGlyphItem],
+        totalGlyphs: 1,
+      }),
+    );
     fixture.detectChanges();
 
     const resultRows = fixture.nativeElement.querySelectorAll('app-dictionary-result-row');
@@ -243,11 +280,14 @@ describe('SearchResultsComponent', () => {
   });
 
   it('renders lexeme rows for lexemes', () => {
-    fixture.componentRef.setInput('state', createBaseState({
-      status: 'ready',
-      lexemes: [mockLexemeItem],
-      totalLexemes: 1,
-    }));
+    fixture.componentRef.setInput(
+      'state',
+      createBaseState({
+        status: 'ready',
+        lexemes: [mockLexemeItem],
+        totalLexemes: 1,
+      }),
+    );
     fixture.detectChanges();
 
     const lexemeRows = fixture.nativeElement.querySelectorAll('app-dictionary-lexeme-row');
@@ -255,9 +295,12 @@ describe('SearchResultsComponent', () => {
   });
 
   it('shows idle when no query', () => {
-    fixture.componentRef.setInput('state', createBaseState({
-      status: 'idle',
-    }));
+    fixture.componentRef.setInput(
+      'state',
+      createBaseState({
+        status: 'idle',
+      }),
+    );
     fixture.detectChanges();
 
     const status = fixture.nativeElement.querySelector('.results__status');

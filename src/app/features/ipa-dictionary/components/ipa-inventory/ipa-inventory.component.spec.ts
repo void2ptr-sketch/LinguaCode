@@ -3,9 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { IpaInventoryComponent } from './ipa-inventory.component';
-import {
-  type IpaGlyphRow,
-} from '../../../../entities/ipa';
+import { type IpaGlyphRow } from '../../../../entities/ipa';
 import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
 
 const glyphRows: IpaGlyphRow[] = [
@@ -41,7 +39,10 @@ describe('IpaInventoryComponent', () => {
       imports: [IpaInventoryComponent],
       providers: [
         { provide: IpaDictionaryStore, useValue: store },
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: new URLSearchParams() } } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: new URLSearchParams() } },
+        },
         { provide: Router, useValue: { navigate: routerNavigate } },
       ],
     });

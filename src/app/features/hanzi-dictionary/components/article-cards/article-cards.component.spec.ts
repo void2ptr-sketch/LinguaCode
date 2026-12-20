@@ -20,17 +20,12 @@ const frequencyCard: DictionaryCard = {
 
 const examplesCard: DictionaryCard = {
   kind: 'examples',
-  examples: [
-    { order: 1, textZh: '你好', pinyin: 'nǐ hǎo', translationRu: 'привет' },
-  ],
+  examples: [{ order: 1, textZh: '你好', pinyin: 'nǐ hǎo', translationRu: 'привет' }],
 };
 
 const compositionCard: DictionaryCard = {
   kind: 'composition',
-  components: [
-    { glyph: '人', role: 'компонент' },
-    { glyph: '一口' },
-  ],
+  components: [{ glyph: '人', role: 'компонент' }, { glyph: '一口' }],
 };
 
 const glyphCard: DictionaryCard = {
@@ -46,30 +41,22 @@ const glyphCard: DictionaryCard = {
 
 const variantsCard: DictionaryCard = {
   kind: 'variants',
-  variants: [
-    { glyph: '妳', relation: 'женский род' },
-  ],
+  variants: [{ glyph: '妳', relation: 'женский род' }],
 };
 
 const relationsCard: DictionaryCard = {
   kind: 'relations',
-  relations: [
-    { glyph: '妳', relationType: 'вариант', system: 'Kangxi', version: '1.0' },
-  ],
+  relations: [{ glyph: '妳', relationType: 'вариант', system: 'Kangxi', version: '1.0' }],
 };
 
 const levelsCard: DictionaryCard = {
   kind: 'levels',
-  levels: [
-    { system: 'HSK', level: '1', name: 'Начальный' },
-  ],
+  levels: [{ system: 'HSK', level: '1', name: 'Начальный' }],
 };
 
 const audioCard: DictionaryCard = {
   kind: 'audio',
-  audio: [
-    { readingKey: 'nǐ', url: '/audio/ni.mp3', checksum: 'abc' },
-  ],
+  audio: [{ readingKey: 'nǐ', url: '/audio/ni.mp3', checksum: 'abc' }],
 };
 
 const licenseCard: DictionaryCard = {
@@ -283,7 +270,9 @@ describe('ArticleCardsComponent', () => {
     fixture.componentRef.setInput('cards', [meaningCard, frequencyCard, examplesCard]);
     fixture.detectChanges();
 
-    const sections = fixture.nativeElement.querySelectorAll('section.card, app-dictionary-license-attribution');
+    const sections = fixture.nativeElement.querySelectorAll(
+      'section.card, app-dictionary-license-attribution',
+    );
     expect(sections.length).toBe(3);
   });
 

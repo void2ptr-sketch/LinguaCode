@@ -3,13 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { IpaCoverageTableComponent } from './ipa-coverage-table.component';
-import {
-  IpaDetailPanelComponent,
-  IpaFilterBarComponent,
-  IpaStateBlockComponent,
-  matchesIpaQuery,
-  type IpaCoverageRow,
-} from '../../../../entities/ipa';
+import { type IpaCoverageRow } from '../../../../entities/ipa';
 import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
 
 const coverageRows: IpaCoverageRow[] = [
@@ -38,10 +32,7 @@ describe('IpaCoverageTableComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [IpaCoverageTableComponent],
-      providers: [
-        { provide: IpaDictionaryStore, useValue: store },
-        provideRouter([]),
-      ],
+      providers: [{ provide: IpaDictionaryStore, useValue: store }, provideRouter([])],
     });
   });
 
@@ -306,9 +297,7 @@ describe('IpaCoverageTableComponent', () => {
   });
 
   it('handles empty glyph gracefully', () => {
-    const rows: IpaCoverageRow[] = [
-      { glyph: '', letterClass: 'unknown', usedTimes: 0 },
-    ];
+    const rows: IpaCoverageRow[] = [{ glyph: '', letterClass: 'unknown', usedTimes: 0 }];
     store.coverage.set({ status: 'success', items: rows, total: 1 });
 
     const fixture = TestBed.createComponent(IpaCoverageTableComponent);

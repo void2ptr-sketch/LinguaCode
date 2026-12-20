@@ -2,29 +2,34 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { IpaConsonantPivotComponent } from './ipa-consonant-pivot.component';
-import {
-  IpaHelpCardComponent,
-  IpaStateBlockComponent,
-  IpaSymbolComponent,
-  IpaTableShellComponent,
-  type IpaConsonantPivotRow,
-} from '../../../../entities/ipa';
+import { type IpaConsonantPivotRow } from '../../../../entities/ipa';
 import { IpaDictionaryStore } from '../../services/ipa-dictionary.store';
 
 const makeEmptyRow = (overrides: Partial<IpaConsonantPivotRow>): IpaConsonantPivotRow => ({
   rowOrder: 0,
   manner: '',
-  bilabialVl: '', bilabialVd: '',
-  labiodentalVl: '', labiodentalVd: '',
-  dentalVl: '', dentalVd: '',
-  alveolarVl: '', alveolarVd: '',
-  postalveolarVl: '', postalveolarVd: '',
-  retroflexVl: '', retroflexVd: '',
-  palatalVl: '', palatalVd: '',
-  velarVl: '', velarVd: '',
-  uvularVl: '', uvularVd: '',
-  pharyngealVl: '', pharyngealVd: '',
-  glottalVl: '', glottalVd: '',
+  bilabialVl: '',
+  bilabialVd: '',
+  labiodentalVl: '',
+  labiodentalVd: '',
+  dentalVl: '',
+  dentalVd: '',
+  alveolarVl: '',
+  alveolarVd: '',
+  postalveolarVl: '',
+  postalveolarVd: '',
+  retroflexVl: '',
+  retroflexVd: '',
+  palatalVl: '',
+  palatalVd: '',
+  velarVl: '',
+  velarVd: '',
+  uvularVl: '',
+  uvularVd: '',
+  pharyngealVl: '',
+  pharyngealVd: '',
+  glottalVl: '',
+  glottalVd: '',
   ...overrides,
 });
 
@@ -32,19 +37,25 @@ const consonantRows: IpaConsonantPivotRow[] = [
   makeEmptyRow({
     rowOrder: 1,
     manner: 'Взрывной',
-    bilabialVl: 'β', bilabialVd: 'b',
+    bilabialVl: 'β',
+    bilabialVd: 'b',
     labiodentalVd: 'v',
-    alveolarVl: 't', alveolarVd: 'd',
-    velarVl: 'k', velarVd: 'ɡ',
+    alveolarVl: 't',
+    alveolarVd: 'd',
+    velarVl: 'k',
+    velarVd: 'ɡ',
     glottalVl: 'h',
   }),
   makeEmptyRow({
     rowOrder: 2,
     manner: 'Фрикативный',
     bilabialVl: 'ɸ',
-    labiodentalVl: 'f', labiodentalVd: 'v',
-    alveolarVl: 's', alveolarVd: 'z',
-    velarVl: 'x', velarVd: 'ɣ',
+    labiodentalVl: 'f',
+    labiodentalVd: 'v',
+    alveolarVl: 's',
+    alveolarVd: 'z',
+    velarVl: 'x',
+    velarVd: 'ɣ',
     glottalVl: 'h',
   }),
 ];
@@ -73,9 +84,7 @@ describe('IpaConsonantPivotComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [IpaConsonantPivotComponent],
-      providers: [
-        { provide: IpaDictionaryStore, useValue: store },
-      ],
+      providers: [{ provide: IpaDictionaryStore, useValue: store }],
     });
   });
 

@@ -199,7 +199,9 @@ describe('IpaSymbolPanelComponent', () => {
     const component = fixture.componentInstance;
     const similarSelectedSpy = vi.spyOn(component.similarSelected, 'emit');
 
-    const similarButtons = fixture.nativeElement.querySelectorAll('.ipa-symbol-panel__similar-item');
+    const similarButtons = fixture.nativeElement.querySelectorAll(
+      '.ipa-symbol-panel__similar-item',
+    );
     similarButtons[0].click();
 
     expect(similarSelectedSpy).toHaveBeenCalledWith('i');
