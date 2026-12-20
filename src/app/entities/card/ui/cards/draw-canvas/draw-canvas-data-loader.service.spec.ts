@@ -87,6 +87,30 @@ describe('DrawCanvasDataLoaderService', () => {
 
       expect(service.radicalLoadState()).toBe('missing');
     });
+
+    it('should ignore a stale radical request that resolves after a newer one', async () => {
+      let resolveFirst!: (models: Map<string, HanziCharacterModel>) => void;
+      const first = new Promise<Map<string, HanziCharacterModel>>((resolve) => {
+        resolveFirst = resolve;
+      });
+      vi.spyOn(hanziDataService, 'loadCharacters')
+        .mockReturnValueOnce(first)
+        .mockResolvedValueOnce(
+          new Map<string, HanziCharacterModel>([['子', { character: '子', strokes: [] }]]),
+        );
+
+      const staleRequest = service.loadRadicals(['女']);
+      const latestRequest = service.loadRadicals(['子']);
+      await latestRequest;
+
+      resolveFirst(
+        new Map<string, HanziCharacterModel>([['女', { character: '女', strokes: [] }]]),
+      );
+      await staleRequest;
+
+      expect([...service.radicalModels().keys()]).toEqual(['子']);
+      expect(service.radicalLoadState()).toBe('ready');
+    });
   });
 
   describe('clearRadicals', () => {

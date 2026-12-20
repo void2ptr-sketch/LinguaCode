@@ -10,6 +10,7 @@ import {
   ElementRef,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
 import { AppLoggerService } from '../../../shared/logger/app-logger.service';
@@ -17,7 +18,18 @@ import { UserStore } from '../../../entities/user/model/user.store';
 import { CourseSearchService } from '../../../entities/course';
 import { ScenarioSearchService } from '../../../entities/scenario';
 import { LearningResultsStore } from '../../../entities/learning/model/learning-results.store';
+import { LearningResultRecorderService } from '../../../entities/learning/services/learning-result-recorder.service';
 import { CardSelectStore } from '../../../features/card-select/services/card-select.store';
+import { CompletionSummaryService } from '../../../features/card-select/services/completion-summary.service';
+import { MotivationalCompletionDialogService } from '../../../features/card-select/components/motivational-completion-dialog';
+import {
+  findFirstLessonOfProgram,
+  findProgramById,
+} from '../../../features/card-select/utils/completion-levels.utils';
+import type {
+  CompletionDialogAction,
+  CompletionNextAction,
+} from '../../../features/card-select/types';
 import { CardSelectService } from '../../../features/card-select/services/card-select.service';
 import {
   CardSelectFlowService,
@@ -70,13 +82,16 @@ export class CardSelectPageComponent implements OnInit {
   private readonly courseSearchService = inject(CourseSearchService);
   private readonly scenarioSearchService = inject(ScenarioSearchService);
   private readonly resultsStore = inject(LearningResultsStore);
+  private readonly resultRecorder = inject(LearningResultRecorderService);
   private readonly userStore = inject(UserStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly logger = inject(AppLoggerService);
   private readonly catalogService = inject(CatalogService);
-  /** Guard so the journey return fires exactly once per completed session. */
-  private journeyReturnFired = false;
+  private readonly completionSummary = inject(CompletionSummaryService);
+  private readonly completionDialog = inject(MotivationalCompletionDialogService);
+  /** Guard so the completion dialog opens exactly once per completed session. */
+  private completionDialogFired = false;
 
   readonly store = inject(CardSelectStore);
   readonly flow = inject(CardSelectFlowService);
@@ -240,21 +255,112 @@ export class CardSelectPageComponent implements OnInit {
   });
 
   /**
-   * Returns to the learning path map (Путь обучения) when a course scenario ends.
+   * Opens the motivational completion dialog once per completed session.
    *
    * @remarks
-   * Triggered when the session is completed via the "Далее" button on the last card.
-   * Navigates to `/journey` with the course ID; free practice (no course) keeps
-   * the current completion screen.
+   * Replaces the previous auto-navigation to `/journey`: the learner picks the
+   * next step in the dialog. The inline completion screen stays visible when
+   * the dialog is dismissed, acting as a fallback.
    */
-  private readonly returnToJourneyOnCompletion = effect(() => {
+  private readonly openCompletionDialog = effect(() => {
     const completed = this.store.completed();
-    const courseId = this.selectedCourseId();
-    if (completed && courseId && !this.journeyReturnFired) {
-      this.journeyReturnFired = true;
-      void this.router.navigate(['/journey'], { queryParams: { courseId } });
+    if (!completed) {
+      this.completionDialogFired = false;
+      return;
     }
+    if (this.completionDialogFired) {
+      return;
+    }
+    this.completionDialogFired = true;
+    untracked(() => {
+      void this.showCompletionDialog();
+    });
   });
+
+  /** Builds the summary and opens the completion dialog. */
+  private async showCompletionDialog(): Promise<void> {
+    try {
+      const summary = await this.completionSummary.build();
+      if (!summary) {
+        return;
+      }
+      const action = await firstValueFrom(this.completionDialog.open(summary));
+      await this.handleCompletionAction(action, summary.nextAction);
+    } catch (error) {
+      this.logger.warn('CardSelect: failed to show completion dialog', error);
+    } finally {
+      this.completionDialogFired = false;
+    }
+  }
+
+  /** Applies the action chosen in the completion dialog. */
+  private async handleCompletionAction(
+    action: CompletionDialogAction | undefined,
+    nextAction: CompletionNextAction | null,
+  ): Promise<void> {
+    switch (action) {
+      case 'next':
+        await this.goToNextAction(nextAction);
+        return;
+      case 'restart':
+        await this.loadCards();
+        return;
+      case 'journey':
+        if (nextAction?.kind === 'journey') {
+          await this.router.navigate(['/journey'], {
+            queryParams: { courseId: nextAction.courseId },
+          });
+        }
+        return;
+      case 'catalog':
+        await this.router.navigate(['/courses']);
+        return;
+      default:
+        return;
+    }
+  }
+
+  /** Navigates to the next scenario, lesson or program from the summary. */
+  private async goToNextAction(nextAction: CompletionNextAction | null): Promise<void> {
+    if (!nextAction) {
+      return;
+    }
+
+    switch (nextAction.kind) {
+      case 'next-scenario':
+        await this.openScenario(nextAction.scenarioId);
+        return;
+      case 'next-lesson':
+        await this.openLesson(nextAction.lessonId);
+        return;
+      case 'next-program': {
+        const program = findProgramById(this.currentCourse(), nextAction.programId);
+        const lesson = findFirstLessonOfProgram(program);
+        if (lesson) {
+          await this.openLesson(lesson.id);
+        }
+        return;
+      }
+      default:
+        return;
+    }
+  }
+
+  /** Selects a lesson and starts its first scenario. */
+  private async openLesson(lessonId: string): Promise<void> {
+    await this.flow.applyLessonFromCourse(lessonId);
+    const firstScenarioId = this.flow.lessonScenarioIds()[0];
+    if (!firstScenarioId) {
+      return;
+    }
+    await this.openScenario(firstScenarioId);
+  }
+
+  /** Selects a scenario and loads its cards. */
+  private async openScenario(scenarioId: string): Promise<void> {
+    this.flow.onScenarioChange(scenarioId);
+    await this.loadCards();
+  }
 
   // ─── Lifecycle ────────────────────────────────────────────────────────
 
@@ -431,7 +537,7 @@ export class CardSelectPageComponent implements OnInit {
     const isCorrect = this.store.checkAnswer();
     if (!card || isCorrect === null) return;
 
-    this.resultsStore.addResult({
+    this.resultRecorder.record({
       id: crypto.randomUUID(),
       userId: this.userStore.user().id,
       cardId: card.id,

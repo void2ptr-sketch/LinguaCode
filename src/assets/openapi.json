@@ -4,42 +4,71 @@
   "servers": [{ "url": "http://localhost:8080", "description": "Generated server url" }],
   "tags": [
     { "name": "Content ACL", "description": "Управление правами доступа к контенту" },
-    { "name": "Learning", "description": "Трекинг обучения и прогресса" },
-    { "name": "Learning Behavior", "description": "Анализ поведения пользователя" },
+    { "name": "Hanzi Lexeme", "description": "Слова и фразы: состав, уровни, значения и аудио" },
     { "name": "Users", "description": "Операции с пользователями" },
+    { "name": "Hanzi Reading Admin", "description": "Админская правка чтений иероглифа" },
     { "name": "Content Languages", "description": "Справочник языков контента" },
     { "name": "Language Pairs", "description": "Управление языковыми парами" },
-    { "name": "Font Sizes", "description": "Справочник размеров шрифта" },
-    { "name": "Languages", "description": "Справочник поддерживаемых языков контента" },
-    { "name": "User Preferences", "description": "Настройки пользователя" },
-    { "name": "Password Recovery", "description": "Восстановление пароля по email" },
+    { "name": "Alphabet Comparator", "description": "Сопоставление орфографий: строки × колонки" },
+    { "name": "Hanzi Audio", "description": "Аудио-ссылки иероглифа" },
     { "name": "Content Import", "description": "Атомарный импорт иерархии контента из bundle v4" },
-    { "name": "Subscription", "description": "Subscription management" },
     { "name": "Scenario Cards", "description": "Привязка карточек к сценарию" },
-    { "name": "Card Kinds", "description": "Справочник типов карточек" },
     { "name": "Feedback", "description": "Справочник статусов обратной связи" },
     { "name": "Card Batch", "description": "Пакетные операции с карточками" },
     { "name": "Content Access", "description": "Доступный контент пользователя" },
-    { "name": "Subscription", "description": "Справочник уровней подписки" },
-    { "name": "Admin Tier Management", "description": "Override content tier settings" },
+    { "name": "Hanzi License", "description": "Реестр лицензий источников" },
     { "name": "Scenarios", "description": "Операции с сценариями обучения" },
     { "name": "Feedback", "description": "Справочник типов обратной связи" },
-    { "name": "Programs", "description": "Операции с учебными программами" },
+    { "name": "Hanzi Tokenization", "description": "Сегментация текста по словарю лексем" },
     { "name": "Learning Progress", "description": "Прогресс обучения и домашняя панель" },
     { "name": "Courses", "description": "Операции с учебными курсами" },
+    { "name": "Hanzi Audio Admin", "description": "Админская правка аудио-ссылок иероглифа" },
     { "name": "Card Tags", "description": "Справочник тегов карточек" },
-    { "name": "Feedback", "description": "Справочник уровней серьёзности" },
     { "name": "Cards", "description": "Операции с карточками для изучения" },
-    { "name": "Feedback", "description": "Обратная связь по контенту" },
-    { "name": "Learning", "description": "Справочник статусов уроков" },
     { "name": "SCORM", "description": "Работа с курсами в SCORM/xAPI формате" },
     { "name": "Content Visibility", "description": "Управление видимостью контента" },
+    { "name": "Card Difficulties", "description": "Справочник уровней сложности карточек" },
+    { "name": "Hanzi Entry Admin", "description": "Админская правка лексики иероглифа" },
+    { "name": "Alphabet Phonemes", "description": "Фонемный инвентарь орфографии" },
+    { "name": "Alphabet Transliterations", "description": "Канонические правила транслитерации" },
+    { "name": "Learning", "description": "Трекинг обучения и прогресса" },
+    { "name": "Learning Behavior", "description": "Анализ поведения пользователя" },
+    { "name": "Hanzi Glyph Manifest", "description": "Список глифов для префетча/оффлайна" },
+    { "name": "Hanzi Entry Admin", "description": "Админская правка декомпозиции глифа" },
+    { "name": "Font Sizes", "description": "Справочник размеров шрифта" },
+    { "name": "Hanzi Manifest", "description": "Версия лексического датасета и страница записей" },
+    { "name": "Languages", "description": "Справочник поддерживаемых языков контента" },
+    { "name": "User Preferences", "description": "Настройки пользователя" },
+    { "name": "Password Recovery", "description": "Восстановление пароля по email" },
+    { "name": "Alphabet Orthographies", "description": "Справочник орфографий и их инвентарей" },
+    { "name": "Subscription", "description": "Subscription management" },
+    { "name": "Card Kinds", "description": "Справочник типов карточек" },
+    { "name": "Hanzi Glyph License", "description": "Лицензии источников графики" },
+    { "name": "Subscription", "description": "Справочник уровней подписки" },
+    { "name": "Admin Tier Management", "description": "Override content tier settings" },
+    { "name": "Alphabet Graphemes", "description": "Инвентарь знаков орфографии" },
+    { "name": "Programs", "description": "Операции с учебными программами" },
+    { "name": "Hanzi Glyph", "description": "Штриховые модели иероглифов" },
+    { "name": "Hanzi Radicals", "description": "Справочник 214 радикалов Канси" },
+    { "name": "Hanzi Component", "description": "Варианты, компоненты и связи иероглифа" },
+    {
+      "name": "Hanzi Entry",
+      "description": "Лексика иероглифа: чтения, значения, компоненты и аудио"
+    },
+    { "name": "Feedback", "description": "Справочник уровней серьёзности" },
+    {
+      "name": "IPA Notation",
+      "description": "Международный фонетический алфавит: инвентарь, сегментация, валидация, справочные данные"
+    },
+    { "name": "Feedback", "description": "Обратная связь по контенту" },
+    { "name": "Hanzi Reference", "description": "Справочник систем и уровней HSK/TOCFL" },
+    { "name": "Learning", "description": "Справочник статусов уроков" },
     {
       "name": "Educational Sharing",
       "description": "Импорт и Экспорт Курсов, Программ, Уроков, Сценариев, Карточек"
     },
-    { "name": "Card Difficulties", "description": "Справочник уровней сложности карточек" },
     { "name": "Scenario Batch", "description": "Пакетные операции с сценариями" },
+    { "name": "Hanzi Search", "description": "Поиск по глифу, пиньиню и определению" },
     { "name": "Lessons", "description": "Операции с уроками" },
     { "name": "Auth", "description": "Операции аутентификации" },
     { "name": "Content Settings", "description": "Application settings managed in database" }
@@ -505,6 +534,753 @@
         "responses": {
           "204": { "description": "Lesson deleted" },
           "404": { "description": "Lesson not found" }
+        }
+      }
+    },
+    "/api/v1/hanzi/lexeme/{id}": {
+      "get": {
+        "tags": ["Hanzi Lexeme"],
+        "summary": "Get Hanzi lexeme",
+        "description": "Returns a lexeme with its glyphs, levels, senses and audio links. The response carries an ETag and supports If-None-Match.",
+        "operationId": "hanzi.lexeme.get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lexeme found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziLexemeResponse" }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziLexemeResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Lexeme not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziLexemeResponse" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Hanzi Lexeme"],
+        "summary": "Update Hanzi lexeme",
+        "description": "Admin-only update of a lexeme. A null section leaves it untouched; an empty list clears it. Invalid glyphs yield HANZI_INVALID_GLYPH, unknown levels HANZI_INVALID_LEVEL, invalid audio HANZI_INVALID_AUDIO and an unknown id HANZI_LEXEME_NOT_FOUND.",
+        "operationId": "hanzi.lexeme.update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/HanziLexemeUpsertRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Lexeme updated",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziLexemeResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid lexeme data",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziLexemeResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziLexemeResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Lexeme not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziLexemeResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hanzi/glyph/{glyph}": {
+      "get": {
+        "tags": ["Hanzi Glyph"],
+        "summary": "Get Hanzi glyph stroke model",
+        "description": "Returns strokes, medians and radical strokes of a glyph. With a matching ?v={checksum} the response is immutable; otherwise it is revalidated. The ETag equals the model checksum and supports If-None-Match.",
+        "operationId": "hanzi.glyph.get",
+        "parameters": [
+          { "name": "glyph", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "v", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Glyph found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziGlyphResponse" }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziGlyphResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Glyph not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziGlyphResponse" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Hanzi Glyph"],
+        "summary": "Upsert Hanzi glyph stroke model",
+        "description": "Admin-only upsert of the glyph stroke model identity. Invalid glyph or model fields yield HANZI_INVALID_GLYPH.",
+        "operationId": "hanzi.glyph.upsert",
+        "parameters": [
+          { "name": "glyph", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/HanziGlyphUpsertRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Glyph model stored",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziGlyphResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid glyph or model data",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziGlyphResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziGlyphResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hanzi/entry/{glyph}": {
+      "get": {
+        "tags": ["Hanzi Entry"],
+        "summary": "Get Hanzi lexicon entry",
+        "description": "Returns the full entry aggregate: identity, readings, variants, components, levels, senses with examples, audio, graphicsAvailable and datasetVersion. The response carries an ETag and supports If-None-Match.",
+        "operationId": "hanzi.entry.get",
+        "parameters": [
+          { "name": "glyph", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Entry found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziEntryResponse" }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziEntryResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Entry not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziEntryResponse" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Hanzi Entry Admin"],
+        "summary": "Replace Hanzi entry senses and levels",
+        "description": "Admin-only replacement of the dictionary senses and external system levels of a glyph. Invalid senses yield HANZI_INVALID_SENSE; unknown reference levels yield HANZI_INVALID_LEVEL; an unknown glyph yields HANZI_ENTRY_NOT_FOUND.",
+        "operationId": "hanzi.entry.replace",
+        "parameters": [
+          { "name": "glyph", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/HanziEntryUpsertRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Entry updated",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziEntryResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid sense or level data",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziEntryResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziEntryResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Entry not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziEntryResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hanzi/entry/{glyph}/readings": {
+      "put": {
+        "tags": ["Hanzi Reading Admin"],
+        "summary": "Replace Hanzi glyph readings",
+        "description": "Admin-only replace of the full reading set. A reading with an existing readingKey is updated (the key is immutable), a reading without one is created, and readings absent from the body are deleted. Invalid readings yield HANZI_INVALID_READING.",
+        "operationId": "hanzi.entry.readings.replace",
+        "parameters": [
+          { "name": "glyph", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/HanziReadingsUpdateRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Readings replaced",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziReadingResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid reading data",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziReadingResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziReadingResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Entry not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziReadingResponse" }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Hanzi Reading Admin"],
+        "summary": "Upsert Hanzi glyph readings",
+        "description": "Admin-only upsert of readings without deleting those absent from the body. Invalid readings yield HANZI_INVALID_READING.",
+        "operationId": "hanzi.entry.readings.patch",
+        "parameters": [
+          { "name": "glyph", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/HanziReadingsUpdateRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Readings upserted",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziReadingResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid reading data",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziReadingResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziReadingResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Entry not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziReadingResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hanzi/entry/{glyph}/components": {
+      "get": {
+        "tags": ["Hanzi Component"],
+        "summary": "Get Hanzi glyph components",
+        "description": "Returns the recursive decomposition of a glyph (depth <= 3) as {items: []} with an ETag.",
+        "operationId": "hanzi.entry.components",
+        "parameters": [
+          { "name": "glyph", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "depth",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32", "default": 2 }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Components returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HanziItemsResponseHanziComponentResponse"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HanziItemsResponseHanziComponentResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Entry not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HanziItemsResponseHanziComponentResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Hanzi Entry Admin"],
+        "summary": "Replace Hanzi glyph components",
+        "description": "Admin-only replace of the full component set. Invalid roles, positions, order values or duplicates yield HANZI_INVALID_COMPONENT; an unknown glyph yields HANZI_ENTRY_NOT_FOUND.",
+        "operationId": "hanzi.entry.components.replace",
+        "parameters": [
+          { "name": "glyph", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/HanziComponentsUpdateRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Components replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HanziItemsResponseHanziComponentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid component data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HanziItemsResponseHanziComponentResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HanziItemsResponseHanziComponentResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Entry not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HanziItemsResponseHanziComponentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hanzi/entry/{glyph}/audio": {
+      "get": {
+        "tags": ["Hanzi Audio"],
+        "summary": "Get Hanzi glyph audio",
+        "description": "Returns audio metadata of a glyph and its readings as {items: []}; readingKey = null means glyph-level audio. The response carries an ETag.",
+        "operationId": "hanzi.entry.audio",
+        "parameters": [
+          { "name": "glyph", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audio links returned",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziAudioResponse" }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziAudioResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Entry not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziAudioResponse" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Hanzi Audio Admin"],
+        "summary": "Replace Hanzi glyph audio links",
+        "description": "Admin-only replace of the full audio link set. Items reference an audio checksum and an optional readingKey; invalid payloads yield HANZI_INVALID_AUDIO.",
+        "operationId": "hanzi.entry.audio.replace",
+        "parameters": [
+          { "name": "glyph", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/HanziAudioUpdateRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Audio links replaced",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziAudioResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid audio data",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziAudioResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role required",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziAudioResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Entry not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziAudioResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/feedback/{id}": {
+      "get": {
+        "tags": ["Feedback"],
+        "summary": "Get feedback by ID",
+        "description": "Returns feedback details by ID",
+        "operationId": "feedback.getById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Feedback found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          },
+          "403": {
+            "description": "No access to this feedback",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          },
+          "404": {
+            "description": "Feedback not found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Feedback"],
+        "summary": "Update feedback content",
+        "description": "Partially updates feedback content; only the author may edit a NEW feedback",
+        "operationId": "feedback.update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/FeedbackUpdateRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Feedback updated",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          },
+          "400": {
+            "description": "Invalid request body",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          },
+          "403": {
+            "description": "Not the feedback author",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          },
+          "404": {
+            "description": "Feedback not found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          },
+          "409": {
+            "description": "Feedback is not editable",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Feedback"],
+        "summary": "Update feedback status",
+        "description": "Changes the feedback status following the allowed transition policy",
+        "operationId": "feedback.updateStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/FeedbackStatusUpdateRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Feedback updated",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          },
+          "400": {
+            "description": "Invalid request body or missing authorReply for REJECTED (AUTHOR_REPLY_REQUIRED)",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          },
+          "403": {
+            "description": "Not allowed to change this status; reviewing own feedback is forbidden (SELF_REVIEW_FORBIDDEN)",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          },
+          "404": {
+            "description": "Feedback not found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          },
+          "409": {
+            "description": "Invalid status transition (INVALID_STATUS_TRANSITION) or stale version (STALE_VERSION, body contains currentVersion)",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          }
         }
       }
     },
@@ -1279,7 +2055,7 @@
       "post": {
         "tags": ["Learning"],
         "summary": "Record learning result",
-        "description": "Records the authenticated user's answer result for a card (userId from JWT)",
+        "description": "Records the authenticated user's answer result for a card. Idempotent by clientResultId.",
         "operationId": "learning.recordResult",
         "requestBody": {
           "content": {
@@ -1298,8 +2074,40 @@
               }
             }
           },
+          "200": {
+            "description": "Existing result returned (idempotent replay)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LearningResultResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid card reference or answeredAt",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LearningResultResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden — card is not accessible",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LearningResultResponse" }
+              }
+            }
+          },
           "404": {
-            "description": "Card not found",
+            "description": "Card or scenario not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LearningResultResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "Card, scenario or hierarchy mismatch",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/LearningResultResponse" }
@@ -1439,11 +2247,223 @@
         }
       }
     },
+    "/api/v1/hanzi/tokenize": {
+      "post": {
+        "tags": ["Hanzi Tokenization"],
+        "summary": "Tokenize Hanzi text",
+        "description": "Segments text with greedy dictionary max-match. Accepts at most 2000 graphemes; expand=[\"lexeme\"] embeds lexeme data into matched tokens.",
+        "operationId": "hanzi.tokenize",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/HanziTokenizeRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Text tokenized",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziTokenizeResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Empty or oversized text",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziTokenizeResponse" }
+              }
+            }
+          },
+          "503": {
+            "description": "Tokenizer unavailable",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziTokenizeResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hanzi/glyph/batch": {
+      "post": {
+        "tags": ["Hanzi Glyph"],
+        "summary": "Get Hanzi glyph stroke models in batch",
+        "description": "Accepts up to 100 glyphs and returns found items keyed by glyph, the request order and the missing glyphs. Empty requests yield HANZI_EMPTY_REQUEST; oversized requests yield HANZI_BATCH_TOO_LARGE.",
+        "operationId": "hanzi.glyph.batch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/HanziGlyphBatchRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Batch processed",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziGlyphBatchResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Empty or oversized batch",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziGlyphBatchResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hanzi/entry/batch": {
+      "post": {
+        "tags": ["Hanzi Entry"],
+        "summary": "Get Hanzi lexicon entries in batch",
+        "description": "Accepts up to 100 glyphs and returns found items keyed by glyph, the request order and the missing glyphs. Empty requests yield HANZI_EMPTY_REQUEST; oversized requests yield HANZI_BATCH_TOO_LARGE.",
+        "operationId": "hanzi.entry.batch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/HanziEntryBatchRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Batch processed",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziEntryBatchResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Empty or oversized batch",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziEntryBatchResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/feedback": {
+      "get": {
+        "tags": ["Feedback"],
+        "summary": "List feedbacks for review",
+        "description": "Returns feedbacks for review. ROLE_AUTHOR sees only feedbacks for own content, ROLE_ADMIN sees all feedbacks; ROLE_USER receives 403 FORBIDDEN_SCOPE",
+        "operationId": "feedback.listAll",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Status filter; repeat the parameter or pass CSV (e.g. NEW,UNDER_REVIEW)",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["NEW", "UNDER_REVIEW", "RESOLVED", "REJECTED"] }
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "description": "Severity filter; repeat the parameter or pass CSV (e.g. HIGH,CRITICAL)",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] }
+            }
+          },
+          {
+            "name": "feedbackType",
+            "in": "query",
+            "description": "Feedback type filter; repeat the parameter or pass CSV (e.g. WRONG_TEXT,OTHER)",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["WRONG_TEXT", "TOO_DIFFICULT", "NEEDS_EXAMPLE", "NEEDS_CODE", "OTHER"]
+              }
+            }
+          },
+          {
+            "name": "entityType",
+            "in": "query",
+            "description": "Entity type filter (CARD, SCENARIO, COURSE, PROGRAM, LESSON, APP)",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "entityId",
+            "in": "query",
+            "description": "Entity ID filter",
+            "required": false,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "Reporting user ID filter; honoured for administrators only, ignored for authors",
+            "required": false,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sort in 'property,direction' format; allowed properties: createdAt, updatedAt, severity, status; default: createdAt,DESC",
+            "required": false,
+            "schema": { "type": "string" },
+            "example": "severity,DESC"
+          },
+          {
+            "name": "pageable",
+            "in": "query",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/Pageable" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Feedbacks found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackList" } }
+            }
+          },
+          "400": {
+            "description": "Invalid filter, sort or pagination parameters (VALIDATION_ERROR)",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackList" } }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackList" } }
+            }
+          },
+          "403": {
+            "description": "ROLE_USER scope is forbidden (FORBIDDEN_SCOPE)",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackList" } }
+            }
+          }
+        }
+      },
       "post": {
         "tags": ["Feedback"],
         "summary": "Report an issue",
-        "description": "Creates a new feedback report for a content entity",
+        "description": "Creates a new feedback report for a content entity or the application",
         "operationId": "feedback.create",
         "requestBody": {
           "content": {
@@ -1470,6 +2490,118 @@
             "description": "Unauthorized",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          },
+          "409": {
+            "description": "Active feedback already exists",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/feedback/{id}/comments": {
+      "get": {
+        "tags": ["Feedback"],
+        "summary": "List feedback comments",
+        "description": "Returns clarifications of a feedback ordered by creation time",
+        "operationId": "feedback.listComments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Comments found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FeedbackCommentList" }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to this feedback",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FeedbackCommentList" }
+              }
+            }
+          },
+          "404": {
+            "description": "Feedback not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FeedbackCommentList" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Feedback"],
+        "summary": "Add feedback comment",
+        "description": "Adds a clarification to an active feedback",
+        "operationId": "feedback.addComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/FeedbackCommentCreateRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Comment created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FeedbackCommentResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request body; body longer than 1000 characters gives VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FeedbackCommentResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to this feedback",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FeedbackCommentResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Feedback not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FeedbackCommentResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "Feedback is closed (FEEDBACK_CLOSED) and accepts no new comments",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FeedbackCommentResponse" }
+              }
             }
           }
         }
@@ -2933,7 +4065,7 @@
       "get": {
         "tags": ["SCORM"],
         "summary": "Export course to SCORM",
-        "description": "Returns a complete SCORM/xAPI export package for a course including manifest, all nested entities, and xAPI statements for learning analytics",
+        "description": "Returns a SCORM/xAPI export package for a course. format=json (legacy), format=json-v2 (scenarios as nested nodes) or format=zip (valid SCORM package).",
         "operationId": "exportScorm",
         "parameters": [
           {
@@ -2946,39 +4078,34 @@
           {
             "name": "format",
             "in": "query",
-            "description": "Export format (json is the only supported format)",
+            "description": "Export format: json (default), json-v2 or zip",
             "required": false,
             "schema": { "type": "string", "default": "json" }
+          },
+          {
+            "name": "includeXapi",
+            "in": "query",
+            "description": "Generate xAPI statements (defaults to false for zip)",
+            "required": false,
+            "schema": { "type": "boolean" }
           }
         ],
-        "requestBody": {
-          "description": "Export format (json is the only supported format)",
-          "content": { "application/json": {} }
-        },
         "responses": {
           "200": {
             "description": "SCORM export generated",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ContentScormExportResponse" }
-              }
-            }
+            "content": { "application/json": { "schema": { "type": "object" } } }
+          },
+          "400": {
+            "description": "Unsupported export format",
+            "content": { "application/json": { "schema": { "type": "object" } } }
           },
           "404": {
             "description": "Course not found",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ContentScormExportResponse" }
-              }
-            }
+            "content": { "application/json": { "schema": { "type": "object" } } }
           },
           "403": {
             "description": "Access denied",
-            "content": {
-              "application/json": {
-                "schema": { "$ref": "#/components/schemas/ContentScormExportResponse" }
-              }
-            }
+            "content": { "application/json": { "schema": { "type": "object" } } }
           }
         }
       }
@@ -3652,7 +4779,7 @@
       "get": {
         "tags": ["Learning"],
         "summary": "Get user learning results",
-        "description": "Returns paginated learning results for the authenticated user (JWT only)",
+        "description": "Returns paginated learning results for the authenticated user (JWT only) with optional hierarchy and time filters",
         "operationId": "learning.listUserResults",
         "parameters": [
           {
@@ -3660,6 +4787,55 @@
             "in": "path",
             "required": true,
             "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "scenarioId",
+            "in": "query",
+            "description": "Filter by scenario ID",
+            "required": false,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "scenarioRef",
+            "in": "query",
+            "description": "Filter by scenario numeric ID or slug",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "lessonId",
+            "in": "query",
+            "description": "Filter by lesson ID",
+            "required": false,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "programId",
+            "in": "query",
+            "description": "Filter by program ID",
+            "required": false,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "courseId",
+            "in": "query",
+            "description": "Filter by course ID",
+            "required": false,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Lower bound of answeredAt",
+            "required": false,
+            "schema": { "type": "string", "format": "date-time" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Upper bound of answeredAt",
+            "required": false,
+            "schema": { "type": "string", "format": "date-time" }
           },
           {
             "name": "pageable",
@@ -3692,16 +4868,11 @@
       "get": {
         "tags": ["Learning Progress"],
         "summary": "Get progress by entity",
-        "description": "Returns progress for a specific entity (SCENARIO, LESSON, PROGRAM)",
+        "description": "Returns progress for a specific entity (SCENARIO, LESSON, PROGRAM, COURSE). entityId accepts a numeric ID or a content slug.",
         "operationId": "progress.getByEntity",
         "parameters": [
           { "name": "entityType", "in": "path", "required": true, "schema": { "type": "string" } },
-          {
-            "name": "entityId",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "integer", "format": "int64" }
-          }
+          { "name": "entityId", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
         "responses": {
           "200": {
@@ -3712,8 +4883,24 @@
               }
             }
           },
+          "400": {
+            "description": "Unsupported entityType",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LearningProgressResponse" }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LearningProgressResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Entity slug not found",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/LearningProgressResponse" }
@@ -3983,6 +5170,467 @@
         }
       }
     },
+    "/api/v1/hanzi/search": {
+      "get": {
+        "tags": ["Hanzi Search"],
+        "summary": "Search Hanzi lexicon",
+        "description": "Searches glyphs by glyph, pinyin and definition using the materialized search index. Supports scheme/system/version/level/radical filters and 0-based pagination.",
+        "operationId": "hanzi.search",
+        "parameters": [
+          { "name": "query", "in": "query", "required": false, "schema": { "type": "string" } },
+          { "name": "scheme", "in": "query", "required": false, "schema": { "type": "string" } },
+          { "name": "system", "in": "query", "required": false, "schema": { "type": "string" } },
+          { "name": "version", "in": "query", "required": false, "schema": { "type": "string" } },
+          { "name": "level", "in": "query", "required": false, "schema": { "type": "string" } },
+          { "name": "radical", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32", "default": 0 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32", "default": 50 }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "default": "frequency" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search executed",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziSearchResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hanzi/reference-systems": {
+      "get": {
+        "tags": ["Hanzi Reference"],
+        "summary": "Get Hanzi reference systems",
+        "description": "Returns reference systems (HSK/TOCFL/...) and their levels, with an ETag.",
+        "operationId": "hanzi.reference.systems",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reference systems returned",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziReferenceSystemsResponse" }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziReferenceSystemsResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hanzi/radicals": {
+      "get": {
+        "tags": ["Hanzi Radicals"],
+        "summary": "List Kangxi radicals",
+        "description": "Returns the 214 Kangxi radicals ordered by number, with an ETag.",
+        "operationId": "hanzi.radicals.list",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Radicals returned",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziRadicalResponseList" }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziRadicalResponseList" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hanzi/lexeme": {
+      "get": {
+        "tags": ["Hanzi Lexeme"],
+        "summary": "Search Hanzi lexemes",
+        "description": "Searches lexemes by text (exact, contains or pinyin fragment) and/or by a glyph in their composition. Supports frequency/pinyin/text ordering and 0-based pagination. A blank text and glyph yields an empty page.",
+        "operationId": "hanzi.lexeme.search",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "description": "Text query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "glyph",
+            "in": "query",
+            "description": "Glyph contained in the lexeme",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "match",
+            "in": "query",
+            "description": "Text match mode: exact | contains | pinyin | palladius",
+            "required": false,
+            "schema": { "type": "string", "default": "exact" }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "0-based page number",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32", "default": 0 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "Page size (1..100)",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32", "default": 50 }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sort order: frequency | pinyin | text | level",
+            "required": false,
+            "schema": { "type": "string", "default": "frequency" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search processed",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/HanziLexemeSearch" } }
+            }
+          },
+          "400": {
+            "description": "Invalid match or sort value",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/HanziLexemeSearch" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hanzi/glyph/manifest": {
+      "get": {
+        "tags": ["Hanzi Glyph Manifest"],
+        "summary": "Get Hanzi glyph manifest",
+        "description": "Returns datasetVersion, datasetChecksum and a paginated glyph list with per-glyph checksums. The ETag combines the dataset checksum with pagination and sort; If-None-Match yields 304. Missing current dataset yields HANZI_DATASET_NOT_READY.",
+        "operationId": "hanzi.glyph.manifest",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32", "default": 0 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32", "default": 300 }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "default": "codepoint" }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Manifest returned",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziGlyphManifestResponse" }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziGlyphManifestResponse" }
+              }
+            }
+          },
+          "503": {
+            "description": "Dataset not ready",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziGlyphManifestResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hanzi/glyph/license": {
+      "get": {
+        "tags": ["Hanzi Glyph License"],
+        "summary": "List glyph source licenses",
+        "description": "Returns distinct graphics source/licenses from the glyph context, with an ETag.",
+        "operationId": "hanzi.glyph.license.list",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Licenses returned",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziGlyphLicenseResponseList" }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziGlyphLicenseResponseList" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hanzi/entry/{glyph}/variants": {
+      "get": {
+        "tags": ["Hanzi Component"],
+        "summary": "Get Hanzi glyph variants",
+        "description": "Returns simplified/traditional variants of a glyph as {items: []} with an ETag.",
+        "operationId": "hanzi.entry.variants",
+        "parameters": [
+          { "name": "glyph", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Variants returned",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziVariantResponse" }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziVariantResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Entry not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziVariantResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hanzi/entry/{glyph}/relations": {
+      "get": {
+        "tags": ["Hanzi Component"],
+        "summary": "Get Hanzi glyph relations",
+        "description": "Returns relations of a glyph as {items: []} with an ETag; an unsupported ?type yields HANZI_INVALID_RELATION.",
+        "operationId": "hanzi.entry.relations",
+        "parameters": [
+          { "name": "glyph", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "type", "in": "query", "required": false, "schema": { "type": "string" } },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Relations returned",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziRelationResponse" }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziRelationResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid relation type",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziRelationResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Entry not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziItemsResponseHanziRelationResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hanzi/entry/manifest": {
+      "get": {
+        "tags": ["Hanzi Manifest"],
+        "summary": "Get Hanzi lexicon manifest",
+        "description": "Returns datasetVersion, datasetChecksum, counts, 简/繁 groups, sources and a paginated entries page. The ETag combines the dataset checksum with pagination and sort; If-None-Match yields 304. Missing current dataset yields HANZI_DATASET_NOT_READY.",
+        "operationId": "hanzi.entry.manifest",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32", "default": 0 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32", "default": 100 }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "default": "codepoint" }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Manifest returned",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziEntryManifestResponse" }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziEntryManifestResponse" }
+              }
+            }
+          },
+          "503": {
+            "description": "Dataset not ready",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziEntryManifestResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hanzi/entry/license": {
+      "get": {
+        "tags": ["Hanzi License"],
+        "summary": "List lexicon source licenses",
+        "description": "Returns the lexicon source license registry with permission status, with an ETag.",
+        "operationId": "hanzi.entry.license.list",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Licenses returned",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziLicenseResponseList" }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HanziLicenseResponseList" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/font-sizes": {
       "get": {
         "tags": ["Font Sizes"],
@@ -4004,36 +5652,6 @@
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ReferenceOptionDtoList" }
               }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/feedback/{id}": {
-      "get": {
-        "tags": ["Feedback"],
-        "summary": "Get feedback by ID",
-        "description": "Returns feedback details by ID",
-        "operationId": "feedback.getById",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "integer", "format": "int64" }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Feedback found",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
-            }
-          },
-          "404": {
-            "description": "Feedback not found",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
             }
           }
         }
@@ -4125,6 +5743,57 @@
         "operationId": "feedback.myFeedback",
         "parameters": [
           {
+            "name": "status",
+            "in": "query",
+            "description": "Status filter; repeat the parameter or pass CSV (e.g. NEW,UNDER_REVIEW)",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["NEW", "UNDER_REVIEW", "RESOLVED", "REJECTED"] }
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "description": "Severity filter; repeat the parameter or pass CSV (e.g. HIGH,CRITICAL)",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] }
+            }
+          },
+          {
+            "name": "feedbackType",
+            "in": "query",
+            "description": "Feedback type filter; repeat the parameter or pass CSV (e.g. WRONG_TEXT,OTHER)",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["WRONG_TEXT", "TOO_DIFFICULT", "NEEDS_EXAMPLE", "NEEDS_CODE", "OTHER"]
+              }
+            }
+          },
+          {
+            "name": "entityType",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "entityId",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "boolean", "default": false }
+          },
+          {
             "name": "pageable",
             "in": "query",
             "required": true,
@@ -4138,10 +5807,94 @@
               "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackList" } }
             }
           },
+          "400": {
+            "description": "Invalid filter or pagination parameters (VALIDATION_ERROR)",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackList" } }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackList" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/feedback/count": {
+      "get": {
+        "tags": ["Feedback"],
+        "summary": "Count pending feedbacks",
+        "description": "Returns the count of NEW and UNDER_REVIEW feedbacks for the badge. ROLE_USER counts own feedbacks, ROLE_AUTHOR counts feedbacks for own content, ROLE_ADMIN counts all feedbacks and may narrow the count to a specific contentAuthorId",
+        "operationId": "feedback.countPending",
+        "parameters": [
+          {
+            "name": "contentAuthorId",
+            "in": "query",
+            "description": "Content author ID; honoured for administrators only, ignored for other roles",
+            "required": false,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Count returned",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LongResponse" } }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/LongResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/feedback/active": {
+      "get": {
+        "tags": ["Feedback"],
+        "summary": "Get active feedback",
+        "description": "Returns the current user's active feedback for the given target",
+        "operationId": "feedback.getActive",
+        "parameters": [
+          { "name": "entityType", "in": "query", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "entityId",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "feedbackType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["WRONG_TEXT", "TOO_DIFFICULT", "NEEDS_EXAMPLE", "NEEDS_CODE", "OTHER"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active feedback found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          },
+          "204": { "description": "No active feedback" },
+          "400": {
+            "description": "Invalid entity type or missing entityId",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/FeedbackResponse" } }
             }
           }
         }
@@ -4228,6 +5981,50 @@
             }
           }
         },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/courses/{id}/bundle": {
+      "get": {
+        "tags": ["Educational Sharing"],
+        "summary": "Экспорт курса (устаревший алиас)",
+        "description": "Обратно совместимый алиас GET /api/v1/courses/{id}/export?format=v5. Возвращает канонический nested-документ v5.",
+        "operationId": "share.exportCourseBundle",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Курс найден",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingBundleV5Response" }
+              }
+            }
+          },
+          "404": {
+            "description": "Курс не найден",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingBundleV5Response" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ContentSharingBundleV5Response" }
+              }
+            }
+          }
+        },
+        "deprecated": true,
         "security": [{ "bearerAuth": [] }]
       }
     },
@@ -4823,6 +6620,671 @@
         }
       }
     },
+    "/api/v1/alphabet/transliterations": {
+      "get": {
+        "tags": ["Alphabet Transliterations"],
+        "summary": "Правила транслитерации схемы",
+        "description": "Правила схемы по убыванию приоритета. Неизвестная схема → 400.",
+        "operationId": "listAlphabetTransliterations",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Орфография-источник",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Орфография-приёмник",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "scheme",
+            "in": "query",
+            "description": "Код схемы",
+            "required": false,
+            "schema": { "type": "string", "default": "PALLADIUS" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Правила получены",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TransliterationRuleResponseList" }
+              }
+            }
+          },
+          "400": {
+            "description": "Неизвестная схема",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TransliterationRuleResponseList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TransliterationRuleResponseList" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/syllables": {
+      "get": {
+        "tags": ["Alphabet Comparator"],
+        "summary": "Страница слогов в выбранных орфографиях",
+        "description": "Фильтр по тексту и тону, сортировка и пагинация. Неизвестная колонка → 400.",
+        "operationId": "listAlphabetSyllables",
+        "parameters": [
+          {
+            "name": "columns",
+            "in": "query",
+            "description": "Колонки через запятую",
+            "required": false,
+            "schema": { "type": "string", "default": "pinyin,pinlad,palladius,ipa" }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "description": "Подстрочный фильтр по пиньиню, Пинладице и Палладице",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "tone",
+            "in": "query",
+            "description": "Тон 0–4",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32" }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32", "default": 0 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32", "default": 100 }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "default": "pinyin" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Страница найдена",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SyllableSearchResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Неизвестная колонка или параметр",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SyllableSearchResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SyllableSearchResponse" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/syllables/{pinyinToned}": {
+      "get": {
+        "tags": ["Alphabet Comparator"],
+        "summary": "Слог в выбранных орфографиях",
+        "description": "Непокрытая нотация отдаётся как null. Слог не найден → 404.",
+        "operationId": "getAlphabetSyllable",
+        "parameters": [
+          { "name": "pinyinToned", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "columns",
+            "in": "query",
+            "description": "Колонки через запятую",
+            "required": false,
+            "schema": { "type": "string", "default": "pinyin,pinlad,palladius,ipa" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Слог найден",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SyllableNotationViewResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Неизвестная колонка",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SyllableNotationViewResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Слог не найден",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SyllableNotationViewResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SyllableNotationViewResponse" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/orthographies": {
+      "get": {
+        "tags": ["Alphabet Orthographies"],
+        "summary": "Список орфографий",
+        "description": "Все орфографии со счётчиками графем и фонем.",
+        "operationId": "listAlphabetOrthographies",
+        "responses": {
+          "200": {
+            "description": "Список получен",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrthographyViewList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrthographyViewList" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/orthographies/{langBcp47}/phonemes": {
+      "get": {
+        "tags": ["Alphabet Phonemes"],
+        "summary": "Фонемы орфографии",
+        "description": "Фонемы в стабильном порядке. Орфография не найдена → 404.",
+        "operationId": "listAlphabetPhonemes",
+        "parameters": [
+          { "name": "langBcp47", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список получен",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PhonemeViewList" } }
+            }
+          },
+          "400": {
+            "description": "Тег соответствует нескольким редакциям",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PhonemeViewList" } }
+            }
+          },
+          "404": {
+            "description": "Орфография не найдена",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PhonemeViewList" } }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PhonemeViewList" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/orthographies/{langBcp47}/graphemes": {
+      "get": {
+        "tags": ["Alphabet Graphemes"],
+        "summary": "Графемы орфографии",
+        "description": "Знаки в порядке алфавита. Орфография не найдена → 404, неоднозначна → 400.",
+        "operationId": "listAlphabetGraphemes",
+        "parameters": [
+          { "name": "langBcp47", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список получен",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/GraphemeViewList" } }
+            }
+          },
+          "400": {
+            "description": "Тег соответствует нескольким редакциям",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/GraphemeViewList" } }
+            }
+          },
+          "404": {
+            "description": "Орфография не найдена",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/GraphemeViewList" } }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/GraphemeViewList" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/ipa/vowel/pivot": {
+      "get": {
+        "tags": ["IPA Notation"],
+        "summary": "Гласные IPA: настенная таблица",
+        "description": "Гласные IPA в форме настенной таблицы: подъём × ряд, неогубленный/огубленный.",
+        "operationId": "listIpaVowelPivot",
+        "responses": {
+          "200": {
+            "description": "Пивот гласных найден",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaVowelPivotViewList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaVowelPivotViewList" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/ipa/vowel/grid": {
+      "get": {
+        "tags": ["IPA Notation"],
+        "summary": "Гласные IPA: сетка",
+        "description": "Гласные IPA построчно: подъём, ряд, огубленность.",
+        "operationId": "listIpaVowelGrid",
+        "responses": {
+          "200": {
+            "description": "Сетка гласных найдена",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaVowelGridViewList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaVowelGridViewList" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/ipa/suprasegmental": {
+      "get": {
+        "tags": ["IPA Notation"],
+        "summary": "Тоны и супрасегменталы",
+        "description": "Тоны и супрасегментальные единицы IPA из seed.",
+        "operationId": "listIpaSuprasegmental",
+        "responses": {
+          "200": {
+            "description": "Тоны найдены",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaSuprasegmentalViewList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaSuprasegmentalViewList" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/ipa/segment": {
+      "get": {
+        "tags": ["IPA Notation"],
+        "summary": "Сегментация IPA",
+        "description": "Разбивает IPA-строку на сегменты (longest-match по инвентарю).",
+        "operationId": "segmentIpa",
+        "parameters": [
+          {
+            "name": "ipa",
+            "in": "query",
+            "description": "IPA-строка для сегментации",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Сегменты найдены",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaSegmentViewList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaSegmentViewList" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/ipa/phoneme": {
+      "get": {
+        "tags": ["IPA Notation"],
+        "summary": "Все фонемы IPA",
+        "description": "Полная запись всех фонем орфографии und-Latn-fonipa.",
+        "operationId": "listIpaPhonemes",
+        "responses": {
+          "200": {
+            "description": "Фонемы найдены",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaPhonemeViewList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaPhonemeViewList" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/ipa/inventory": {
+      "get": {
+        "tags": ["IPA Notation"],
+        "summary": "Инвентарь IPA",
+        "description": "Возвращает графемы эталонной орфографии und-Latn-fonipa, нормализованные в NFC.",
+        "operationId": "listIpaInventory",
+        "responses": {
+          "200": {
+            "description": "Инвентарь найден",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/IpaGlyphViewList" } }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/IpaGlyphViewList" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/ipa/consonant/pivot": {
+      "get": {
+        "tags": ["IPA Notation"],
+        "summary": "Согласные IPA: настенная таблица",
+        "description": "Согласные IPA в форме настенной таблицы: способ × место, глухой/звонкий.",
+        "operationId": "listIpaConsonantPivot",
+        "responses": {
+          "200": {
+            "description": "Пивот согласных найден",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaConsonantPivotViewList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaConsonantPivotViewList" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/ipa/consonant/other-symbols": {
+      "get": {
+        "tags": ["IPA Notation"],
+        "summary": "Прочие знаки IPA",
+        "description": "Знаки без стандартных осей таблицы (w, ɥ, ʍ, ɧ, ɕ, ʑ и др.).",
+        "operationId": "listIpaOtherSymbols",
+        "responses": {
+          "200": {
+            "description": "Прочие знаки найдены",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaOtherSymbolsViewList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaOtherSymbolsViewList" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/ipa/consonant/nonpulmonic": {
+      "get": {
+        "tags": ["IPA Notation"],
+        "summary": "Непульмонические согласные",
+        "description": "Имплозивы, кликсы и эективы.",
+        "operationId": "listIpaNonpulmonic",
+        "responses": {
+          "200": {
+            "description": "Непульмонические согласные найдены",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaNonpulmonicViewList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaNonpulmonicViewList" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/ipa/consonant/grid": {
+      "get": {
+        "tags": ["IPA Notation"],
+        "summary": "Согласные IPA: сетка",
+        "description": "Согласные IPA построчно: один знак на строку, с местом и способом образования.",
+        "operationId": "listIpaConsonantGrid",
+        "responses": {
+          "200": {
+            "description": "Сетка согласных найдена",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaConsonantGridViewList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaConsonantGridViewList" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/ipa/check": {
+      "get": {
+        "tags": ["IPA Notation"],
+        "summary": "Сверка фонем",
+        "description": "Результат сверки по каждой фонеме всех орфографий, кроме эталона und-Latn-fonipa. Параметра lang нет: эндпоинт всегда отдаёт все орфографии, у которых есть фонемные записи, поэтому фильтрация по языку выполняется на клиенте.",
+        "operationId": "listIpaChecks",
+        "responses": {
+          "200": {
+            "description": "Сверка завершена",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/IpaCheckViewList" } }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/IpaCheckViewList" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/ipa/check/summary": {
+      "get": {
+        "tags": ["IPA Notation"],
+        "summary": "Сводка сверки",
+        "description": "Сводка по всем орфографиям, кроме эталона und-Latn-fonipa: exact/composite/orphan и well-formed %. Орфографии без фонемных записей присутствуют со значением phonemes_total = 0. Параметра lang нет — фильтрация по языку на клиенте.",
+        "operationId": "getIpaCheckSummary",
+        "responses": {
+          "200": {
+            "description": "Сводка найдена",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaOrthographyReportViewList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaOrthographyReportViewList" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/ipa/check/orphans": {
+      "get": {
+        "tags": ["IPA Notation"],
+        "summary": "Сироты IPA",
+        "description": "Фонемы с символами вне инвентаря эталона IPA.",
+        "operationId": "listIpaOrphans",
+        "responses": {
+          "200": {
+            "description": "Сироты найдены",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/IpaOrphanViewList" } }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/IpaOrphanViewList" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/alphabet/ipa/check/coverage": {
+      "get": {
+        "tags": ["IPA Notation"],
+        "summary": "Покрытие инвентаря",
+        "description": "Сколько раз каждый символ эталона используется в записях всех орфографий.",
+        "operationId": "listIpaCoverage",
+        "responses": {
+          "200": {
+            "description": "Покрытие найдено",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaCoverageViewList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Неавторизован",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IpaCoverageViewList" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
     "/api/v1/content/{entityType}/{entityId}/permissions/{aclId}": {
       "delete": {
         "tags": ["Content ACL"],
@@ -4954,7 +7416,8 @@
           "activeByMirrorGroup": {
             "type": "object",
             "additionalProperties": { "$ref": "#/components/schemas/LanguagePair" }
-          }
+          },
+          "feedbackResultChannel": { "type": "string", "enum": ["NONE", "IN_APP", "EMAIL", "BOTH"] }
         }
       },
       "UserPreferencesResponse": {
@@ -4988,7 +7451,8 @@
           "activeByMirrorGroup": {
             "type": "object",
             "additionalProperties": { "$ref": "#/components/schemas/LanguagePair" }
-          }
+          },
+          "feedbackResultChannel": { "type": "string", "enum": ["NONE", "IN_APP", "EMAIL", "BOTH"] }
         }
       },
       "UserRegisterRequest": {
@@ -5458,23 +7922,6 @@
         },
         "required": ["courseId", "requiredTier", "title"]
       },
-      "ProgramExport": {
-        "type": "object",
-        "description": "Program export view",
-        "properties": {
-          "id": { "type": "integer", "format": "int64" },
-          "title": { "type": "string" },
-          "slug": { "type": "string" },
-          "description": { "type": "string" },
-          "courseId": { "type": "integer", "format": "int64" },
-          "authorId": { "type": "integer", "format": "int64" },
-          "languagePairId": { "type": "integer", "format": "int64" },
-          "published": { "type": "boolean" },
-          "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" },
-          "lessons": { "type": "array", "items": { "$ref": "#/components/schemas/LessonExport" } }
-        }
-      },
       "ProgramJourney": {
         "type": "object",
         "description": "Program with lessons for journey builder",
@@ -5714,29 +8161,6 @@
         },
         "required": ["lessonOrder", "programId", "requiredTier", "title"]
       },
-      "LessonExport": {
-        "type": "object",
-        "description": "Lesson export view",
-        "properties": {
-          "id": { "type": "integer", "format": "int64" },
-          "title": { "type": "string" },
-          "slug": { "type": "string" },
-          "description": { "type": "string" },
-          "programId": { "type": "integer", "format": "int64" },
-          "languagePairId": { "type": "integer", "format": "int64" },
-          "order": { "type": "integer", "format": "int32" },
-          "prerequisiteLessonIds": { "type": "string" },
-          "scenarioIds": { "type": "array", "items": { "type": "integer", "format": "int64" } },
-          "scenarios": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/ScenarioExport" }
-          },
-          "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" },
-          "authoringIdea": { "type": "string" },
-          "ideaUpdatedAt": { "type": "string", "format": "date-time" }
-        }
-      },
       "LessonJourney": {
         "type": "object",
         "description": "Lesson with scenarios for journey builder",
@@ -5927,25 +8351,6 @@
         },
         "required": ["requiredTier", "title"]
       },
-      "ScenarioExport": {
-        "type": "object",
-        "description": "Scenario export view",
-        "properties": {
-          "id": { "type": "integer", "format": "int64" },
-          "title": { "type": "string" },
-          "slug": { "type": "string" },
-          "description": { "type": "string" },
-          "cardSource": { "type": "string" },
-          "published": { "type": "boolean" },
-          "languagePairId": { "type": "integer", "format": "int64" },
-          "authorId": { "type": "integer", "format": "int64" },
-          "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" },
-          "authoringIdea": { "type": "string" },
-          "ideaUpdatedAt": { "type": "string", "format": "date-time" },
-          "cards": { "type": "array", "items": { "$ref": "#/components/schemas/CardExport" } }
-        }
-      },
       "ScenarioList": {
         "type": "object",
         "description": "Paginated list API response wrapper",
@@ -6112,27 +8517,6 @@
           "authoringIdea": { "type": "string", "description": "Идея автора (опционально)" }
         },
         "required": ["kind", "title"]
-      },
-      "CardExport": {
-        "type": "object",
-        "description": "Card export view",
-        "properties": {
-          "id": { "type": "integer", "format": "int64" },
-          "title": { "type": "string" },
-          "slug": { "type": "string" },
-          "kind": { "type": "string" },
-          "content": { "type": "string" },
-          "tags": { "type": "string" },
-          "difficulty": { "type": "string" },
-          "programId": { "type": "integer", "format": "int64" },
-          "lessonId": { "type": "integer", "format": "int64" },
-          "scenarioId": { "type": "integer", "format": "int64" },
-          "languagePairId": { "type": "integer", "format": "int64" },
-          "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" },
-          "authoringIdea": { "type": "string" },
-          "ideaUpdatedAt": { "type": "string", "format": "date-time" }
-        }
       },
       "CardFacets": {
         "type": "object",
@@ -6360,7 +8744,14 @@
           "timeSpentMs": { "type": "integer", "format": "int64" },
           "attemptNumber": { "type": "integer", "format": "int32" },
           "hintUsed": { "type": "boolean" },
-          "optionIndex": { "type": "integer", "format": "int32" }
+          "optionIndex": { "type": "integer", "format": "int32" },
+          "clientResultId": { "type": "string" },
+          "lessonId": { "type": "integer", "format": "int64" },
+          "programId": { "type": "integer", "format": "int64" },
+          "courseId": { "type": "integer", "format": "int64" },
+          "languagePairId": { "type": "integer", "format": "int64" },
+          "direction": { "type": "string", "enum": ["KNOWN_TO_LEARNING", "LEARNING_TO_KNOWN"] },
+          "createdAt": { "type": "string", "format": "date-time" }
         }
       },
       "LearningResultList": {
@@ -6379,12 +8770,77 @@
         "type": "object",
         "description": "Learning result recording request",
         "properties": {
-          "userId": { "type": "integer", "format": "int64" },
-          "cardId": { "type": "integer", "format": "int64" },
-          "scenarioId": { "type": "integer", "format": "int64" },
-          "correct": { "type": "boolean" }
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ID пользователя (игнорируется, берётся из JWT)"
+          },
+          "clientResultId": {
+            "type": "string",
+            "description": "Ключ идемпотентности, уникальный в рамках пользователя",
+            "maxLength": 36,
+            "minLength": 0
+          },
+          "cardId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Числовой ID карточки (альтернатива cardRef)"
+          },
+          "cardRef": {
+            "type": "string",
+            "description": "Числовой ID или slug карточки (альтернатива cardId)"
+          },
+          "scenarioId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Числовой ID сценария"
+          },
+          "scenarioRef": { "type": "string", "description": "Числовой ID или slug сценария" },
+          "lessonId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ID урока (сверяется с иерархией карточки)"
+          },
+          "programId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ID программы (сверяется с иерархией карточки)"
+          },
+          "courseId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ID курса (сверяется с иерархией карточки)"
+          },
+          "languagePairId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ID языковой пары"
+          },
+          "direction": {
+            "type": "string",
+            "description": "Направление учебной сессии",
+            "enum": ["KNOWN_TO_LEARNING", "LEARNING_TO_KNOWN"]
+          },
+          "correct": { "type": "boolean", "description": "Результат ответа" },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Клиентское время ответа"
+          },
+          "timeSpentMs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Время на ответ в миллисекундах"
+          },
+          "attemptNumber": { "type": "integer", "format": "int32", "description": "Номер попытки" },
+          "hintUsed": { "type": "boolean", "description": "Использована ли подсказка" },
+          "optionIndex": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Выбранный вариант ответа"
+          }
         },
-        "required": ["cardId", "correct"]
+        "required": ["correct"]
       },
       "LearningResultResponse": {
         "type": "object",
@@ -6484,25 +8940,65 @@
           "status": { "type": "string", "enum": ["NEW", "UNDER_REVIEW", "RESOLVED", "REJECTED"] },
           "resolvedBy": { "type": "integer", "format": "int64" },
           "resolvedAt": { "type": "string", "format": "date-time" },
+          "contentAuthorId": { "type": "integer", "format": "int64" },
+          "authorReply": { "type": "string" },
+          "entityName": { "type": "string" },
           "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "version": { "type": "integer", "format": "int64" }
+        }
+      },
+      "FeedbackComment": {
+        "type": "object",
+        "description": "Feedback clarification comment",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "feedbackId": { "type": "integer", "format": "int64" },
+          "authorId": { "type": "integer", "format": "int64" },
+          "body": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "FeedbackCommentCreateRequest": {
+        "type": "object",
+        "description": "Feedback clarification request",
+        "properties": { "body": { "type": "string", "maxLength": 1000, "minLength": 0 } },
+        "required": ["body"]
+      },
+      "FeedbackCommentList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/FeedbackComment" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "FeedbackCommentResponse": {
+        "type": "object",
+        "description": "Single resource API response wrapper",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/FeedbackComment", "description": "Response data" }
         }
       },
       "FeedbackCreateRequest": {
         "type": "object",
         "description": "Feedback creation request",
         "properties": {
-          "entityType": { "type": "string", "minLength": 1 },
+          "entityType": { "type": "string", "maxLength": 50, "minLength": 0 },
           "entityId": { "type": "integer", "format": "int64" },
           "feedbackType": {
             "type": "string",
             "enum": ["WRONG_TEXT", "TOO_DIFFICULT", "NEEDS_EXAMPLE", "NEEDS_CODE", "OTHER"]
           },
           "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
-          "description": { "type": "string" },
-          "suggestedFix": { "type": "string" }
+          "description": { "type": "string", "maxLength": 500, "minLength": 0 },
+          "suggestedFix": { "type": "string", "maxLength": 500, "minLength": 0 }
         },
-        "required": ["entityId", "entityType", "feedbackType"]
+        "required": ["entityType", "feedbackType"]
       },
       "FeedbackList": {
         "type": "object",
@@ -6521,6 +9017,30 @@
         "description": "Single resource API response wrapper",
         "properties": {
           "data": { "$ref": "#/components/schemas/Feedback", "description": "Response data" }
+        }
+      },
+      "FeedbackStatusUpdateRequest": {
+        "type": "object",
+        "description": "Feedback status update request",
+        "properties": {
+          "status": { "type": "string", "enum": ["NEW", "UNDER_REVIEW", "RESOLVED", "REJECTED"] },
+          "authorReply": { "type": "string", "maxLength": 1000, "minLength": 0 },
+          "version": { "type": "integer", "format": "int64" }
+        },
+        "required": ["status"]
+      },
+      "FeedbackUpdateRequest": {
+        "type": "object",
+        "description": "Feedback content update request",
+        "properties": {
+          "feedbackType": {
+            "type": "string",
+            "enum": ["WRONG_TEXT", "TOO_DIFFICULT", "NEEDS_EXAMPLE", "NEEDS_CODE", "OTHER"]
+          },
+          "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+          "description": { "type": "string", "maxLength": 500, "minLength": 0 },
+          "suggestedFix": { "type": "string", "maxLength": 500, "minLength": 0 },
+          "version": { "type": "integer", "format": "int64" }
         }
       },
       "SubscriptionStatus": {
@@ -6542,40 +9062,6 @@
           }
         }
       },
-      "ScormManifestDto": {
-        "type": "object",
-        "description": "SCORM manifest with course organization",
-        "properties": {
-          "identifier": { "type": "string" },
-          "title": { "type": "string" },
-          "organizations": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/ScormOrganizationDto" }
-          }
-        }
-      },
-      "ScormOrganizationDto": {
-        "type": "object",
-        "description": "SCORM organization container",
-        "properties": {
-          "title": { "type": "string" },
-          "identifier": { "type": "string" },
-          "isDefault": { "type": "boolean" },
-          "items": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/ContentScormOrganizationItemDto" }
-          }
-        }
-      },
-      "ScormResourceDto": {
-        "type": "object",
-        "description": "SCORM resource reference",
-        "properties": {
-          "identifier": { "type": "string" },
-          "type": { "type": "string" },
-          "href": { "type": "string" }
-        }
-      },
       "CjkLearningSettings": {
         "type": "object",
         "description": "CJK-specific learning settings",
@@ -6595,6 +9081,406 @@
           "answerModes": {
             "type": "array",
             "items": { "type": "string", "enum": ["ORTHOGRAPHY", "IPA", "AUDIO"] }
+          }
+        }
+      },
+      "HanziAudioWriteRequest": {
+        "type": "object",
+        "description": "Audio link of a glyph or reading",
+        "properties": {
+          "checksum": { "type": "string" },
+          "readingKey": { "type": "string", "format": "uuid" },
+          "url": { "type": "string" },
+          "mime": { "type": "string" },
+          "source": { "type": "string" },
+          "license": { "type": "string" }
+        }
+      },
+      "HanziLexemeGlyphWriteRequest": {
+        "type": "object",
+        "description": "Glyph of a lexeme",
+        "properties": {
+          "glyph": { "type": "string" },
+          "position": { "type": "integer", "format": "int32" }
+        }
+      },
+      "HanziLexemeLevelWriteRequest": {
+        "type": "object",
+        "description": "External level of a lexeme",
+        "properties": {
+          "system": { "type": "string" },
+          "version": { "type": "string" },
+          "level": { "type": "string" }
+        }
+      },
+      "HanziLexemeUpsertRequest": {
+        "type": "object",
+        "description": "Update a lexeme with its relations",
+        "properties": {
+          "text": { "type": "string" },
+          "pinyin": { "type": "string" },
+          "wordType": { "type": "string" },
+          "frequencyRank": { "type": "integer", "format": "int32" },
+          "glossKnown": { "type": "string" },
+          "glossLearning": { "type": "string" },
+          "glyphs": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziLexemeGlyphWriteRequest" }
+          },
+          "levels": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziLexemeLevelWriteRequest" }
+          },
+          "audio": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziAudioWriteRequest" }
+          }
+        }
+      },
+      "HanziLexemeResponse": {
+        "type": "object",
+        "description": "Single resource API response wrapper",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/HanziLexeme", "description": "Response data" }
+        }
+      },
+      "HanziAudioResponse": {
+        "type": "object",
+        "properties": {
+          "checksum": { "type": "string" },
+          "readingKey": { "type": "string", "format": "uuid" },
+          "url": { "type": "string" },
+          "mime": { "type": "string" },
+          "source": { "type": "string" },
+          "license": { "type": "string" }
+        }
+      },
+      "HanziLexeme": {
+        "type": "object",
+        "description": "Hanzi lexeme with glyphs, levels, senses and audio",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "text": { "type": "string" },
+          "pinyin": { "type": "string" },
+          "palladius": { "type": "string" },
+          "wordType": { "type": "string" },
+          "frequencyRank": { "type": "integer", "format": "int32" },
+          "glossKnown": { "type": "string" },
+          "glossLearning": { "type": "string" },
+          "glyphs": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziLexemeGlyphResponse" }
+          },
+          "levels": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziLexemeLevelResponse" }
+          },
+          "senses": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziSenseResponse" }
+          },
+          "audio": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziAudioResponse" }
+          },
+          "datasetVersion": { "type": "string" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "HanziLexemeGlyphResponse": {
+        "type": "object",
+        "properties": {
+          "glyph": { "type": "string" },
+          "position": { "type": "integer", "format": "int32" }
+        }
+      },
+      "HanziLexemeLevelResponse": {
+        "type": "object",
+        "properties": {
+          "system": { "type": "string" },
+          "version": { "type": "string" },
+          "name": { "type": "string" },
+          "level": { "type": "string" },
+          "source": { "type": "string" },
+          "license": { "type": "string" }
+        }
+      },
+      "HanziSenseExampleResponse": {
+        "type": "object",
+        "properties": {
+          "order": { "type": "integer", "format": "int32" },
+          "textZh": { "type": "string" },
+          "pinyin": { "type": "string" },
+          "translationRu": { "type": "string" },
+          "source": { "type": "string" },
+          "license": { "type": "string" }
+        }
+      },
+      "HanziSenseResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "senseOrder": { "type": "integer", "format": "int32" },
+          "partOfSpeech": { "type": "string" },
+          "definitionRu": { "type": "string" },
+          "definitionEn": { "type": "string" },
+          "definitionZh": { "type": "string" },
+          "examples": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziSenseExampleResponse" }
+          },
+          "source": { "type": "string" },
+          "license": { "type": "string" }
+        }
+      },
+      "HanziGlyphUpsertRequest": {
+        "type": "object",
+        "description": "Upsert the stroke model of a glyph",
+        "properties": {
+          "kind": { "type": "string" },
+          "datasetVersion": { "type": "string" },
+          "checksum": { "type": "string" },
+          "strokeCount": { "type": "integer", "format": "int32" },
+          "source": { "type": "string" },
+          "license": { "type": "string" },
+          "strokes": { "type": "array", "items": { "type": "string" } },
+          "medians": { "type": "array", "items": { "type": "string" } },
+          "radStrokes": { "type": "array", "items": { "type": "integer", "format": "int32" } }
+        }
+      },
+      "HanziGlyphResponse": {
+        "type": "object",
+        "description": "Single resource API response wrapper",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/HanziGlyph", "description": "Response data" }
+        }
+      },
+      "HanziGlyph": {
+        "type": "object",
+        "description": "Stroke model of a Hanzi glyph",
+        "properties": {
+          "glyph": { "type": "string" },
+          "kind": { "type": "string" },
+          "datasetVersion": { "type": "string" },
+          "checksum": { "type": "string" },
+          "strokeCount": { "type": "integer", "format": "int32" },
+          "source": { "type": "string" },
+          "license": { "type": "string" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "strokes": { "type": "array", "items": { "type": "string" } },
+          "medians": { "type": "array", "items": { "type": "string" } },
+          "radStrokes": { "type": "array", "items": { "type": "integer", "format": "int32" } }
+        }
+      },
+      "HanziEntryLevelWriteRequest": {
+        "type": "object",
+        "description": "External system level of a glyph",
+        "properties": {
+          "system": { "type": "string" },
+          "version": { "type": "string" },
+          "level": { "type": "string" }
+        }
+      },
+      "HanziEntryUpsertRequest": {
+        "type": "object",
+        "description": "Replace the dictionary senses and external levels of a glyph",
+        "properties": {
+          "senses": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziSenseWriteRequest" }
+          },
+          "levels": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziEntryLevelWriteRequest" }
+          }
+        }
+      },
+      "HanziSenseWriteRequest": {
+        "type": "object",
+        "description": "Dictionary sense of a glyph",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "senseOrder": { "type": "integer", "format": "int32" },
+          "partOfSpeech": { "type": "string" },
+          "definitionRu": { "type": "string" },
+          "definitionEn": { "type": "string" },
+          "definitionZh": { "type": "string" }
+        }
+      },
+      "HanziEntryResponse": {
+        "type": "object",
+        "description": "Single resource API response wrapper",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/HanziEntry", "description": "Response data" }
+        }
+      },
+      "HanziComponentResponse": {
+        "type": "object",
+        "properties": {
+          "glyph": { "type": "string" },
+          "role": { "type": "string" },
+          "position": { "type": "string" },
+          "order": { "type": "integer", "format": "int32" },
+          "source": { "type": "string" },
+          "license": { "type": "string" }
+        }
+      },
+      "HanziEntry": {
+        "type": "object",
+        "description": "Full Hanzi lexicon entry aggregate",
+        "properties": {
+          "glyph": { "type": "string" },
+          "script": { "type": "string" },
+          "unicodeCodepoint": { "type": "integer", "format": "int32" },
+          "gb18030Code": { "type": "integer", "format": "int32" },
+          "strokeCount": { "type": "integer", "format": "int32" },
+          "frequencyRank": { "type": "integer", "format": "int32" },
+          "etymology": { "type": "string" },
+          "source": { "type": "string" },
+          "license": { "type": "string" },
+          "graphicsAvailable": { "type": "boolean" },
+          "links": { "$ref": "#/components/schemas/HanziLinksResponse" },
+          "readings": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziReadingResponse" }
+          },
+          "variants": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziVariantResponse" }
+          },
+          "levels": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziLevelResponse" }
+          },
+          "senses": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziSenseResponse" }
+          },
+          "components": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziComponentResponse" }
+          },
+          "audio": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziAudioResponse" }
+          },
+          "datasetVersion": { "type": "string" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "HanziLevelResponse": {
+        "type": "object",
+        "properties": {
+          "system": { "type": "string" },
+          "version": { "type": "string" },
+          "name": { "type": "string" },
+          "level": { "type": "string" },
+          "source": { "type": "string" },
+          "license": { "type": "string" }
+        }
+      },
+      "HanziLinksResponse": { "type": "object", "properties": { "glyph": { "type": "string" } } },
+      "HanziReadingResponse": {
+        "type": "object",
+        "properties": {
+          "readingKey": { "type": "string", "format": "uuid" },
+          "scheme": { "type": "string" },
+          "value": { "type": "string" },
+          "tone": { "type": "integer", "format": "int32" },
+          "primary": { "type": "boolean" },
+          "common": { "type": "boolean" },
+          "locale": { "type": "string" },
+          "contextHint": { "type": "string" },
+          "source": { "type": "string" },
+          "license": { "type": "string" }
+        }
+      },
+      "HanziVariantResponse": {
+        "type": "object",
+        "properties": {
+          "glyph": { "type": "string" },
+          "relation": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      },
+      "HanziReadingWriteRequest": {
+        "type": "object",
+        "description": "Reading of a glyph",
+        "properties": {
+          "readingKey": { "type": "string", "format": "uuid" },
+          "scheme": { "type": "string" },
+          "value": { "type": "string" },
+          "tone": { "type": "integer", "format": "int32" },
+          "primary": { "type": "boolean" },
+          "common": { "type": "boolean" },
+          "locale": { "type": "string" },
+          "contextHint": { "type": "string" }
+        }
+      },
+      "HanziReadingsUpdateRequest": {
+        "type": "object",
+        "description": "Replace or upsert the readings of a glyph",
+        "properties": {
+          "readings": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziReadingWriteRequest" }
+          }
+        }
+      },
+      "HanziItemsResponseHanziReadingResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziReadingResponse" }
+          }
+        }
+      },
+      "HanziComponentWriteRequest": {
+        "type": "object",
+        "description": "Component of a glyph decomposition",
+        "properties": {
+          "glyph": { "type": "string" },
+          "role": { "type": "string" },
+          "position": { "type": "string" },
+          "order": { "type": "integer", "format": "int32" }
+        }
+      },
+      "HanziComponentsUpdateRequest": {
+        "type": "object",
+        "description": "Replace the full component decomposition of a glyph",
+        "properties": {
+          "components": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziComponentWriteRequest" }
+          }
+        }
+      },
+      "HanziItemsResponseHanziComponentResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziComponentResponse" }
+          }
+        }
+      },
+      "HanziAudioUpdateRequest": {
+        "type": "object",
+        "description": "Replace the audio links of a glyph",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziAudioWriteRequest" }
+          }
+        }
+      },
+      "HanziItemsResponseHanziAudioResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziAudioResponse" }
           }
         }
       },
@@ -6676,6 +9562,92 @@
           "message": { "type": "string", "description": "Сообщение" },
           "path": { "type": "string", "description": "JSON-путь к проблемному полю" },
           "nodeId": { "type": "integer", "format": "int64", "description": "ID связанного узла" }
+        }
+      },
+      "HanziTokenizeRequest": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string" },
+          "mode": { "type": "string" },
+          "expand": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "HanziTokenizeResponse": {
+        "type": "object",
+        "properties": {
+          "tokens": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziTokenResponse" }
+          }
+        }
+      },
+      "HanziTokenLexemeResponse": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string" },
+          "pinyin": { "type": "string" },
+          "glossLearning": { "type": "string" }
+        }
+      },
+      "HanziTokenResponse": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string" },
+          "start": { "type": "integer", "format": "int32" },
+          "end": { "type": "integer", "format": "int32" },
+          "lexemeId": { "type": "string", "format": "uuid" },
+          "lexeme": { "$ref": "#/components/schemas/HanziTokenLexemeResponse" }
+        }
+      },
+      "HanziGlyphBatchRequest": {
+        "type": "object",
+        "description": "Batch request for Hanzi glyph stroke models",
+        "properties": { "glyphs": { "type": "array", "items": { "type": "string" } } }
+      },
+      "HanziGlyphBatchResponse": {
+        "type": "object",
+        "description": "Single resource API response wrapper",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/HanziGlyphBatch", "description": "Response data" }
+        }
+      },
+      "HanziGlyphBatch": {
+        "type": "object",
+        "description": "Batch response of Hanzi glyph stroke models",
+        "properties": {
+          "items": {
+            "type": "object",
+            "additionalProperties": { "$ref": "#/components/schemas/HanziGlyph" }
+          },
+          "order": { "type": "array", "items": { "type": "string" } },
+          "missing": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "HanziEntryBatchRequest": {
+        "type": "object",
+        "description": "Batch request for Hanzi lexicon entries",
+        "properties": {
+          "glyphs": { "type": "array", "items": { "type": "string" } },
+          "include": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "HanziEntryBatchResponse": {
+        "type": "object",
+        "description": "Single resource API response wrapper",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/HanziEntryBatch", "description": "Response data" }
+        }
+      },
+      "HanziEntryBatch": {
+        "type": "object",
+        "description": "Batch response of Hanzi lexicon entries",
+        "properties": {
+          "items": {
+            "type": "object",
+            "additionalProperties": { "$ref": "#/components/schemas/HanziEntry" }
+          },
+          "order": { "type": "array", "items": { "type": "string" } },
+          "missing": { "type": "array", "items": { "type": "string" } }
         }
       },
       "ContentPermissionGrantRequest": {
@@ -7139,89 +10111,6 @@
         "description": "Reference dictionary option",
         "properties": { "code": { "type": "string" }, "label": { "type": "string" } }
       },
-      "ContentScormExportResponse": {
-        "type": "object",
-        "description": "SCORM export bundle for a course",
-        "properties": {
-          "manifest": { "$ref": "#/components/schemas/ScormManifestDto" },
-          "courses": { "type": "array", "items": { "$ref": "#/components/schemas/Course" } },
-          "programs": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/ProgramExport" }
-          },
-          "lessons": { "type": "array", "items": { "$ref": "#/components/schemas/LessonExport" } },
-          "scenarios": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/ScenarioExport" }
-          },
-          "cards": { "type": "array", "items": { "$ref": "#/components/schemas/CardExport" } },
-          "xapiStatements": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/XapiStatementDto" }
-          },
-          "exportedAt": { "type": "string", "format": "date-time" }
-        }
-      },
-      "ContentScormOrganizationItemDto": {
-        "type": "object",
-        "description": "SCORM organization item (program or lesson)",
-        "properties": {
-          "identifier": { "type": "string" },
-          "title": { "type": "string" },
-          "order": { "type": "integer", "format": "int32" },
-          "resources": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/ScormResourceDto" }
-          }
-        }
-      },
-      "ContentScormXapiContextActivitiesDto": {
-        "type": "object",
-        "description": "xAPI contextual activities",
-        "properties": {
-          "category": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/XapiObjectDto" }
-          },
-          "grouping": { "type": "array", "items": { "$ref": "#/components/schemas/XapiObjectDto" } }
-        }
-      },
-      "XapiActorDto": {
-        "type": "object",
-        "description": "xAPI actor (who performed the action)",
-        "properties": { "name": { "type": "string" }, "mbox": { "type": "string" } }
-      },
-      "XapiContextDto": {
-        "type": "object",
-        "description": "xAPI statement context",
-        "properties": {
-          "contextActivities": {
-            "$ref": "#/components/schemas/ContentScormXapiContextActivitiesDto"
-          }
-        }
-      },
-      "XapiObjectDto": {
-        "type": "object",
-        "description": "xAPI object (target of the action)",
-        "properties": { "id": { "type": "string" }, "objectType": { "type": "string" } }
-      },
-      "XapiStatementDto": {
-        "type": "object",
-        "description": "xAPI statement for LRS",
-        "properties": {
-          "id": { "type": "string" },
-          "actor": { "$ref": "#/components/schemas/XapiActorDto" },
-          "verb": { "$ref": "#/components/schemas/XapiVerbDto" },
-          "object": { "$ref": "#/components/schemas/XapiObjectDto" },
-          "timestamp": { "type": "string", "format": "date-time" },
-          "context": { "$ref": "#/components/schemas/XapiContextDto" }
-        }
-      },
-      "XapiVerbDto": {
-        "type": "object",
-        "description": "xAPI verb (action type)",
-        "properties": { "id": { "type": "string" }, "display": { "type": "string" } }
-      },
       "Pageable": {
         "type": "object",
         "properties": {
@@ -7338,6 +10227,428 @@
           }
         }
       },
+      "HanziSearchResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziSearchItemResponse" }
+          },
+          "page": { "type": "integer", "format": "int32" },
+          "pageSize": { "type": "integer", "format": "int32" },
+          "total": { "type": "integer", "format": "int64" },
+          "sort": { "type": "string" }
+        }
+      },
+      "HanziSearchItemResponse": {
+        "type": "object",
+        "properties": {
+          "glyph": { "type": "string" },
+          "script": { "type": "string" },
+          "primaryReading": { "$ref": "#/components/schemas/HanziSearchReadingResponse" },
+          "gloss": { "type": "string" },
+          "levels": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziSearchLevelResponse" }
+          },
+          "frequencyRank": { "type": "integer", "format": "int32" },
+          "score": { "type": "number", "format": "double" }
+        }
+      },
+      "HanziSearchLevelResponse": {
+        "type": "object",
+        "properties": {
+          "system": { "type": "string" },
+          "version": { "type": "string" },
+          "level": { "type": "string" }
+        }
+      },
+      "HanziSearchReadingResponse": {
+        "type": "object",
+        "properties": {
+          "scheme": { "type": "string" },
+          "value": { "type": "string" },
+          "tone": { "type": "integer", "format": "int32" }
+        }
+      },
+      "HanziReferenceSystemsResponse": {
+        "type": "object",
+        "properties": {
+          "systems": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziReferenceSystemResponse" }
+          }
+        }
+      },
+      "HanziReferenceLevelResponse": {
+        "type": "object",
+        "properties": {
+          "level": { "type": "string" },
+          "sortOrder": { "type": "integer", "format": "int32" }
+        }
+      },
+      "HanziReferenceSystemResponse": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string" },
+          "version": { "type": "string" },
+          "name": { "type": "string" },
+          "levels": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziReferenceLevelResponse" }
+          }
+        }
+      },
+      "HanziRadicalResponseList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/HanziRadicalResponse" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "HanziRadicalResponse": {
+        "type": "object",
+        "properties": {
+          "number": { "type": "integer", "format": "int32" },
+          "glyph": { "type": "string" },
+          "strokeCount": { "type": "integer", "format": "int32" },
+          "variants": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "HanziLexemeSearch": {
+        "type": "object",
+        "description": "Paginated lexeme search response",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziLexemeSummary" }
+          },
+          "total": { "type": "integer", "format": "int64" },
+          "page": { "type": "integer", "format": "int32" },
+          "pageSize": { "type": "integer", "format": "int32" },
+          "sort": { "type": "string" }
+        }
+      },
+      "HanziLexemeSummary": {
+        "type": "object",
+        "description": "Lightweight lexeme row for search results",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "text": { "type": "string" },
+          "pinyin": { "type": "string" },
+          "palladius": { "type": "string" },
+          "wordType": { "type": "string" },
+          "frequencyRank": { "type": "integer", "format": "int32" },
+          "glossLearning": { "type": "string" },
+          "definitionEn": { "type": "string" },
+          "levels": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziLexemeLevelResponse" }
+          }
+        }
+      },
+      "HanziGlyphManifestResponse": {
+        "type": "object",
+        "properties": {
+          "datasetVersion": { "type": "string" },
+          "datasetChecksum": { "type": "string" },
+          "generatedAt": { "type": "string", "format": "date-time" },
+          "count": { "type": "integer", "format": "int64" },
+          "glyphs": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziGlyphManifestItemResponse" }
+          },
+          "page": { "type": "integer", "format": "int32" },
+          "pageSize": { "type": "integer", "format": "int32" },
+          "total": { "type": "integer", "format": "int64" },
+          "sort": { "type": "string" }
+        }
+      },
+      "HanziGlyphManifestItemResponse": {
+        "type": "object",
+        "properties": {
+          "glyph": { "type": "string" },
+          "strokeCount": { "type": "integer", "format": "int32" },
+          "checksum": { "type": "string" }
+        }
+      },
+      "HanziGlyphLicenseResponseList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/HanziGlyphLicenseResponse" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "HanziGlyphLicenseResponse": {
+        "type": "object",
+        "properties": { "source": { "type": "string" }, "license": { "type": "string" } }
+      },
+      "HanziItemsResponseHanziVariantResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziVariantResponse" }
+          }
+        }
+      },
+      "HanziItemsResponseHanziRelationResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziRelationResponse" }
+          }
+        }
+      },
+      "HanziRelationResponse": {
+        "type": "object",
+        "properties": {
+          "glyph": { "type": "string" },
+          "relationType": { "type": "string" },
+          "weight": { "type": "number" },
+          "system": { "type": "string" },
+          "version": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      },
+      "HanziEntryManifestResponse": {
+        "type": "object",
+        "properties": {
+          "datasetVersion": { "type": "string" },
+          "datasetChecksum": { "type": "string" },
+          "generatedAt": { "type": "string", "format": "date-time" },
+          "count": { "type": "integer", "format": "int64" },
+          "counts": { "$ref": "#/components/schemas/HanziManifestCountsResponse" },
+          "groups": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziManifestGroupResponse" }
+          },
+          "sources": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziManifestSourceResponse" }
+          },
+          "entries": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziManifestEntryResponse" }
+          },
+          "page": { "type": "integer", "format": "int32" },
+          "pageSize": { "type": "integer", "format": "int32" },
+          "total": { "type": "integer", "format": "int64" },
+          "sort": { "type": "string" }
+        }
+      },
+      "HanziManifestCountsResponse": {
+        "type": "object",
+        "properties": {
+          "entries": { "type": "integer", "format": "int64" },
+          "readings": { "type": "integer", "format": "int64" },
+          "lexemes": { "type": "integer", "format": "int64" },
+          "relations": { "type": "integer", "format": "int64" },
+          "audio": { "type": "integer", "format": "int64" }
+        }
+      },
+      "HanziManifestEntryResponse": {
+        "type": "object",
+        "properties": {
+          "glyph": { "type": "string" },
+          "script": { "type": "string" },
+          "strokeCount": { "type": "integer", "format": "int32" },
+          "levels": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HanziManifestLevelResponse" }
+          }
+        }
+      },
+      "HanziManifestGroupResponse": {
+        "type": "object",
+        "properties": {
+          "groupKey": { "type": "string" },
+          "preferredGlyph": { "type": "string" },
+          "glyphs": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "HanziManifestLevelResponse": {
+        "type": "object",
+        "properties": {
+          "system": { "type": "string" },
+          "version": { "type": "string" },
+          "level": { "type": "string" }
+        }
+      },
+      "HanziManifestSourceResponse": {
+        "type": "object",
+        "properties": {
+          "source": { "type": "string" },
+          "version": { "type": "string" },
+          "license": { "type": "string" }
+        }
+      },
+      "HanziLicenseResponseList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/HanziLicenseResponse" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "HanziLicenseResponse": {
+        "type": "object",
+        "properties": {
+          "source": { "type": "string" },
+          "license": { "type": "string" },
+          "attributionText": { "type": "string" },
+          "sourceUrl": { "type": "string" },
+          "redistributable": { "type": "boolean" },
+          "permissionStatus": { "type": "string" },
+          "checkedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "LongResponse": {
+        "type": "object",
+        "description": "Single resource API response wrapper",
+        "properties": {
+          "data": { "type": "integer", "format": "int64", "description": "Response data" }
+        }
+      },
+      "ContentSharingBundleV5Response": {
+        "type": "object",
+        "description": "Single resource API response wrapper",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ContentSharingBundleV5",
+            "description": "Response data"
+          }
+        }
+      },
+      "ContentSharingAuthorV5": {
+        "type": "object",
+        "description": "Автор исходного контента в v5",
+        "properties": { "login": { "type": "string" }, "displayName": { "type": "string" } }
+      },
+      "ContentSharingBundleV5": {
+        "type": "object",
+        "description": "Канонический nested-документ обмена контентом (v5)",
+        "properties": {
+          "formatVersion": { "type": "integer", "format": "int32" },
+          "exportedAt": { "type": "string", "format": "date-time" },
+          "scope": { "type": "string" },
+          "root": { "$ref": "#/components/schemas/ContentSharingRootRefV5" },
+          "languagePair": { "$ref": "#/components/schemas/LanguagePairRef" },
+          "course": { "$ref": "#/components/schemas/ContentSharingCourseV5" },
+          "program": { "$ref": "#/components/schemas/ContentSharingProgramV5" },
+          "lesson": { "$ref": "#/components/schemas/ContentSharingLessonV5" },
+          "scenario": { "$ref": "#/components/schemas/ContentSharingScenarioV5" },
+          "card": { "$ref": "#/components/schemas/ContentSharingCardV5" },
+          "stats": { "$ref": "#/components/schemas/ContentSharingStatsV5" },
+          "sourceAuthor": { "$ref": "#/components/schemas/ContentSharingAuthorV5" }
+        }
+      },
+      "ContentSharingCardSourceV5": {
+        "type": "object",
+        "description": "Источник карточек сценария в v5",
+        "properties": { "mode": { "type": "string" } }
+      },
+      "ContentSharingCardV5": {
+        "type": "object",
+        "description": "Карточка в документе v5",
+        "properties": {
+          "ref": { "type": "string" },
+          "kind": { "type": "string" },
+          "fields": { "type": "object", "additionalProperties": {} }
+        }
+      },
+      "ContentSharingCourseV5": {
+        "type": "object",
+        "description": "Курс в документе v5",
+        "properties": {
+          "ref": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "languagePair": { "$ref": "#/components/schemas/LanguagePairRef" },
+          "published": { "type": "boolean" },
+          "authoringIdea": { "type": "string" },
+          "status": { "type": "string" },
+          "ideaUpdatedAt": { "type": "string", "format": "date-time" },
+          "programs": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ContentSharingProgramV5" }
+          }
+        }
+      },
+      "ContentSharingLessonV5": {
+        "type": "object",
+        "description": "Урок в документе v5",
+        "properties": {
+          "ref": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "prerequisiteRefs": { "type": "array", "items": { "type": "string" } },
+          "scenarios": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ContentSharingScenarioV5" }
+          }
+        }
+      },
+      "ContentSharingProgramV5": {
+        "type": "object",
+        "description": "Программа в документе v5",
+        "properties": {
+          "ref": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "lessons": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ContentSharingLessonV5" }
+          }
+        }
+      },
+      "ContentSharingRootRefV5": {
+        "type": "object",
+        "description": "Ссылка на корневой узел документа v5",
+        "properties": { "ref": { "type": "string" } }
+      },
+      "ContentSharingScenarioV5": {
+        "type": "object",
+        "description": "Сценарий в документе v5",
+        "properties": {
+          "ref": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "published": { "type": "boolean" },
+          "cardSource": { "$ref": "#/components/schemas/ContentSharingCardSourceV5" },
+          "cards": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ContentSharingCardV5" }
+          }
+        }
+      },
+      "ContentSharingStatsV5": {
+        "type": "object",
+        "description": "Счётчики узлов документа v5",
+        "properties": {
+          "programs": { "type": "integer", "format": "int32" },
+          "lessons": { "type": "integer", "format": "int32" },
+          "scenarios": { "type": "integer", "format": "int32" },
+          "cards": { "type": "integer", "format": "int32" }
+        }
+      },
       "ListCourseResponse": {
         "type": "object",
         "description": "Single resource API response wrapper",
@@ -7372,7 +10683,478 @@
           },
           "total": { "type": "integer", "format": "int64", "description": "Total item count" }
         }
+      },
+      "TransliterationRuleResponseList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/TransliterationRuleResponse" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "TransliterationRuleResponse": {
+        "type": "object",
+        "description": "Правило транслитерации",
+        "properties": {
+          "scheme": { "type": "string" },
+          "scope": { "type": "string" },
+          "matchText": { "type": "string" },
+          "replaceText": { "type": "string" }
+        }
+      },
+      "SyllableSearchResponse": {
+        "type": "object",
+        "description": "Страница слогов в выбранных орфографиях",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SyllableNotationView" }
+          },
+          "total": { "type": "integer", "format": "int64" },
+          "page": { "type": "integer", "format": "int32" },
+          "pageSize": { "type": "integer", "format": "int32" },
+          "sort": { "type": "string" }
+        }
+      },
+      "SyllableNotationView": {
+        "type": "object",
+        "properties": {
+          "pinyin": { "type": "string" },
+          "pinyinBase": { "type": "string" },
+          "tone": { "type": "integer", "format": "int32" },
+          "pinlad": { "type": "string" },
+          "palladius": { "type": "string" },
+          "zhuyin": { "type": "string" },
+          "ipa": { "type": "string" }
+        }
+      },
+      "SyllableNotationViewResponse": {
+        "type": "object",
+        "description": "Single resource API response wrapper",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SyllableNotationView",
+            "description": "Response data"
+          }
+        }
+      },
+      "OrthographyViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/OrthographyView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "OrthographyView": {
+        "type": "object",
+        "properties": {
+          "langBcp47": { "type": "string" },
+          "script": { "type": "string" },
+          "official": { "type": "boolean" },
+          "graphemes": { "type": "integer", "format": "int32" },
+          "phonemes": { "type": "integer", "format": "int32" }
+        }
+      },
+      "PhonemeViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/PhonemeView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "PhonemeView": {
+        "type": "object",
+        "properties": {
+          "ipa": { "type": "string" },
+          "type": { "type": "string" },
+          "notes": { "type": "string" }
+        }
+      },
+      "GraphemeViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/GraphemeView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "GraphemeView": {
+        "type": "object",
+        "properties": {
+          "glyph": { "type": "string" },
+          "letterClass": { "type": "string" },
+          "digraph": { "type": "boolean" },
+          "orderIndex": { "type": "number" },
+          "notes": { "type": "string" }
+        }
+      },
+      "IpaVowelPivotViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/IpaVowelPivotView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "IpaVowelPivotView": {
+        "type": "object",
+        "properties": {
+          "rowOrder": { "type": "integer", "format": "int32" },
+          "height": { "type": "string" },
+          "frontUnr": { "type": "string" },
+          "frontRnd": { "type": "string" },
+          "nearfrontUnr": { "type": "string" },
+          "nearfrontRnd": { "type": "string" },
+          "centralUnr": { "type": "string" },
+          "centralRnd": { "type": "string" },
+          "nearbackUnr": { "type": "string" },
+          "nearbackRnd": { "type": "string" },
+          "backUnr": { "type": "string" },
+          "backRnd": { "type": "string" }
+        }
+      },
+      "IpaVowelGridViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/IpaVowelGridView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "IpaVowelGridView": {
+        "type": "object",
+        "properties": {
+          "ipa": { "type": "string" },
+          "ipaNumber": { "type": "integer", "format": "int32" },
+          "xsampa": { "type": "string" },
+          "height": { "type": "string" },
+          "backness": { "type": "string" },
+          "roundedness": { "type": "string" },
+          "nasalization": { "type": "string" },
+          "length": { "type": "string" },
+          "phoneticNotes": { "type": "string" }
+        }
+      },
+      "IpaSuprasegmentalViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/IpaSuprasegmentalView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "IpaSuprasegmentalView": {
+        "type": "object",
+        "properties": {
+          "ipa": { "type": "string" },
+          "ipaNumber": { "type": "integer", "format": "int32" },
+          "xsampa": { "type": "string" },
+          "phonemeType": { "type": "string" },
+          "tonalValue": { "type": "string" },
+          "phoneticNotes": { "type": "string" }
+        }
+      },
+      "IpaSegmentViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/IpaSegmentView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "IpaSegmentView": {
+        "type": "object",
+        "properties": {
+          "seq": { "type": "integer", "format": "int32" },
+          "symbol": { "type": "string" },
+          "inInventory": { "type": "boolean" }
+        }
+      },
+      "IpaPhonemeViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/IpaPhonemeView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "IpaPhonemeView": {
+        "type": "object",
+        "properties": {
+          "ipa": { "type": "string" },
+          "ipaNumber": { "type": "integer", "format": "int32" },
+          "xsampa": { "type": "string" },
+          "phonemeType": { "type": "string" },
+          "manner": { "type": "string" },
+          "place": { "type": "string" },
+          "voicing": { "type": "string" },
+          "nasalization": { "type": "string" },
+          "length": { "type": "string" },
+          "tonalValue": { "type": "string" },
+          "phoneticNotes": { "type": "string" }
+        }
+      },
+      "IpaGlyphViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/IpaGlyphView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "IpaGlyphView": {
+        "type": "object",
+        "properties": { "glyph": { "type": "string" }, "letterClass": { "type": "string" } }
+      },
+      "IpaConsonantPivotViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/IpaConsonantPivotView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "IpaConsonantPivotView": {
+        "type": "object",
+        "properties": {
+          "rowOrder": { "type": "integer", "format": "int32" },
+          "manner": { "type": "string" },
+          "bilabialVl": { "type": "string" },
+          "bilabialVd": { "type": "string" },
+          "labiodentalVl": { "type": "string" },
+          "labiodentalVd": { "type": "string" },
+          "dentalVl": { "type": "string" },
+          "dentalVd": { "type": "string" },
+          "alveolarVl": { "type": "string" },
+          "alveolarVd": { "type": "string" },
+          "postalveolarVl": { "type": "string" },
+          "postalveolarVd": { "type": "string" },
+          "retroflexVl": { "type": "string" },
+          "retroflexVd": { "type": "string" },
+          "palatalVl": { "type": "string" },
+          "palatalVd": { "type": "string" },
+          "velarVl": { "type": "string" },
+          "velarVd": { "type": "string" },
+          "uvularVl": { "type": "string" },
+          "uvularVd": { "type": "string" },
+          "pharyngealVl": { "type": "string" },
+          "pharyngealVd": { "type": "string" },
+          "glottalVl": { "type": "string" },
+          "glottalVd": { "type": "string" }
+        }
+      },
+      "IpaOtherSymbolsViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/IpaOtherSymbolsView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "IpaOtherSymbolsView": {
+        "type": "object",
+        "properties": {
+          "ipa": { "type": "string" },
+          "ipaNumber": { "type": "integer", "format": "int32" },
+          "xsampa": { "type": "string" },
+          "manner": { "type": "string" },
+          "place": { "type": "string" },
+          "voicing": { "type": "string" },
+          "phoneticNotes": { "type": "string" }
+        }
+      },
+      "IpaNonpulmonicViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/IpaNonpulmonicView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "IpaNonpulmonicView": {
+        "type": "object",
+        "properties": {
+          "ipa": { "type": "string" },
+          "ipaNumber": { "type": "integer", "format": "int32" },
+          "xsampa": { "type": "string" },
+          "manner": { "type": "string" },
+          "place": { "type": "string" },
+          "voicing": { "type": "string" },
+          "phoneticNotes": { "type": "string" }
+        }
+      },
+      "IpaConsonantGridViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/IpaConsonantGridView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "IpaConsonantGridView": {
+        "type": "object",
+        "properties": {
+          "ipa": { "type": "string" },
+          "ipaNumber": { "type": "integer", "format": "int32" },
+          "xsampa": { "type": "string" },
+          "manner": { "type": "string" },
+          "place": { "type": "string" },
+          "voicing": { "type": "string" },
+          "phoneticNotes": { "type": "string" }
+        }
+      },
+      "IpaCheckViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/IpaCheckView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "IpaCheckView": {
+        "type": "object",
+        "properties": {
+          "langBcp47": { "type": "string" },
+          "phonemeId": { "type": "integer", "format": "int32" },
+          "ipa": { "type": "string" },
+          "tier": { "type": "string" },
+          "analysis": { "type": "string" }
+        }
+      },
+      "IpaOrthographyReportViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/IpaOrthographyReportView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "IpaOrthographyReportView": {
+        "type": "object",
+        "properties": {
+          "langBcp47": { "type": "string" },
+          "total": { "type": "integer", "format": "int32" },
+          "exact": { "type": "integer", "format": "int32" },
+          "composite": { "type": "integer", "format": "int32" },
+          "orphan": { "type": "integer", "format": "int32" },
+          "wellFormedPct": { "type": "number", "format": "double" }
+        }
+      },
+      "IpaOrphanViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/IpaOrphanView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "IpaOrphanView": {
+        "type": "object",
+        "properties": {
+          "langBcp47": { "type": "string" },
+          "phonemeId": { "type": "integer", "format": "int32" },
+          "ipa": { "type": "string" },
+          "unknownSymbols": { "type": "string" },
+          "decomposition": { "type": "string" }
+        }
+      },
+      "IpaCoverageViewList": {
+        "type": "object",
+        "description": "Paginated list API response wrapper",
+        "properties": {
+          "data": {
+            "type": "array",
+            "description": "List of items",
+            "items": { "$ref": "#/components/schemas/IpaCoverageView" }
+          },
+          "total": { "type": "integer", "format": "int64", "description": "Total item count" }
+        }
+      },
+      "IpaCoverageView": {
+        "type": "object",
+        "properties": {
+          "glyph": { "type": "string" },
+          "letterClass": { "type": "string" },
+          "usedTimes": { "type": "integer", "format": "int64" },
+          "usageByOrthography": {
+            "type": "object",
+            "additionalProperties": { "type": "integer", "format": "int64" }
+          }
+        }
       }
+    },
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
     }
   }
 }

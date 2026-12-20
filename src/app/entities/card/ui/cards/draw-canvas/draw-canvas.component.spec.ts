@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { DrawCanvasComponent } from './draw-canvas.component';
 import { DrawCanvasDrawingService } from './draw-canvas-drawing.service';
@@ -273,5 +273,75 @@ describe('DrawCanvasComponent', () => {
   it('should render the component', () => {
     const root = fixture.nativeElement;
     expect(root.querySelector('.draw-canvas')).toBeTruthy();
+  });
+
+  it('should provide isolated canvas services per component instance', () => {
+    const secondFixture = TestBed.createComponent(DrawCanvasComponent);
+    secondFixture.detectChanges();
+
+    // Regression: root-provided services leaked `_destroyed` state between canvases.
+    expect(component.drawing).not.toBe(secondFixture.componentInstance.drawing);
+    expect(component.animation).not.toBe(secondFixture.componentInstance.animation);
+    expect(component.dataLoader).not.toBe(secondFixture.componentInstance.dataLoader);
+
+    secondFixture.destroy();
+  });
+
+  it('should start tracing animation when switching to tracing mode with ready data', () => {
+    // Prevent the data-loading effect from clearing the manually prepared model.
+    vi.spyOn(component.dataLoader, 'loadCharacter').mockResolvedValue(undefined);
+
+    fixture.componentRef.setInput('ghostCharacter', '人');
+    component.dataLoader.hanziModel.set({
+      character: '人',
+      strokes: [
+        {
+          points: [
+            { x: 0, y: 0 },
+            { x: 100, y: 100 },
+          ],
+          strokeNum: 0,
+          path: '',
+          isRadical: false,
+        },
+      ],
+    });
+    component.dataLoader.hanziLoadState.set('ready');
+
+    fixture.componentRef.setInput('canvasMode', 'tracing');
+    fixture.detectChanges();
+    TestBed.tick();
+
+    expect(component.animation.getTracingSamples().length).toBeGreaterThan(0);
+    expect(component.animation.tracingAnimationActive()).toBe(true);
+  });
+
+  it('should start hint animation when switching to hints mode with ready data', () => {
+    // Prevent the data-loading effect from clearing the manually prepared model.
+    vi.spyOn(component.dataLoader, 'loadCharacter').mockResolvedValue(undefined);
+
+    fixture.componentRef.setInput('ghostCharacter', '人');
+    component.dataLoader.hanziModel.set({
+      character: '人',
+      strokes: [
+        {
+          points: [
+            { x: 0, y: 0 },
+            { x: 100, y: 100 },
+          ],
+          strokeNum: 0,
+          path: '',
+          isRadical: false,
+        },
+      ],
+    });
+    component.dataLoader.hanziLoadState.set('ready');
+
+    fixture.componentRef.setInput('canvasMode', 'hints');
+    fixture.detectChanges();
+    TestBed.tick();
+
+    expect(component.animation.getHintSamples().length).toBeGreaterThan(0);
+    expect(component.animation.hintAnimationActive()).toBe(true);
   });
 });

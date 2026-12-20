@@ -2,6 +2,7 @@ import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
+import { of } from 'rxjs';
 
 import type { CourseIndexEntry, CourseWithPrograms } from '../model';
 import type { PageResponse } from '../../../shared/utils/pagination';
@@ -394,6 +395,38 @@ describe('CourseSearchService', () => {
         idResolutionCache: Map<string, string> | null;
       };
       expect(internal.idResolutionCache).toBeNull();
+    });
+
+    it('resolves a seed slug to the numeric backend ID via search', async () => {
+      setMockMode(false);
+      const get = vi.fn().mockReturnValue(of({ data: [{ id: 42, slug: 'course-cpp-complete' }] }));
+      (service as unknown as { http: { get: typeof get } }).http = { get };
+
+      await expect(service.resolveCourseId('course-cpp-complete')).resolves.toBe('42');
+
+      // The resolved ID is memoised — the second call must not hit the network.
+      await expect(service.resolveCourseId('course-cpp-complete')).resolves.toBe('42');
+      expect(get).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns null when the backend has no course with the requested slug', async () => {
+      setMockMode(false);
+      const get = vi.fn().mockReturnValue(of({ data: [{ id: 7, slug: 'other-course' }] }));
+      (service as unknown as { http: { get: typeof get } }).http = { get };
+
+      await expect(service.resolveCourseId('course-cpp-complete')).resolves.toBeNull();
+    });
+
+    it('returns null when the backend responds with a non-numeric ID', async () => {
+      setMockMode(false);
+      const get = vi
+        .fn()
+        .mockReturnValue(
+          of({ data: [{ id: 'course-cpp-complete', slug: 'course-cpp-complete' }] }),
+        );
+      (service as unknown as { http: { get: typeof get } }).http = { get };
+
+      await expect(service.resolveCourseId('course-cpp-complete')).resolves.toBeNull();
     });
   });
 

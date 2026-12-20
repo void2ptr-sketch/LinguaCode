@@ -107,6 +107,6 @@ describe('UserPairsTabComponent', () => {
     expect(snackBar.open).toHaveBeenCalledWith('Already active', 'Закрыть', { duration: 5000 });
   });
 
-  // Note: removePair requires MatDialog which is complex to mock properly.
+  // Note: removePair tests require MatDialog mocking which is complex.
   // The setActivePair test above covers the snackbar pattern.
 });

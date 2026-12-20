@@ -40,6 +40,16 @@
   ],
   "dataGroups": [
     {
+      "name": "hanzi-api",
+      "urls": ["/api/v1/hanzi/**"],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 5000,
+        "maxAge": "30d",
+        "timeout": "5s"
+      }
+    },
+    {
       "name": "api",
       "urls": ["/api/**"],
       "cacheConfig": {

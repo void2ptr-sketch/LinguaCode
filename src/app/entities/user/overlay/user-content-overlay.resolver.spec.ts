@@ -347,6 +347,16 @@ describe('computeScenariosOverlay', () => {
     expect(result.scenarios['scenario-1'].title).toBe('Changed');
   });
 
+  it('captures scenario order change as patch (tree sorting)', () => {
+    const seed = [makeScenario({ order: 1 })];
+    const resolved = [makeScenario({ order: 5 })];
+    const previous = emptyOverlay();
+
+    const result = computeScenariosOverlay(resolved, seed, previous);
+
+    expect(result.scenarios['scenario-1'].order).toBe(5);
+  });
+
   it('tracks deleted scenarios in deletedSystemIds', () => {
     const seed = [makeScenario()];
     const resolved: Scenario[] = [];

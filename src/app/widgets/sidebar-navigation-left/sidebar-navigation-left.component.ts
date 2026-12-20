@@ -1,5 +1,6 @@
 import { Component, ChangeDetectionStrategy, computed, input, output, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
@@ -19,6 +20,7 @@ import type { UserRole } from '../../entities/auth/services/role.service';
   imports: [
     RouterLink,
     RouterLinkActive,
+    MatButtonModule,
     MatDividerModule,
     MatListModule,
     MatIconModule,
@@ -43,5 +45,15 @@ export class SidebarNavigationLeftComponent {
         (item) => !item.roles || item.roles.some((r) => this.roleService.hasRole(r as UserRole)),
       ),
     })).filter((group) => group.items.length > 0),
+  );
+
+  /** Navigation groups rendered in the scrollable top area (everything except `account`). */
+  readonly mainGroups = computed<readonly NavGroup[]>(() =>
+    this.groups().filter((group) => group.id !== 'account'),
+  );
+
+  /** Bottom-pinned groups (account: Профиль) rendered above the collapse button. */
+  readonly bottomGroups = computed<readonly NavGroup[]>(() =>
+    this.groups().filter((group) => group.id === 'account'),
   );
 }

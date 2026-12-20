@@ -14,6 +14,7 @@ import { SyncQueueBootstrap } from './sync/sync-queue.bootstrap';
 import { ContentSeedRepository } from '../entities/content-seed/content-seed.repository';
 import { AuthStore } from '../entities/auth/services/auth.store';
 import { LastVisitedUrlService } from '../entities/auth/services/last-visited-url.service';
+import { FeedbackStore } from '../entities/feedback/models/feedback.store';
 import { CatalogService } from '../entities/card/api/catalog.service';
 import { AppSettingsService } from '../shared/api/app-settings.service';
 import { LanguageService } from '../entities/language-pair/lib';
@@ -92,6 +93,9 @@ export const appConfig: ApplicationConfig = {
         // loaded in the background; repeated `ensureLoaded()` calls are no-ops.
         void injector.get(AppSettingsService).ensureLoaded();
       }
+      // Feedback reference data (types, statuses, severities) — needed by
+      // the feedback widget on every learning page.
+      injector.get(FeedbackStore).loadReferences();
     }),
   ],
 };

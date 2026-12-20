@@ -1,0 +1,34 @@
+<div class="page-card__tab-panel">
+  <section class="page-card__section">
+    <h2 class="page-card__section-title">Уведомления</h2>
+    <p class="page-card__hint">
+      Сообщать о результате обращения. Уведомление придёт в приложении, когда обращение будет
+      рассмотрено.
+    </p>
+
+    <mat-radio-group
+      class="page-card__notification-channel"
+      [ngModel]="channel()"
+      (ngModelChange)="select($event)"
+      name="feedbackResultChannel"
+      [disabled]="loading() || saving()"
+    >
+      <mat-radio-button value="IN_APP">В приложении</mat-radio-button>
+      <mat-radio-button value="NONE">Не сообщать</mat-radio-button>
+    </mat-radio-group>
+
+    <div class="page-card__notification-actions">
+      <button mat-flat-button type="button" [disabled]="!dirty() || saving()" (click)="save()">
+        Сохранить настройку
+      </button>
+    </div>
+
+    @if (errorMessage(); as error) {
+      <p class="page-card__error" role="alert">{{ error }}</p>
+    }
+
+    @if (savedMessage(); as message) {
+      <p class="page-card__hint" role="status">{{ message }}</p>
+    }
+  </section>
+</div>

@@ -18,6 +18,10 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
 
 import { AppLoggerService } from '../../../../shared/logger/app-logger.service';
+import {
+  ExportCancelledError,
+  ExportService,
+} from '../../../../shared/export/services/export.service';
 import { CardEditorDiscardDialogComponent } from '../../../../shared/ui/dialogs';
 import { ContentHierarchyService } from '../../../../entities/content-hierarchy';
 import { LanguagePairsApiService } from '../../../../entities/language-pair/api';
@@ -66,6 +70,7 @@ export class ProgramBuilderDialogComponent implements OnInit {
   readonly store = inject(ProgramBuilderStore);
   private readonly snackBar = inject(MatSnackBar);
   private readonly logger = inject(AppLoggerService);
+  private readonly exportService = inject(ExportService);
   private readonly languagePairsApi = inject(LanguagePairsApiService);
   private readonly courseSearch = inject(CourseSearchService);
 
@@ -217,6 +222,9 @@ export class ProgramBuilderDialogComponent implements OnInit {
    * Handles export/import requests from the program form's ExportImportPanel.
    *
    * @param event — The action requested via ExportImportPanel.
+   * @remarks
+   * PDF и JSON экспорт реализованы; импорт остаётся заглушкой.
+   * SCORM доступен только для курса, поэтому здесь не обрабатывается.
    */
   async onActionRequested(event: ExportImportRequestedEvent): Promise<void> {
     const program = this.store.editingProgram();
@@ -228,17 +236,41 @@ export class ProgramBuilderDialogComponent implements OnInit {
     switch (event.action) {
       case 'pdf-without-hints':
       case 'pdf-with-hints': {
-        this.snackBar.open('PDF-экспорт — в разработке', 'Закрыть', { duration: 3000 });
+        const withHints = event.action === 'pdf-with-hints';
+        // Название берём из формы (актуальный ввод), fallback — сохранённая программа.
+        // Имя PDF-файла должно совпадать с названием, а не с ID.
+        const programTitle = String(this.draft().title ?? '').trim() || program.title;
+        try {
+          await this.exportService.exportEntityPdf('program', program.id, withHints, programTitle);
+          this.snackBar.open('PDF успешно выгружен', 'Закрыть', { duration: 3000 });
+        } catch (err) {
+          // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+          if (err instanceof ExportCancelledError) {
+            return;
+          }
+          this.logger.error('PDF export failed', err);
+          this.snackBar.open('Ошибка при выгрузке PDF', 'Закрыть', { duration: 5000 });
+        }
         return;
       }
 
       case 'json': {
-        this.snackBar.open('JSON-экспорт — в разработке', 'Закрыть', { duration: 3000 });
-        return;
-      }
-
-      case 'scorm': {
-        this.snackBar.open('SCORM / xAPI — в разработке', 'Закрыть', { duration: 3000 });
+        // Название из формы (актуальный ввод) попадает в имя файла и scope —
+        // как в PDF-экспорте и в Проводнике контента.
+        const programTitle = String(this.draft().title ?? '').trim() || program.title;
+        try {
+          await this.exportService.exportEntityJson('program', program.id, {
+            scope: { kind: 'program', id: program.id, title: programTitle },
+          });
+          this.snackBar.open('JSON пакет успешно выгружен', 'Закрыть', { duration: 3000 });
+        } catch (err) {
+          // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+          if (err instanceof ExportCancelledError) {
+            return;
+          }
+          this.logger.error('JSON export failed', err);
+          this.snackBar.open('Ошибка при выгрузке JSON', 'Закрыть', { duration: 5000 });
+        }
         return;
       }
 

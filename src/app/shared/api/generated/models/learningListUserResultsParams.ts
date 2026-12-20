@@ -7,5 +7,19 @@
 import type { Pageable } from './pageable';
 
 export type LearningListUserResultsParams = {
+  /** Filter by scenario ID */
+  scenarioId?: number;
+  /** Filter by scenario numeric ID or slug */
+  scenarioRef?: string;
+  /** Filter by lesson ID */
+  lessonId?: number;
+  /** Filter by program ID */
+  programId?: number;
+  /** Filter by course ID */
+  courseId?: number;
+  /** Lower bound of answeredAt */
+  from?: string;
+  /** Upper bound of answeredAt */
+  to?: string;
   pageable: Pageable;
 };

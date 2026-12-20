@@ -6,6 +6,8 @@
  */
 
 export type ExportScormParams = {
-  /** Export format (json is the only supported format) */
+  /** Export format: json (default), json-v2 or zip */
   format?: string;
+  /** Generate xAPI statements (defaults to false for zip) */
+  includeXapi?: boolean;
 };

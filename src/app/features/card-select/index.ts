@@ -6,6 +6,19 @@ export { LessonPickerSectionComponent } from './components/lesson-picker-section
 export { ScenarioPickerSectionComponent } from './components/scenario-picker-section/scenario-picker-section.component';
 export { LearningZoneComponent } from './components/learning-zone/learning-zone.component';
 export {
+  MotivationalCompletionDialogComponent,
+  MotivationalCompletionDialogService,
+} from './components/motivational-completion-dialog';
+export { CompletionSummaryService } from './services/completion-summary.service';
+export type {
+  AttentionItem,
+  CompletionDialogAction,
+  CompletionLevel,
+  CompletionLevelBlock,
+  CompletionNextAction,
+  CompletionSummary,
+} from './types';
+export {
   PracticeSessionBarComponent,
   type PracticeSessionSegment,
 } from './components/practice-session-bar/practice-session-bar.component';

@@ -3,6 +3,10 @@
     <section class="quiz-card__question" aria-label="Вопрос">
       <mat-card-header>
         <mat-card-title>{{ questionHeadline() }}</mat-card-title>
+        <!-- Feedback trigger — right side of header (plan §2.1) -->
+        @if (feedback() !== null) {
+          <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
+        }
       </mat-card-header>
 
       <mat-card-content class="code-trace-card__prompt">
@@ -39,7 +43,7 @@
     }
   }
 
-  <mat-card-actions align="end">
+  <mat-card-actions class="quiz-card__button-actions">
     @if (feedback() === null) {
       <button
         mat-flat-button
@@ -50,6 +54,7 @@
         Проверить
       </button>
     } @else {
+      <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
       <button mat-flat-button type="button" (click)="nextCard.emit()">Далее</button>
     }
   </mat-card-actions>

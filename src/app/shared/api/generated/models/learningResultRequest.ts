@@ -4,13 +4,48 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { LearningResultRequestDirection } from './learningResultRequestDirection';
 
 /**
  * Learning result recording request
  */
 export interface LearningResultRequest {
+  /** ID пользователя (игнорируется, берётся из JWT) */
   userId?: number;
-  cardId: number;
+  /**
+     * Ключ идемпотентности, уникальный в рамках пользователя
+     * @minLength 0
+     * @maxLength 36
+     */
+  clientResultId?: string;
+  /** Числовой ID карточки (альтернатива cardRef) */
+  cardId?: number;
+  /** Числовой ID или slug карточки (альтернатива cardId) */
+  cardRef?: string;
+  /** Числовой ID сценария */
   scenarioId?: number;
+  /** Числовой ID или slug сценария */
+  scenarioRef?: string;
+  /** ID урока (сверяется с иерархией карточки) */
+  lessonId?: number;
+  /** ID программы (сверяется с иерархией карточки) */
+  programId?: number;
+  /** ID курса (сверяется с иерархией карточки) */
+  courseId?: number;
+  /** ID языковой пары */
+  languagePairId?: number;
+  /** Направление учебной сессии */
+  direction?: LearningResultRequestDirection;
+  /** Результат ответа */
   correct: boolean;
+  /** Клиентское время ответа */
+  answeredAt?: string;
+  /** Время на ответ в миллисекундах */
+  timeSpentMs?: number;
+  /** Номер попытки */
+  attemptNumber?: number;
+  /** Использована ли подсказка */
+  hintUsed?: boolean;
+  /** Выбранный вариант ответа */
+  optionIndex?: number;
 }

@@ -16,7 +16,10 @@ import { ContentHierarchyService } from '../../../../entities/content-hierarchy'
 import { LanguagePairsApiService } from '../../../../entities/language-pair/api';
 import type { LanguagePairDto } from '../../../../entities/language-pair/api';
 import { CourseBuilderStore } from '../../services/course-builder.store';
-import { ExportService } from '../../../../shared/export/services/export.service';
+import {
+  ExportCancelledError,
+  ExportService,
+} from '../../../../shared/export/services/export.service';
 import {
   courseToFormDraft,
   emptyCourseFormDraft,
@@ -35,6 +38,8 @@ import type { Course } from '../../../../entities/course/model';
 import type { ExportImportRequestedEvent } from '../../../../shared/export/ui/export-import-panel';
 import { ImportDialogService } from '../../../../shared/export/ui/import-dialog/import-dialog.service';
 import type { ImportPreview } from '../../../../shared/export/ui/export-dialog/export-dialog.types';
+import { ScormImportService } from '../../../../entities/course/api/scorm-import.service';
+import { getApiErrorMessage } from '../../../../shared/api/api-error.utils';
 
 /**
  * Modal dialog component for creating and editing courses.
@@ -64,6 +69,7 @@ export class CourseBuilderDialogComponent implements OnInit {
   private readonly logger = inject(AppLoggerService);
   private readonly languagePairsApi = inject(LanguagePairsApiService);
   private readonly importDialog = inject(ImportDialogService);
+  private readonly scormImportService = inject(ScormImportService);
   readonly data = inject<CourseBuilderDialogData>(MAT_DIALOG_DATA);
   readonly store = inject(CourseBuilderStore);
 
@@ -182,7 +188,7 @@ export class CourseBuilderDialogComponent implements OnInit {
    *
    * @param event — The action requested via ExportImportPanel.
    * @remarks
-   * PDF and JSON export are implemented; SCORM is a placeholder.
+   * PDF, JSON and SCORM exports are implemented.
    */
   async onActionRequested(event: ExportImportRequestedEvent): Promise<void> {
     const course = this.store.editingCourse();
@@ -194,10 +200,17 @@ export class CourseBuilderDialogComponent implements OnInit {
     // ── PDF export ──
     if (event.action === 'pdf-without-hints' || event.action === 'pdf-with-hints') {
       const withHints = event.action === 'pdf-with-hints';
+      // Название берём из формы (актуальный ввод), fallback — сохранённый курс.
+      // Имя PDF-файла должно совпадать с названием, а не с ID курса.
+      const courseTitle = String(this.draft().title ?? '').trim() || course.title;
       try {
-        await this.exportService.exportCoursePdf(course.id, withHints);
+        await this.exportService.exportCoursePdf(course.id, withHints, courseTitle);
         this.snackBar.open('PDF успешно выгружен', 'Закрыть', { duration: 3000 });
       } catch (err) {
+        // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+        if (err instanceof ExportCancelledError) {
+          return;
+        }
         this.logger.error('PDF export failed', err);
         this.snackBar.open('Ошибка при выгрузке PDF', 'Закрыть', { duration: 5000 });
       }
@@ -206,32 +219,94 @@ export class CourseBuilderDialogComponent implements OnInit {
 
     // ── JSON export ──
     if (event.action === 'json') {
+      // Название из формы нужно передать в scope ДО открытия нативного
+      // диалога сохранения: ExportService открывает picker в начале export(),
+      // и только scope.title даёт предзаполненное имя файла.
+      const courseTitle = String(this.draft().title ?? '').trim() || course.title;
       try {
-        const json = await this.store.exportCourseBundle(course.id);
-        if (!json) {
-          const err = this.store.exportError();
-          this.snackBar.open(err || 'Ошибка при экспорте курса', 'Закрыть', { duration: 5000 });
-          return;
-        }
-        const blob = new Blob([json], { type: 'application/json' });
-        this.downloadBlob(blob, `${course.id}-bundle.json`);
+        // Используем общий ExportService (CourseBundle v4), а не legacy v2 из
+        // store: он умеет добирать иерархию, если `/courses/{id}/bundle`
+        // вернул пустые коллекции, и совпадает с экспортом Проводника контента.
+        // Сохранение файла (нативный диалог) выполняет сам ExportService —
+        // повторно скачивать Blob здесь нельзя: браузер блокирует вторую
+        // автоматическую загрузку, и файл «теряется».
+        await this.exportService.exportEntityJson('course', course.id, {
+          bundleVersion: 'v4',
+          scope: { kind: 'course', id: course.id, title: courseTitle },
+        });
         this.snackBar.open('JSON пакет успешно выгружен', 'Закрыть', { duration: 3000 });
       } catch (err) {
+        // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+        if (err instanceof ExportCancelledError) {
+          return;
+        }
         this.logger.error('JSON export failed', err);
-        this.snackBar.open('Ошибка при выгрузке JSON', 'Закрыть', { duration: 5000 });
+        const message = this.exportService.error() || 'Ошибка при выгрузке JSON';
+        this.snackBar.open(message, 'Закрыть', { duration: 5000 });
       }
       return;
     }
 
-    // ── SCORM — placeholder ──
+    // ── SCORM export (backend) ──
     if (event.action === 'scorm') {
-      this.snackBar.open('SCORM / xAPI — в разработке', 'Закрыть', { duration: 3000 });
+      const courseTitle = String(this.draft().title ?? '').trim() || course.title;
+      try {
+        await this.exportService.exportScorm('course', course.id, {
+          scope: { kind: 'course', id: course.id, title: courseTitle },
+        });
+        this.snackBar.open('SCORM пакет успешно выгружен', 'Закрыть', { duration: 3000 });
+      } catch (err) {
+        // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+        if (err instanceof ExportCancelledError) {
+          return;
+        }
+        this.logger.error('SCORM export failed', err);
+        const message = this.exportService.error() || 'Ошибка при выгрузке SCORM';
+        this.snackBar.open(message, 'Закрыть', { duration: 5000 });
+      }
       return;
     }
 
     // ── Import ──
     if (event.action === 'import' && event.file) {
       await this.handleImport(event.file);
+      return;
+    }
+
+    // ── SCORM import (создаёт новый курс) ──
+    if (event.action === 'import-scorm' && event.file) {
+      await this.handleScormImport(event.file);
+    }
+  }
+
+  /**
+   * Импортирует SCORM ZIP-пакет.
+   *
+   * @param file — ZIP-архив SCORM-пакета.
+   * @remarks
+   * Импорт всегда создаёт **новый** курс, поэтому после успеха диалог
+   * закрывается с `{ saved: true, imported: true }`, а вызывающая сторона
+   * перечитывает список/дерево курсов.
+   */
+  private async handleScormImport(file: File): Promise<void> {
+    try {
+      const result = await this.scormImportService.import(file);
+      const title = result.courseTitle || 'Курс';
+      const counts =
+        `программ: ${result.programCount ?? 0}, ` +
+        `уроков: ${result.lessonCount ?? 0}, ` +
+        `сценариев: ${result.scenarioCount ?? 0}, ` +
+        `карточек: ${result.cardCount ?? 0}`;
+      this.snackBar.open(`Курс «${title}» импортирован из SCORM (${counts})`, 'Закрыть', {
+        duration: 7000,
+      });
+      await this.store.loadList();
+      this.dialogRef.close({ saved: true, imported: true });
+    } catch (error) {
+      this.logger.error('SCORM import failed', error);
+      this.snackBar.open(getApiErrorMessage(error, 'Ошибка при импорте SCORM'), 'Закрыть', {
+        duration: 6000,
+      });
     }
   }
 
@@ -301,14 +376,5 @@ export class CourseBuilderDialogComponent implements OnInit {
    */
   close(): void {
     this.dialogRef.close(undefined);
-  }
-
-  private downloadBlob(blob: Blob, filename: string): void {
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = filename;
-    anchor.click();
-    URL.revokeObjectURL(url);
   }
 }

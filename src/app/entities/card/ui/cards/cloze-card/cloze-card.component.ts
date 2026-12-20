@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { ClozeCard } from '../../../model';
 import { CardFeedback } from '../../../model/card-interaction.types';
 import { buildOptionClass } from '../../../lib/utils/option-card.util';
+import { FeedbackWidgetComponent } from '../../../../feedback/components/feedback-widget.component';
 import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
 import { hashSeed, shuffleArray } from '../../../utils/card-shuffle.util';
 
@@ -45,8 +46,9 @@ export type ClozePromptSegment = { text: string; blank: boolean };
     MatCardModule,
     MatButtonModule,
     MatFormFieldModule,
-    MatInputModule,
     MatIconModule,
+    MatInputModule,
+    FeedbackWidgetComponent,
     QuizCardQuestionHeaderComponent,
   ],
   templateUrl: './cloze-card.component.html',

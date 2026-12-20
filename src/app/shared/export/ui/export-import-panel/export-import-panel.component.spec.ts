@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ExportImportPanelComponent } from './export-import-panel.component';
 import type { ExportImportRequestedEvent } from './export-import-panel.types';
@@ -14,7 +14,7 @@ import type { ExportImportRequestedEvent } from './export-import-panel.types';
   imports: [ExportImportPanelComponent, MatIconModule, MatButtonModule],
   template: `
     <app-export-import-panel
-      [entityKind]="'course'"
+      [entityKind]="entityKind()"
       [entityId]="entityId()"
       [mode]="mode()"
       [disabled]="disabled()"
@@ -25,6 +25,7 @@ import type { ExportImportRequestedEvent } from './export-import-panel.types';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class TestHostComponent {
+  readonly entityKind = input<'course' | 'program' | 'lesson' | 'scenario' | 'card'>('course');
   readonly entityId = input<string>('test-course-1');
   readonly mode = input<'inline' | 'dialog' | 'tab'>('inline');
   readonly disabled = input<boolean>(false);
@@ -44,10 +45,10 @@ describe('ExportImportPanelComponent', () => {
       fixture.detectChanges();
     });
 
-    // 1. Inline mode renders — 5 кнопок (4 export + 1 import) при mode='inline', showImport=true
-    it('should render 5 icon buttons (4 export + 1 import) with showImport=true', () => {
+    // 1. Inline mode renders — 6 кнопок (4 export + 2 import) при mode='inline', showImport=true
+    it('should render 6 icon buttons (4 export + 2 import) with showImport=true', () => {
       const buttons = fixture.nativeElement.querySelectorAll('button[mat-icon-button]');
-      expect(buttons.length).toBe(5);
+      expect(buttons.length).toBe(6);
     });
 
     // 2. Inline mode without import — 4 кнопки при showImport=false
@@ -85,6 +86,45 @@ describe('ExportImportPanelComponent', () => {
       fixture.detectChanges();
       const panel = fixture.debugElement.children[0].componentInstance;
       expect(panel.canExport()).toBe(true);
+    });
+
+    it('should not render the SCORM button for non-course entities', () => {
+      fixture.componentRef.setInput('entityKind', 'program');
+      fixture.detectChanges();
+
+      const buttons = fixture.nativeElement.querySelectorAll('button[mat-icon-button]');
+      expect(buttons.length).toBe(4); // 3 export (PDF x2, JSON) + 1 import
+
+      const panel = fixture.debugElement.children[0].componentInstance;
+      expect(panel.showScorm()).toBe(false);
+    });
+
+    it('should render the SCORM button for a course', () => {
+      fixture.componentRef.setInput('entityKind', 'course');
+      fixture.detectChanges();
+
+      const panel = fixture.debugElement.children[0].componentInstance;
+      expect(panel.showScorm()).toBe(true);
+    });
+
+    it('should render the SCORM import button only for a course', () => {
+      const panel = fixture.debugElement.children[0].componentInstance;
+      expect(panel.showImportScorm()).toBe(true);
+
+      fixture.componentRef.setInput('entityKind', 'program');
+      fixture.detectChanges();
+      expect(panel.showImportScorm()).toBe(false);
+    });
+
+    it('should hide the SCORM import button when showImport=false', () => {
+      fixture.componentRef.setInput('showImport', false);
+      fixture.detectChanges();
+
+      const panel = fixture.debugElement.children[0].componentInstance;
+      expect(panel.showImportScorm()).toBe(false);
+
+      const buttons = fixture.nativeElement.querySelectorAll('button[mat-icon-button]');
+      expect(buttons.length).toBe(4); // 4 export, без импорта
     });
   });
 
@@ -130,14 +170,30 @@ describe('ExportImportPanelComponent', () => {
       });
     });
 
-    it('should emit scorm action on fourth button click', () => {
+    it('should render JSON import button after JSON export', () => {
       const buttons = fixture.nativeElement.querySelectorAll('button[mat-icon-button]');
-      buttons[3].click();
+      const importJsonButton = buttons[3] as HTMLButtonElement;
+      expect(importJsonButton.getAttribute('aria-label')).toBe('Импорт JSON');
+      expect(importJsonButton.textContent).toContain('file_upload');
+    });
+
+    it('should emit scorm action on SCORM export button click', () => {
+      const buttons = fixture.nativeElement.querySelectorAll('button[mat-icon-button]');
+      buttons[4].click();
       expect(fixture.componentInstance.onAction).toHaveBeenCalledWith({
         action: 'scorm',
         entityKind: 'course',
         entityId: 'test-course-1',
       });
+    });
+
+    it('should render SCORM import button right after SCORM export button', () => {
+      const buttons = fixture.nativeElement.querySelectorAll('button[mat-icon-button]');
+      const exportScormButton = buttons[4] as HTMLButtonElement;
+      const importScormButton = buttons[5] as HTMLButtonElement;
+      expect(exportScormButton.getAttribute('aria-label')).toBe('Экспорт SCORM ZIP');
+      expect(importScormButton.getAttribute('aria-label')).toBe('Импорт SCORM');
+      expect(importScormButton.textContent).toContain('cloud_upload');
     });
   });
 
@@ -162,11 +218,65 @@ describe('ExportImportPanelComponent', () => {
       expect(strokedButtons.length).toBeGreaterThan(0);
     });
 
+    it('should hide the SCORM button in tab mode for non-course entities', () => {
+      fixture.componentRef.setInput('entityKind', 'lesson');
+      fixture.detectChanges();
+
+      const buttons = fixture.nativeElement.querySelectorAll(
+        '.export-import-panel__actions button[mat-stroked-button]',
+      );
+      expect(buttons.length).toBe(2); // только PDF x2, JSON вынесен в отдельную секцию
+
+      const labels = Array.from(buttons as NodeListOf<HTMLButtonElement>).map((b) =>
+        b.textContent?.trim(),
+      );
+      expect(labels.some((label) => label?.includes('SCORM'))).toBe(false);
+    });
+
     it('should render import section when showImport=true in tab mode', () => {
       const importSection = fixture.nativeElement.querySelector(
         '.export-import-panel__import-section',
       );
       expect(importSection).toBeDefined();
+    });
+
+    it('should render JSON export and import buttons side by side in tab mode', () => {
+      const buttons = fixture.nativeElement.querySelectorAll(
+        '.export-import-panel__import-actions button[mat-stroked-button]',
+      );
+      const labels = Array.from(buttons as NodeListOf<HTMLButtonElement>).map((b) =>
+        b.textContent?.trim(),
+      );
+
+      // Сначала экспорт, затем импорт — кнопки стоят рядом.
+      expect(labels.length).toBe(2);
+      expect(labels[0]).toContain('JSON (CourseBundle)');
+      expect(labels[1]).toContain('Импорт JSON (CourseBundle)');
+    });
+
+    it('should keep the JSON export button when showImport=false in tab mode', () => {
+      fixture.componentRef.setInput('showImport', false);
+      fixture.detectChanges();
+
+      const buttons = fixture.nativeElement.querySelectorAll(
+        '.export-import-panel__import-actions button[mat-stroked-button]',
+      );
+      expect(buttons.length).toBe(1);
+      expect(buttons[0].textContent).toContain('JSON (CourseBundle)');
+    });
+
+    it('should render SCORM export and import buttons side by side in tab mode for a course', () => {
+      const buttons = fixture.nativeElement.querySelectorAll(
+        '.export-import-panel__scorm-actions button[mat-stroked-button]',
+      );
+      const labels = Array.from(buttons as NodeListOf<HTMLButtonElement>).map((b) =>
+        b.textContent?.trim(),
+      );
+
+      // Сначала экспорт, затем импорт — кнопки стоят рядом.
+      expect(labels.length).toBe(2);
+      expect(labels[0]).toContain('Экспортировать SCORM');
+      expect(labels[1]).toContain('Импортировать SCORM');
     });
   });
 

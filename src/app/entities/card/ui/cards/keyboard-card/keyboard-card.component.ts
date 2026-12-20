@@ -13,6 +13,7 @@ import { LexemeDisplayComponent } from '../../../../chinese/ui/lexeme-display/le
 import { PinyinKeyboardComponent } from '../../../../chinese/ui/pinyin-keyboard/pinyin-keyboard.component';
 import { CardFeedback } from '../../../model/card-interaction.types';
 import { getCorrectAnswerLabel } from '../../../lib/utils/card-answer.util';
+import { FeedbackWidgetComponent } from '../../../../feedback/components/feedback-widget.component';
 import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
 
 /**
@@ -47,6 +48,7 @@ import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/qu
     MatInputModule,
     LexemeDisplayComponent,
     PinyinKeyboardComponent,
+    FeedbackWidgetComponent,
     QuizCardQuestionHeaderComponent,
   ],
   templateUrl: './keyboard-card.component.html',

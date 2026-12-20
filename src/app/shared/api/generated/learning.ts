@@ -229,7 +229,7 @@ function filterParams(
 export class LearningService {
   private readonly http = inject(HttpClient);
 /**
- * Records the authenticated user's answer result for a card (userId from JWT)
+ * Records the authenticated user's answer result for a card. Idempotent by clientResultId.
  * @summary Record learning result
  */
  learningRecordResult<TData = LearningResultResponse>(learningResultRequest: LearningResultRequest, options?: HttpClientBodyOptions): Observable<TData>;
@@ -300,7 +300,7 @@ export class LearningService {
     );
   }
 /**
- * Returns paginated learning results for the authenticated user (JWT only)
+ * Returns paginated learning results for the authenticated user (JWT only) with optional hierarchy and time filters
  * @summary Get user learning results
  */
  learningListUserResults<TData = LearningResultList>(userId: number,

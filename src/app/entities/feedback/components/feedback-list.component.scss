@@ -1,0 +1,48 @@
+.feedback-list {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+
+  &__loading {
+    margin-bottom: 0.5rem;
+  }
+
+  &__empty {
+    text-align: center;
+    color: var(--mat-sys-on-surface-variant);
+    margin: 0;
+  }
+
+  &__empty-card {
+    max-width: 36rem;
+    margin: 0 auto;
+    text-align: center;
+
+    ::ng-deep .mat-mdc-card-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 2rem 1.5rem;
+    }
+  }
+
+  &__empty-icon {
+    font-size: 3rem;
+    height: 3rem;
+    width: 3rem;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &__empty-text {
+    font-size: 1.125rem;
+    font-weight: 500;
+    margin: 0;
+  }
+
+  &__items {
+    display: grid;
+    gap: 0.75rem;
+    max-width: 48rem;
+  }
+}

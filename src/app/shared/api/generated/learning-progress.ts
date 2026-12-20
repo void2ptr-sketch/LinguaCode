@@ -153,18 +153,18 @@ export class LearningProgressService {
     );
   }
 /**
- * Returns progress for a specific entity (SCENARIO, LESSON, PROGRAM)
+ * Returns progress for a specific entity (SCENARIO, LESSON, PROGRAM, COURSE). entityId accepts a numeric ID or a content slug.
  * @summary Get progress by entity
  */
  progressGetByEntity<TData = LearningProgressResponse>(entityType: string,
-    entityId: number, options?: HttpClientBodyOptions): Observable<TData>;
+    entityId: string, options?: HttpClientBodyOptions): Observable<TData>;
  progressGetByEntity<TData = LearningProgressResponse>(entityType: string,
-    entityId: number, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+    entityId: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
  progressGetByEntity<TData = LearningProgressResponse>(entityType: string,
-    entityId: number, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+    entityId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
   progressGetByEntity<TData = LearningProgressResponse>(
     entityType: string,
-    entityId: number, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    entityId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.get<TData>(
       `/api/v1/learning/progress/${entityType}/${entityId}`,{

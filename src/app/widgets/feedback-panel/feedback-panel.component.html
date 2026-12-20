@@ -1,0 +1,67 @@
+<!-- Feedback panel — filters + list (plan §3.1, §4) -->
+<div class="feedback-panel">
+  <!-- Header with stats -->
+  <div class="feedback-panel__header">
+    <h2 class="feedback-panel__title">Обратная связь</h2>
+    <div class="feedback-panel__stats">
+      <span class="feedback-panel__stat">
+        Всего: <strong>{{ totalCount() }}</strong>
+      </span>
+      @for (status of statusCounts() | keyvalue; track status.key) {
+        @if (status.value > 0) {
+          <span class="feedback-panel__stat">
+            <mat-icon
+              [style.color]="
+                statusWarn(status.key) ? 'var(--mat-sys-error)' : 'var(--mat-sys-primary)'
+              "
+              [fontIcon]="statusBadgeIcon(status.key)"
+            ></mat-icon>
+            {{ status.value }}
+          </span>
+        }
+      }
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="feedback-panel__filters">
+    <mat-form-field appearance="outline" class="feedback-panel__filter-field">
+      <mat-label>Статус</mat-label>
+      <mat-select [value]="filterStatus()" (valueChange)="filterStatus.set($event)">
+        @for (opt of statusOptions; track opt.value) {
+          <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="feedback-panel__filter-field">
+      <mat-label>Серьёзность</mat-label>
+      <mat-select [value]="filterSeverity()" (valueChange)="filterSeverity.set($event)">
+        @for (opt of severityOptions; track opt.value) {
+          <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="feedback-panel__filter-field">
+      <mat-label>Тип сущности</mat-label>
+      <mat-select [value]="filterEntityType()" (valueChange)="filterEntityType.set($event)">
+        @for (opt of entityTypeOptions; track opt.value) {
+          <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <button mat-stroked-button class="feedback-panel__reset-btn" (click)="resetFilters()">
+      <mat-icon>refresh</mat-icon>
+      Сбросить
+    </button>
+  </div>
+
+  <!-- Feedback list -->
+  <app-feedback-list
+    [reviewable]="reviewable()"
+    [currentUserId]="currentUserId()"
+    (statusChange)="onStatusChange($event)"
+  />
+</div>

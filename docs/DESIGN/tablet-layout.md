@@ -105,6 +105,12 @@ type ModeDefinition = {
 | Проводник контента | `/tools/content`        | `account_tree` |
 | Языковые пары      | `/tools/language-pairs` | `swap_horiz`   |
 | Карточки           | `/tools/cards`          | `style`        |
+| Обратная связь     | `/help/feedback`        | `feedback`     |
+
+> `/help/feedback` для `ROLE_AUTHOR`/`ROLE_ADMIN` классифицируется как
+> «Создание» (префикс есть в `authoring.routePrefixes`), поэтому пункт
+> остаётся активным во второй панели. Для обычного пользователя режим
+> «Создание» недоступен — страница остаётся в «Помощи».
 
 #### 3. Админ (admin) — ROLE_ADMIN, top group
 
@@ -131,7 +137,7 @@ type ModeDefinition = {
 | Справка                | `/help`           | `menu_book` | exists  |
 | Сценарии использования | `/help/scenarios` | `route`     | exists  |
 | Горячие клавиши        | `/help`           | `keyboard`  | backlog |
-| Обратная связь         | `/help`           | `feedback`  | backlog |
+| Обратная связь         | `/help/feedback`  | `feedback`  | exists  |
 
 ## Collapse-состояния
 

@@ -1,13 +1,18 @@
 <mat-card-header>
   @if (mode() === 'prompt-only') {
-    <mat-card-title>
+    <div class="quiz-card-question-header__title">
       @if (plainText()) {
         {{ prompt() }}
       } @else {
         <app-lexeme-display surface="prompt" [lexeme]="promptLexeme()" [fallbackText]="prompt()" />
       }
-    </mat-card-title>
+    </div>
   } @else {
-    <mat-card-title>{{ title() }}</mat-card-title>
+    <div class="quiz-card-question-header__title">{{ title() }}</div>
+  }
+
+  <!-- Feedback trigger — right side of header (plan §2.1) -->
+  @if (feedbackVisible() && entityId()) {
+    <app-feedback-widget [entityType]="entityTypeTyped()" [entityId]="entityId()!" />
   }
 </mat-card-header>

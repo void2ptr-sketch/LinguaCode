@@ -339,14 +339,14 @@ describe('LessonFormComponent', () => {
 
   // ── Export tab ──────────────────────────────────────────────────────────
 
-  it('should render 5 tabs', () => {
+  it('should render 6 tabs', () => {
     const root = fixture.debugElement.nativeElement;
     const tabGroups = root.querySelectorAll('mat-tab-group');
     expect(tabGroups.length).toBe(1);
 
     // Material tab labels are always rendered even for inactive tabs
     const tabLabels = root.querySelectorAll('[role="tab"]');
-    expect(tabLabels.length).toBe(5);
+    expect(tabLabels.length).toBe(6);
   });
 
   it('should have correct tab labels', () => {

@@ -1,12 +1,7 @@
 <div class="draw-canvas">
   <div class="draw-canvas__surface">
     @if (showHanziGhost()) {
-      <svg
-        class="draw-canvas__ghost"
-        [attr.viewBox]="svgViewBox()"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
+      <svg class="draw-canvas__ghost" [attr.viewBox]="svgViewBox()" aria-hidden="true">
         <g [attr.transform]="hanziSvgTransform()">
           @for (stroke of hanziStrokes(); track stroke.strokeNum) {
             <path
@@ -21,12 +16,7 @@
     }
 
     @if (showRadicalLayer()) {
-      <svg
-        class="draw-canvas__radicals"
-        [attr.viewBox]="svgViewBox()"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
+      <svg class="draw-canvas__radicals" [attr.viewBox]="svgViewBox()" aria-hidden="true">
         @for (hint of radicalHints(); track hint.character; let index = $index) {
           @if (radicalModelFor(hint.character); as model) {
             <g [attr.transform]="radicalComponentTransform(index, radicalHints().length)">
@@ -56,12 +46,7 @@
     ></canvas>
 
     @if (showHanziGuides()) {
-      <svg
-        class="draw-canvas__guides"
-        [attr.viewBox]="svgViewBox()"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
+      <svg class="draw-canvas__guides" [attr.viewBox]="svgViewBox()" aria-hidden="true">
         <g [attr.transform]="hanziSvgTransform()">
           @for (stroke of hanziStrokes(); track stroke.strokeNum) {
             <path class="draw-canvas__guide" [attr.d]="medianPath(stroke.points)" />

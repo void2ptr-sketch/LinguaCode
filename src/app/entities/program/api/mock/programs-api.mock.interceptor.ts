@@ -56,6 +56,11 @@ const extractProgramMoveId = (url: string): string | null => {
 /**
  * Extracts the course ID from a "programs/by-course/:courseId" URL.
  *
+ * @remarks
+ * Both the plain (`/by-course/:id`) and the richer
+ * (`/by-course/:id/with-lessons`) variants are supported — the optional
+ * `with-lessons` suffix is stripped from the captured course ID.
+ *
  * @param url - The request URL.
  * @returns The course ID, or `null` if the URL does not target programs by course.
  */
@@ -65,7 +70,9 @@ const extractCourseIdFromByCourse = (url: string): string | null => {
     return null;
   }
 
-  return url.slice(url.indexOf(marker) + marker.length).split(/[?#]/)[0] || null;
+  const rest = url.slice(url.indexOf(marker) + marker.length).split(/[?#]/)[0];
+  const courseId = rest.replace(/\/with-lessons$/, '');
+  return courseId || null;
 };
 
 /**

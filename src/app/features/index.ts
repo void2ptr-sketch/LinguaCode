@@ -5,6 +5,7 @@ export * as CardEditor from './card-editor';
 export * as CardSelect from './card-select';
 export * as CourseBuilder from './course-builder';
 export * as CourseCatalog from './course-catalog';
+export * as HanziDictionary from './hanzi-dictionary';
 export * as Home from './home';
 export * as Journey from './journey';
 export * as LanguageRegistry from './language-registry';

@@ -22,6 +22,7 @@ import {
   ExportImportPanelComponent,
   type ExportImportRequestedEvent,
 } from '../../../../shared/export/ui/export-import-panel';
+import { FeedbackListComponent } from '../../../../entities/feedback/components/feedback-list.component';
 
 /** Payment tier labels in Russian. */
 const TIER_LABELS: Record<string, string> = {
@@ -49,6 +50,7 @@ const TIER_LABELS: Record<string, string> = {
     ContentHierarchySelectorComponent,
     MarkdownFieldComponent,
     ExportImportPanelComponent,
+    FeedbackListComponent,
   ],
   templateUrl: './scenario-editor-form.component.html',
   styleUrl: './scenario-editor-form.component.scss',

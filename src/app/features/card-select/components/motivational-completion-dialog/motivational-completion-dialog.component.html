@@ -1,0 +1,95 @@
+<h2 mat-dialog-title class="mcd__title" id="motivational-completion-title">
+  <mat-icon aria-hidden="true">{{ levelIcons[summary.maxLevel] }}</mat-icon>
+  <span>{{ summary.motivation.headline }}</span>
+</h2>
+
+<mat-dialog-content class="mcd" aria-labelledby="motivational-completion-title">
+  <mat-chip-set class="mcd__chips" aria-label="Достигнутый уровень">
+    <mat-chip highlighted>{{ levelLabels[summary.maxLevel] }}</mat-chip>
+  </mat-chip-set>
+
+  <p class="mcd__lead">{{ summary.motivation.body }}</p>
+
+  <section class="mcd__metrics" aria-label="Результаты текущей сессии">
+    <div class="mcd__metric">
+      <span class="mcd__metric-value">{{ summary.session.answered }}</span>
+      <span class="mcd__metric-label">Отвечено</span>
+    </div>
+    <div class="mcd__metric">
+      <span class="mcd__metric-value">{{ summary.session.correct }}</span>
+      <span class="mcd__metric-label">Верно</span>
+    </div>
+    <div class="mcd__metric">
+      <span class="mcd__metric-value">{{ summary.session.accuracyPercent }}%</span>
+      <span class="mcd__metric-label">Точность</span>
+    </div>
+  </section>
+
+  <mat-progress-bar
+    class="mcd__accuracy-bar"
+    mode="determinate"
+    [value]="summary.session.accuracyPercent"
+    aria-label="Точность текущей сессии"
+  />
+
+  @if (summary.levelBlocks.length > 0) {
+    <section class="mcd__section" aria-labelledby="motivational-completion-levels">
+      <h3 class="mcd__section-title" id="motivational-completion-levels">Результаты по уровням</h3>
+      <div class="mcd__blocks">
+        @for (block of summary.levelBlocks; track block.level) {
+          <mat-card appearance="outlined" class="mcd__block">
+            <mat-card-content>
+              <div class="mcd__block-head">
+                <mat-icon aria-hidden="true">{{ levelIcons[block.level] }}</mat-icon>
+                <span class="mcd__block-level">{{ levelLabels[block.level] }}</span>
+              </div>
+              <p class="mcd__block-title">{{ block.title }}</p>
+              <p class="mcd__block-stats">
+                {{ block.answered }} / {{ block.total }} · верно {{ block.correct }} ·
+                {{ block.accuracyPercent }}%
+              </p>
+              <mat-progress-bar
+                mode="determinate"
+                [value]="block.progressPercent"
+                [attr.aria-label]="'Прогресс: ' + levelLabels[block.level]"
+              />
+            </mat-card-content>
+          </mat-card>
+        }
+      </div>
+    </section>
+  }
+
+  @if (summary.attention.length > 0) {
+    <section class="mcd__section" aria-labelledby="motivational-completion-attention">
+      <h3 class="mcd__section-title" id="motivational-completion-attention">
+        На что обратить внимание
+      </h3>
+      <ul class="mcd__attention">
+        @for (item of summary.attention; track $index) {
+          <li class="mcd__attention-item" [attr.data-severity]="item.severity">
+            <mat-icon aria-hidden="true">{{ severityIcons[item.severity] }}</mat-icon>
+            <div class="mcd__attention-copy">
+              <p class="mcd__attention-title">{{ item.title }}</p>
+              <p class="mcd__attention-detail">{{ item.detail }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="mcd__actions">
+  <button mat-button type="button" (click)="close()">Закрыть</button>
+  <button mat-stroked-button type="button" (click)="action('restart')">
+    <mat-icon aria-hidden="true">replay</mat-icon>
+    Начать заново
+  </button>
+  @if (summary.nextAction; as next) {
+    <button mat-flat-button type="button" (click)="action(nextActionKind())">
+      {{ next.label }}
+      <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+    </button>
+  }
+</mat-dialog-actions>

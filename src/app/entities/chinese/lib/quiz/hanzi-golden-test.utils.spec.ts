@@ -5,6 +5,7 @@ import {
   GOLDEN_CANVAS_SIZE,
   GOLDEN_CANVAS_PADDING,
   buildGoldenHanziModel,
+  goldenAlignedStrokes,
   offsetDrawStrokes,
   cornerScribbleStroke,
   fetchGoldenHanziJson,
@@ -75,6 +76,58 @@ describe('hanzi-golden-test.utils', () => {
 
       expect(model.character).toBe(expectedModel.character);
       expect(model.strokes.length).toBe(expectedModel.strokes.length);
+    });
+  });
+
+  describe('goldenAlignedStrokes', () => {
+    it('should transform stroke points to canvas coordinates', () => {
+      const json: HanziCharacterJson = {
+        strokes: ['M10,10'],
+        medians: [[{ x: 10, y: 10 }]],
+      };
+
+      const model = buildGoldenHanziModel('人', json);
+      const strokes = goldenAlignedStrokes(model);
+
+      expect(strokes).toHaveLength(1);
+      expect(strokes[0]!.length).toBe(1);
+      expect(strokes[0]![0]).toHaveProperty('x');
+      expect(strokes[0]![0]).toHaveProperty('y');
+    });
+
+    it('should handle multiple strokes', () => {
+      const json: HanziCharacterJson = {
+        strokes: ['M0,0 L10,10', 'M20,20 L30,30'],
+        medians: [
+          [
+            { x: 0, y: 0 },
+            { x: 10, y: 10 },
+          ],
+          [
+            { x: 20, y: 20 },
+            { x: 30, y: 30 },
+          ],
+        ],
+      };
+
+      const model = buildGoldenHanziModel('人', json);
+      const strokes = goldenAlignedStrokes(model);
+
+      expect(strokes).toHaveLength(2);
+    });
+
+    it('should use default canvas size when not provided', () => {
+      const json: HanziCharacterJson = {
+        strokes: ['M10,10'],
+        medians: [[{ x: 10, y: 10 }]],
+      };
+
+      const model = buildGoldenHanziModel('人', json);
+      const strokes = goldenAlignedStrokes(model);
+
+      expect(strokes).toHaveLength(1);
+      expect(strokes[0]![0]).toHaveProperty('x');
+      expect(strokes[0]![0]).toHaveProperty('y');
     });
   });
 
@@ -216,6 +269,17 @@ describe('hanzi-golden-test.utils', () => {
         const expectedPath = `/assets/hanzi/${encodeURIComponent(char)}.json`;
         expect(global.fetch).toHaveBeenCalledWith(expectedPath);
       }
+    });
+
+    it('should use custom base path when provided', async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ strokes: [], medians: [] }),
+      });
+
+      await fetchGoldenHanziJson('人', '/custom/path');
+
+      expect(global.fetch).toHaveBeenCalledWith('/custom/path/%E4%BA%BA.json');
     });
   });
 });

@@ -35,6 +35,7 @@ describe('UserProfileDraftService', () => {
           provide: UserPreferencesApiService,
           useValue: {
             save: vi.fn(async () => undefined),
+            patch: vi.fn(async () => undefined),
           },
         },
         { provide: MatSnackBar, useValue: { open: snackBarSpy } },

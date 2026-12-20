@@ -11,13 +11,14 @@
 
 ## Продукт и домен
 
-| Документ                                        | Описание                                                |
-| ----------------------------------------------- | ------------------------------------------------------- |
-| [BUSINESS.md](./PRODUCT/BUSINESS.md)            | Бизнес-идеи, миссия, ценность для пользователя          |
-| [DOMAIN.md](./PRODUCT/DOMAIN.md)                | Доменная модель: сущности, типы, иерархия контента      |
-| [LANGUAGE-PAIR.md](./FEATURES/LANGUAGE-PAIR.md) | Пара языков known → learning, G7–G8, Learning Home      |
-| [COURSE-CPP.md](./DATA/COURSE-CPP.md)           | Курс C++ Complete Course: структура, сценарии, карточки |
-| [FILE-FORMATS.md](./DATA/FILE-FORMATS.md)       | Форматы seed-файлов и CourseBundle v4 (ID-less)         |
+| Документ                                           | Описание                                                        |
+| -------------------------------------------------- | --------------------------------------------------------------- |
+| [BUSINESS.md](./PRODUCT/BUSINESS.md)               | Бизнес-идеи, миссия, ценность для пользователя                  |
+| [DOMAIN.md](./PRODUCT/DOMAIN.md)                   | Доменная модель: сущности, типы, иерархия контента              |
+| [FEEDBACK-POLICY.md](./PRODUCT/FEEDBACK-POLICY.md) | Политика Feedback: роли, зоны ответственности, статусы, правила |
+| [LANGUAGE-PAIR.md](./FEATURES/LANGUAGE-PAIR.md)    | Пара языков known → learning, G7–G8, Learning Home              |
+| [COURSE-CPP.md](./DATA/COURSE-CPP.md)              | Курс C++ Complete Course: структура, сценарии, карточки         |
+| [FILE-FORMATS.md](./DATA/FILE-FORMATS.md)          | Форматы seed-файлов и CourseBundle v4 (ID-less)                 |
 
 ## Техническая документация
 
@@ -68,6 +69,7 @@
 | Документ                                              | Описание                                                                        |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------- |
 | [CARD-SELECT.md](./FEATURES/CARD-SELECT.md)           | Выбор карточек и тренировка `/cards/select`: session flow, learning zone        |
+| [FEEDBACK.md](./FEATURES/FEEDBACK.md)                 | Обратная связь: виджет, история, панели автора/админа                           |
 | [CARD-CATALOG.md](./COMMON/CARD-CATALOG.md)           | Каталог карточек в редакторе: индекс, поиск, пагинация                          |
 | [EDITOR-UX.md](./FEATURES/EDITOR-UX.md)               | UX редактора карточек (G12)                                                     |
 | [CONTENT-EXPLORER.md](./FEATURES/CONTENT-EXPLORER.md) | Проводник контента `/tools/content`: дерево иерархии, CRUD, экспорт             |
@@ -105,6 +107,39 @@
 | [tablet-layout.md](./DESIGN/tablet-layout.md)   | Двухпанельный (Rail) макет: primary rail + context panel        |
 | [mobile-layout.md](./DESIGN/mobile-layout.md)   | Адаптивные состояния обоих layout-ов (< 768px)                  |
 
+## Дизайн словаря Hanzi (wireframes)
+
+| Документ                                                                | Описание                                                             |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [hanzi-dictionary-screens.md](./DESIGN/hanzi-dictionary-screens.md)     | Карта экранов, Pleco-каркас, вкладки статьи, адаптивность, состояния |
+| [hanzi-dictionary-search.md](./DESIGN/hanzi-dictionary-search.md)       | Поиск `/dictionary`: ввод, фильтры, группы «Слова» и «Иероглифы»     |
+| [hanzi-dictionary-entry.md](./DESIGN/hanzi-dictionary-entry.md)         | Статья иероглифа `/dictionary/entry/:glyph`: карточки, порядок черт  |
+| [hanzi-dictionary-lexeme.md](./DESIGN/hanzi-dictionary-lexeme.md)       | Статья лексемы `/dictionary/lexeme/:id`: значения, состав, аудио     |
+| [hanzi-dictionary-phrase.md](./DESIGN/hanzi-dictionary-phrase.md)       | Разбор фразы `/dictionary/phrase`: токенизация и переходы            |
+| [hanzi-dictionary-radicals.md](./DESIGN/hanzi-dictionary-radicals.md)   | Radical input: 214 радикалов и иероглифы с выбранным радикалом       |
+| [hanzi-dictionary-tech-debt.md](./DESIGN/hanzi-dictionary-tech-debt.md) | Техдолг после сверки с Pleco: что берём, что откладываем, приоритеты |
+
+## Дизайн словаря IPA (wireframes)
+
+| Документ                                                                        | Описание                                                                |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [ipa-dictionary-screens.md](./DESIGN/ipa-dictionary-screens.md)                 | Карта экранов `/dictionary/ipa`, каркас, вкладки, роли, адаптивность    |
+| [ipa-dictionary-legend.md](./DESIGN/ipa-dictionary-legend.md)                   | Легенда: термины, поясняющий слой, простые объяснения и синонимы поиска |
+| [ipa-dictionary-vowel-pivot.md](./DESIGN/ipa-dictionary-vowel-pivot.md)         | Гласные, настенная таблица `/vowel/pivot`                               |
+| [ipa-dictionary-vowel-grid.md](./DESIGN/ipa-dictionary-vowel-grid.md)           | Гласные, сетка `/vowel/grid`                                            |
+| [ipa-dictionary-consonant-pivot.md](./DESIGN/ipa-dictionary-consonant-pivot.md) | Согласные, настенная таблица `/consonant/pivot`                         |
+| [ipa-dictionary-consonant-grid.md](./DESIGN/ipa-dictionary-consonant-grid.md)   | Согласные, сетка `/consonant/grid`                                      |
+| [ipa-dictionary-other-symbols.md](./DESIGN/ipa-dictionary-other-symbols.md)     | Прочие знаки `/consonant/other-symbols`                                 |
+| [ipa-dictionary-nonpulmonic.md](./DESIGN/ipa-dictionary-nonpulmonic.md)         | Непульмонические согласные `/consonant/nonpulmonic`                     |
+| [ipa-dictionary-suprasegmental.md](./DESIGN/ipa-dictionary-suprasegmental.md)   | Тоны и супрасегменталы `/suprasegmental`                                |
+| [ipa-dictionary-phonemes.md](./DESIGN/ipa-dictionary-phonemes.md)               | Все фонемы `/phoneme`                                                   |
+| [ipa-dictionary-inventory.md](./DESIGN/ipa-dictionary-inventory.md)             | Инвентарь глифов `/inventory`                                           |
+| [ipa-dictionary-segment.md](./DESIGN/ipa-dictionary-segment.md)                 | Сегментация IPA `/segment`                                              |
+| [ipa-dictionary-check.md](./DESIGN/ipa-dictionary-check.md)                     | Сверка фонем `/check` для авторов и админов                             |
+| [ipa-dictionary-check-summary.md](./DESIGN/ipa-dictionary-check-summary.md)     | Сводка сверки `/check/summary`                                          |
+| [ipa-dictionary-orphans.md](./DESIGN/ipa-dictionary-orphans.md)                 | Символы вне инвентаря `/check/orphans`                                  |
+| [ipa-dictionary-coverage.md](./DESIGN/ipa-dictionary-coverage.md)               | Покрытие инвентаря `/check/coverage`                                    |
+
 ## Контент и локализация
 
 | Документ                                             | Описание                                       |
@@ -114,11 +149,12 @@
 
 ## API и интеграции
 
-| Документ                                                   | Описание                                                  |
-| ---------------------------------------------------------- | --------------------------------------------------------- |
-| [API-CONTRACT.md](./API/API-CONTRACT.md)                   | HTTP API: эндпоинты, обёртки, ошибки                      |
-| [BACKEND-TICKETS.cards.md](./API/BACKEND-TICKETS.cards.md) | Тикеты бэкенду по карточкам                               |
-| [SWAGGER-MIGRATION.md](./DECISIONS/SWAGGER-MIGRATION.md)   | Решение о миграции на Swagger/OpenAPI и генерацию клиента |
+| Документ                                                         | Описание                                                   |
+| ---------------------------------------------------------------- | ---------------------------------------------------------- |
+| [API-CONTRACT.md](./API/API-CONTRACT.md)                         | HTTP API: эндпоинты, обёртки, ошибки                       |
+| [BACKEND-TICKETS.cards.md](./API/BACKEND-TICKETS.cards.md)       | Тикеты бэкенду по карточкам                                |
+| [BACKEND-TICKETS.feedback.md](./API/BACKEND-TICKETS.feedback.md) | ТЗ бэкенду по Feedback: контракты, миграции, проверки прав |
+| [SWAGGER-MIGRATION.md](./DECISIONS/SWAGGER-MIGRATION.md)         | Решение о миграции на Swagger/OpenAPI и генерацию клиента  |
 
 ## Процесс разработки
 

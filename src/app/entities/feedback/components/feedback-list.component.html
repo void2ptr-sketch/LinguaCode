@@ -1,0 +1,39 @@
+<!-- Generic feedback list (author/admin selection) -->
+<div class="feedback-list">
+  <!-- Loading state -->
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" class="feedback-list__loading" />
+    <p class="feedback-list__empty">Загрузка отзывов…</p>
+  }
+
+  <!-- Error state -->
+  @if (!loading() && error()) {
+    <p class="feedback-list__empty">{{ error() }}</p>
+  }
+
+  <!-- Empty state -->
+  @if (!loading() && feedbacks().length === 0) {
+    <mat-card class="feedback-list__empty-card">
+      <mat-card-content>
+        <mat-icon class="feedback-list__empty-icon">feedback</mat-icon>
+        <p class="feedback-list__empty-text">Отзывов пока нет</p>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  <!-- Feedback list -->
+  @if (!loading() && feedbacks().length > 0) {
+    <div class="feedback-list__items">
+      @for (fb of feedbacks(); track fb.id) {
+        <app-feedback-card
+          [feedback]="fb"
+          [canReview]="canReviewFor(fb)"
+          [comments]="commentsFor(fb)"
+          [canComment]="canCommentFor(fb)"
+          (statusChange)="onStatusChange(fb, $event)"
+          (addComment)="onAddComment(fb, $event)"
+        />
+      }
+    </div>
+  }
+</div>

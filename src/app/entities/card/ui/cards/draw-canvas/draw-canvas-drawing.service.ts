@@ -1,5 +1,4 @@
-import { Injectable, signal, effect, untracked, inject, DestroyRef } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Injectable, signal } from '@angular/core';
 import type { DrawCanvasPoint, DrawStrokePath } from '../../../../phonetic/model';
 
 /**
@@ -22,7 +21,6 @@ export type DrawCanvasDrawingCallbacks = {
  */
 @Injectable({ providedIn: 'root' })
 export class DrawCanvasDrawingService {
-  private readonly destroyRef = inject(DestroyRef);
   private _destroyed = false;
 
   /** Marks the service as destroyed to prevent post-destroy callback emissions. */
@@ -46,19 +44,6 @@ export class DrawCanvasDrawingService {
   private activeStroke: DrawCanvasPoint[] = [];
   private drawing = false;
   private callbacks: DrawCanvasDrawingCallbacks = {};
-
-  constructor() {
-    takeUntilDestroyed(inject(DestroyRef));
-
-    effect(() => {
-      const strokes = this.strokes;
-      const active = this.activeStroke;
-      untracked(() => {
-        this.hasStrokes.set(strokes.length > 0 || active.length > 0);
-        this.canUndo.set(strokes.length > 0);
-      });
-    });
-  }
 
   /**
    * Configures callbacks for drawing service events.

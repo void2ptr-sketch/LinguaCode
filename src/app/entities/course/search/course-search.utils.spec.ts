@@ -94,4 +94,25 @@ describe('course-search.utils — multi-pair criteria', () => {
 
     expect(matches).toBe(true);
   });
+
+  it('filters out unpublished courses for non-authors in published scope', () => {
+    const unpublished = entry({ id: 'c-unpub', published: false, authorId: 'other-user' });
+    const matches = matchesCourseIndexEntry(unpublished, { scope: 'published' }, 'user-1');
+    expect(matches).toBe(false);
+  });
+
+  it('filters out courses not matching authorId criteria', () => {
+    const matches = matchesCourseIndexEntry(
+      ruEn,
+      { scope: 'all', authorId: 'other-author' },
+      'user-1',
+    );
+    expect(matches).toBe(false);
+  });
+
+  it('keeps unpublished course for its own author in published scope', () => {
+    const unpublished = entry({ id: 'c-unpub', published: false, authorId: 'user-1' });
+    const matches = matchesCourseIndexEntry(unpublished, { scope: 'published' }, 'user-1');
+    expect(matches).toBe(true);
+  });
 });

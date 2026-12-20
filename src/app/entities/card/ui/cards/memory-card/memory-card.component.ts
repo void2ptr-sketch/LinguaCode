@@ -17,6 +17,7 @@ import type { CardDirection } from '../../../../language-pair/model/language-pai
 import type { PhoneticLexeme } from '../../../../phonetic/model';
 import { LexemeDisplayComponent } from '../../../../chinese/ui/lexeme-display/lexeme-display.component';
 import { CardFeedback } from '../../../model/card-interaction.types';
+import { FeedbackWidgetComponent } from '../../../../feedback/components/feedback-widget.component';
 import { QuizCardQuestionHeaderComponent } from '../quiz-card-question-header/quiz-card-question-header.component';
 
 /**
@@ -67,6 +68,7 @@ export type MemoryColumnItem = {
     MatButtonModule,
     MatIconModule,
     LexemeDisplayComponent,
+    FeedbackWidgetComponent,
     QuizCardQuestionHeaderComponent,
   ],
   templateUrl: './memory-card.component.html',

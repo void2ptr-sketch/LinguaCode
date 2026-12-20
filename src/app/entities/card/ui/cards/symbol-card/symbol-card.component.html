@@ -45,7 +45,7 @@
     }
   }
 
-  <mat-card-actions align="end">
+  <mat-card-actions class="quiz-card__button-actions">
     @if (feedback() === null) {
       <button
         mat-flat-button
@@ -56,6 +56,7 @@
         Проверить
       </button>
     } @else {
+      <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
       <button mat-flat-button type="button" (click)="nextCard.emit()">Далее</button>
     }
   </mat-card-actions>

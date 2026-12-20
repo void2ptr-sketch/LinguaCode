@@ -913,6 +913,17 @@ export class CoursesApiService implements CourseCatalogPort {
     // `normalizeCourseData` мутирует объект — копируем, чтобы не портить
     // ответ бандла, который может переиспользоваться вызывающим кодом.
     const normalized = await this.normalizeCourseData({ ...course });
+
+    // Backend отдаёт BIGINT-идентификаторы числами, а доменная модель и
+    // `collectCourseBundle` работают со строковыми ID. Без приведения
+    // `id`/`programIds` к строке экспорт не находит курс/программы и падает
+    // с сообщением «курс не найден или у курса не задана языковая пара».
+    const normalizedId = asString(normalized['id']);
+    if (normalizedId) {
+      normalized['id'] = normalizedId;
+    }
+    normalized['programIds'] = normalizeIdArray(normalized['programIds']);
+
     const languagePair = this.readLanguagePair(normalized);
 
     if (languagePair) {

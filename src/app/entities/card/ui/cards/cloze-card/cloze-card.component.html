@@ -1,6 +1,12 @@
 <mat-card class="quiz-card cloze-card quiz-card--font-{{ fontSize() }}">
   <section class="quiz-card__question" aria-label="Вопрос">
-    <app-quiz-card-question-header [title]="card().title" [prompt]="card().promptKnown" />
+    <app-quiz-card-question-header
+      [title]="card().title"
+      [prompt]="card().promptKnown"
+      [feedbackVisible]="feedback() !== null"
+      entityType="'CARD'"
+      [entityId]="card().id"
+    />
     <mat-card-content class="cloze-card__sentence">
       @for (segment of promptSegments(); track $index) {
         @if (segment.blank) {
@@ -53,7 +59,7 @@
     </mat-card-content>
   }
 
-  <mat-card-actions align="end">
+  <mat-card-actions class="quiz-card__button-actions">
     @if (feedback() === null) {
       <button
         mat-flat-button
@@ -64,6 +70,7 @@
         Проверить
       </button>
     } @else {
+      <app-feedback-widget [entityType]="'CARD'" [entityId]="card().id" />
       <button mat-flat-button type="button" (click)="nextCard.emit()">Далее</button>
     }
   </mat-card-actions>

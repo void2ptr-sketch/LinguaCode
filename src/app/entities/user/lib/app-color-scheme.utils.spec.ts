@@ -22,6 +22,11 @@ describe('app-color-scheme.utils', () => {
     expect(readStoredColorScheme()).toBe('light');
   });
 
+  it('should return default when localStorage value is invalid JSON', () => {
+    localStorage.setItem('lingua-code.user', 'not-json');
+    expect(readStoredColorScheme()).toBe('light');
+  });
+
   it('should read color scheme from persisted user', () => {
     localStorage.setItem(
       'lingua-code.user',

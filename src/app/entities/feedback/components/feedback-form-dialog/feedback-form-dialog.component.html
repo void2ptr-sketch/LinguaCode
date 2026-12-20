@@ -1,0 +1,81 @@
+<h2 mat-dialog-title>Обратная связь</h2>
+
+<mat-dialog-content>
+  <p class="feedback-form-dialog__subtitle">Расскажите о проблеме или предложите улучшение</p>
+
+  @if (conflictMessage(); as message) {
+    <p class="feedback-form-dialog__conflict" role="alert">{{ message }}</p>
+  }
+
+  <!-- Type selection -->
+  <mat-form-field appearance="outline" class="feedback-form-dialog__field">
+    <mat-label>Тип проблемы</mat-label>
+    <mat-select [ngModel]="draft().type" (ngModelChange)="updateType($event)">
+      @for (type of types(); track type) {
+        <mat-option [value]="type">
+          <mat-icon class="feedback-form-dialog__option-icon">{{ typeIcons[type] }}</mat-icon>
+          {{ typeLabels[type] }}
+        </mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <!-- Severity selection -->
+  <mat-form-field appearance="outline" class="feedback-form-dialog__field">
+    <mat-label>Серьёзность</mat-label>
+    <mat-select [ngModel]="draft().severity" (ngModelChange)="updateSeverity($event)">
+      @for (sev of severities(); track sev) {
+        <mat-option [value]="sev">
+          <mat-icon class="feedback-form-dialog__option-icon">{{ sevIcons[sev] }}</mat-icon>
+          {{ sevLabels[sev] }}
+        </mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <!-- Screen selector -->
+  <mat-form-field appearance="outline" class="feedback-form-dialog__field">
+    <mat-label>Экран</mat-label>
+    <mat-select [ngModel]="draft().screen" (ngModelChange)="updateScreen($event)">
+      <mat-option value="">— не выбрано —</mat-option>
+      @for (option of screenOptions; track option.value) {
+        <mat-option [value]="option.value">{{ option.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <!-- Description -->
+  <mat-form-field appearance="outline" class="feedback-form-dialog__field">
+    <mat-label>Описание</mat-label>
+    <textarea
+      matInput
+      [ngModel]="draft().description"
+      (ngModelChange)="updateDescription($event)"
+      [maxlength]="descriptionMaxLength"
+      rows="5"
+    ></textarea>
+    <mat-hint>{{ descriptionLength() }} / {{ descriptionMaxLength }}</mat-hint>
+  </mat-form-field>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="feedback-form-dialog__actions">
+  <button mat-button type="button" [disabled]="submitting()" (click)="resetDraft()">
+    Очистить
+  </button>
+  <button mat-stroked-button type="button" [disabled]="submitting()" (click)="cancel()">
+    Отмена
+  </button>
+  <button
+    mat-flat-button
+    type="button"
+    [disabled]="draft().type === null || submitting()"
+    (click)="submitFeedback()"
+  >
+    <mat-icon>{{ submitting() ? 'hourglass_empty' : 'send' }}</mat-icon>
+    @if (submitting()) {
+      Отправка…
+    } @else {
+      Отправить
+    }
+  </button>
+</mat-dialog-actions>

@@ -8,12 +8,10 @@ import {
   resolveScenarioCardIds,
   validateScenarioCardSource,
 } from '../../../entities/scenario/utils/scenario-card-source.utils';
-import { cardIndexMatchesPair } from '../../../entities/language-pair/utils/language-pair.utils';
 import { activeLanguagePairCriteria } from '../../../entities/language-pair/utils/language-pair-scope.utils';
 import { CardSearchService } from '../../../entities/card';
 import { CourseSearchService } from '../../../entities/course';
 import { ScenarioSearchService } from '../../../entities/scenario';
-import { CardsCatalogMockHandler } from '../../../entities/card/api/mock';
 import { LanguagePairsApiService } from '../../../entities/language-pair/api';
 import type { LanguagePair } from '../../../entities/language-pair/model/language-pair.types';
 import type { CourseIndexEntry } from '../../../entities/course/model';
@@ -22,7 +20,7 @@ import type {
   ScenarioIndexEntry,
   ScenarioListScope,
 } from '../../../entities/scenario/model';
-import type { ScenarioCardSource } from '../../../entities/card/model';
+import type { Card, ScenarioCardSource } from '../../../entities/card/model';
 import { sanitizePlainText } from '../../../shared/security';
 import { UserStore } from '../../../entities/user/model/user.store';
 import { AuthStore } from '../../../entities/auth/services/auth.store';
@@ -47,7 +45,6 @@ export class ScenarioBuilderStore {
   private readonly scenarioSearchService = inject(ScenarioSearchService);
   private readonly cardSearchService = inject(CardSearchService);
   private readonly courseSearchService = inject(CourseSearchService);
-  private readonly cardsCatalogHandler = inject(CardsCatalogMockHandler);
   private readonly languagePairsApi = inject(LanguagePairsApiService);
   private readonly userStore = inject(UserStore);
   private readonly authStore = inject(AuthStore);
@@ -596,7 +593,7 @@ export class ScenarioBuilderStore {
         return null;
       }
 
-      const pairError = await this.validateCardIdsMatchPair(cardIds, languagePair);
+      const pairError = await this.validateCardIdsMatchPair(cardIds, languagePair, languagePairId);
       if (pairError) {
         this.error.set(pairError);
         return null;
@@ -612,7 +609,11 @@ export class ScenarioBuilderStore {
         return null;
       }
 
-      const pairError = await this.validateCardIdsMatchPair(source.cardIds, languagePair);
+      const pairError = await this.validateCardIdsMatchPair(
+        source.cardIds,
+        languagePair,
+        languagePairId,
+      );
       if (pairError) {
         this.error.set(pairError);
         return null;
@@ -647,28 +648,65 @@ export class ScenarioBuilderStore {
    * Validates that all card IDs match the given language pair.
    *
    * @remarks
-   * Checks each card ID against the cards catalog mock handler.
-   * Returns an error message if any card doesn't match, or null if all match.
-   * When `languagePair` is undefined, validation is skipped (no pair selected).
+   * Reads each card through `CardSearchService` (the real API — NOT the local
+   * mock index) and compares its language pair with the scenario's. The local
+   * index derives a default `ru → en` pair for cards whose metadata lacks
+   * `knownLanguage`/`learningLanguage` (e.g. seeded course bundles), which used
+   * to produce false "card does not match scenario course" errors when saving
+   * an unrelated change such as the order.
+   *
+   * Validation is skipped per card when neither the card's `languagePairId` nor
+   * its explicit `knownLanguage`/`learningLanguage` metadata is available — we
+   * cannot prove a mismatch in that case.
    *
    * @param cardIds - The card IDs to validate.
-   * @param languagePair - The expected language pair (or undefined to skip validation).
+   * @param languagePair - The expected language pair (or undefined to skip).
+   * @param languagePairId - The expected numeric pair ID (or undefined).
    * @returns An error message if validation fails, or null.
    * @private
    */
   private async validateCardIdsMatchPair(
     cardIds: readonly string[],
-    languagePair:
-      import('../../../entities/language-pair/model/language-pair.types').LanguagePair | undefined,
+    languagePair: LanguagePair | undefined,
+    languagePairId: number | undefined,
   ): Promise<string | null> {
-    if (!languagePair) {
+    if (!languagePair && languagePairId == null) {
       return null;
     }
 
+    const expectedPairId =
+      languagePairId != null && !Number.isNaN(Number(languagePairId))
+        ? Number(languagePairId)
+        : undefined;
+
     for (const cardId of cardIds) {
-      const entry = await this.cardsCatalogHandler.getIndexEntry(cardId);
-      if (entry && !cardIndexMatchesPair(entry, languagePair)) {
-        return `Карточка ${cardId} не соответствует курсу сценария`;
+      let card: Card | undefined;
+      try {
+        card = await this.cardSearchService.getCardById(cardId);
+      } catch {
+        // Card existence is validated separately; skip pair check when the
+        // card cannot be loaded.
+        continue;
+      }
+
+      const cardPairId =
+        card?.languagePairId != null && card.languagePairId !== ''
+          ? Number(card.languagePairId)
+          : undefined;
+
+      if (expectedPairId != null && cardPairId != null && !Number.isNaN(cardPairId)) {
+        if (cardPairId !== expectedPairId) {
+          return `Карточка ${cardId} не соответствует курсу сценария`;
+        }
+        continue;
+      }
+
+      const cardKnown = card?.meta?.knownLanguage;
+      const cardLearning = card?.meta?.learningLanguage;
+      if (languagePair && cardKnown && cardLearning) {
+        if (cardKnown !== languagePair.known || cardLearning !== languagePair.learning) {
+          return `Карточка ${cardId} не соответствует курсу сценария`;
+        }
       }
     }
 

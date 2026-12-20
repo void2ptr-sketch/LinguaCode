@@ -21,6 +21,7 @@
  * };
  * ```
  */
+import { inject } from '@angular/core';
 import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { defer } from 'rxjs';
 import { map } from 'rxjs';
@@ -85,11 +86,46 @@ export const learningApiMockInterceptor: HttpInterceptorFn = (req, next) => {
 
   const handler = inject(LearningCatalogMockHandler);
 
-  // POST /learning/results — запись результата обучения
+  // POST /learning/results — эхо-ответ без записи в localStorage.
+  //
+  // Источник истины — локальный `LearningResultsStore`: результат уже записан
+  // `LearningResultRecorderService` до вызова API. Повторная запись здесь
+  // создала бы дубликат, поэтому mock только подтверждает приём.
   if (req.method === 'POST' && req.url.endsWith(buildApiUrl('/learning/results'))) {
-    const body = req.body as Omit<LearningResult, 'id' | 'userId'>;
+    const body = (req.body ?? {}) as Record<string, unknown>;
 
-    return defer(() => Promise.resolve(handler.record(body))).pipe(
+    // Echo mimics the backend DTO (uppercase direction enum); `mapResult()`
+    // converts it to the frontend shape.
+    const echoed = {
+      id: String(body['clientResultId'] ?? crypto.randomUUID()),
+      userId: 'local-user',
+      cardId: String(body['cardId'] ?? body['cardRef'] ?? ''),
+      scenarioId:
+        body['scenarioId'] !== undefined && body['scenarioId'] !== null
+          ? String(body['scenarioId'])
+          : body['scenarioRef'] !== undefined && body['scenarioRef'] !== null
+            ? String(body['scenarioRef'])
+            : undefined,
+      correct: body['correct'] === true,
+      answeredAt: String(body['answeredAt'] ?? new Date().toISOString()),
+      clientResultId: body['clientResultId'] as string | undefined,
+      lessonId: body['lessonId'] !== undefined ? String(body['lessonId']) : undefined,
+      programId: body['programId'] !== undefined ? String(body['programId']) : undefined,
+      courseId: body['courseId'] !== undefined ? String(body['courseId']) : undefined,
+      languagePairId:
+        body['languagePairId'] !== undefined ? String(body['languagePairId']) : undefined,
+      direction:
+        body['direction'] === 'KNOWN_TO_LEARNING' || body['direction'] === 'LEARNING_TO_KNOWN'
+          ? body['direction']
+          : undefined,
+      timeSpentMs: body['timeSpentMs'] as number | undefined,
+      attemptNumber: body['attemptNumber'] as number | undefined,
+      hintUsed: body['hintUsed'] as boolean | undefined,
+      optionIndex: body['optionIndex'] as number | undefined,
+      createdAt: new Date().toISOString(),
+    } as unknown as LearningResult;
+
+    return defer(() => Promise.resolve(echoed)).pipe(
       map((data) => new HttpResponse({ status: 201, body: { data } })),
     );
   }

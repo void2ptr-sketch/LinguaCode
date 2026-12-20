@@ -1,0 +1,24 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+
+import { IpaCheckTableComponent } from '../../../features/ipa-dictionary';
+
+/** Страница «Инструменты · сверка фонем». */
+@Component({
+  selector: 'app-ipa-check-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [IpaCheckTableComponent],
+  template: `
+    <h1 class="ipa-page-title">Сверка фонем</h1>
+    <app-ipa-check-table />
+  `,
+  styles: `
+    .ipa-page-title {
+      margin: 0 0 0.75rem;
+      font-size: 0.875rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--mat-sys-on-surface-variant, #49454f);
+    }
+  `,
+})
+export class IpaCheckPageComponent {}

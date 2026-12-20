@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { CourseBuilderDialogComponent } from './course-builder-dialog.component';
 import { CourseBuilderStore } from '../../services/course-builder.store';
 import { ExportService } from '../../../../shared/export/services/export.service';
+import { ScormImportService } from '../../../../entities/course/api/scorm-import.service';
 import { scenariosApiMockInterceptor } from '../../../../entities/scenario/api/mock/scenarios-api.mock.interceptor';
 import type { CourseWithPrograms } from '../../../../entities/course/model';
 import type { CourseBuilderDialogData } from './course-builder-dialog.types';
@@ -244,7 +245,7 @@ describe('CourseBuilderDialogComponent', () => {
     );
 
     const exportService = TestBed.inject(ExportService);
-    vi.spyOn(exportService, 'exportCoursePdf').mockResolvedValue({
+    const exportPdfSpy = vi.spyOn(exportService, 'exportCoursePdf').mockResolvedValue({
       blob: new Blob(),
       fileName: 'test.pdf',
       format: 'pdf',
@@ -252,6 +253,8 @@ describe('CourseBuilderDialogComponent', () => {
 
     await component.onActionRequested({ action: 'pdf-with-hints' } as ExportImportRequestedEvent);
 
+    // Имя PDF-файла строится из названия курса, а не из его ID.
+    expect(exportPdfSpy).toHaveBeenCalledWith('c1', true, 'Test');
     expect(snackBarOpen).toHaveBeenCalledWith('PDF успешно выгружен', 'Закрыть', {
       duration: 3000,
     });
@@ -288,6 +291,89 @@ describe('CourseBuilderDialogComponent', () => {
     expect(snackBarOpen).toHaveBeenCalledWith('Ошибка при выгрузке PDF', 'Закрыть', {
       duration: 5000,
     });
+  });
+
+  it('should import a SCORM ZIP, reload the list and close with the imported flag', async () => {
+    const mockCourse: CourseWithPrograms = {
+      id: 'c1',
+      title: 'Test',
+      authorId: 'local-user',
+      description: '',
+      programs: [],
+      programIds: [],
+      published: false,
+      languagePair: { known: 'ru', learning: 'en' },
+      updatedAt: '',
+    };
+    const loadListSpy = vi.fn(async () => undefined);
+
+    const { component, snackBarOpen, closeSpy } = createComponent(
+      { mode: 'edit', courseId: 'c1' },
+      {
+        editingCourse: signal(mockCourse),
+        startEdit: async () => undefined,
+        loadList: loadListSpy,
+      },
+    );
+
+    const scormImport = TestBed.inject(ScormImportService);
+    const importSpy = vi.spyOn(scormImport, 'import').mockResolvedValue({
+      courseId: 42,
+      courseTitle: 'SCORM Course',
+      programCount: 1,
+      lessonCount: 2,
+      scenarioCount: 3,
+      cardCount: 4,
+    });
+    const file = new File(['zip'], 'course.zip', { type: 'application/zip' });
+
+    await component.onActionRequested({
+      action: 'import-scorm',
+      file,
+    } as ExportImportRequestedEvent);
+
+    expect(importSpy).toHaveBeenCalledWith(file);
+    expect(snackBarOpen).toHaveBeenCalledWith(
+      'Курс «SCORM Course» импортирован из SCORM (программ: 1, уроков: 2, сценариев: 3, карточек: 4)',
+      'Закрыть',
+      { duration: 7000 },
+    );
+    expect(loadListSpy).toHaveBeenCalled();
+    expect(closeSpy).toHaveBeenCalledWith({ saved: true, imported: true });
+  });
+
+  it('should show an error snackbar when SCORM import fails', async () => {
+    const mockCourse: CourseWithPrograms = {
+      id: 'c1',
+      title: 'Test',
+      authorId: 'local-user',
+      description: '',
+      programs: [],
+      programIds: [],
+      published: false,
+      languagePair: { known: 'ru', learning: 'en' },
+      updatedAt: '',
+    };
+
+    const { component, snackBarOpen, closeSpy } = createComponent(
+      { mode: 'edit', courseId: 'c1' },
+      {
+        editingCourse: signal(mockCourse),
+        startEdit: async () => undefined,
+      },
+    );
+
+    const scormImport = TestBed.inject(ScormImportService);
+    vi.spyOn(scormImport, 'import').mockRejectedValue(new Error('bad zip'));
+    const file = new File(['zip'], 'course.zip', { type: 'application/zip' });
+
+    await component.onActionRequested({
+      action: 'import-scorm',
+      file,
+    } as ExportImportRequestedEvent);
+
+    expect(snackBarOpen).toHaveBeenCalledWith('bad zip', 'Закрыть', { duration: 6000 });
+    expect(closeSpy).not.toHaveBeenCalled();
   });
 
   // ── close ──

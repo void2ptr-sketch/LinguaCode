@@ -10,7 +10,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ExportService } from './export.service';
+import { ExportCancelledError, ExportService } from './export.service';
 import { AppLoggerService } from '../../logger/app-logger.service';
 import { ErrorToastService } from '../../ui/error-toast/error-toast.service';
 import { CoursesApiService } from '../../../entities/course/api/courses-api.service';
@@ -69,7 +69,10 @@ function makeService(overrides: {
   TestBed.configureTestingModule({
     providers: [
       ExportService,
-      { provide: AppLoggerService, useValue: { info: vi.fn(), error: vi.fn() } },
+      {
+        provide: AppLoggerService,
+        useValue: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
+      },
       { provide: ErrorToastService, useValue: { show: vi.fn() } },
       { provide: CoursesApiService, useValue: coursesApi },
       { provide: ProgramsApiService, useValue: programsApi },
@@ -528,5 +531,190 @@ describe('ExportService — ancestors, options, metadata', () => {
     expect(exportSpy).toHaveBeenLastCalledWith('course', 'course-1', 'json', {
       bundleVersion: 'v3',
     });
+  });
+
+  it('downloadBlob: anchor остаётся в DOM на момент click и удаляется отложенно', () => {
+    vi.useFakeTimers();
+    const { service } = makeService({});
+
+    const createUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
+    const revokeUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      // Синхронное удаление anchor до/во время click отменяет загрузку
+      // в Safari/Firefox — диалог сохранения не появляется.
+      expect(document.body.contains(this)).toBe(true);
+    });
+
+    try {
+      (service as unknown as { downloadBlob: (blob: Blob, fileName: string) => void }).downloadBlob(
+        new Blob(['{}'], { type: 'application/json' }),
+        'course-v5.json',
+      );
+
+      expect(createUrlSpy).toHaveBeenCalledTimes(1);
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+      expect(document.querySelector('a[download="course-v5.json"]')).not.toBeNull();
+      expect(revokeUrlSpy).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(1000);
+
+      expect(document.querySelector('a[download="course-v5.json"]')).toBeNull();
+      expect(revokeUrlSpy).toHaveBeenCalledWith('blob:test');
+    } finally {
+      clickSpy.mockRestore();
+      revokeUrlSpy.mockRestore();
+      createUrlSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('acquireSaveHandle: открывает нативный диалог с именем из scope для PDF', async () => {
+    const { service } = makeService({});
+    const handle = { createWritable: vi.fn() };
+    const picker = vi.fn().mockResolvedValue(handle);
+    (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker = picker;
+
+    try {
+      const result = await (
+        service as unknown as {
+          acquireSaveHandle: (format: string, options: Record<string, unknown>) => Promise<unknown>;
+        }
+      ).acquireSaveHandle('pdf', {
+        scope: { kind: 'program', id: 'p1', title: 'Программа «Основы»' },
+      });
+
+      expect(result).toBe(handle);
+      expect(picker).toHaveBeenCalledWith(
+        expect.objectContaining({ suggestedName: 'Программа «Основы».pdf' }),
+      );
+    } finally {
+      delete (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker;
+    }
+  });
+
+  it('acquireSaveHandle: открывает нативный диалог для JSON с .json-типом', async () => {
+    const { service } = makeService({});
+    const handle = { createWritable: vi.fn() };
+    const picker = vi.fn().mockResolvedValue(handle);
+    (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker = picker;
+
+    try {
+      const result = await (
+        service as unknown as {
+          acquireSaveHandle: (format: string, options: Record<string, unknown>) => Promise<unknown>;
+        }
+      ).acquireSaveHandle('json', {
+        scope: { kind: 'lesson', id: 'l1', title: 'Урок «Основы»' },
+      });
+
+      expect(result).toBe(handle);
+      expect(picker).toHaveBeenCalledWith(
+        expect.objectContaining({
+          suggestedName: 'Урок «Основы».json',
+          types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }],
+        }),
+      );
+    } finally {
+      delete (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker;
+    }
+  });
+
+  it('acquireSaveHandle: отмена пользователем бросает ExportCancelledError', async () => {
+    const { service } = makeService({});
+    (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker = vi
+      .fn()
+      .mockRejectedValue(Object.assign(new Error('cancelled'), { name: 'AbortError' }));
+
+    try {
+      await expect(
+        (
+          service as unknown as {
+            acquireSaveHandle: (
+              format: string,
+              options: Record<string, unknown>,
+            ) => Promise<unknown>;
+          }
+        ).acquireSaveHandle('pdf', { scope: { kind: 'program', id: 'p1', title: 'P' } }),
+      ).rejects.toBeInstanceOf(ExportCancelledError);
+    } finally {
+      delete (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker;
+    }
+  });
+
+  it('saveResult: пишет Blob в выбранный handle без anchor-загрузки', async () => {
+    const { service } = makeService({});
+    const write = vi.fn().mockResolvedValue(undefined);
+    const close = vi.fn().mockResolvedValue(undefined);
+    const handle = { createWritable: vi.fn().mockResolvedValue({ write, close }) };
+    const downloadSpy = vi
+      .spyOn(service as unknown as { downloadBlob: (b: Blob, f: string) => void }, 'downloadBlob')
+      .mockImplementation(() => undefined);
+
+    const blob = new Blob(['%PDF'], { type: 'application/pdf' });
+    await (
+      service as unknown as {
+        saveResult: (h: unknown, b: Blob, f: string) => Promise<void>;
+      }
+    ).saveResult(handle, blob, 'program.pdf');
+
+    expect(write).toHaveBeenCalledWith(blob);
+    expect(close).toHaveBeenCalled();
+    expect(downloadSpy).not.toHaveBeenCalled();
+  });
+
+  it('v5 JSON: скачивает Blob и завершает прогресс', async () => {
+    const { service } = makeService({});
+    const blob = new Blob(['{}'], { type: 'application/json' });
+
+    vi.spyOn(
+      service as unknown as {
+        exportV5Json: (
+          kind: string,
+          id: string,
+          options: Record<string, unknown>,
+        ) => Promise<{ format: 'json'; blob: Blob; fileName: string }>;
+      },
+      'exportV5Json',
+    ).mockResolvedValue({ format: 'json', blob, fileName: 'course-Course-v5.json' });
+
+    const downloadSpy = vi
+      .spyOn(service as unknown as { downloadBlob: (b: Blob, f: string) => void }, 'downloadBlob')
+      .mockImplementation(() => undefined);
+
+    const result = await service.export('course', 'course-1', 'json', { bundleVersion: 'v5' });
+
+    expect(downloadSpy).toHaveBeenCalledWith(blob, 'course-Course-v5.json');
+    expect(result.fileName).toBe('course-Course-v5.json');
+    expect(service.progress().percent).toBe(100);
+    expect(service.progress().status).toBe('completed');
+    expect(service.loading()).toBe(false);
+  });
+
+  it('SCORM: выгружает ZIP-Blob и сохраняет файл с расширением .zip', async () => {
+    const { service } = makeService({});
+    const blob = new Blob(['PK'], { type: 'application/zip' });
+
+    const scorm = (
+      service as unknown as {
+        scormExportService: { exportZip: (id: string) => Promise<Blob> };
+      }
+    ).scormExportService;
+    const exportZipSpy = vi.spyOn(scorm, 'exportZip').mockResolvedValue(blob);
+
+    const downloadSpy = vi
+      .spyOn(service as unknown as { downloadBlob: (b: Blob, f: string) => void }, 'downloadBlob')
+      .mockImplementation(() => undefined);
+
+    const result = await service.exportScorm('course', 'course-1', {
+      scope: { kind: 'course', id: 'course-1', title: 'Course' },
+    });
+
+    expect(exportZipSpy).toHaveBeenCalledWith('course-1');
+    expect(downloadSpy).toHaveBeenCalledWith(blob, 'Course-scorm.zip');
+    expect(result.format).toBe('zip');
+    expect(result.fileName).toBe('Course-scorm.zip');
+    expect(service.progress().percent).toBe(100);
   });
 });

@@ -1,5 +1,12 @@
 import { Routes } from '@angular/router';
 import { authGuard, authorGuard, adminGuard, notAuthGuard } from '../entities/auth';
+import { environment } from '../../environments/environment';
+
+/** Флаг словаря Hanzi: при выключенном датасете маршруты не матчатся. */
+const hanziDictionaryEnabled = (): boolean => environment.useHanziDictionary;
+
+/** Флаг IPA-словаря: при выключенном разделе маршруты не матчатся. */
+const ipaDictionaryEnabled = (): boolean => environment.useIpaDictionary;
 
 /**
  * Корневые маршруты приложения.
@@ -65,6 +72,11 @@ export const routes: Routes = [
               import('../features/learning-results/components/learning-progress/learning-progress.component').then(
                 (m) => m.LearningProgressComponent,
               ),
+          },
+          {
+            path: 'feedback',
+            redirectTo: '/help/feedback',
+            pathMatch: 'full',
           },
           { path: '**', redirectTo: '', pathMatch: 'full' },
         ],
@@ -167,10 +179,14 @@ export const routes: Routes = [
       },
 
       // ── Core Pages ────────────────────────────────────────
+      // Порядок важен: более специфичные маршруты — раньше,
+      // иначе `/help` совпадёт с `/help/feedback` как префикс.
       {
-        path: 'help',
+        path: 'help/feedback',
         loadComponent: () =>
-          import('../pages/help/help-page/help-page.component').then((m) => m.HelpPageComponent),
+          import('../pages/help-feedback-page/help-feedback-page.component').then(
+            (m) => m.HelpFeedbackPageComponent,
+          ),
       },
       {
         path: 'help/scenarios',
@@ -178,6 +194,11 @@ export const routes: Routes = [
           import('../pages/help-usage-scenarios/help-usage-scenarios-page/help-usage-scenarios-page.component').then(
             (m) => m.HelpUsageScenariosPageComponent,
           ),
+      },
+      {
+        path: 'help',
+        loadComponent: () =>
+          import('../pages/help/help-page/help-page.component').then((m) => m.HelpPageComponent),
       },
       {
         path: 'user',
@@ -189,8 +210,82 @@ export const routes: Routes = [
         redirectTo: 'user',
       },
 
+      // ── IPA Dictionary ────────────────────────────────────
+      // Вся конфигурация раздела вынесена в ленивый чанк (ipa.routes.ts),
+      // чтобы не увеличивать initial bundle. Маршрут объявлен раньше
+      // `dictionary`, иначе `**` Hanzi-словаря перехватит путь.
+      {
+        path: 'dictionary/ipa',
+        canMatch: [ipaDictionaryEnabled],
+        loadChildren: () => import('./ipa.routes').then((m) => m.IPA_ROUTES),
+      },
+
+      // ── Hanzi Dictionary ──────────────────────────────────
+      {
+        path: 'dictionary',
+        canMatch: [hanziDictionaryEnabled],
+        loadComponent: () =>
+          import('../pages/dictionary/dictionary-shell/dictionary-shell.component').then(
+            (m) => m.DictionaryShellComponent,
+          ),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            loadComponent: () =>
+              import('../pages/dictionary/dictionary-page/dictionary-page.component').then(
+                (m) => m.DictionaryPageComponent,
+              ),
+          },
+          {
+            path: 'entry/:glyph',
+            loadComponent: () =>
+              import('../pages/dictionary/hanzi-entry-page/hanzi-entry-page.component').then(
+                (m) => m.HanziEntryPageComponent,
+              ),
+          },
+          {
+            path: 'lexeme/:id',
+            loadComponent: () =>
+              import('../pages/dictionary/hanzi-lexeme-page/hanzi-lexeme-page.component').then(
+                (m) => m.HanziLexemePageComponent,
+              ),
+          },
+          {
+            path: 'phrase',
+            loadComponent: () =>
+              import('../pages/dictionary/hanzi-phrase-page/hanzi-phrase-page.component').then(
+                (m) => m.HanziPhrasePageComponent,
+              ),
+          },
+          {
+            path: 'radicals',
+            loadComponent: () =>
+              import('../pages/dictionary/hanzi-radicals-page/hanzi-radicals-page.component').then(
+                (m) => m.HanziRadicalsPageComponent,
+              ),
+          },
+          { path: '**', redirectTo: '', pathMatch: 'full' },
+        ],
+      },
+
       // ── Legacy redirects ──────────────────────────────────
       { path: 'language-pairs', redirectTo: 'tools/language-pairs', pathMatch: 'full' },
+
+      // ── Feedback (author + admin) → единая ролевая страница ──
+      // `/help/feedback` сам определяет scope по роли. `redirectTo` нельзя
+      // совмещать с `canMatch`, поэтому guard стоит на component-less
+      // родителе, а редирект — на дочернем маршруте.
+      {
+        path: 'tools/feedback',
+        canMatch: [authorGuard],
+        children: [{ path: '', redirectTo: '/help/feedback', pathMatch: 'full' }],
+      },
+      {
+        path: 'admin/feedback',
+        canMatch: [adminGuard],
+        children: [{ path: '', redirectTo: '/help/feedback', pathMatch: 'full' }],
+      },
 
       // ── Admin ─────────────────────────────────────────────
       // Панель администратора: справочник языков (`/languages`) —

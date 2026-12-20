@@ -97,11 +97,17 @@ export class HanziPositioner {
  * @returns An array of stroke point arrays, each containing HanziPoint objects.
  * @remarks
  * Converts both object-style `{x, y}` and tuple-style `[x, y]` point representations.
+ * Defensively tolerates non-array input (e.g. a stroke encoded as a JSON string by
+ * the backend) by treating it as an empty stroke instead of throwing.
  */
 export function parseHanziMedianPoints(
   medians: HanziCharacterJson['medians'],
 ): readonly (readonly HanziPoint[])[] {
-  return medians.map((stroke) => stroke.map(toHanziPoint));
+  if (!Array.isArray(medians)) {
+    return [];
+  }
+
+  return medians.map((stroke) => (Array.isArray(stroke) ? stroke.map(toHanziPoint) : []));
 }
 
 function toHanziPoint(point: HanziPoint | readonly [number, number]): HanziPoint {

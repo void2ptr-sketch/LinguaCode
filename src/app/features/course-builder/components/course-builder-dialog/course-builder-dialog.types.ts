@@ -33,7 +33,11 @@ export type CourseBuilderDialogData = {
  *
  * @remarks
  * `saved: true` indicates the course was successfully saved; `false` means the user discarded changes.
+ * `imported: true` indicates a SCORM package was imported and a **new** course
+ * was created — callers should refresh the course list/tree instead of the
+ * edited node.
  */
 export type CourseBuilderDialogResult = {
   saved: boolean;
+  imported?: boolean;
 };

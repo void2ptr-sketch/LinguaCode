@@ -437,9 +437,17 @@ export class CourseBuilderStore {
       const resolvedCourseId = await this.courseSearchService.resolveCourseIdForWrite(courseId);
       const bundle = await this.coursesApi.getBundle(resolvedCourseId);
 
+      // Некоторые версии backend не включают курс в `bundle.courses` (или
+      // отдают его в другом представлении ID). Тогда берём курс напрямую,
+      // иначе `collectCourseBundle` не сможет найти его по ID.
+      const bundleCourses =
+        bundle.courses && bundle.courses.length > 0
+          ? bundle.courses
+          : [await this.coursesApi.getById(resolvedCourseId)];
+
       const result = collectCourseBundle(
         resolvedCourseId,
-        bundle.courses,
+        bundleCourses,
         bundle.programs,
         bundle.lessons,
         bundle.scenarios,
@@ -447,9 +455,11 @@ export class CourseBuilderStore {
         bundle.cardIndexMeta ?? {},
       );
 
-      if (!result) {
+      if (!result || !result.bundle) {
         this.exportError.set(
-          'Не удалось собрать пакет: курс не найден или у курса не задана языковая пара',
+          result && result.errors.length > 0
+            ? result.errors.join('\n')
+            : 'Не удалось собрать пакет: курс не найден или у курса не задана языковая пара',
         );
         return null;
       }
@@ -492,7 +502,7 @@ export class CourseBuilderStore {
     }
 
     try {
-      await this.exportService.exportCoursePdf(courseId, showHints);
+      await this.exportService.exportCoursePdf(courseId, showHints, item?.title);
       return true;
     } catch (error) {
       this.logger.error('CourseBuilder: failed to export course PDF', error);

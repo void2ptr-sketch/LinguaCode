@@ -82,7 +82,12 @@ import {
   readUserContentOverlay,
   writeUserContentOverlay,
 } from '../../../entities/user/overlay/user-content-overlay.storage';
-import { ExportService } from '../../../shared/export/services/export.service';
+import {
+  ExportCancelledError,
+  ExportService,
+} from '../../../shared/export/services/export.service';
+import { ScormImportService } from '../../../entities/course/api/scorm-import.service';
+import { getApiErrorMessage } from '../../../shared/api/api-error.utils';
 import { ImportDialogService } from '../../../shared/export/ui/import-dialog/import-dialog.service';
 import { ImportService } from '../../../shared/export/services/import.service';
 import type { ExportImportRequestedEvent } from '../../../shared/export/ui/export-import-panel';
@@ -136,6 +141,7 @@ export class ContentExplorerPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly ngZone = inject(NgZone);
   private readonly exportService = inject(ExportService);
+  private readonly scormImportService = inject(ScormImportService);
   private readonly importDialog = inject(ImportDialogService);
   private readonly importService = inject(ImportService);
 
@@ -234,7 +240,11 @@ export class ContentExplorerPageComponent implements OnInit {
           // forceEdit — курс всегда открывается в режиме редактирования
           // (frontend read-only fallback отключён; права проверяет бэкенд).
           const result = await this.courseBuilderDialog.openEdit(node.id, { forceEdit: true });
-          if (result?.saved) {
+          if (result?.imported) {
+            // SCORM-импорт создал новый курс — перечитываем корни каталога.
+            this.courseSearchService.clearGetByIdCache();
+            await this.store.loadRoots();
+          } else if (result?.saved) {
             await this.store.refreshNode(node);
           }
           break;
@@ -1053,21 +1063,11 @@ export class ContentExplorerPageComponent implements OnInit {
 
     switch (event.action) {
       case 'pdf-without-hints': {
-        const scope = this.buildExportScope(node);
-        const result = await this.exportService.export(node.kind, node.id, 'pdf', {
-          includeHints: false,
-          scope,
-        });
-        this.showExportWarnings(result.warnings);
+        await this.exportPdf(node, false);
         break;
       }
       case 'pdf-with-hints': {
-        const scope = this.buildExportScope(node);
-        const result = await this.exportService.export(node.kind, node.id, 'pdf', {
-          includeHints: true,
-          scope,
-        });
-        this.showExportWarnings(result.warnings);
+        await this.exportPdf(node, true);
         break;
       }
       case 'json': {
@@ -1075,9 +1075,21 @@ export class ContentExplorerPageComponent implements OnInit {
         try {
           const result = await this.exportService.exportEntityJson(node.kind, node.id, { scope });
           this.showExportWarnings(result.warnings);
+          this.snackBar.open('JSON пакет успешно выгружен', 'Закрыть', { duration: 3000 });
         } catch (error) {
-          // ExportService уже выставил error() и показал error-toast.
-          // Глотаем здесь, чтобы клик по кнопке не порождал unhandled rejection.
+          // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+          if (error instanceof ExportCancelledError) {
+            return;
+          }
+          // ExportService уже выставил error() и показал error-toast, но для
+          // v5-экспорта ошибка могла возникнуть до формирования Blob (например,
+          // не удалось загрузить dependency closure). Показываем причину явно,
+          // чтобы клик не выглядел «ничего не произошло».
+          this.snackBar.open(
+            this.exportService.error() ?? 'Не удалось выгрузить JSON-пакет',
+            'Закрыть',
+            { duration: 5000 },
+          );
           this.logger.debug(
             'ContentExplorer: JSON export failed (handled by ExportService)',
             error,
@@ -1086,7 +1098,25 @@ export class ContentExplorerPageComponent implements OnInit {
         break;
       }
       case 'scorm': {
-        this.snackBar.open('Экспорт в SCORM в разработке', 'Закрыть', { duration: 5000 });
+        const scope = this.buildExportScope(node);
+        try {
+          await this.exportService.exportScorm(node.kind, node.id, { scope });
+          this.snackBar.open('SCORM пакет успешно выгружен', 'Закрыть', { duration: 3000 });
+        } catch (error) {
+          // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+          if (error instanceof ExportCancelledError) {
+            return;
+          }
+          this.snackBar.open(
+            this.exportService.error() ?? 'Не удалось выгрузить SCORM',
+            'Закрыть',
+            { duration: 5000 },
+          );
+          this.logger.debug(
+            'ContentExplorer: SCORM export failed (handled by ExportService)',
+            error,
+          );
+        }
         break;
       }
       case 'import': {
@@ -1095,6 +1125,75 @@ export class ContentExplorerPageComponent implements OnInit {
         }
         break;
       }
+      case 'import-scorm': {
+        if (event.file) {
+          await this.handleScormImport(node, event.file);
+        }
+        break;
+      }
+    }
+  }
+
+  /**
+   * Импортирует SCORM ZIP-пакет: backend создаёт новый курс.
+   *
+   * @remarks
+   * После успешного импорта дерево перечитывается с сервера
+   * (`loadRoots`), чтобы новый курс появился в каталоге.
+   */
+  private async handleScormImport(node: ExplorerNode, file: File): Promise<void> {
+    this.acting.set(true);
+    try {
+      const result = await this.scormImportService.import(file);
+      const title = result.courseTitle || node.title();
+      const counts =
+        `программ: ${result.programCount ?? 0}, ` +
+        `уроков: ${result.lessonCount ?? 0}, ` +
+        `сценариев: ${result.scenarioCount ?? 0}, ` +
+        `карточек: ${result.cardCount ?? 0}`;
+      this.snackBar.open(`Курс «${title}» импортирован (${counts})`, 'Закрыть', {
+        duration: 7000,
+      });
+      this.courseSearchService.clearGetByIdCache();
+      await this.store.loadRoots();
+    } catch (error) {
+      this.logger.error('ContentExplorer: SCORM import failed', error);
+      this.snackBar.open(getApiErrorMessage(error, 'Не удалось импортировать SCORM'), 'Закрыть', {
+        duration: 6000,
+      });
+    } finally {
+      this.acting.set(false);
+    }
+  }
+
+  /**
+   * Экспортирует выбранный узел в PDF.
+   *
+   * @param node — узел дерева, для которого строится scope.
+   * @param withHints — включать ли ответы/подсказки.
+   *
+   * @remarks
+   * Отмена нативного диалога сохранения не считается ошибкой и не
+   * показывает сообщение об успехе.
+   */
+  private async exportPdf(node: ExplorerNode, withHints: boolean): Promise<void> {
+    const scope = this.buildExportScope(node);
+    try {
+      const result = await this.exportService.export(node.kind, node.id, 'pdf', {
+        includeHints: withHints,
+        scope,
+      });
+      this.showExportWarnings(result.warnings);
+      this.snackBar.open('PDF успешно выгружен', 'Закрыть', { duration: 3000 });
+    } catch (error) {
+      if (error instanceof ExportCancelledError) {
+        return;
+      }
+      // ExportService уже показал error-toast; дублируем причину в snackbar,
+      // чтобы клик не выглядел как «ничего не произошло».
+      this.snackBar.open(this.exportService.error() ?? 'Не удалось выгрузить PDF', 'Закрыть', {
+        duration: 5000,
+      });
     }
   }
 

@@ -15,5 +15,10 @@ export const environment: Environment = {
   useLanguagePairsApiMock: false,
   useAuthApiMock: false,
   useReferenceSettingsApiMock: false,
+  useFeedbackApiMock: false,
   authEnabled: true,
+  useHanziApi: false,
+  useHanziDictionary: false,
+  // Включается после smoke-проверки `/api/v1/alphabet/ipa/vowel/pivot`.
+  useIpaDictionary: false,
 };

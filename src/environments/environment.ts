@@ -34,5 +34,13 @@ export const environment: Environment = {
   useLanguagePairsApiMock: false,
   useAuthApiMock: false,
   useReferenceSettingsApiMock: false,
+  useFeedbackApiMock: false,
+  // Hanzi glyph API is opt-in: keep static assets as the default source until
+  // the backend glyph context is verified end-to-end.
+  useHanziApi: true,
+  // Словарь доступен в dev, пока датасет не подтверждён для prod.
+  useHanziDictionary: true,
+  // IPA-раздел включён в dev: backend `/alphabet/ipa/*` проверен вручную.
+  useIpaDictionary: true,
   authEnabled: true,
 };

@@ -1,5 +1,7 @@
 .quiz-card {
   display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-auto-rows: auto;
   gap: 0;
   max-width: 42rem;
   overflow: hidden;
@@ -7,6 +9,18 @@
   border-radius: 1rem;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   background: var(--mat-sys-surface-container);
+}
+
+.quiz-card__question {
+  position: relative; // anchor for absolute feedback-widget
+
+  // Feedback trigger — right edge of card (plan §2.1)
+  .feedback-widget {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    z-index: 1;
+  }
 }
 
 .quiz-card--font-sm {
@@ -138,6 +152,7 @@
 }
 
 .quiz-card mat-card-actions {
+  grid-column: 1 / -1;
   margin: 0;
   padding: 0.75rem 1.5rem 1.25rem;
 }
@@ -175,4 +190,14 @@
 
 .quiz-card__field {
   width: 100%;
+}
+
+.quiz-card__button-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 8px;
+  justify-content: space-between;
 }

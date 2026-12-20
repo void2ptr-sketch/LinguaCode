@@ -7,6 +7,7 @@ import { CodeTraceCard } from '../../../model';
 import { CardFeedback } from '../../../model/card-interaction.types';
 import { buildOptionClass } from '../../../lib/utils/option-card.util';
 import { CodeHighlightComponent } from '../../code-highlight/code-highlight.component';
+import { FeedbackWidgetComponent } from '../../../../feedback/components/feedback-widget.component';
 
 /**
  * Code-trace card: user predicts the output of a code snippet.
@@ -31,7 +32,13 @@ import { CodeHighlightComponent } from '../../code-highlight/code-highlight.comp
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-code-trace-card',
-  imports: [MatCardModule, MatButtonModule, MatIconModule, CodeHighlightComponent],
+  imports: [
+    MatCardModule,
+    MatButtonModule,
+    MatIconModule,
+    CodeHighlightComponent,
+    FeedbackWidgetComponent,
+  ],
   templateUrl: './code-trace-card.component.html',
   styleUrl: './code-trace-card.component.scss',
 })

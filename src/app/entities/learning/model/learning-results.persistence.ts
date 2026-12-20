@@ -45,8 +45,16 @@ export class LearningResultsPersistence {
         answeredAt: item.answeredAt ?? new Date().toISOString(),
         languagePair: normalizeLanguagePair(item.languagePair ?? DEFAULT_LANGUAGE_PAIR),
         direction: item.direction,
+        programId: typeof item.programId === 'string' ? item.programId : undefined,
         lessonId: typeof item.lessonId === 'string' ? item.lessonId : undefined,
         courseId: typeof item.courseId === 'string' ? item.courseId : undefined,
+        clientResultId: typeof item.clientResultId === 'string' ? item.clientResultId : undefined,
+        languagePairId: typeof item.languagePairId === 'string' ? item.languagePairId : undefined,
+        createdAt: typeof item.createdAt === 'string' ? item.createdAt : undefined,
+        timeSpentMs: typeof item.timeSpentMs === 'number' ? item.timeSpentMs : undefined,
+        attemptNumber: typeof item.attemptNumber === 'number' ? item.attemptNumber : undefined,
+        hintUsed: typeof item.hintUsed === 'boolean' ? item.hintUsed : undefined,
+        optionIndex: typeof item.optionIndex === 'number' ? item.optionIndex : undefined,
       }));
     } catch {
       return [];

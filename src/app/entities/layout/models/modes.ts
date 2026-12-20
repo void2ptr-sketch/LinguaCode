@@ -6,6 +6,7 @@
  * Режимы отсортированы в порядке отображения в primary rail.
  */
 
+import { environment } from '../../../../environments/environment';
 import type { ModeDefinition } from './layout.types';
 
 export const MODES: readonly ModeDefinition[] = [
@@ -29,6 +30,28 @@ export const MODES: readonly ModeDefinition[] = [
     alwaysAvailable: true,
   },
 
+  // ── Словари (всегда доступен) ───────────────────────────────────
+  {
+    code: 'dictionaries',
+    label: 'Словари',
+    panelTitle: 'Словари',
+    defaultRoute: '/dictionary',
+    redirectRoute: '/dictionary',
+    icon: 'translate',
+    roles: [],
+    routePrefixes: ['/dictionary'],
+    items: [
+      { id: 'chinese', label: 'Китайский', route: '/dictionary', icon: 'translate' },
+      // IPA-словарь включается только при активном флаге окружения,
+      // иначе маршруты `/dictionary/ipa` не матчатся (см. app.routes.ts).
+      ...(environment.useIpaDictionary
+        ? [{ id: 'ipa', label: 'IPA', route: '/dictionary/ipa', icon: 'record_voice_over' }]
+        : []),
+    ],
+    group: 'top',
+    alwaysAvailable: true,
+  },
+
   // ── Создание (ROLE_AUTHOR, ROLE_ADMIN) ──────────────────────────
   {
     code: 'authoring',
@@ -38,7 +61,11 @@ export const MODES: readonly ModeDefinition[] = [
     redirectRoute: '/tools/content',
     icon: 'edit_note',
     roles: ['ROLE_AUTHOR', 'ROLE_ADMIN'],
-    routePrefixes: ['/tools/content', '/tools/cards', '/tools/language-pairs'],
+    // `/help/feedback` намеренно классифицируется как «Создание» для
+    // автора/админа: это их рабочая очередь разбора обращений. Для
+    // обычного пользователя режим «Создание» недоступен, поэтому там
+    // страница остаётся в «Помощи».
+    routePrefixes: ['/tools/content', '/tools/cards', '/tools/language-pairs', '/help/feedback'],
     items: [
       {
         id: 'content-explorer',
@@ -53,6 +80,7 @@ export const MODES: readonly ModeDefinition[] = [
         icon: 'swap_horiz',
       },
       { id: 'cards', label: 'Карточки', route: '/tools/cards', icon: 'style' },
+      { id: 'feedback', label: 'Обратная связь', route: '/help/feedback', icon: 'feedback' },
     ],
     group: 'top',
   },
@@ -125,9 +153,8 @@ export const MODES: readonly ModeDefinition[] = [
       {
         id: 'feedback',
         label: 'Обратная связь',
-        route: '/help',
+        route: '/help/feedback',
         icon: 'feedback',
-        status: 'backlog',
       },
     ],
     group: 'bottom',

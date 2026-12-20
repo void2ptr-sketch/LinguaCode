@@ -23,6 +23,7 @@ import type {
 } from 'rxjs';
 
 import type {
+  ContentSharingBundleV5Response,
   ContentSharingImportResponse,
   ObjectResponse,
   ShareExportCardParams,
@@ -523,6 +524,41 @@ export class EducationalSharingService {
     );
   }
 /**
+ * Обратно совместимый алиас GET /api/v1/courses/{id}/export?format=v5. Возвращает канонический nested-документ v5.
+ * @deprecated
+ * @summary Экспорт курса (устаревший алиас)
+ */
+ shareExportCourseBundle<TData = ContentSharingBundleV5Response>(id: number, options?: HttpClientBodyOptions): Observable<TData>;
+ shareExportCourseBundle<TData = ContentSharingBundleV5Response>(id: number, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ shareExportCourseBundle<TData = ContentSharingBundleV5Response>(id: number, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  shareExportCourseBundle<TData = ContentSharingBundleV5Response>(
+    id: number, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/v1/courses/${id}/bundle`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/v1/courses/${id}/bundle`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/v1/courses/${id}/bundle`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
  * Скачать одну карточку. Формат ответа задаётся query-параметром format: legacy (по умолчанию) или v5.
  * @summary Экспорт карточки
  */
@@ -573,4 +609,5 @@ export type ShareExportScenarioClientResult = NonNullable<ObjectResponse>
 export type ShareExportProgramClientResult = NonNullable<ObjectResponse>
 export type ShareExportLessonClientResult = NonNullable<ObjectResponse>
 export type ShareExportCourseClientResult = NonNullable<ObjectResponse>
+export type ShareExportCourseBundleClientResult = NonNullable<ContentSharingBundleV5Response>
 export type ShareExportCardClientResult = NonNullable<ObjectResponse>

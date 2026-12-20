@@ -51,6 +51,66 @@ type LanguagePairDto = {
 >
 > Ошибка: записывать пользовательские настройки в `language_pairs` или выполнять CRUD справочника вне авторской зоны.
 
+## Иероглифы (`/hanzi/glyph`)
+
+Реализация: `HanziApiService` (`entities/chinese/api/`) · потребитель: `HanziDataService`
+(фасад кэша/состояний) · флаг `environment.useHanziApi` (по умолчанию `false`).
+
+Контекст `glyph` отвечает только за штриховые модели. Лексические данные
+(`/hanzi/entry/**`) draw-карточками не используются.
+
+| Метод | Путь                    | Описание                                                           |
+| ----- | ----------------------- | ------------------------------------------------------------------ |
+| GET   | `/hanzi/glyph/{glyph}`  | штрихи/`medians`/`radStrokes` одного глифа                         |
+| POST  | `/hanzi/glyph/batch`    | пакет штрихов; тело `{ "glyphs": string[] }` (≤ 100)               |
+| GET   | `/hanzi/glyph/manifest` | `glyphs[]` для префетча/оффлайна; `page` 0-based, `pageSize` ≤ 300 |
+
+Ответы — в обёртке `ApiResponse<T>` (`{ "data": T }`).
+
+```typescript
+type HanziGlyphMedianDto = readonly (HanziPoint | readonly [number, number])[] | string; // backend сериализует медианы черты как JSON-строку
+
+type HanziGlyphDto = {
+  glyph: string;
+  kind?: string; // 'stroke-model'
+  strokes: readonly string[];
+  medians: readonly HanziGlyphMedianDto[];
+  radStrokes?: readonly number[] | null;
+  strokeCount?: number;
+  checksum?: string; // sha256 модели, ключ immutable-кэша
+  datasetVersion?: string;
+  source?: string; // 'MAKE-ME-A-HANZI' | 'ARPHIC'
+  updatedAt?: string;
+};
+
+type HanziGlyphBatchResponse = {
+  items: Readonly<Record<string, HanziGlyphDto>>; // по значению glyph
+  order?: readonly string[];
+  missing?: readonly string[];
+};
+
+type HanziGlyphManifestDto = {
+  datasetVersion?: string;
+  datasetChecksum?: string;
+  generatedAt?: string;
+  count?: number;
+  glyphs: readonly { glyph: string; strokeCount?: number; checksum?: string }[];
+  page?: number;
+  pageSize?: number;
+  total?: number;
+};
+```
+
+Правила:
+
+- `medians` в ответе бэкенда приходят массивом JSON-строк (`["[[483, 736], ...]", ...]`). `toHanziCharacterJson` парсит каждую строку в массив точек; некорректная строка превращается в пустую черту, а не в исключение.
+- `GET /hanzi/glyph/{glyph}?v={checksum}` — immutable-кэш (`Cache-Control: max-age=31536000, immutable`), `ETag = checksum`; без `?v` — `max-age=86400, must-revalidate`.
+- `404 HANZI_GLYPH_NOT_FOUND` → `HanziDataService` переводит глиф в `missing`; `5xx`/сеть/таймаут (`10s`) → `error`.
+- Батч дедуплицируется и чанкуется по 100; порядок результата — `order[]`, отсутствующие — `missing[]`.
+- `HanziApiService` не кэширует; кэш и in-flight дедупликация остаются в `HanziDataService`.
+- PWA: `dataGroups.hanzi-api` (`/api/v1/hanzi/**`, freshness, `maxAge: 30d`); `assetGroup hanzi-stroke-data` сохраняется как fallback.
+- Golden-тесты читают локальные фикстуры через `HANZI_GOLDEN_FIXTURES_BASE_PATH` и от бэкенда не зависят.
+
 ## Карточки (`/cards`)
 
 Реализация: `CardsApiService` · порт `CardCatalogPort` · mock `cardsApiMockInterceptor`.
@@ -223,15 +283,16 @@ type LanguagePairDto = {
 
 Реализация: `ProgramsApiService` · порт `ProgramCatalogPort` · mock `programsApiMockInterceptor`.
 
-| Метод  | Путь                            | Описание                               |
-| ------ | ------------------------------- | -------------------------------------- |
-| GET    | `/programs/search`              | Поиск + пагинация                      |
-| GET    | `/programs/:id`                 | Программа по ID (`ProgramWithLessons`) |
-| GET    | `/programs/by-course/:courseId` | Программы курса                        |
-| POST   | `/programs`                     | Создание программы (201)               |
-| PUT    | `/programs/:id`                 | Обновление программы (403 на чужой)    |
-| PATCH  | `/programs/:programId/move`     | Перенос программы в другой курс        |
-| DELETE | `/programs/:id`                 | Удаление программы                     |
+| Метод  | Путь                                         | Описание                               |
+| ------ | -------------------------------------------- | -------------------------------------- |
+| GET    | `/programs/search`                           | Поиск + пагинация                      |
+| GET    | `/programs/:id`                              | Программа по ID (`ProgramWithLessons`) |
+| GET    | `/programs/by-course/:courseId`              | Программы курса (без уроков)           |
+| GET    | `/programs/by-course/:courseId/with-lessons` | Программы курса с уроками              |
+| POST   | `/programs`                                  | Создание программы (201)               |
+| PUT    | `/programs/:id`                              | Обновление программы (403 на чужой)    |
+| PATCH  | `/programs/:programId/move`                  | Перенос программы в другой курс        |
+| DELETE | `/programs/:id`                              | Удаление программы                     |
 
 Пейлоад записи: `ProgramWritePayload` (`courseId`, `title`, `description`, `lessonIds`, `order`, `requiredTier`, `languagePairId?`, `published?`).
 Пейлоад переноса: `ProgramMoveRequest` (`courseId`). Бэкенд сохраняет ID программы, уроки, сценарии, карточки и результаты обучения, а `languagePairId` выводит из целевого курса. Перенос в курс другой языковой пары возвращает `409 Conflict`.
@@ -728,15 +789,70 @@ type ContentImportResponse = {
 
 ## Обратная связь (`/feedback`)
 
-Реализация: `FeedbackService` (backend only).
+Реализация: `FeedbackService` (backend only). Политика работы с обращениями,
+роли и правила редактирования — в [FEEDBACK-POLICY.md](../PRODUCT/FEEDBACK-POLICY.md).
+Контракты и критерии приёмки — в
+[BACKEND-TICKETS.feedback.md](./BACKEND-TICKETS.feedback.md).
 
-| Метод | Путь            | Описание                  |
-| ----- | --------------- | ------------------------- |
-| POST  | `/feedback`     | Создать обращение (201)   |
-| GET   | `/feedback/:id` | Детали обращения          |
-| GET   | `/feedback/my`  | Мои обращения (paginated) |
+| Метод | Путь                     | Описание                                       |
+| ----- | ------------------------ | ---------------------------------------------- |
+| POST  | `/feedback`              | Создать обращение (201); `409` при активном    |
+| GET   | `/feedback/:id`          | Детали обращения                               |
+| PUT   | `/feedback/:id`          | Редактировать содержимое (автор, `NEW`)        |
+| GET   | `/feedback/my`           | Мои обращения (paginated, фильтры)             |
+| GET   | `/feedback`              | Все обращения (автор/админ, фильтры)           |
+| GET   | `/feedback/active`       | Активное обращение по сущности (`200` / `204`) |
+| PATCH | `/feedback/:id`          | Сменить статус и `authorReply`                 |
+| GET   | `/feedback/:id/comments` | Уточнения обращения                            |
+| POST  | `/feedback/:id/comments` | Добавить уточнение (201)                       |
+| GET   | `/feedback/count`        | Счётчик `NEW + UNDER_REVIEW` в scope роли      |
 
-Пейлоад создания: `FeedbackCreateRequest` (`entityType`, `entityId`, `feedbackType`, `message`).
+Параметры `GET /feedback` (автор/админ):
+
+- `status`, `severity`, `feedbackType` — мульти-значения (повтор параметра или CSV,
+  например `status=NEW,UNDER_REVIEW`);
+- `entityType`, `entityId`, `userId` (учитывается только администратором);
+- `sort` — `createdAt|updatedAt|severity|status` + `,ASC|,DESC` (по умолчанию
+  `createdAt,DESC`);
+- `pageable` (`page`, `size` ≤ 100).
+
+Scope определяется сервером по JWT: `ROLE_AUTHOR` — только
+`contentAuthorId = currentUserId`, `ROLE_ADMIN` — все, `ROLE_USER` — `403`.
+
+Параметры `GET /feedback/my`: `status`, `severity`, `feedbackType` (мульти),
+`entityType`, `entityId`, `active`, `pageable`. Список всегда ограничен текущим
+пользователем.
+
+`GET /feedback/count?contentAuthorId=` считает `NEW + UNDER_REVIEW`: пользователь —
+свои, автор — по своему контенту, админ — все (или по конкретному `contentAuthorId`).
+
+Пейлоад создания: `FeedbackCreateRequest` (`entityType`, `entityId`,
+`feedbackType`, `severity`, `description`, `suggestedFix`).
+
+Пейлоад редактирования: `FeedbackUpdateRequest` (`feedbackType`, `severity`,
+`description`, `suggestedFix`, `version`). `version` опционален: при передаче
+сервер сверяет его с текущей версией (оптимистическая блокировка), иначе
+конкурентность защищается JPA `@Version`.
+
+Пейлоад смены статуса: `FeedbackStatusUpdateRequest` (`status`, `authorReply` —
+до 1000 символов, обязателен только при `REJECTED`, `version` опционален).
+Допустимые переходы: `NEW → UNDER_REVIEW | RESOLVED | REJECTED`,
+`UNDER_REVIEW → NEW | RESOLVED | REJECTED`; терминальные статусы — только чтение.
+
+Пейлоад уточнения: `FeedbackCommentCreateRequest` (`body`, до 1000 символов);
+комментарии доступны только для `NEW` / `UNDER_REVIEW`.
+
+Конфликты (`409`) возвращают машиночитаемый код (`ACTIVE_FEEDBACK_EXISTS`,
+`FEEDBACK_NOT_EDITABLE`, `FEEDBACK_CLOSED`, `STALE_VERSION`,
+`INVALID_STATUS_TRANSITION`), а также `existingFeedbackId` (для активного
+обращения) и/или `currentVersion` (актуальная версия записи при конфликте
+версий). Дополнительно: `403 SELF_REVIEW_FORBIDDEN` (автор разбирает своё
+обращение), `403 FORBIDDEN_SCOPE` (`ROLE_USER` на `GET /feedback`),
+`400 AUTHOR_REPLY_REQUIRED` (`REJECTED` без ответа).
+
+Настройки уведомлений: поле `feedbackResultChannel`
+(`NONE | IN_APP | EMAIL | BOTH`) в `UserPreferences`, доступно через
+`GET/PATCH /users/me/preferences`. В MVP UI показывает только `IN_APP` и `NONE`.
 
 Справочники обратной связи:
 
@@ -750,11 +866,14 @@ type ContentImportResponse = {
 
 ## SCORM (`/scorm`)
 
-Реализация: `ScormImportService` (backend only).
+Реализация: `ScormImportService` / SCORM export (backend only).
 
-| Метод | Путь            | Описание                        |
-| ----- | --------------- | ------------------------------- |
-| POST  | `/scorm/import` | Импорт курса из SCORM ZIP (201) |
+| Метод | Путь                               | Описание                                                   |
+| ----- | ---------------------------------- | ---------------------------------------------------------- |
+| POST  | `/scorm/import`                    | Импорт курса из SCORM ZIP (201)                            |
+| GET   | `/scorm/export/courses/{courseId}` | Экспорт курса: `format=json` (legacy), `json-v2` или `zip` |
+
+`format=zip` возвращает валидный SCORM-пакет (`application/zip`); `includeXapi` управляет генерацией xAPI-утверждений (по умолчанию `false` для ZIP).
 
 Параметры: `file` (MultipartFile, required), `authorId` (Long, required), `title` (String, optional).
 
@@ -804,7 +923,9 @@ type ContentImportResponse = {
 
 ## Обучение (`/learning`)
 
-Реализация: `LearningApiService` · порт `LearningCatalogPort` · mock `learningApiMockInterceptor`.
+Реализация: `LearningApiService` (orval-обёртка) · порт `LearningCatalogPort` ·
+запись через `LearningResultRecorderService` · mock `learningApiMockInterceptor`
+(в dev не зарегистрирован — запросы идут в реальный backend).
 
 | Метод | Путь                                 | Описание                                  |
 | ----- | ------------------------------------ | ----------------------------------------- |
@@ -812,7 +933,61 @@ type ContentImportResponse = {
 | GET   | `/learning/results/:userId`          | Результаты пользователя (пагинация)       |
 | GET   | `/learning/accuracy/:userId/:cardId` | Точность по карточке (`CardAccuracyData`) |
 
+### Тело `POST /learning/results`
+
+`LearningResultRequest` (все поля кроме `correct` опциональны):
+
+| Поле                                  | Тип                                        | Назначение                                        |
+| ------------------------------------- | ------------------------------------------ | ------------------------------------------------- |
+| `clientResultId`                      | `string` (≤ 36)                            | Ключ идемпотентности (фронт передаёт `result.id`) |
+| `cardId`                              | `number`                                   | Числовой ID карточки                              |
+| `cardRef`                             | `string`                                   | Slug карточки (если ID не числовой)               |
+| `scenarioId`                          | `number`                                   | Числовой ID сценария                              |
+| `scenarioRef`                         | `string`                                   | Slug сценария                                     |
+| `lessonId` / `programId` / `courseId` | `number`                                   | Иерархия (сервер может вывести из карточки)       |
+| `languagePairId`                      | `number`                                   | ID языковой пары                                  |
+| `direction`                           | `KNOWN_TO_LEARNING` \| `LEARNING_TO_KNOWN` | Направление сессии                                |
+| `correct`                             | `boolean`                                  | Результат ответа (обязателен)                     |
+| `answeredAt`                          | ISO 8601                                   | Клиентское время ответа                           |
+| `timeSpentMs`                         | `number`                                   | Время на ответ                                    |
+| `attemptNumber`                       | `number`                                   | Номер попытки                                     |
+| `hintUsed`                            | `boolean`                                  | Использована ли подсказка                         |
+| `optionIndex`                         | `number`                                   | Выбранный вариант                                 |
+
+`LearningResult` в ответе содержит иерархию (`lessonId`, `programId`, `courseId`,
+`languagePairId`), `clientResultId`, метрики и `createdAt`.
+
 > **Важно:** эндпоинт `POST /learning/results` извлекает `userId` из JWT-токена — поле `userId` не должно передаваться в теле запроса. Эндпоинты `GET /learning/results/{userId}` и `GET /learning/accuracy/{userId}/{cardId}` принимают `userId` в URL; бэкенд проверяет ownership через `@PreAuthorize` (только владелец может читать свои результаты). Тип точности: `CardAccuracyData` (`cardId`, `totalAttempts`, `correctAttempts`, `accuracy`).
+
+## IPA Notation (`/alphabet/ipa`)
+
+Реализация: сгенерированный [`IpaNotationService`](../../src/app/shared/api/generated/ipa-notation.ts:166) (Orval, тег `IPA Notation`). Все эндпоинты требуют авторизации; без токена — `401`.
+
+| Метод | Путь                                    | Ответ                          | Назначение                                           |
+| ----- | --------------------------------------- | ------------------------------ | ---------------------------------------------------- |
+| GET   | `/alphabet/ipa/vowel/pivot`             | `IpaVowelPivotViewList`        | Гласные: подъём × ряд, пары неогубленный/огубленный  |
+| GET   | `/alphabet/ipa/vowel/grid`              | `IpaVowelGridViewList`         | Гласные построчно с признаками                       |
+| GET   | `/alphabet/ipa/consonant/pivot`         | `IpaConsonantPivotViewList`    | Согласные: способ × место, пары глухой/звонкий       |
+| GET   | `/alphabet/ipa/consonant/grid`          | `IpaConsonantGridViewList`     | Согласные построчно с признаками                     |
+| GET   | `/alphabet/ipa/consonant/other-symbols` | `IpaOtherSymbolsViewList`      | Знаки вне стандартных осей таблицы                   |
+| GET   | `/alphabet/ipa/consonant/nonpulmonic`   | `IpaNonpulmonicViewList`       | Имплозивы, кликсы, эективы                           |
+| GET   | `/alphabet/ipa/suprasegmental`          | `IpaSuprasegmentalViewList`    | Тоны и супрасегменталы                               |
+| GET   | `/alphabet/ipa/phoneme`                 | `IpaPhonemeViewList`           | Полный каталог фонем                                 |
+| GET   | `/alphabet/ipa/inventory`               | `IpaGlyphViewList`             | Графемы эталонной орфографии `und-Latn-fonipa` (NFC) |
+| GET   | `/alphabet/ipa/segment?ipa=`            | `IpaSegmentViewList`           | Сегментация IPA-строки по longest-match              |
+| GET   | `/alphabet/ipa/check`                   | `IpaCheckViewList`             | Сверка фонем по орфографиям                          |
+| GET   | `/alphabet/ipa/check/summary`           | `IpaOrthographyReportViewList` | Сводка exact/composite/orphan и well-formed %        |
+| GET   | `/alphabet/ipa/check/orphans`           | `IpaOrphanViewList`            | Фонемы с символами вне инвентаря                     |
+| GET   | `/alphabet/ipa/check/coverage`          | `IpaCoverageViewList`          | Частота использования глифов инвентаря               |
+
+Особенности контракта:
+
+- все ответы — обёртка `{ data, total }`, без параметров пагинации;
+- `segment` обязателен параметр `ipa`; пустая строка не отправляется;
+- отдельного эндпоинта «одна фонема по id/символу» нет — детали берутся из загруженного списка;
+- аудио и озвучка в контракте отсутствуют;
+- `check*` — диагностика для авторов и админов, в UI скрыта от обычных пользователей;
+- дизайн раздела: [`ipa-dictionary-screens.md`](../DESIGN/ipa-dictionary-screens.md:1).
 
 ## Mock vs реальный бэкенд
 
@@ -826,15 +1001,15 @@ type ContentImportResponse = {
 
 Следующие эндпоинты реализованы на бэкенде, но ещё не имеют фронтенд-сервисов:
 
-| Домен               | Эндпоинты                                                                           | Приоритет |
-| ------------------- | ----------------------------------------------------------------------------------- | --------- |
-| Password Recovery   | `POST /auth/forgot-password`, `POST /auth/verify-code`, `POST /auth/reset-password` | Medium    |
-| Learning Behavior   | `GET /learning/behavior/*` (4 эндпоинта)                                            | Low       |
-| Subscription        | `GET /subscription/status`, `POST /subscription/activate`                           | Low       |
-| SCORM Import        | `POST /scorm/import`                                                                | Low       |
-| Feedback            | `POST /feedback`, `GET /feedback/:id`, `GET /feedback/my`                           | Medium    |
-| Feedback References | `GET /feedback/types`, `/statuses`, `/severities`                                   | Low       |
-| Font Sizes          | `GET /font-sizes`                                                                   | Low       |
-| Learning Statuses   | `GET /learning/statuses`                                                            | Low       |
-| Payment Tiers       | `GET /subscription/payment-tiers`                                                   | Low       |
-| Admin Tiers         | `GET /admin/content`                                                                | Low       |
+| Домен               | Эндпоинты                                                                                                                                                        | Приоритет |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Password Recovery   | `POST /auth/forgot-password`, `POST /auth/verify-code`, `POST /auth/reset-password`                                                                              | Medium    |
+| Learning Behavior   | `GET /learning/behavior/*` (4 эндпоинта)                                                                                                                         | Low       |
+| Subscription        | `GET /subscription/status`, `POST /subscription/activate`                                                                                                        | Low       |
+| SCORM Import        | `POST /scorm/import`                                                                                                                                             | Low       |
+| Feedback            | `POST /feedback`, `GET /feedback/:id`, `PUT /feedback/:id`, `GET /feedback/my`, `GET /feedback/active`, `PATCH /feedback/:id`, `GET/POST /feedback/:id/comments` | Medium    |
+| Feedback References | `GET /feedback/types`, `/statuses`, `/severities`                                                                                                                | Low       |
+| Font Sizes          | `GET /font-sizes`                                                                                                                                                | Low       |
+| Learning Statuses   | `GET /learning/statuses`                                                                                                                                         | Low       |
+| Payment Tiers       | `GET /subscription/payment-tiers`                                                                                                                                | Low       |
+| Admin Tiers         | `GET /admin/content`                                                                                                                                             | Low       |

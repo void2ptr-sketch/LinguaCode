@@ -23,6 +23,10 @@ export interface Feedback {
   status?: FeedbackStatus;
   resolvedBy?: number;
   resolvedAt?: string;
+  contentAuthorId?: number;
+  authorReply?: string;
+  entityName?: string;
   createdAt?: string;
   updatedAt?: string;
+  version?: number;
 }

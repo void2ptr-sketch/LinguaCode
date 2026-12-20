@@ -2,7 +2,9 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { environment } from '../../../../../environments/environment';
 import { AppLoggerService } from '../../../../shared/logger/app-logger.service';
+import { HanziApiService, toHanziCharacterJson } from '../../api';
 import {
   HANZI_ASSETS_BASE_PATH,
   HANZI_RADICAL_ASSETS_BASE_PATH,
@@ -25,19 +27,26 @@ type HanziCacheEntry = {
  * Service for loading and caching Hanzi (Chinese character) data.
  *
  * @remarks
- * Fetches character JSON from static assets, builds a model via `buildHanziCharacterModel`,
- * and caches results. Supports single-character and batch loading with deduplication
- * of in-flight requests.
+ * Acts as a facade over the cache, in-flight de-duplication and load states.
+ * Depending on `environment.useHanziApi`, the transport is either the backend
+ * glyph API (`/api/v1/hanzi/glyph/**`) or the static assets in `/assets/hanzi`.
+ * The public API for consumers is unchanged in both modes.
  */
 @Injectable({ providedIn: 'root' })
 export class HanziDataService {
   private readonly http = inject(HttpClient);
+  private readonly api = inject(HanziApiService);
   private readonly cache = new Map<string, HanziCacheEntry>();
   private readonly inflight = new Map<string, Promise<HanziCharacterModel | null>>();
   private readonly logger = inject(AppLoggerService);
 
   /** The last character that was successfully loaded. */
   readonly lastLoadedCharacter = signal<string | null>(null);
+
+  /** Whether glyph data is loaded from the backend API instead of static assets. */
+  private get useApi(): boolean {
+    return environment.useHanziApi;
+  }
 
   /**
    * Builds the full URL for a Hanzi character asset.
@@ -51,6 +60,9 @@ export class HanziDataService {
 
   /**
    * Returns all possible asset URLs for a character (main + radical paths).
+   *
+   * @remarks
+   * Only used by the static fallback mode (`useHanziApi === false`).
    *
    * @param character - The Chinese character.
    * @returns Array of asset URLs.
@@ -131,13 +143,23 @@ export class HanziDataService {
   }
 
   /**
-   * Loads multiple characters in parallel, caching each result.
+   * Loads multiple characters, caching each result.
+   *
+   * @remarks
+   * In API mode the uncached characters are fetched with a single
+   * `POST /hanzi/glyph/batch` per chunk of up to 100 glyphs. In-flight single
+   * requests are awaited and never duplicated.
    *
    * @param characters - Array of Chinese characters.
    * @returns A Map of character → model for successfully loaded characters.
    */
   async loadCharacters(characters: readonly string[]): Promise<Map<string, HanziCharacterModel>> {
     const unique = [...new Set(characters.map((character) => character.trim()).filter(Boolean))];
+
+    if (this.useApi) {
+      return this.loadCharactersViaApi(unique);
+    }
+
     const models = await Promise.all(
       unique.map(async (character) => [character, await this.loadCharacter(character)] as const),
     );
@@ -164,6 +186,124 @@ export class HanziDataService {
     this.lastLoadedCharacter.set(null);
   }
 
+  private async loadCharactersViaApi(
+    unique: readonly string[],
+  ): Promise<Map<string, HanziCharacterModel>> {
+    const result = new Map<string, HanziCharacterModel>();
+    const pending: Promise<void>[] = [];
+    const toFetch: string[] = [];
+
+    for (const character of unique) {
+      const cached = this.cache.get(character);
+      if (cached?.state === 'ready' && cached.model) {
+        result.set(character, cached.model);
+        continue;
+      }
+
+      if (cached?.state === 'missing') {
+        continue;
+      }
+
+      const pendingRequest = this.inflight.get(character);
+      if (pendingRequest) {
+        pending.push(
+          pendingRequest.then((model) => {
+            if (model) {
+              result.set(character, model);
+            }
+          }),
+        );
+        continue;
+      }
+
+      toFetch.push(character);
+    }
+
+    if (toFetch.length > 0) {
+      await this.fetchCharactersBatch(toFetch);
+      for (const character of toFetch) {
+        const model = this.cache.get(character)?.model;
+        if (model) {
+          result.set(character, model);
+        }
+      }
+    }
+
+    await Promise.all(pending);
+    return result;
+  }
+
+  private async fetchCharactersBatch(characters: readonly string[]): Promise<void> {
+    for (const character of characters) {
+      this.setCacheEntry(character, {
+        state: 'loading',
+        json: null,
+        model: null,
+        error: null,
+      });
+    }
+
+    const batchPromise = this.runBatch(characters);
+
+    for (const character of characters) {
+      this.inflight.set(
+        character,
+        batchPromise.then(() => this.cache.get(character)?.model ?? null),
+      );
+    }
+
+    try {
+      await batchPromise;
+    } finally {
+      for (const character of characters) {
+        this.inflight.delete(character);
+      }
+    }
+  }
+
+  private async runBatch(characters: readonly string[]): Promise<void> {
+    try {
+      const response = await this.api.getGlyphs(characters);
+
+      for (const character of characters) {
+        const dto = response.items[character];
+        if (!dto) {
+          this.setCacheEntry(character, {
+            state: 'missing',
+            json: null,
+            model: null,
+            error: null,
+          });
+          continue;
+        }
+
+        const json = toHanziCharacterJson(dto);
+        const model = buildHanziCharacterModel(character, json);
+        this.setCacheEntry(character, {
+          state: 'ready',
+          json,
+          model,
+          error: null,
+        });
+        this.lastLoadedCharacter.set(character);
+      }
+    } catch (error) {
+      this.logger.warn('HanziData: failed to load hanzi batch', error);
+      const message = error instanceof Error ? error.message : 'Failed to load hanzi data';
+
+      for (const character of characters) {
+        if (this.cache.get(character)?.state === 'loading') {
+          this.setCacheEntry(character, {
+            state: 'error',
+            json: null,
+            model: null,
+            error: message,
+          });
+        }
+      }
+    }
+  }
+
   private async fetchCharacter(character: string): Promise<HanziCharacterModel | null> {
     this.setCacheEntry(character, {
       state: 'loading',
@@ -172,6 +312,50 @@ export class HanziDataService {
       error: null,
     });
 
+    if (this.useApi) {
+      return this.fetchCharacterViaApi(character);
+    }
+
+    return this.fetchCharacterFromStatic(character);
+  }
+
+  private async fetchCharacterViaApi(character: string): Promise<HanziCharacterModel | null> {
+    try {
+      const dto = await this.api.getGlyph(character);
+      if (!dto) {
+        this.setCacheEntry(character, {
+          state: 'missing',
+          json: null,
+          model: null,
+          error: null,
+        });
+        return null;
+      }
+
+      const json = toHanziCharacterJson(dto);
+      const model = buildHanziCharacterModel(character, json);
+      this.setCacheEntry(character, {
+        state: 'ready',
+        json,
+        model,
+        error: null,
+      });
+      this.lastLoadedCharacter.set(character);
+      return model;
+    } catch (error) {
+      this.logger.warn('HanziData: failed to load character via API', error);
+      const message = error instanceof Error ? error.message : 'Failed to load hanzi data';
+      this.setCacheEntry(character, {
+        state: 'error',
+        json: null,
+        model: null,
+        error: message,
+      });
+      return null;
+    }
+  }
+
+  private async fetchCharacterFromStatic(character: string): Promise<HanziCharacterModel | null> {
     let lastError: unknown = null;
 
     for (const url of this.assetUrls(character)) {

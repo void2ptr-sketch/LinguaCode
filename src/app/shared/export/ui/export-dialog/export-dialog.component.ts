@@ -39,7 +39,7 @@ export class ExportDialogComponent {
       case 'json':
         return `JSON (CourseBundle ${action.version})`;
       case 'scorm':
-        return 'SCORM / xAPI';
+        return 'SCORM / xAPI (ZIP)';
       case 'import':
         return 'Импорт JSON';
     }

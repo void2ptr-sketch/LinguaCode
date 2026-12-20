@@ -432,6 +432,130 @@ describe('journey-nodes.utils', () => {
       expect(nodesAllComplete[1].completionPercent).toBe(100);
     });
 
+    it('should sort scenarios by scenario_order instead of lesson.scenarioIds position', () => {
+      const courseWithUnorderedIds: CourseWithPrograms = {
+        ...baseCourse,
+        programs: [
+          {
+            id: 'program-1',
+            courseId: 'course-radicals',
+            title: 'Урок 1',
+            description: 'Описание урока 1',
+            lessonIds: ['lesson-1'],
+            order: 1,
+            updatedAt: '2026-01-01T00:00:00.000Z',
+            lessons: [
+              {
+                id: 'lesson-1',
+                programId: 'program-1',
+                title: 'Урок 1',
+                description: 'Описание урока 1',
+                // API вернул ID не по порядку — порядок задаёт scenario_order.
+                scenarioIds: ['scenario-02', 'scenario-03', 'scenario-01'],
+                prerequisiteLessonIds: [],
+                order: 1,
+                updatedAt: '2026-01-01T00:00:00.000Z',
+              },
+            ],
+          },
+        ],
+      };
+
+      const orderedScenarioMap = buildScenarioMap([
+        {
+          id: 'scenario-01',
+          title: 'Первый',
+          description: '',
+          authorId: 'system',
+          cardSource: { mode: 'fixed', cardIds: [] },
+          published: true,
+          updatedAt: '2026-01-01T00:00:00.000Z',
+          order: 1,
+        },
+        {
+          id: 'scenario-02',
+          title: 'Второй',
+          description: '',
+          authorId: 'system',
+          cardSource: { mode: 'fixed', cardIds: [] },
+          published: true,
+          updatedAt: '2026-01-01T00:00:00.000Z',
+          order: 2,
+        },
+        {
+          id: 'scenario-03',
+          title: 'Третий',
+          description: '',
+          authorId: 'system',
+          cardSource: { mode: 'fixed', cardIds: [] },
+          published: true,
+          updatedAt: '2026-01-01T00:00:00.000Z',
+          order: 3,
+        },
+      ]);
+
+      const nodes = buildJourneyNodes(
+        courseWithUnorderedIds,
+        orderedScenarioMap,
+        mockCards,
+        () => false,
+        () => false,
+      );
+
+      expect(nodes.map((node) => node.scenarioId)).toEqual([
+        'scenario-01',
+        'scenario-02',
+        'scenario-03',
+      ]);
+      expect(nodes.map((node) => node.order)).toEqual([100, 101, 102]);
+    });
+
+    it('should keep lesson.scenarioIds order for scenarios without scenario_order', () => {
+      const unorderedScenarioMap = buildScenarioMap([
+        {
+          id: 'scenario-01',
+          title: 'Без порядка A',
+          description: '',
+          authorId: 'system',
+          cardSource: { mode: 'fixed', cardIds: [] },
+          published: true,
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+        {
+          id: 'scenario-02',
+          title: 'С порядком',
+          description: '',
+          authorId: 'system',
+          cardSource: { mode: 'fixed', cardIds: [] },
+          published: true,
+          updatedAt: '2026-01-01T00:00:00.000Z',
+          order: 1,
+        },
+        {
+          id: 'scenario-03',
+          title: 'Без порядка B',
+          description: '',
+          authorId: 'system',
+          cardSource: { mode: 'fixed', cardIds: [] },
+          published: true,
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+      ]);
+
+      const nodes = buildJourneyNodes(
+        baseCourse,
+        unorderedScenarioMap,
+        mockCards,
+        () => false,
+        () => false,
+      );
+
+      // lesson-1 scenarioIds: ['scenario-01', 'scenario-02'].
+      // scenario-02 имеет order=1 и встаёт первым; сценарий без order — после.
+      expect(nodes[0].scenarioId).toBe('scenario-02');
+      expect(nodes[1].scenarioId).toBe('scenario-01');
+    });
+
     it('should use default contentType when getScenarioContentType not provided', () => {
       const nodes = buildJourneyNodes(
         baseCourse,

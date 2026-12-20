@@ -4,8 +4,20 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
+import type { FeedbackMyFeedbackFeedbackTypeItem } from './feedbackMyFeedbackFeedbackTypeItem';
+import type { FeedbackMyFeedbackSeverityItem } from './feedbackMyFeedbackSeverityItem';
+import type { FeedbackMyFeedbackStatusItem } from './feedbackMyFeedbackStatusItem';
 import type { Pageable } from './pageable';
 
 export type FeedbackMyFeedbackParams = {
+  /** Status filter; repeat the parameter or pass CSV (e.g. NEW,UNDER_REVIEW) */
+  status?: FeedbackMyFeedbackStatusItem[];
+  /** Severity filter; repeat the parameter or pass CSV (e.g. HIGH,CRITICAL) */
+  severity?: FeedbackMyFeedbackSeverityItem[];
+  /** Feedback type filter; repeat the parameter or pass CSV (e.g. WRONG_TEXT,OTHER) */
+  feedbackType?: FeedbackMyFeedbackFeedbackTypeItem[];
+  entityType?: string;
+  entityId?: number;
+  active?: boolean;
   pageable: Pageable;
 };

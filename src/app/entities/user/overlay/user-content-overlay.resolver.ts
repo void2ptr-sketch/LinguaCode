@@ -774,6 +774,10 @@ function diffScenario(resolved: Scenario, seed: Scenario): ScenarioPatch {
     patch.published = resolved.published;
   }
 
+  if (resolved.order !== seed.order) {
+    patch.order = resolved.order;
+  }
+
   if (resolved.updatedAt !== seed.updatedAt) {
     patch.updatedAt = resolved.updatedAt;
   }

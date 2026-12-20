@@ -103,7 +103,9 @@ describe('UserPageComponent', () => {
         {
           provide: UserPreferencesApiService,
           useValue: {
+            load: vi.fn(async () => ({ feedbackResultChannel: 'IN_APP' })),
             save: vi.fn(async () => undefined),
+            patch: vi.fn(async () => undefined),
           },
         },
         { provide: Router, useValue: { navigate: vi.fn() } },

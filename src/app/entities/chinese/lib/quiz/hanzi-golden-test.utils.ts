@@ -91,16 +91,27 @@ export function cornerScribbleStroke(): DrawStrokePath {
 }
 
 /**
- * Fetches the MMH JSON asset for a golden test character from the `/assets/hanzi/` directory.
+ * Default base path for golden hanzi fixtures.
+ *
+ * @remarks
+ * Golden tests must not depend on the backend, so they always read the static
+ * assets. Override via the `basePath` argument when fixtures live elsewhere.
+ */
+export const HANZI_GOLDEN_FIXTURES_BASE_PATH = '/assets/hanzi';
+
+/**
+ * Fetches the MMH JSON asset for a golden test character from the fixtures directory.
  *
  * @param character - The golden test character to fetch.
+ * @param basePath - Fixtures base path. Defaults to {@link HANZI_GOLDEN_FIXTURES_BASE_PATH}.
  * @returns A Promise resolving to the HanziCharacterJson.
  * @throws Error if the fetch fails.
  */
 export async function fetchGoldenHanziJson(
   character: GoldenHanziCharacter,
+  basePath: string = HANZI_GOLDEN_FIXTURES_BASE_PATH,
 ): Promise<HanziCharacterJson> {
-  const response = await fetch(`/assets/hanzi/${encodeURIComponent(character)}.json`);
+  const response = await fetch(`${basePath}/${encodeURIComponent(character)}.json`);
   if (!response.ok) {
     throw new Error(`Failed to load golden hanzi JSON for ${character}: ${response.status}`);
   }

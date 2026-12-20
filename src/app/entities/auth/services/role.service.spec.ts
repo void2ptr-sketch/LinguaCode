@@ -69,4 +69,22 @@ describe('RoleService', () => {
     expect(service.canCreateContent()).toBe(false);
     expect(service.canManageSystem()).toBe(false);
   });
+
+  it('ROLE_USER — canWritePairs is true', () => {
+    const service = setup(makeUser(['ROLE_USER']));
+
+    expect(service.canWritePairs()).toBe(true);
+  });
+
+  it('ROLE_AUTHOR — canWritePairs is false', () => {
+    const service = setup(makeUser(['ROLE_AUTHOR']));
+
+    expect(service.canWritePairs()).toBe(false);
+  });
+
+  it('ROLE_ADMIN — canWritePairs is true', () => {
+    const service = setup(makeUser(['ROLE_ADMIN']));
+
+    expect(service.canWritePairs()).toBe(true);
+  });
 });

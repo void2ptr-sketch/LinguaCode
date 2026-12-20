@@ -1,0 +1,169 @@
+.feedback-widget {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  &__trigger {
+    opacity: 0.6;
+    transition: opacity 0.2s;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+
+  &__refine {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.875rem;
+    padding: 0 12px;
+    height: 32px;
+  }
+
+  &__menu {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 16px;
+    overflow-x: hidden;
+  }
+
+  &__title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--mat-sys-on-surface);
+  }
+
+  &__status {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--mat-sys-primary);
+    background-color: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+
+    &--review {
+      color: var(--mat-sys-tertiary);
+      background-color: color-mix(in srgb, var(--mat-sys-tertiary) 14%, transparent);
+    }
+  }
+
+  &__conflict {
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 0.8125rem;
+    color: var(--mat-sys-error);
+    background-color: color-mix(in srgb, var(--mat-sys-error) 10%, transparent);
+  }
+
+  &__readonly-note {
+    margin: 0 0 12px;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &__comments {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 120px;
+    margin-bottom: 12px;
+    overflow-y: auto;
+  }
+
+  &__comment {
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: var(--mat-sys-on-surface);
+    background-color: color-mix(in srgb, var(--mat-sys-on-surface) 6%, transparent);
+  }
+
+  &__comment-body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  &__label {
+    margin: 0 0 8px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  // ── Icon-based option buttons ──
+
+  &__options {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+
+  &__option {
+    box-sizing: border-box;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 100%;
+    height: auto;
+    padding: 8px 12px;
+    margin: 0;
+    border-radius: 4px;
+    text-align: start;
+    white-space: normal;
+    line-height: 1.25;
+    color: var(--mat-sys-on-surface-variant);
+
+    &:hover {
+      background-color: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+    }
+
+    &--active {
+      color: var(--mat-sys-primary);
+      background-color: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+
+      .feedback-widget__option-icon {
+        color: var(--mat-sys-primary);
+      }
+    }
+  }
+
+  &__option-icon {
+    font-size: 1.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &__description {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 12px;
+
+    textarea {
+      resize: none;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+  }
+}

@@ -16,6 +16,7 @@ import { programsApiMockInterceptor } from '../../entities/program/api/mock/prog
 import { lessonsApiMockInterceptor } from '../../entities/lesson/api/mock/lessons-api.mock.interceptor';
 import { scormExportMockInterceptor } from '../../entities/course/api/mock/scorm-export.mock.interceptor';
 import { referenceSettingsApiMockInterceptor } from '../../shared/api/mock/reference-settings.mock.interceptor';
+import { feedbackApiMockInterceptor } from '../../entities/feedback/api/mock/feedback.mock.interceptor';
 
 /**
  * Provides HTTP client configuration for the API layer.
@@ -38,6 +39,7 @@ export const provideApiHttp = () => {
     useLanguagePairsApiMock: environment.useLanguagePairsApiMock,
     useAuthApiMock: environment.useAuthApiMock,
     useReferenceSettingsApiMock: environment.useReferenceSettingsApiMock,
+    useFeedbackApiMock: environment.useFeedbackApiMock,
   };
 
   const interceptors = [
@@ -58,6 +60,7 @@ export const provideApiHttp = () => {
   if (environment.useScormMock) interceptors.unshift(scormExportMockInterceptor);
   if (environment.useReferenceSettingsApiMock)
     interceptors.unshift(referenceSettingsApiMockInterceptor);
+  if (environment.useFeedbackApiMock) interceptors.unshift(feedbackApiMockInterceptor);
 
   const enabledMocks = Object.entries(mockFlags).filter(([, v]) => v);
   if (enabledMocks.length > 0) {
@@ -88,6 +91,7 @@ export const provideApiHttpTesting = (): EnvironmentProviders => {
     lessonsApiMockInterceptor,
     scormExportMockInterceptor,
     referenceSettingsApiMockInterceptor,
+    feedbackApiMockInterceptor,
     offlineInterceptor,
     authRefreshInterceptor,
     authInterceptor,

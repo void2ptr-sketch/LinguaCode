@@ -7,6 +7,7 @@ import { CodeSelectCard } from '../../../model';
 import { CodeHighlightComponent } from '../../code-highlight/code-highlight.component';
 import { CardFeedback } from '../../../model/card-interaction.types';
 import { buildOptionClass } from '../../../lib/utils/option-card.util';
+import { FeedbackWidgetComponent } from '../../../../feedback/components/feedback-widget.component';
 
 /**
  * UI component for code-select card exercises.
@@ -31,7 +32,13 @@ import { buildOptionClass } from '../../../lib/utils/option-card.util';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-code-select-card',
-  imports: [MatCardModule, MatButtonModule, MatIconModule, CodeHighlightComponent],
+  imports: [
+    MatCardModule,
+    MatButtonModule,
+    MatIconModule,
+    CodeHighlightComponent,
+    FeedbackWidgetComponent,
+  ],
   templateUrl: './code-select-card.component.html',
   styleUrl: './code-select-card.component.scss',
 })

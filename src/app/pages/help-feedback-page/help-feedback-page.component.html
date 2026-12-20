@@ -1,0 +1,103 @@
+<!-- Role-based feedback page — filters + server-side list + pagination -->
+<div class="help-feedback-page">
+  <header class="help-feedback-page__header">
+    <div class="help-feedback-page__intro">
+      <h1 class="help-feedback-page__title">{{ title() }}</h1>
+      <p class="help-feedback-page__subtitle">{{ subtitle() }}</p>
+    </div>
+
+    <button
+      mat-flat-button
+      type="button"
+      class="help-feedback-page__action"
+      (click)="openFeedbackDialog()"
+    >
+      <mat-icon>edit_note</mat-icon>
+      Оставить обращение
+    </button>
+  </header>
+
+  <!-- Filters + sorting -->
+  <section class="help-feedback-page__controls" aria-label="Фильтры обращений">
+    <app-feedback-filters
+      [status]="filterValue().status"
+      [severity]="filterValue().severity"
+      [feedbackType]="filterValue().feedbackType"
+      [entityType]="filterValue().entityType"
+      (filtersChange)="onFiltersChange($event)"
+    />
+
+    <mat-form-field appearance="outline" class="help-feedback-page__sort">
+      <mat-label>Сортировка</mat-label>
+      <mat-select [value]="sortValue()" (valueChange)="onSortChange($event)">
+        @for (option of sortOptions; track option.value) {
+          <mat-option [value]="option.value">{{ option.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </section>
+
+  <!-- Status summary -->
+  <section class="help-feedback-page__stats" aria-label="Сводка по обращениям">
+    <span class="help-feedback-page__stat">
+      Всего: <strong>{{ total() }}</strong>
+    </span>
+    @for (row of statusRows(); track row.status) {
+      <span class="help-feedback-page__stat">
+        <mat-icon
+          class="help-feedback-page__stat-icon"
+          [style.color]="statusColor(row.color)"
+          [fontIcon]="row.icon"
+        ></mat-icon>
+        {{ row.label }}: <strong>{{ row.count }}</strong>
+      </span>
+    }
+  </section>
+
+  <!-- Feedback list -->
+  <section class="help-feedback-page__history" aria-live="polite">
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" class="help-feedback-page__loading" />
+      <p class="help-feedback-page__empty">Загрузка обращений…</p>
+    }
+
+    @if (!loading() && error()) {
+      <p class="help-feedback-page__error">{{ error() }}</p>
+    }
+
+    @if (!loading() && !error() && feedbacks().length === 0) {
+      <mat-card class="help-feedback-page__empty-card">
+        <mat-card-content>
+          <mat-icon class="help-feedback-page__empty-icon">feedback</mat-icon>
+          <p class="help-feedback-page__empty-text">{{ emptyText() }}</p>
+        </mat-card-content>
+      </mat-card>
+    }
+
+    @if (!loading() && feedbacks().length > 0) {
+      <div class="help-feedback-page__list">
+        @for (feedback of feedbacks(); track feedback.id) {
+          <app-feedback-card
+            [feedback]="feedback"
+            [canReview]="canReview(feedback)"
+            [comments]="commentsFor(feedback)"
+            [canComment]="canComment(feedback)"
+            (statusChange)="onStatusChange(feedback, $event)"
+            (addComment)="onAddComment(feedback, $event)"
+          />
+        }
+      </div>
+    }
+
+    @if (total() > 0) {
+      <app-pagination
+        class="help-feedback-page__pagination"
+        [length]="total()"
+        [pageIndex]="page()"
+        [pageSize]="size()"
+        [pageSizeOptions]="pageSizeOptions"
+        (pageChange)="onPageChange($event)"
+      />
+    }
+  </section>
+</div>

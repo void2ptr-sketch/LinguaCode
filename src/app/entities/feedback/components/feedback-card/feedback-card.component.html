@@ -1,0 +1,118 @@
+<mat-card class="feedback-card">
+  <mat-card-header class="feedback-card__header">
+    <mat-card-title class="feedback-card__title">
+      <mat-icon
+        class="feedback-card__status-icon"
+        [style.color]="statusColor()"
+        [fontIcon]="status().icon"
+      ></mat-icon>
+      {{ status().label }}
+    </mat-card-title>
+    <mat-card-subtitle class="feedback-card__meta">
+      @if (!isAppLevel()) {
+        <a [routerLink]="entityRoute()" class="feedback-card__entity-link">
+          {{ entityLabel() }}
+          @if (feedback().entityName) {
+            «{{ feedback().entityName }}»
+          }
+          @if (feedback().entityType === 'CARD') {
+            #{{ feedback().entityId }}
+          }
+        </a>
+      } @else {
+        <span class="feedback-card__entity-none">— (общий отзыв)</span>
+      }
+    </mat-card-subtitle>
+  </mat-card-header>
+
+  <mat-card-content class="feedback-card__content">
+    <div class="feedback-card__badges">
+      <span class="feedback-card__badge feedback-card__badge--type">
+        {{ feedback().feedbackType }}
+      </span>
+      <span
+        class="feedback-card__badge feedback-card__badge--severity"
+        [class.feedback-card__badge--critical]="feedback().severity === 'CRITICAL'"
+        [class.feedback-card__badge--high]="feedback().severity === 'HIGH'"
+      >
+        {{ feedback().severity }}
+      </span>
+    </div>
+
+    @if (feedback().description) {
+      <p class="feedback-card__description">{{ feedback().description }}</p>
+    }
+
+    @if (feedback().authorReply) {
+      <div class="feedback-card__reply">
+        <mat-icon fontIcon="reply">reply</mat-icon>
+        <span>{{ feedback().authorReply }}</span>
+      </div>
+    }
+
+    @if (showComments()) {
+      <div class="feedback-card__comments">
+        <app-feedback-comments
+          [comments]="comments()"
+          [canComment]="canCommentNow()"
+          (addComment)="onAddComment($event)"
+        />
+      </div>
+    }
+  </mat-card-content>
+
+  <mat-card-actions class="feedback-card__actions">
+    <span class="feedback-card__date">
+      Отправлен: {{ createdAtText() }}
+      @if (resolvedAtText(); as resolvedAt) {
+        · Решён: {{ resolvedAt }}
+      }
+    </span>
+
+    @if (reviewActions().length > 0) {
+      <div class="feedback-card__review">
+        @for (action of reviewActions(); track action.status) {
+          <button mat-stroked-button type="button" (click)="requestStatus(action.status)">
+            <mat-icon>{{ action.icon }}</mat-icon>
+            {{ action.label }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (reviewing() && reviewTarget() !== null) {
+      <div class="feedback-card__review-form">
+        <mat-form-field appearance="outline" class="feedback-card__reply-field">
+          <mat-label>{{ reviewLabel() }}</mat-label>
+          <textarea
+            matInput
+            rows="3"
+            [attr.maxlength]="maxReplyLength"
+            [placeholder]="replyPlaceholder()"
+            [ngModel]="reviewReply()"
+            (ngModelChange)="reviewReply.set($event)"
+          ></textarea>
+          <mat-hint align="end">
+            {{ replyRequired() ? 'Обязательно' : 'Необязательно' }} · {{ reviewReply().length }}/{{
+              maxReplyLength
+            }}
+          </mat-hint>
+        </mat-form-field>
+        <div class="feedback-card__review-actions">
+          <button mat-stroked-button type="button" (click)="cancelReview()">Отмена</button>
+          <button
+            mat-flat-button
+            type="button"
+            class="feedback-card__review-confirm"
+            [class.feedback-card__review-confirm--danger]="reviewTarget() === 'REJECTED'"
+            [disabled]="!canSubmitReview()"
+            (click)="confirmReview()"
+          >
+            <mat-icon>save</mat-icon>
+            Сохранить
+          </button>
+        </div>
+      </div>
+    }
+  </mat-card-actions>
+</mat-card>

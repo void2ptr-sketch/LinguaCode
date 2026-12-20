@@ -123,6 +123,14 @@ export class ScenariosApiService implements ScenarioCatalogPort {
       raw['order'] = raw['scenario_order'];
     }
 
+    // Порядок приходит числом или числовой строкой (generic serializer).
+    // Приводим к number, иначе `normalizeExplicitOrder()` в дереве Проводника
+    // отбросит значение и сортировка не сработает.
+    if (raw['order'] != null) {
+      const order = Number(raw['order']);
+      raw['order'] = Number.isFinite(order) ? order : undefined;
+    }
+
     return normalizeScenario(raw as unknown as LegacyScenario);
   }
 

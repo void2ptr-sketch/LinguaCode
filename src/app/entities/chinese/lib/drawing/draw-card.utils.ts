@@ -125,24 +125,36 @@ export function resolveDrawMeaning(card: DrawCard): string {
   return resolveDrawQuestion(card);
 }
 
-/** Копирует текстовые поля вопроса из seed в stored, только если stored пустой. */
+/**
+ * Копирует текстовые поля вопроса из seed в stored, только если stored пустой.
+ *
+ * @remarks
+ * Also backfills structural fields (`radicalHint`, `characterTargets`) that the
+ * stored overlay may predate — otherwise older saved cards lose the radicals tab.
+ */
 export function mergeDrawCardQuestionFields(stored: DrawCard, seed: DrawCard): DrawCard {
-  if (resolveDrawQuestion(stored)) {
-    return stored;
-  }
+  const questionFallback = resolveDrawQuestion(stored)
+    ? {}
+    : {
+        title: seed.title,
+        ...(seed.meaningKnown ? { meaningKnown: seed.meaningKnown } : {}),
+        ...(seed.referenceHintKnown ? { referenceHintKnown: seed.referenceHintKnown } : {}),
+        ...(seed.promptLexeme
+          ? {
+              promptLexeme: {
+                ...stored.promptLexeme,
+                ...seed.promptLexeme,
+              },
+            }
+          : {}),
+      };
 
   return {
     ...stored,
-    title: seed.title,
-    ...(seed.meaningKnown ? { meaningKnown: seed.meaningKnown } : {}),
-    ...(seed.referenceHintKnown ? { referenceHintKnown: seed.referenceHintKnown } : {}),
-    ...(seed.promptLexeme
-      ? {
-          promptLexeme: {
-            ...stored.promptLexeme,
-            ...seed.promptLexeme,
-          },
-        }
+    ...questionFallback,
+    ...(!stored.radicalHint && seed.radicalHint ? { radicalHint: seed.radicalHint } : {}),
+    ...(!stored.characterTargets?.length && seed.characterTargets?.length
+      ? { characterTargets: seed.characterTargets }
       : {}),
   };
 }

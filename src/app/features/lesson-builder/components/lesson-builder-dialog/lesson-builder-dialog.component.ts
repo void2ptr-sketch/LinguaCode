@@ -20,7 +20,10 @@ import { firstValueFrom } from 'rxjs';
 import { CardEditorDiscardDialogComponent } from '../../../../shared/ui/dialogs';
 import { ContentHierarchyService } from '../../../../entities/content-hierarchy';
 import { AppLoggerService } from '../../../../shared/logger/app-logger.service';
-import { ExportService } from '../../../../shared/export/services/export.service';
+import {
+  ExportCancelledError,
+  ExportService,
+} from '../../../../shared/export/services/export.service';
 import { LanguagePairsApiService } from '../../../../entities/language-pair/api';
 import type { LanguagePairDto } from '../../../../entities/language-pair/api';
 import { CourseSearchService } from '../../../../entities/course';
@@ -313,10 +316,18 @@ export class LessonBuilderDialogComponent implements OnInit {
     // ── PDF export ──
     if (event.action === 'pdf-without-hints' || event.action === 'pdf-with-hints') {
       const withHints = event.action === 'pdf-with-hints';
+      // Название берём из формы (актуальный ввод), fallback — сохранённый урок.
+      // Имя PDF-файла и заголовок документа должны совпадать с названием, а не
+      // с ID урока — иначе нативный диалог сохранения не предлагает имя.
+      const lessonTitle = String(this.draft().title ?? '').trim() || lesson.title;
       try {
-        await this.exportService.export('lesson', lesson.id, 'pdf', { includeHints: withHints });
+        await this.exportService.exportEntityPdf('lesson', lesson.id, withHints, lessonTitle);
         this.snackBar.open('PDF успешно выгружен', 'Закрыть', { duration: 3000 });
       } catch (err) {
+        // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+        if (err instanceof ExportCancelledError) {
+          return;
+        }
         this.logger.error('PDF export failed', err);
         this.snackBar.open('Ошибка при выгрузке PDF', 'Закрыть', { duration: 5000 });
       }
@@ -325,19 +336,20 @@ export class LessonBuilderDialogComponent implements OnInit {
 
     // ── JSON export ──
     if (event.action === 'json') {
+      const lessonTitle = String(this.draft().title ?? '').trim() || lesson.title;
       try {
-        await this.exportService.exportEntityJson('lesson', lesson.id);
+        await this.exportService.exportEntityJson('lesson', lesson.id, {
+          scope: { kind: 'lesson', id: lesson.id, title: lessonTitle },
+        });
         this.snackBar.open('JSON пакет успешно выгружен', 'Закрыть', { duration: 3000 });
       } catch (err) {
+        // Пользователь закрыл нативный диалог сохранения — это не ошибка.
+        if (err instanceof ExportCancelledError) {
+          return;
+        }
         this.logger.error('JSON export failed', err);
         this.snackBar.open('Ошибка при выгрузке JSON', 'Закрыть', { duration: 5000 });
       }
-      return;
-    }
-
-    // ── SCORM — placeholder ──
-    if (event.action === 'scorm') {
-      this.snackBar.open('SCORM / xAPI — в разработке', 'Закрыть', { duration: 3000 });
       return;
     }
 

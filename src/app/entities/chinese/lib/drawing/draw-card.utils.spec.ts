@@ -353,6 +353,29 @@ describe('draw-card.utils', () => {
     expect(merged.meaningKnown).toBe('existing meaning');
   });
 
+  it('should backfill radicalHint and characterTargets from seed when stored lacks them', () => {
+    const stored: DrawCard = {
+      ...baseDrawCard,
+      meaningKnown: 'existing meaning',
+      radicalHint: undefined,
+      characterTargets: undefined,
+    };
+
+    const seed: DrawCard = {
+      ...baseDrawCard,
+      radicalHint: '女 + 子',
+      characterTargets: [{ character: '好', pinyin: 'hǎo', radicalHint: '女 + 子' }],
+    };
+
+    const merged = mergeDrawCardQuestionFields(stored, seed);
+
+    expect(merged.meaningKnown).toBe('existing meaning');
+    expect(merged.radicalHint).toBe('女 + 子');
+    expect(merged.characterTargets).toEqual([
+      { character: '好', pinyin: 'hǎo', radicalHint: '女 + 子' },
+    ]);
+  });
+
   it('should build tab lexeme without ipa for non-first character', () => {
     const lexeme = buildDrawTabLexeme(
       { character: '好', pinyin: 'hǎo' },

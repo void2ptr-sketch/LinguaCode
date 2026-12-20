@@ -5,6 +5,10 @@
   </button>
 
   <mat-menu #toolsMenu="matMenu">
+    <a mat-menu-item routerLink="/dictionary" routerLinkActive="menu-link--active">
+      <mat-icon>menu_book</mat-icon>
+      <span>Словарь Hanzi</span>
+    </a>
     <a mat-menu-item routerLink="/tools/content" routerLinkActive="menu-link--active">
       <mat-icon>account_tree</mat-icon>
       <span>Проводник контента</span>
@@ -20,6 +24,21 @@
     <a mat-menu-item routerLink="/tools/cards" routerLinkActive="menu-link--active">
       <mat-icon>style</mat-icon>
       <span>Карточки</span>
+    </a>
+    <a mat-menu-item routerLink="/help/feedback" routerLinkActive="menu-link--active">
+      <mat-icon
+        [matBadge]="pendingFeedback()"
+        matBadgeColor="warn"
+        matBadgeSize="small"
+        [matBadgeHidden]="pendingFeedback() === 0"
+        aria-hidden="false"
+        [attr.aria-label]="
+          pendingFeedback() > 0 ? 'Новых отзывов: ' + pendingFeedback() : 'Обратная связь'
+        "
+      >
+        feedback
+      </mat-icon>
+      <span>Обратная связь</span>
     </a>
   </mat-menu>
 }

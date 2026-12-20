@@ -9,8 +9,14 @@
 /** Kind сущности в иерархии: Card → Scenario → Lesson → Program → Course. */
 export type ExportEntityKind = 'card' | 'scenario' | 'lesson' | 'program' | 'course';
 
-/** Формат экспорта. */
-export type ExportFormat = 'pdf' | 'json';
+/**
+ * Формат экспорта.
+ *
+ * @remarks
+ * `zip` используется только для backend-SCORM-выгрузки
+ * (`ExportService.exportScorm`); pipeline-адаптеров для него нет.
+ */
+export type ExportFormat = 'pdf' | 'json' | 'zip';
 
 /** Ссылка на предка корневого узла в иерархии. */
 export type ExportScopeAncestor = {

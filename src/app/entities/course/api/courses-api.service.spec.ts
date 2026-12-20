@@ -592,6 +592,9 @@ describe('CoursesApiService', () => {
       const scenario = result.scenarios[0]!;
       const card = result.cards[0]!;
 
+      // Числовые BIGINT-ID курса приводятся к строковой доменной форме,
+      // иначе `collectCourseBundle` не находит курс при экспорте.
+      expect(course.id).toBe('42');
       expect(course.requiredTier).toBe('STARTER');
       expect(course.createdAt).toBe(createdAt);
       expect(course.author).toEqual({ id: 7, login: 'alice' });
@@ -727,6 +730,8 @@ describe('CoursesApiService', () => {
       expect(result.lessons).toHaveLength(1);
       expect(result.lessons[0]!.id).toBe('20');
       expect(result.programs[0]!.lessonIds).toEqual(['20']);
+      // `programIds` числового бандла также приводятся к строке.
+      expect(result.courses[0]!.programIds).toEqual(['10']);
     });
   });
 

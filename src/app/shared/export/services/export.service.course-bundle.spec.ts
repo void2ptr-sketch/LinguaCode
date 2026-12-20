@@ -54,6 +54,8 @@ type ServiceMocks = {
   scenariosByLesson?: Record<string, JsonRecord[]>;
   scenariosById?: Record<string, JsonRecord>;
   cardsById?: Record<string, JsonRecord>;
+  coursesApi?: Record<string, unknown>;
+  programsApi?: Record<string, unknown>;
 };
 
 /** Собирает ExportService с моками API-сервисов. */
@@ -77,6 +79,17 @@ function makeService(options: ServiceMocks): {
     ),
   };
 
+  const coursesApi = {
+    getBundle: vi.fn(async () => options.bundle),
+    getById: vi.fn(),
+    ...options.coursesApi,
+  };
+  const programsApi = {
+    getById: vi.fn(),
+    getByCourse: vi.fn(async () => []),
+    ...options.programsApi,
+  };
+
   TestBed.configureTestingModule({
     providers: [
       ExportService,
@@ -85,9 +98,12 @@ function makeService(options: ServiceMocks): {
         useValue: { info: vi.fn(), error: vi.fn(), debug: vi.fn(), warn: vi.fn() },
       },
       { provide: ErrorToastService, useValue: { show: vi.fn() } },
-      { provide: CoursesApiService, useValue: { getBundle: vi.fn(async () => options.bundle) } },
-      { provide: ProgramsApiService, useValue: { getById: vi.fn() } },
-      { provide: LessonsApiService, useValue: { getById: vi.fn() } },
+      { provide: CoursesApiService, useValue: coursesApi },
+      { provide: ProgramsApiService, useValue: programsApi },
+      {
+        provide: LessonsApiService,
+        useValue: { getById: vi.fn(), getByProgramId: vi.fn(async () => []) },
+      },
       { provide: ScenariosApiService, useValue: scenariosApi },
       { provide: CardsApiService, useValue: cardsApi },
     ],
@@ -523,5 +539,88 @@ describe('ExportService — course bundle reconciliation', () => {
     expect(card['ref']).toBe('p0/l0/s0/c0');
     expect(scenario['cardSource']).toEqual({ mode: 'fixed' });
     expect(hasIdField(v4)).toBe(false);
+  });
+
+  it('v5: GUI-сценарии (bundle.scenarios пуст, lesson.scenarioIds пуст) не теряются', async () => {
+    // Backend v5-экспорт строит дерево по `lesson.scenarioIds`, который не
+    // обновляется для сценариев, созданных через GUI. Локальная сборка v5
+    // обязана брать их из `/scenarios/by-lesson/:id`.
+    const scenario = makeScenario('scenario-1', { mode: 'fixed', cardIds: ['card-1'] }, 'lesson-1');
+    const { service, scenariosApi } = makeService({
+      bundle: makeBundle(),
+      scenariosByLesson: { 'lesson-1': [scenario] },
+      scenariosById: { 'scenario-1': scenario },
+      cardsById: { 'card-1': makeCard('card-1', 'scenario-1') },
+    });
+
+    const result = await service.exportEntityJson('course', 'course-1', {
+      scope,
+      bundleVersion: 'v5',
+    });
+    const v5 = JSON.parse(await result.blob.text()) as Record<string, unknown>;
+
+    expect(scenariosApi['getByLessonId']).toHaveBeenCalledWith('lesson-1');
+    expect(v5['formatVersion']).toBe(5);
+    expect(v5['stats']).toEqual({ programs: 1, lessons: 1, scenarios: 1, cards: 1 });
+
+    const course = v5['course'] as Record<string, unknown>;
+    const program = (course['programs'] as Record<string, unknown>[])[0];
+    const lesson = (program['lessons'] as Record<string, unknown>[])[0];
+    const scenarios = lesson['scenarios'] as Record<string, unknown>[];
+
+    expect(scenarios).toHaveLength(1);
+    expect(scenarios[0]['cards'] as unknown[]).toHaveLength(1);
+  });
+
+  it('bundle недоступен: иерархия догружается через getById + by-program', async () => {
+    const scenario = makeScenario('scenario-1', { mode: 'fixed', cardIds: ['card-1'] }, 'lesson-1');
+    const { service } = makeService({
+      bundle: {},
+      coursesApi: {
+        getBundle: vi.fn(async () => {
+          throw new Error('404 Not Found');
+        }),
+        getById: vi.fn(async () => ({
+          id: 'course-1',
+          title: 'Курс',
+          languagePair: { known: 'ru', learning: 'en' },
+          // `/courses/:id` программ не отдаёт — они догружаются by-course.
+          programs: [],
+        })),
+      },
+      programsApi: {
+        getByCourse: vi.fn(async () => [
+          {
+            id: 'program-1',
+            title: 'Программа',
+            courseId: 'course-1',
+            lessonIds: ['lesson-1'],
+            lessons: [
+              {
+                id: 'lesson-1',
+                programId: 'program-1',
+                title: 'Урок',
+                scenarioIds: [],
+              },
+            ],
+          },
+        ]),
+      },
+      scenariosByLesson: { 'lesson-1': [scenario] },
+      scenariosById: { 'scenario-1': scenario },
+      cardsById: { 'card-1': makeCard('card-1', 'scenario-1') },
+    });
+
+    const result = await service.exportEntityJson('course', 'course-1', {
+      scope,
+      bundleVersion: 'v5',
+    });
+    const v5 = JSON.parse(await result.blob.text()) as Record<string, unknown>;
+
+    expect(v5['stats']).toEqual({ programs: 1, lessons: 1, scenarios: 1, cards: 1 });
+    const course = v5['course'] as Record<string, unknown>;
+    const program = (course['programs'] as Record<string, unknown>[])[0];
+    const lesson = (program['lessons'] as Record<string, unknown>[])[0];
+    expect(lesson['scenarios'] as unknown[]).toHaveLength(1);
   });
 });
