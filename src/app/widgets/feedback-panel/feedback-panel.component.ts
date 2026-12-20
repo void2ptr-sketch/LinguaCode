@@ -157,7 +157,7 @@ export class FeedbackPanelComponent {
   }
 
   /** Loads feedbacks with current filters. */
-  private loadFeedbacks(): void {
+  loadFeedbacks(): void {
     const params: {
       pageable: { page: number; size: number };
       status?: FeedbackStatus[];
